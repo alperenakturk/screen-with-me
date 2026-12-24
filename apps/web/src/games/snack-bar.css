@@ -335,6 +335,10 @@ html.phone #game-stage .sb :is(.sb-mode, .sb-upgrades-open, .sb-up-buy, .sb-pric
   #game-stage .sb-panel { padding: 6px 10px; gap: 2px; }
   #game-stage .sb-badge-grid { grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 0; }
   #game-stage .sb-decor { gap: 3px 6px; }
+  /* The decorations speak for themselves here: their heading gives its line to the badges (a wider font, CI's DejaVu Sans,
+     took a second line above them and cut their last row). */
+  #game-stage .sb-panel .sb-decor-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #game-stage .sb-decor { margin-top: 4px; }
   #game-stage .sb-decor-item { padding-block: 0; }
   #game-stage .sb .sb-decor-buy { min-height: 26px; }
 }

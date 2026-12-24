@@ -3691,7 +3691,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   machine left the picture); on a phone few stands grow too (`--row-extra` ≤ 56 px) and what is left spreads, so no empty
   band stays. The day's short tag never takes a line of its own, and between 300 and 420 px of height gaps, picture and
   buttons give back what "+N more" took: three stands at 1366 × 768, two at 1366 × 657. The badge wall has ten or eleven
-  columns of 24 px in a small window; the decorations' names take two lines there. Five Frames in a window ≤ 360 px tall
+  columns of 24 px in a small window; the decorations' names take two lines there and their heading is for screen readers
+  only (with CI's wider font it cut the badges' last row). Five Frames in a window ≤ 360 px tall
   (an upright tablet's) shows no legend (? says it), so its tickets keep their height. A side game's low window takes the column's width up to `SNUG` of its
   design (`lowWidth`, stage.ts), so an upright tablet has no empty band beside it. The How-to-play card drops its picture
   in a game box ≤ 260 px tall (its words were scaled to 10.5 px). Harness `snack-bar` (48 checks, CI game-windows). CI showed the cause: the busy Turkish head on two
@@ -3718,7 +3719,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   three chunks): picture cards from `games/art/tutorial/` (Design's, no words in them, ids prefixed `htpN-`), texts in
   each game's `TEXT`, shown on the first open (`snackBar:howSeen`, `windowGarden:howSeen`, `fiveFrames:howSeen`, set on
   close) and from the "?" (`.htp-open`) in the game's own top bar; ✕ / Esc / ← → / Enter while it has the focus (it never
-  takes it); the game keeps ticking behind it. Harness `scripts/harness/side-games-polish/run.cjs` (39 checks).
+  takes it); the game keeps ticking behind it. Harness `scripts/harness/side-games-polish/run.cjs` (39 checks). A Classics
+  board's cards wait for the table's answer to the pick (`pickedBoard`, match.ts): until then the old board is drawn, and
+  on a slow connection its cards opened. `table-how` holds the answer back 1.5 s.
   **THEMEG:** the card is drawn in the room theme's tokens (`--surface-2` → `--surface` over `--bg`, so it stays opaque on
   the scene themes; `--text`, `--muted`, `--accent`, Next in `--accent-btn`); the tables' "?" (`.htp-head`) looks like
   the head's other `.btn`s; the side games' round "?" keeps its game's dark bar colours. Classics: the pink / blue turn

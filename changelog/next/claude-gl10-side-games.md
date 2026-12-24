@@ -1,4 +1,5 @@
 - Snack Bar: "+N more" under the stands is a button now; press it to see your other stands. The counter fills the window, the badge wall shows whole in a small window, and there is no empty band under the game.
 - Snack Bar: today's special shows its ×2 on the stand's picture in small windows, and the decorations' names show whole.
 - On an upright tablet the side games use the whole width beside the chat, and Five Frames' rows are no longer squashed.
+- Classics: on a slow connection, picking a game no longer shows the "How to play" cards of the one before it.
 - Window Garden: the plant's name, its times and the Water button no longer overlap in a low window.
