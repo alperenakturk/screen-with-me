@@ -1,0 +1,211 @@
+import {
+  isShortMedia, SYSTEM_MEMBER_ID,
+  type ChatMessage, type ChatReact, type ErrorCode, type KnockEntry, type Member, type PlaybackAction, type PlaybackState, type QueueItem,
+  type RoomGame, type RoomSettings, type ServerMessage,
+} from '@swm/shared/protocol';
+
+/**
+ * One room as the screens see it. The server's messages go in, one readable state comes out; nothing here knows a phone
+ * or a screen. A state never changes once it is out: every change makes a new one.
+ */
+export type LinkState = 'connecting' | 'open' | 'reconnecting' | 'closed';
+/** `door`: the host lets people in one by one. */
+export type Place = 'joining' | 'door' | 'in' | 'ended';
+export type Ended = 'removed' | 'full' | 'outdated';
+
+/** This phone's own player; the room knows nothing of it. */
+export interface PlayerState {
+  /** The phone wants a tap on the video before it plays with sound. */
+  blocked: boolean;
+  /** `refused`: YouTube does not let this video play here. `stuck`: it does not start. */
+  problem: 'refused' | 'stuck' | null;
+  /** The video ended and the room does not go on by itself: somebody has to start the next one. */
+  over: boolean;
+}
+
+export type ChatLine =
+  | { kind: 'said'; id: string; at: number; who: Member; text: string; picture: boolean; deleted: boolean; to: Member | null }
+  /** Small lines between the messages. `opened`: who started a video (`null` = it was next in the queue). */
+  | { kind: 'came' | 'left' | 'host' | 'removed'; id: string; at: number; who: Member }
+  | { kind: 'opened'; id: string; at: number; who: Member | null; item: string; title: string | null };
+
+export interface RoomState {
+  link: LinkState;
+  place: Place;
+  ended: Ended | null;
+  /** At the door: is a host there who can answer? */
+  hostHere: boolean;
+  me: string | null;
+  /** This phone holds the room's key (not only standing in for an absent host). */
+  owner: boolean;
+  /** Who acts as host now. */
+  hostId: string | null;
+  members: readonly Member[];
+  playback: PlaybackState | null;
+  /** The last thing done to the video and by whom (`null` = by the room itself). Unknown right after coming in. */
+  last: { action: PlaybackAction; by: Member | null } | null;
+  /** The last video ended and nothing is in the queue. */
+  finished: boolean;
+  queue: readonly QueueItem[];
+  settings: RoomSettings;
+  /** Whom the room waits for right now. */
+  waiting: readonly string[];
+  lines: readonly ChatLine[];
+  /** The page of older messages to ask for (`null` = that is all). */
+  older: number | null;
+  reacts: ReadonlyMap<string, readonly ChatReact[]>;
+  /** People at the door; only the host gets them. */
+  knocks: readonly KnockEntry[];
+  tables: readonly RoomGame[];
+  /** The newest reactions; `key` tells two of the same kind apart. */
+  reactions: readonly { key: number; by: string; emoji: string }[];
+  player: PlayerState;
+  /** The server's last "no"; `key` changes each time, so the same one can be shown again. */
+  notice: { key: number; code: ErrorCode } | null;
+}
+
+export interface RoomStore {
+  get(): RoomState;
+  receive(message: ServerMessage): void;
+  link(link: LinkState): void;
+  player(part: Partial<PlayerState>): void;
+  subscribe(listener: () => void): () => void;
+}
+
+const LINES_MAX = 1000;
+const REACTIONS_MAX = 12;
+/** Stands for a room's own picture emoji, which this app does not show yet. */
+const PICTURE = '🖼️';
+const ENDINGS: Partial<Record<ErrorCode, Ended>> = { kicked: 'removed', room_full: 'full', room_ip_full: 'full', knock_busy: 'full', version: 'outdated' };
+
+const START: RoomState = {
+  link: 'connecting', place: 'joining', ended: null, hostHere: false, me: null, owner: false, hostId: null, members: [], playback: null, last: null,
+  finished: false, queue: [], settings: { waitForAll: true }, waiting: [], lines: [], older: null, reacts: new Map(), knocks: [], tables: [], reactions: [], notice: null,
+  player: { blocked: false, problem: null, over: false },
+};
+
+const said = (m: ChatMessage): ChatLine => ({
+  kind: 'said', id: m.id, at: m.at, who: m.by, text: m.text, picture: m.image !== undefined && !m.deleted, deleted: m.deleted !== undefined, to: m.to ?? null,
+});
+const person = (by: Member) => (by.id === SYSTEM_MEMBER_ID ? null : by);
+
+/** `now`: the server's time, so our small lines stand in the right place between the messages. */
+export function createRoomStore(now: () => number): RoomStore {
+  let state = START;
+  let count = 0;
+  /** Whom the chat last called host. A host whose phone locks stays it here until they are really gone (as on the site). */
+  let hostTold: string | null = null;
+  const removed = new Set<string>();
+  const listeners = new Set<() => void>();
+
+  const change = (part: Partial<RoomState>) => {
+    state = { ...state, ...part };
+    for (const listener of [...listeners]) listener();
+  };
+  const line = (kind: 'came' | 'left' | 'host' | 'removed', who: Member): ChatLine => ({ kind, id: `line-${++count}`, at: now(), who });
+  const withLines = (more: ChatLine[]): Partial<RoomState> => {
+    if (!more.length) return {};
+    const lines = [...state.lines, ...more];
+    // Past the limit the oldest go; the page before them would leave a hole, so it is no longer offered.
+    return lines.length > LINES_MAX ? { lines: lines.slice(-LINES_MAX), older: null } : { lines };
+  };
+  const hostOf = (members: Member[], hostId: string | null, ownerAway: boolean) =>
+    members.find((m) => m.away && (m.owner || (ownerAway && m.id === hostTold)))?.id ?? hostId;
+
+  function people(members: Member[], hostId: string | null, ownerAway: boolean): Partial<RoomState> {
+    const before = new Set(state.members.map((m) => m.id));
+    const after = new Set(members.map((m) => m.id));
+    const lines: ChatLine[] = [];
+    for (const m of members) if (!before.has(m.id) && m.id !== state.me) lines.push(line('came', m));
+    for (const m of state.members) if (!after.has(m.id) && !removed.delete(m.id)) lines.push(line('left', m));
+    const host = hostOf(members, hostId, ownerAway);
+    const who = members.find((m) => m.id === host);
+    if (host !== hostTold && hostTold !== null && who) lines.push(line('host', who));
+    hostTold = host;
+    return { members, hostId, ...withLines(lines) };
+  }
+
+  function titled(id: string, title: string): Partial<RoomState> {
+    const name = <T extends QueueItem | null>(item: T): T => (item?.id === id ? { ...item, title } : item);
+    return {
+      queue: state.queue.map(name),
+      lines: state.lines.map((l) => (l.kind === 'opened' && l.item === id ? { ...l, title } : l)),
+      playback: state.playback && { ...state.playback, item: name(state.playback.item) },
+    };
+  }
+
+  function read(m: ServerMessage): Partial<RoomState> | null {
+    switch (m.t) {
+      case 'welcome': {
+        hostTold = hostOf(m.members, m.hostId, false);
+        // The room sends its history again, but neither private messages nor our own small lines.
+        const kept = state.lines.filter((l) => l.kind !== 'said' || l.to !== null);
+        const lines = [...m.chat.map(said), ...kept].sort((a, b) => a.at - b.at).slice(-LINES_MAX);
+        return {
+          place: 'in', me: m.you, owner: m.owner === true, hostId: m.hostId, members: m.members, playback: m.state, last: null, finished: false, queue: m.queue,
+          settings: m.settings ?? START.settings, waiting: m.waiting ?? [], lines, older: m.chatMore ?? null, knocks: [], tables: m.tables ?? (m.game ? [m.game] : []),
+        };
+      }
+      case 'knock-wait': return { place: 'door', hostHere: m.hostHere };
+      case 'members': return people(m.members, m.hostId, m.ownerAway === true);
+      case 'owner': return { owner: m.value };
+      case 'kicked': {
+        // The new list of people may come first; then "left" already stands there.
+        const left = state.lines.findLast((l) => (l.kind === 'left' || l.kind === 'came') && l.who.id === m.who.id);
+        if (left?.kind === 'left') return { lines: state.lines.map((l) => (l === left ? { ...line('removed', m.who), at: l.at } : l)) };
+        removed.add(m.who.id);
+        return withLines([line('removed', m.who)]);
+      }
+      case 'state': {
+        const { item } = m.state;
+        const opened = item && item.id !== state.playback?.item?.id && !isShortMedia(item.media);
+        return {
+          playback: m.state, last: { action: m.action, by: person(m.by) }, finished: m.ended === true,
+          ...withLines(opened ? [{ kind: 'opened', id: `line-${++count}`, at: now(), who: m.action === 'load' ? person(m.by) : null, item: item.id, title: item.title }] : []),
+        };
+      }
+      case 'title': return titled(m.itemId, m.title);
+      case 'queue': return { queue: m.queue };
+      case 'settings': return { settings: m.settings };
+      case 'waiting': return { waiting: m.ids };
+      case 'knocks': return { knocks: m.list };
+      case 'tables': return { tables: m.tables };
+      case 'chat': return state.lines.some((l) => l.id === m.message.id) ? null : withLines([said(m.message)]);
+      case 'chat-deleted': return { lines: state.lines.map((l) => (l.id === m.message.id ? { ...said(m.message), at: l.at } : l)) };
+      case 'chat-older': {
+        const known = new Set(state.lines.map((l) => l.id));
+        return { lines: [...m.messages.filter((x) => !known.has(x.id)).map(said), ...state.lines], older: m.more ?? null };
+      }
+      case 'chat-reacts': {
+        const reacts = new Map(state.reacts);
+        for (const { id, r } of m.list) { if (r.length) reacts.set(id, r); else reacts.delete(id); }
+        return { reacts };
+      }
+      case 'reaction': return { reactions: [...state.reactions, { key: ++count, by: m.by.id, emoji: m.emoji ?? PICTURE }].slice(-REACTIONS_MAX) };
+      case 'error': {
+        const ended = ENDINGS[m.code];
+        return ended ? { place: 'ended', ended } : { notice: { key: ++count, code: m.code } };
+      }
+      // Everything else belongs to parts this app does not have (yet), or to a newer server.
+      default: return null;
+    }
+  }
+
+  return {
+    get: () => state,
+    receive(message) {
+      if (state.place === 'ended') return;
+      const part = read(message);
+      if (part) change(part);
+    },
+    link(link) { if (link !== state.link) change({ link }); },
+    player(part) {
+      const next = { ...state.player, ...part };
+      if (next.blocked !== state.player.blocked || next.problem !== state.player.problem || next.over !== state.player.over) change({ player: next });
+    },
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    },
+  };
+}

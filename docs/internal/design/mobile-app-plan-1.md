@@ -109,10 +109,93 @@ _24 Dec 2026, card APP3. For whoever builds it: task by task, test first, tick t
 
 - [x] `reference.md` (host handover, held seats, a room left empty, feed, `/info`), `changelog/next/claude-room-away.md`, spec §6.3 / §7 with the additions above, card, spec check (`check-docs`, `check-lab-coverage`).
 - [x] Pictures of People at 1366, 1920, tablet and phone, looked at by a fresh reviewer; one fresh reviewer for the code and its safety.
-- [ ] Pull request, green CI, merged, main's live run looked at once.
+- [x] Pull request (#1079), green CI, merged, main's live run looked at once (0.9.97.336, green on the first attempt).
 
 ---
 
 # Part B: the app's room
 
-Planned after part A is live, before its first line of code. Its frame is spec §6 and §12 step 1: `core/room` (state from the server's messages), `core/lifecycle` (away and back, with `RoomConnection.setAway` and `AWAY_CLOSE_CODE`), the join ticket, the last room on the home screen, the queue, chat, YouTube search, the people sheet, phone and tablet.
+**Goal:** a phone or tablet joins a real room and watches YouTube in step with a browser: first use, home, ticket, room, chat, queue, find, invite, away.
+
+**Architecture:** the server's messages go into one plain store (`room-store.ts`), a session owns connection, clock and the shared `SyncEngine` (`room-session.ts`), the YouTube page looks like any other player to that engine (`bridge.ts`). Screens only read the store and call the session. Everything below `src/core` and `src/player/bridge.ts` runs in Node too, so it is tested against the real local server without a phone.
+
+**Stack:** what step 0 brought (Expo 58, React Native 0.88, expo-router, reanimated, svg, webview), plus `react-native-qrcode-svg` only if its check is clean, else the site's own QR code.
+
+**Three pull requests:** B1 = tasks 1-4 (no screens), B2 = tasks 5-8 (screens), B3 = task 9 (sharing from other apps, emulators, diagnostics, reviewer).
+
+## Global constraints
+
+- Nothing of ours touches the player; all places come from `room-layout.ts`. The player is paused by us whenever it cannot be seen, after the engine let go of it.
+- English first, Turkish beside it, the glossary's words (`CLAUDE.md` §6). No technical words.
+- A room link, a name, a chat line never in a log or an error text.
+- Nothing connects before a tap. An address from outside never opens a room, only its ticket.
+- One change outside `apps/mobile`: `RoomConnection` gets an optional `prev` (the member id kept over a restart of the app). The site does not use it.
+
+## Decided here
+
+- **The app opens only YouTube.** Another link in "Find" says "The app plays YouTube. Open this one on the website." What friends on the website open still shows as the second-screen card.
+- **Find, queue, invite and room settings stand below the video** (beside it on a wide tablet) while something plays, because the player must stay in sight; with nothing on, Find takes the whole page as drawn.
+- **Small lines in the chat** say who came, left, is host now and who started a video; pausing is said above the faces ("Sam paused", "Play for everyone").
+- **A friend's reaction jumps from their face**, never over the video.
+- **A new room is saved at once** (spec §6.1) and has the site's friendly name until the host gives one.
+- Private messages can be read (marked "only you two"); writing them comes with step 2, as do block, report and remove. So this build goes to nobody but the owner.
+
+## Review focus
+
+1. **Two people press at the same moment, or press against the server's limits:** the screen shows the server's truth again within a second. → Task 3
+2. **The phone is locked and unlocked quickly, several times:** one connection, one member, no "left" line for the others, the pause never reaches the room. → Task 4
+3. **The page of the player is slow, silent or reports the previous video:** no jump of the whole room. → Task 3
+4. **Long names, long words, 50 people, 300 chat lines, an emoji-only message, right-to-left text** stay inside their places. → Tasks 6, 7
+5. **A link that only looks like ours** (`reddit.com/r/friends`, another host's `/r/…`, a sentence with a link in it). → Task 2
+
+---
+
+### Task 1: Close the package warnings
+**Files:** `apps/mobile/package.json`, `package-lock.json`.
+- [x] `overrides`: `domutils` 4.1.2, `css-what` 8.1.0, the fixed `minimatch`; `npm audit` clean, tests, types, both bundles still work.
+
+### Task 2: Links, saved rooms, profile, the site's answers
+**Files:** create `src/core/links.ts`, `saved-rooms.ts`, `profile.ts`, `site-api.ts`, each with a test.
+**Interfaces:**
+- `readLink(text, host): { kind: 'room'; id } | { kind: 'video'; id: string; short: boolean } | { kind: 'other' } | { kind: 'words'; text } | null`; `readRoom(text, host): string | null` (our link, or a bare code); `inviteLink(origin, id): string`
+- `savedRooms(plain): { list(): SavedRoom[]; seen(room: SavedRoom): void; forget(id): void }`, at most 20, newest first; `SavedRoom = { id; name: string | null; at: number; me?: string; face?: string }` (`me` = member id for `prev`)
+- `profile(plain): { get(): { name; avatar } | null; set(name, avatar): void }`; name through the shared `cleanName` (at most 32 characters)
+- `createSiteApi(origin, fetch): { info(id): Promise<RoomInfo | null>; search(words, { short, page }): Promise<SearchAnswer> }`; answers are checked and copied, 8 s limit
+- [x] Tests first (review focus 5; broken storage; strange answers), then the code.
+
+### Task 3: Store, bridge, session
+**Files:** create `src/core/room-store.ts`, `src/core/room-session.ts`, `src/player/bridge.ts` with tests; modify `src/player/page.ts` (`load(id, start, play)`, `loaded` in a state, a report each second while not playing), `messages.ts`; `packages/shared/src/connection.ts` (`prev?`).
+**Interfaces:**
+- `createRoomStore(now): { get(): RoomState; receive(m: ServerMessage): void; link(l: LinkState): void; subscribe(f): () => void }`; `RoomState` never changes in place. Unknown messages change nothing.
+- `createBridge(io: { run(command: PlayerCommand): void; now(): number }): Bridge` = `PlayerAdapter` + `{ message(m: PlayerMessage): void; load(id, start, play): void }`
+- `createRoomSession(options): RoomSession` = `{ store; engine; send(m); player(bridge | null); away(on); leave(); retry(); member(): string | null }`
+- [x] Bridge: time runs on between reports for at most 1.5 s, a report older than 1 s moves no clock, a report about another video is ignored, `play()` answers `ok` / `blocked`, a lost first `play` is sent once more.
+- [x] Session: `not_host` and `rate_limited` put the player back; `join_busy` tries again (5 times, 2-3 s apart); `kicked`, `room_full`, `version` end the connection and say so; `welcome` as owner of a new room saves it.
+- [x] `test/room.check.ts` (`npm run room`): two app sessions and one fake site user against the local server: join, chat, queue, play, seek, next, reaction, door, away and back, host kept, killed and opened again within ten minutes. Runs in CI's `mobile` job, also when the server changes.
+
+### Task 4: Away and back
+Became a part of the session: `session.away(on)`, tested there; the screen only passes the phone's word on.
+- [x] Background: engine lets go, player pauses, `away`, without voice close with `AWAY_CLOSE_CODE`. Active: connect or "back", engine takes the player again. `inactive` (iPhone's control centre) does nothing. The same state twice does nothing.
+
+### Task 5: Pieces
+**Files:** create `src/ui/{button,icon,face,ticket,light,sheet,stub,text-field}.tsx`, `src/ui/avatars.ts` (made by `scripts/avatars.mjs` from the site's drawings), `src/texts`.
+- [ ] Buttons at least 48, names for screen readers, reduced motion, text up to 200 %.
+
+### Task 6: First use, home, ticket, waiting
+**Files:** `src/app/index.tsx`, `src/app/me.tsx`, `src/app/ticket.tsx`, `src/ui/home-*.tsx`.
+- [ ] As drawn (`phone-1`, `phone-2`, `tablet-1`): empty and with rooms; name and face; the ticket with who is inside; the door; "please update"; no network.
+
+### Task 7: The room
+**Files:** `src/app/room.tsx`, `src/room/{room-screen,video-place,faces,chat,composer,tools,notices}.tsx`; `room-layout.ts` gets `sheet`.
+- [ ] As drawn (`phone-2`, `-6`, `-7`, `tablet-2`, `-4`), without microphone and camera until steps 3 and 5: alone, paused, connection lost, nothing on, second-screen card, video refused, removed.
+
+### Task 8: Queue, find, invite, room settings
+**Files:** `src/room/{queue,find,invite,room-settings}.tsx`.
+- [ ] Queue: vote, remove, play now. Find: words or link, Shorts / Videos, "Play now" and "Add to queue" only after a choice. Invite: share, copy, QR code. Host: name, "Keep this room".
+
+### Task 9: On real screens
+- [ ] Android's "Share" of a YouTube link opens Find with it (native intent stays shut for everything else).
+- [ ] The iPhone keeps the app's store out of backups.
+- [ ] Emulators: phone, small phone, tablet both ways, with a browser in the same room for 30 minutes; locked and back; text at 200 %.
+- [ ] Diagnostics shows the difference to the room's clock and the player's last reports.
+- [ ] A fresh reviewer for the code, another one who sees only pictures.

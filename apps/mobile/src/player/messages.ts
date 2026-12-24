@@ -7,9 +7,9 @@ import { MAX_SECONDS, VIDEO_ID } from './page.ts';
  */
 export type PlayerMessage =
   | { t: 'ready' }
-  /** `state` is YouTube's own number (-1 not started, 0 ended, 1 playing, 2 paused, 3 loading, 5 ready to start); `at` = `Date.now()` in the page; `video` = the one YouTube talks about, which after a change is still the old one for a moment. */
-  | { t: 'state'; video: string; state: -1 | 0 | 1 | 2 | 3 | 5; time: number; duration: number; rate: number; at: number }
-  | { t: 'error'; code: number }
+  /** `state` is YouTube's own number (-1 not started, 0 ended, 1 playing, 2 paused, 3 loading, 5 ready to start); `at` = `Date.now()` in the page; `loaded` = the part of the video that has arrived, 0 to 1; `video` = the one YouTube talks about, which after a change is still the old one for a moment; `done` = how many of the app's commands this page has carried out. */
+  | { t: 'state'; video: string; state: -1 | 0 | 1 | 2 | 3 | 5; time: number; duration: number; rate: number; loaded: number; at: number; done: number }
+  | { t: 'error'; code: number; done: number }
   /** The phone did not let the sound start without a tap. */
   | { t: 'blocked' };
 
@@ -25,7 +25,11 @@ const MAX_PER_SECOND = 40;
 const MAX_CLOCK_GAP_MS = 60_000;
 const STATES: readonly unknown[] = [-1, 0, 1, 2, 3, 5];
 
+/** More commands than anybody can give one page. */
+const MAX_DONE = 1e9;
+
 const inside = (value: unknown, low: number, high: number): value is number => typeof value === 'number' && value >= low && value <= high;
+const whole = (value: unknown, high: number): value is number => inside(value, 0, high) && Number.isInteger(value);
 
 export function createMessageGate({ key, origin, now }: { key: string; origin: string; now: () => number }): MessageGate {
   let refused = 0;
@@ -43,13 +47,13 @@ export function createMessageGate({ key, origin, now }: { key: string; origin: s
       case 'blocked':
         return { t: m.t };
       case 'error':
-        return inside(m.code, 0, 999) && Number.isInteger(m.code) ? { t: 'error', code: m.code } : null;
+        return whole(m.code, 999) && whole(m.done, MAX_DONE) ? { t: 'error', code: m.code, done: m.done } : null;
       case 'state': {
-        const { video, state, time, duration, rate, at } = m;
+        const { video, state, time, duration, rate, loaded, at, done } = m;
         if (typeof video !== 'string' || !VIDEO_ID.test(video)) return null;
-        if (!STATES.includes(state) || !inside(time, 0, MAX_SECONDS) || !inside(duration, 0, MAX_SECONDS) || !inside(rate, 0.05, 16)) return null;
+        if (!STATES.includes(state) || !inside(time, 0, MAX_SECONDS) || !inside(duration, 0, MAX_SECONDS) || !inside(rate, 0.05, 16) || !inside(loaded, 0, 1) || !whole(done, MAX_DONE)) return null;
         if (!inside(at, now() - MAX_CLOCK_GAP_MS, now() + MAX_CLOCK_GAP_MS)) return null;
-        return { t: 'state', video, state: state as 1, time, duration, rate, at };
+        return { t: 'state', video, state: state as 1, time, duration, rate, loaded, at, done };
       }
       default:
         return null;

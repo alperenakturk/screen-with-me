@@ -1,11 +1,10 @@
 import Constants from 'expo-constants';
 import { getRandomBytes } from 'expo-crypto';
-import { type Ref, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
-import { Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { type Ref, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import { Linking, Platform, StyleSheet, View } from 'react-native';
 import { WebView } from 'react-native-webview';
-import { t } from '../texts/index.ts';
-import { color, font, size } from '../ui/theme.ts';
 import { frameMayLoad, outsideAddress } from './addresses.ts';
+import type { PlayerView } from './bridge.ts';
 import { createMessageGate, type PlayerMessage } from './messages.ts';
 import { MAX_SECONDS, playerPage, VIDEO_ID } from './page.ts';
 
@@ -13,7 +12,7 @@ import { MAX_SECONDS, playerPage, VIDEO_ID } from './page.ts';
 
 const APP_ID = Platform.select({ ios: Constants.expoConfig?.ios?.bundleIdentifier, default: Constants.expoConfig?.android?.package }) ?? '';
 const ORIGIN = `https://${APP_ID}`;
-/** No sign of life from YouTube for this long: say so instead of staying black. */
+/** No sign of life from YouTube for this long: it will not come. */
 const READY_MS = 15_000;
 /** One tap may open one page, however often the advert behind it asks. */
 const OUTSIDE_MS = 1500;
@@ -85,20 +84,14 @@ export function LockedPage({ html, onData, onFailed, ref }: LockedPageProps) {
   );
 }
 
-export interface YouTubeViewHandle {
-  play(): void;
-  pause(): void;
-  seek(seconds: number): void;
-  load(videoId: string, start: number): void;
-}
-
 export interface YouTubeViewProps {
   /** The first video; every later one comes through `load`. */
   videoId: string;
   start?: number;
   onMessage(message: PlayerMessage): void;
-  onFailed?(reason: PlayerFailure): void;
-  ref?: Ref<YouTubeViewHandle>;
+  /** It is broken and stays so: take it away, say so, and make a new one when the person wants to try again. */
+  onFailed(reason: PlayerFailure): void;
+  ref?: Ref<PlayerView>;
 }
 
 const newKey = () => Array.from(getRandomBytes(16), (b) => b.toString(16).padStart(2, '0')).join('');
@@ -107,81 +100,44 @@ const seconds = (value: number) => (Number.isFinite(value) && value > 0 ? Math.m
 /** YouTube's player. Fills its parent, which must be at least 200 × 200 (room-layout.ts sees to it). */
 export function YouTubeView({ videoId, start = 0, onMessage, onFailed, ref }: YouTubeViewProps) {
   const web = useRef<WebView<object>>(null);
-  /** What the page shows now; `load` changes it without a new page, "Try again" begins from here. */
-  const current = useRef({ videoId, start });
-  /** The video that was just left: YouTube may still speak of it, and its time must not count as the new one's. */
-  const left = useRef('');
-  const [page, setPage] = useState(1);
-  const [failed, setFailed] = useState(false);
   const callbacks = useRef({ onMessage, onFailed });
   useEffect(() => { callbacks.current = { onMessage, onFailed }; });
-
-  const { html, gate } = useMemo(() => {
+  // One page with one key, made from the first video, for as long as this view lives.
+  const [{ html, gate }] = useState(() => {
     const key = newKey();
-    return { html: playerPage({ ...current.current, key, appId: APP_ID }), gate: createMessageGate({ key, origin: ORIGIN, now: Date.now }) };
-    // A new page number means a new page with a new key.
-  }, [page]);
+    return { html: playerPage({ videoId, start: seconds(start), key, appId: APP_ID }), gate: createMessageGate({ key, origin: ORIGIN, now: Date.now }) };
+  });
 
   const waiting = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const fail = useCallback((reason: PlayerFailure) => {
-    clearTimeout(waiting.current);
-    setFailed(true);
-    callbacks.current.onFailed?.(reason);
-  }, []);
   useEffect(() => {
-    waiting.current = setTimeout(() => fail('timeout'), READY_MS);
+    waiting.current = setTimeout(() => callbacks.current.onFailed('timeout'), READY_MS);
     return () => clearTimeout(waiting.current);
-  }, [page, fail]);
+  }, []);
 
-  const run = useCallback((code: string) => web.current?.injectJavaScript(`window.app && window.app.${code}; true;`), []);
-  const load = useCallback((id: string, from: number) => {
-    if (!VIDEO_ID.test(id)) return;
-    left.current = id === current.current.videoId ? '' : current.current.videoId;
-    current.current = { videoId: id, start: seconds(from) };
-    run(`load(${JSON.stringify(id)}, ${seconds(from)})`);
-  }, [run]);
-  useImperativeHandle(ref, () => ({
-    play: () => run('play()'),
-    pause: () => run('pause()'),
-    seek: (to) => run(`seek(${seconds(to)})`),
-    load,
-  }), [run, load]);
+  useImperativeHandle(ref, () => {
+    const run = (code: string) => web.current?.injectJavaScript(`window.app && window.app.${code}; true;`);
+    return {
+      play: () => run('play()'),
+      pause: () => run('pause()'),
+      seek: (to) => run(`seek(${seconds(to)})`),
+      rate: (to) => run(`rate(${Number(to) || 1})`),
+      load: (id, from, play) => { if (VIDEO_ID.test(id)) run(`load(${JSON.stringify(id)}, ${seconds(from)}, ${play === true})`); },
+    };
+  }, []);
 
-  if (failed) {
-    return (
-      <View style={styles.failed}>
-        <Text style={styles.words}>{t('player.failed')}</Text>
-        <Pressable accessibilityRole="button" style={styles.again} onPress={() => { setFailed(false); setPage((n) => n + 1); }}>
-          <Text style={styles.againText}>{t('player.again')}</Text>
-        </Pressable>
-      </View>
-    );
-  }
   return (
     <LockedPage
-      key={page}
       ref={web}
       html={html}
-      onFailed={fail}
+      onFailed={(reason) => { clearTimeout(waiting.current); callbacks.current.onFailed(reason); }}
       onData={(data, from) => {
         const message = gate.read(data, from);
         if (!message) return;
         if (message.t === 'ready') clearTimeout(waiting.current);
-        if (message.t === 'state') {
-          if (message.video === left.current) return;
-          left.current = '';
-          current.current.start = message.time;
-        }
         callbacks.current.onMessage(message);
       }}
     />
   );
 }
 
-const styles = StyleSheet.create({
-  web: { flex: 1, backgroundColor: '#000' },
-  failed: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14, padding: 16, backgroundColor: color.raise },
-  words: { color: color.cream, fontFamily: font.text, fontSize: size.text, textAlign: 'center' },
-  again: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 22, borderRadius: 24, backgroundColor: color.gold },
-  againText: { color: color.ink, fontFamily: font.strong, fontSize: size.text },
-});
+const styles = StyleSheet.create({ web: { flex: 1, backgroundColor: '#000' } });

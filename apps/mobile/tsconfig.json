@@ -9,5 +9,5 @@
     "allowImportingTsExtensions": true,
     "types": ["node"]
   },
-  "include": ["src", "app.config.ts", "plugins/*.test.ts", "vitest.config.mts"]
+  "include": ["src", "test", "app.config.ts", "plugins/*.test.ts", "vitest.*.mts"]
 }

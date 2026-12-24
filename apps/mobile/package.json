@@ -9,6 +9,7 @@
     "start": "expo start --localhost",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "room": "vitest run --config vitest.room.mts",
     "bundle": "expo export --platform android --platform ios --output-dir .bundle",
     "icons": "node --experimental-strip-types scripts/icons.mjs",
     "android": "node scripts/android.mjs"
@@ -43,6 +44,10 @@
     "vitest": "5.0.5"
   },
   "overrides": {
-    "react-dom": "$react"
+    "react-dom": "$react",
+    "css-select": "7.0.0",
+    "css-what": "8.1.0",
+    "domutils": "4.1.2",
+    "minimatch": "11.0.13"
   }
 }

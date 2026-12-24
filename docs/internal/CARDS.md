@@ -54,7 +54,7 @@ Two sessions never edit the same lines; the Planner splits work by files.
   §7): the owner is told before they are touched.
 - Done when: two phones and a browser watch together for 30 minutes; locking the phone and coming back works, and a host who locks the phone is still host.
 - Tests: unit tests, the app against a real local server, a run on the emulator with a browser; the app's diagnostics page takes the place of the Test Lab hook.
-- State (24 Dec 2026): part A built ("away" on the server and in the site's People, faces in `/info`; the owner said yes on 23 Dec). Next: part B, the app's room.
+- State (24 Dec 2026): part A live (#1079: "away" on the server and in the site's People, faces in `/info`). Part B, the app's room: the engine under the screens is in, the screens follow in their own PR.
 - Owner's pick: none open for this step.
 
 ### NIGHT2. The whole board in one night: test → fix → test (owner, 17 Dec 2026; 🧭 Planner + 🔨 Developer)

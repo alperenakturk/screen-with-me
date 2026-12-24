@@ -36,10 +36,22 @@ export function playerPage({ videoId, start, key, appId }: PageOptions): string 
   let player = null;
   let wanted = ${JSON.stringify(videoId)};
   let early = null;
+  let plays = false;
+  let done = 0;
+  let quietUntil = 0;
   const report = () => {
-    if (!player) return;
+    if (!player || Date.now() < quietUntil) return;
     const named = /[?&]v=([\\w-]{11})(?:&|#|$)/.exec(player.getVideoUrl() || '');
-    send({ t: 'state', video: named ? named[1] : wanted, state: player.getPlayerState(), time: Math.max(0, player.getCurrentTime() || 0), duration: Math.max(0, player.getDuration() || 0), rate: player.getPlaybackRate() || 1, at: Date.now() });
+    send({ t: 'state', video: named ? named[1] : wanted, state: player.getPlayerState(), time: Math.max(0, player.getCurrentTime() || 0), duration: Math.max(0, player.getDuration() || 0), rate: player.getPlaybackRate() || 1, loaded: Math.min(1, Math.max(0, player.getVideoLoadedFraction() || 0)), at: Date.now(), done });
+  };
+  // Without "play" it only gets the video ready: the room is paused, or starts it in a moment.
+  // Right after it YouTube still tells how the video before stood, so nothing is said until something changes.
+  const show = ({ play, ...video }) => { plays = play; quietUntil = Date.now() + 1000; if (play) player.loadVideoById(video); else player.cueVideoById(video); };
+  const changed = ({ data }) => {
+    quietUntil = 0;
+    if (data === 1) plays = true;
+    if (data === 2 || data === 0) plays = false;
+    report();
   };
   window.onYouTubeIframeAPIReady = () => {
     const made = new YT.Player('player', {
@@ -52,28 +64,37 @@ export function playerPage({ videoId, start, key, appId }: PageOptions): string 
         onReady: () => {
           player = made;
           send({ t: 'ready' });
-          if (early) player.loadVideoById(early);
+          if (early) show(early);
           report();
         },
-        onStateChange: report,
+        onStateChange: changed,
         onPlaybackRateChange: report,
-        onError: (event) => send({ t: 'error', code: event.data }),
+        onError: (event) => send({ t: 'error', code: event.data, done }),
         onAutoplayBlocked: () => send({ t: 'blocked' }),
       },
     });
   };
-  setInterval(() => { if (player && player.getPlayerState() === 1) report(); }, 250);
-  window.app = {
-    play: () => player && player.playVideo(),
-    pause: () => player && player.pauseVideo(),
-    seek: (seconds) => { if (player) { player.seekTo(seconds, true); report(); } },
+  let quarter = 0;
+  setInterval(() => { if (player && (player.getPlayerState() === 1 || ++quarter % 4 === 0)) report(); }, 250);
+  const commands = {
+    play: () => { if (player) { plays = true; player.playVideo(); } },
+    pause: () => { plays = false; if (early) early.play = false; if (player) player.pauseVideo(); },
+    seek: (seconds) => {
+      if (!player) return;
+      // YouTube starts a video that only stands ready, or is over, when it is told to jump. Ours waits at the new place.
+      if (plays || [1, 2, 3].includes(player.getPlayerState())) player.seekTo(seconds, true);
+      else show({ videoId: wanted, startSeconds: seconds, play: false });
+    },
+    rate: (rate) => player && player.setPlaybackRate(rate),
     // Asked for before YouTube is ready, the newest one is kept until it is.
-    load: (id, startSeconds) => {
+    load: (id, startSeconds, play) => {
       wanted = id;
-      early = { videoId: id, startSeconds };
-      if (player) player.loadVideoById(early);
+      early = { videoId: id, startSeconds, play };
+      if (player) show(early);
     },
   };
+  // Counted and answered, so the app can tell a word from before its last command.
+  window.app = Object.fromEntries(Object.entries(commands).map(([name, run]) => [name, (...given) => { done++; run(...given); report(); }]));
 })();
 </script>
 <script nonce="${key}" src="https://www.youtube.com/iframe_api"></script>

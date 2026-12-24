@@ -1,0 +1,286 @@
+import { RoomConnection, type RoomConnectionOptions } from '@swm/shared/connection';
+import { ServerClock } from '@swm/shared/clock';
+import {
+  AWAY_CLOSE_CODE, expectedPosition, isShortMedia, LEFT_CLOSE_CODE,
+  type Avatar, type ClientMessage, type PlaybackState, type ServerMessage,
+} from '@swm/shared/protocol';
+import { SyncEngine } from '@swm/shared/sync-engine';
+import { createBridge, type PlayerView } from '../player/bridge.ts';
+import type { PlayerMessage } from '../player/messages.ts';
+import { createRoomStore, type RoomStore } from './room-store.ts';
+
+/** The part of `RoomConnection` the session uses, so a test can play the server. */
+export type Line = Pick<RoomConnection, 'connect' | 'close' | 'reconnect' | 'send' | 'setAway'>;
+
+export interface RoomSessionOptions {
+  origin: string;
+  roomId: string;
+  name: string;
+  avatar: Avatar;
+  /** This phone's id for this room (identity.ts). Never shown, never logged. */
+  cid: string;
+  /** Who I was here before the app was closed: with it the room gives me my seat back. */
+  prev?: string;
+  /** I have just made this room: the name it gets. It is saved at once. */
+  create?: string;
+  /** Who I am in the room now, to be kept for the next start. */
+  onSeat(memberId: string): void;
+  /** In voice the line stays open while the phone is locked. */
+  inVoice?(): boolean;
+  connect?(options: RoomConnectionOptions): Line;
+}
+
+/** Being in one room: the line to it, its clock, its state and the engine that keeps the player with the others. */
+export interface RoomSession {
+  store: RoomStore;
+  engine: SyncEngine;
+  send(message: ClientMessage): boolean;
+  /** The video to put up first and its second; later ones the session asks for itself. `null`: nothing YouTube can play. */
+  first(): { videoId: string; start: number } | null;
+  /** YouTube's page is on the screen with this video (`null`: it is gone). */
+  view(view: PlayerView, videoId: string, start: number): void;
+  view(view: null): void;
+  message(message: PlayerMessage): void;
+  /** "Play for everyone". */
+  play(): void;
+  /** YouTube's page did not come up, or broke: `player.problem` says so and the page goes. */
+  failed(): void;
+  /** "Try again" after a problem with the video. */
+  again(): void;
+  /** The app went out of sight, or is back. */
+  away(on: boolean): void;
+  /** "Try again" while there is no line to the room. */
+  retry(): void;
+  leave(): void;
+}
+
+const BUSY_TRIES = 5;
+const BUSY_MS = 2000;
+const BUSY_SPREAD_MS = 1000;
+/** So often a video that does not start is asked for again before we say so. */
+const OPEN_TRIES = 2;
+/** YouTube's numbers for: no such video, gone or private, and not allowed outside YouTube. */
+const REFUSED = [2, 100, 101, 150];
+
+export function createRoomSession(options: RoomSessionOptions): RoomSession {
+  const clock = new ServerClock();
+  const store = createRoomStore(() => clock.now());
+  const { inVoice = () => false } = options;
+  let { create } = options;
+  let page = false;
+  let hidden = false;
+  let gone = false;
+  /** The item the page shows, or was asked to show. */
+  let shown: string | null = null;
+  /** The page has it; the engine may have the player. */
+  let ready = false;
+  /** The page was told to start it as soon as it is there. */
+  let starts = false;
+  let attached = false;
+  let tries = 0;
+  /** When the state we follow was made (server time). */
+  let followed = 0;
+  let busy = 0;
+  let busyTimer: ReturnType<typeof setTimeout> | undefined;
+
+  const engine = new SyncEngine({
+    clock,
+    send: (message) => void line.send(message),
+    fastStart: true,
+    pastEnd: true,
+    onAutoplayBlocked: () => store.player({ blocked: true }),
+    onAutoplayCleared: () => store.player({ blocked: false }),
+    onStuck: () => openAgain(),
+    onEnded(itemId, past) {
+      if (past) return void line.send({ t: 'next', from: itemId, end: true, past: true });
+      const { playback, queue, settings } = store.get();
+      const loop = settings.loop === true && playback?.item != null && isShortMedia(playback.item.media);
+      if (settings.autoNext !== false || loop || queue.length === 0) line.send({ t: 'next', from: itemId, end: true });
+      else store.player({ over: true });
+    },
+  });
+  const bridge = createBridge({
+    now: () => Date.now(),
+    onOpened() { ready = true; detach(); settle(); },
+    onLost: () => openAgain(),
+    onRefused: (code) => problem(REFUSED.includes(code) ? 'refused' : 'stuck'),
+  });
+
+  function detach() { attached = false; engine.detach(); }
+
+  function first() {
+    const { playback } = store.get();
+    if (playback?.item?.media.kind !== 'youtube') return null;
+    // Without the server's clock a wrong phone clock could begin hours too late.
+    const start = clock.synced ? expectedPosition(playback, clock.now()) : playback.position;
+    return { videoId: playback.item.media.id, start: Math.max(0, start) };
+  }
+
+  /** Brings page and engine to where the room is. Called after everything that may have changed one of them. */
+  function settle() {
+    const { playback, player } = store.get();
+    const video = first();
+    if (!page || hidden || gone || !video || player.problem) return detach();
+    if (playback!.item!.id !== shown) {
+      detach();
+      shown = playback!.item!.id;
+      ready = false;
+      starts = !playback!.paused && engine.holdLeft() === 0;
+      bridge.show(video.videoId, video.start, starts);
+    } else if (!ready && starts && playback!.paused) {
+      starts = false;
+      bridge.pause();
+    } else if (ready && !attached) {
+      attached = true;
+      engine.attach(bridge);
+    }
+  }
+
+  function openAgain() {
+    if (++tries > OPEN_TRIES) return problem('stuck');
+    shown = null;
+    settle();
+  }
+
+  function problem(problem: 'refused' | 'stuck') {
+    store.player({ problem, blocked: false });
+    detach();
+    bridge.pause();
+    // Nobody waits for a video that will not come.
+    line.send({ t: 'ready', ready: true });
+  }
+
+  function follow(state: PlaybackState) {
+    const item = state.item?.id ?? null;
+    if (item !== engine.getState()?.item?.id) {
+      detach();
+      tries = 0;
+      store.player({ blocked: false, problem: null, over: false });
+    }
+    // The same state once more (the line was away) starts nothing.
+    if (!state.paused && state.updatedAt !== followed) store.player({ over: false });
+    followed = state.updatedAt;
+    engine.receive(state);
+    settle();
+  }
+
+  /** The room refused what I did. Its state as of now, because the engine takes an older one for a late echo. */
+  function undo() {
+    const { playback } = store.get();
+    if (!playback) return;
+    const now = clock.now();
+    engine.receive(clock.synced && playback.updatedAt <= now ? { ...playback, position: expectedPosition(playback, now), updatedAt: now } : playback);
+  }
+
+  function stop() {
+    clearTimeout(busyTimer);
+    detach();
+    bridge.pause();
+  }
+
+  function onMessage(message: ServerMessage) {
+    if (gone) return;
+    store.receive(message);
+    switch (message.t) {
+      case 'welcome':
+        busy = 0;
+        options.onSeat(message.you);
+        if (create !== undefined && message.owner && !message.settings?.saved) line.send({ t: 'settings', saved: true, name: create });
+        create = undefined;
+        {
+          const before = engine.getState();
+          follow(message.state);
+          // It kept what I did while the line was down, as if the room had yet to answer. The room never heard of it.
+          if (before && engine.getState() === before) undo();
+        }
+        break;
+      case 'state':
+        follow(message.state);
+        break;
+      case 'error':
+        if (message.code === 'not_host' || message.code === 'rate_limited') undo();
+        if (message.code === 'join_busy') {
+          line.close();
+          if (++busy > BUSY_TRIES) store.receive({ t: 'error', code: 'room_full' });
+          else busyTimer = setTimeout(() => line.connect(), BUSY_MS + Math.random() * BUSY_SPREAD_MS);
+        }
+        if (store.get().place === 'ended') { gone = true; stop(); line.close(); }
+        break;
+    }
+  }
+
+  const line = (options.connect ?? ((o) => new RoomConnection(o)))({
+    serverUrl: options.origin, roomId: options.roomId, name: options.name, avatar: options.avatar, cid: options.cid, clock, onMessage,
+    onStatus: (status) => store.link(status), handover: false, ...(options.prev ? { prev: options.prev } : {}),
+  });
+  line.connect();
+
+  return {
+    store,
+    engine,
+    send: (message) => !gone && line.send(message),
+    first,
+    view(next: PlayerView | null, videoId: string = '', start: number = 0) {
+      page = next !== null;
+      ready = false;
+      detach();
+      if (!next) {
+        shown = null;
+        bridge.view(null);
+        // The engine may have said that I am still loading. Nobody waits for a page that is gone.
+        if (!gone) line.send({ t: 'ready', ready: true });
+        return;
+      }
+      bridge.view(next, videoId, start);
+      // The room may have gone on while the page was being made.
+      shown = first()?.videoId === videoId ? store.get().playback!.item!.id : null;
+      settle();
+    },
+    message(message) {
+      bridge.message(message);
+      if (engine.hasStarted()) tries = 0;
+    },
+    play() {
+      const { playback, finished } = store.get();
+      if (gone || !playback?.item || !playback.paused) return;
+      const length = bridge.getDuration();
+      const over = finished || (length > 0 && playback.position >= length - 1);
+      // The room first: everybody starts at the same moment, however long this phone needs to load.
+      line.send({ t: 'play', position: over ? 0 : playback.position, at: clock.now() });
+    },
+    failed: () => problem('stuck'),
+    again() {
+      tries = 0;
+      shown = null;
+      store.player({ problem: null });
+      settle();
+    },
+    away(on) {
+      if (gone || hidden === on) return;
+      hidden = on;
+      if (on) {
+        // The engine lets go first: our own pause must never reach the room.
+        stop();
+        line.setAway(true);
+        if (!inVoice()) line.close(AWAY_CLOSE_CODE);
+        return;
+      }
+      line.setAway(false);
+      if (store.get().link === 'closed') line.connect();
+      else settle();
+    },
+    retry() {
+      if (gone) return;
+      clearTimeout(busyTimer);
+      line.reconnect();
+    },
+    leave() {
+      if (gone) return;
+      gone = true;
+      stop();
+      engine.destroy();
+      bridge.destroy();
+      line.close(LEFT_CLOSE_CODE);
+    },
+  };
+}

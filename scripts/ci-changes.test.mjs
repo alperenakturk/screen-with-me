@@ -31,7 +31,8 @@ test('decide: the phone app never releases the site (card APP2)', () => {
   assert.deepEqual(decide(['site.config.json']), { code: true, web: true, mobile: true, apk: false });
   assert.deepEqual(decide(['apps/web/public/app-config.json']), { code: true, web: true, mobile: true, apk: false });
   assert.deepEqual(decide(['.github/workflows/test.yml']), { code: true, web: true, mobile: true, apk: true });
-  assert.deepEqual(decide(['apps/server/src/index.ts']), { code: true, web: false, mobile: false, apk: false });
+  // The app lives on the server: its room check runs.
+  assert.deepEqual(decide(['apps/server/src/index.ts']), { code: true, web: false, mobile: true, apk: false });
 });
 
 test('the site\'s fingerprint ignores the phone app (card APP2)', () => {
@@ -165,7 +166,7 @@ test('main: the code a green PR run tested (its cache exists) is proven; any oth
   const runs = [{ id: 1, head_branch: 'main', event: 'push', status: 'completed', conclusion: 'success', head_sha: a }];
   const tree = (await outputs(dir, { EVENT: 'push' }, runs)).tree;
   const hit = await outputs(dir, { EVENT: 'push' }, runs, [{ key: testedKey(tree), ref: 'refs/pull/7/merge' }]);
-  assert.deepEqual(hit, { code: 'true', web: 'false', mobile: 'false', apk: 'false', tree, proven: 'true' });
+  assert.deepEqual(hit, { code: 'true', web: 'false', mobile: 'true', apk: 'false', tree, proven: 'true' });
   const miss = await outputs(dir, { EVENT: 'push' }, runs, [{ key: testedKey('0'.repeat(40)), ref: 'refs/pull/8/merge' }]);
   assert.equal(miss.proven, 'false', 'a combination no PR tested: main runs the PR test jobs');
   void b;

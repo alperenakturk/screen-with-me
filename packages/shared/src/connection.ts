@@ -29,6 +29,11 @@ export interface RoomConnectionOptions {
    * Lab's fake friends, which share the tab with the real room connection.
    */
   handover?: boolean;
+  /**
+   * Card APP3 (the phone app): the member id this phone had here before the app was closed, so the room gives it its seat
+   * back. The site keeps that id in the tab (the handover above).
+   */
+  prev?: string;
 }
 
 /** Bağlanınca saati hızlıca öğrenmek için ilk birkaç ping sık atılır. */
@@ -88,7 +93,7 @@ export class RoomConnection {
   private away = false;
 
   constructor(private readonly options: RoomConnectionOptions) {
-    this.memberId = options.handover === false ? null : takeHandover(options.roomId);
+    this.memberId = options.prev ?? (options.handover === false ? null : takeHandover(options.roomId));
   }
 
   connect(): void {

@@ -265,8 +265,8 @@ describe('handover: false (the Test Lab\'s fake friends)', () => {
     });
     return map;
   }
-  const open = (handover?: boolean) => {
-    const conn = new RoomConnection({ serverUrl: 'http://test', roomId: 'abc123', name: 'Ali', clock: new ServerClock(() => Date.now()), onMessage: () => {}, ...(handover === undefined ? {} : { handover }) });
+  const open = (handover?: boolean, prev?: string) => {
+    const conn = new RoomConnection({ serverUrl: 'http://test', roomId: 'abc123', name: 'Ali', clock: new ServerClock(() => Date.now()), onMessage: () => {}, ...(handover === undefined ? {} : { handover }), ...(prev === undefined ? {} : { prev }) });
     conn.connect();
     return conn;
   };
@@ -294,5 +294,16 @@ describe('handover: false (the Test Lab\'s fake friends)', () => {
     expect(hello?.prev).toBe('m-real');
     real.close();
     expect(map.has('swm:prev:abc123')).toBe(true);
+  });
+
+  it('the phone app brings the member id it kept itself; a later welcome replaces it', async () => {
+    open(false, 'm-phone');
+    await vi.advanceTimersByTimeAsync(1);
+    const socket = FakeSocket.all[0]!;
+    expect(socket.sent.find((m) => m.t === 'hello')).toMatchObject({ prev: 'm-phone' });
+    socket.emit('message', { t: 'welcome', you: 'm-new' });
+    socket.closeWith(1006);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(FakeSocket.all[1]!.sent.find((m) => m.t === 'hello')).toMatchObject({ prev: 'm-new' });
   });
 });
