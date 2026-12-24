@@ -42,7 +42,7 @@ export function VideoPlace({ session, state, place, onAdd }: VideoPlaceProps) {
   const elsewhere = item != null && item.media.kind !== 'youtube';
   useSecond(elsewhere && !playback!.paused);
   const may = mayOf(state);
-  if (item && !elsewhere && !player.problem) return <Player session={session} />;
+  if (item && !elsewhere && !player.problem) return <Player key={player.page} session={session} />;
 
   const roomy = place.w >= 330;
   const tall = place.h > place.w;
@@ -58,7 +58,9 @@ export function VideoPlace({ session, state, place, onAdd }: VideoPlaceProps) {
   );
   const next = queue.length > 0 && <Button small look="night" icon="next" label={t('video.next')} onPress={session.next} />;
 
-  if (!item) return card('waiting', t('room.nothing'), null, may.steer || may.queue ? <Button small look="night" icon="plus" label={t('room.add.video')} onPress={onAdd} /> : null);
+  const mayAdd = may.steer || may.queue;
+
+  if (!item) return card('waiting', t('room.nothing'), null, mayAdd ? <Button small look="night" icon="plus" label={t('room.add.video')} onPress={onAdd} /> : null);
   if (elsewhere) {
     const paused = playback!.paused;
     return card('waiting', item.title ?? t('video.elsewhere'), item.title ? t('video.elsewhere') : t('video.elsewhere.body'), (
@@ -73,8 +75,10 @@ export function VideoPlace({ session, state, place, onAdd }: VideoPlaceProps) {
     const { id } = item.media as { id: string };
     return card('sorry', t('video.refused'), item.title, (
       <>
-        <Button small look="night" label={t('video.refused.open')} onPress={() => void Linking.openURL(`https://www.youtube.com/watch?v=${id}`).catch(() => {})} />
-        {next}
+        {queue.length > 0
+          ? <Button small icon="next" label={t('video.next')} onPress={session.next} style={styles.even} />
+          : mayAdd && <Button small icon="plus" label={t('room.add.video')} onPress={onAdd} style={styles.even} />}
+        <Button small look="outline" label={t('video.refused.open')} onPress={() => void Linking.openURL(`https://www.youtube.com/watch?v=${id}`).catch(() => {})} style={styles.even} />
       </>
     ));
   }
@@ -87,5 +91,6 @@ const styles = StyleSheet.create({
   words: { flexShrink: 1, gap: 8 },
   middle: { alignItems: 'center', justifyContent: 'center' },
   title: { fontFamily: font.title, fontSize: 21, lineHeight: 25 },
+  even: { minWidth: 164 },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10, marginTop: 4 },
 });

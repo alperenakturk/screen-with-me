@@ -1,7 +1,7 @@
 import { RoomConnection, type RoomConnectionOptions } from '@swm/shared/connection';
 import { ServerClock } from '@swm/shared/clock';
 import {
-  AWAY_CLOSE_CODE, expectedPosition, isShortMedia, LEFT_CLOSE_CODE,
+  AWAY_CLOSE_CODE, cleanChatText, expectedPosition, isShortMedia, LEFT_CLOSE_CODE,
   type Avatar, type ClientMessage, type PlaybackState, type ServerMessage,
 } from '@swm/shared/protocol';
 import { SyncEngine } from '@swm/shared/sync-engine';
@@ -67,6 +67,8 @@ const BUSY_MS = 2000;
 const BUSY_SPREAD_MS = 1000;
 /** So often a video that does not start is asked for again before we say so. */
 const OPEN_TRIES = 2;
+/** A page that broke while nobody looked may say so only now. */
+const BACK_MS = 3000;
 /** YouTube's numbers for: no such video, gone or private, and not allowed outside YouTube. */
 const REFUSED = [2, 100, 101, 150];
 
@@ -89,6 +91,11 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
   let tries = 0;
   /** When the state we follow was made (server time). */
   let followed = 0;
+  /** The page broke while the app was out of sight; when it is back there comes a new one. */
+  let broken = false;
+  let backAt = -Infinity;
+  /** What I said and the room has not shown yet. */
+  let pending: string[] = [];
   let busy = 0;
   let busyTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -150,6 +157,16 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
     settle();
   }
 
+  /** Another page in the place of a broken one, without a word: `first` says where it begins. */
+  function newPage() {
+    broken = false;
+    page = false;
+    ready = false;
+    shown = null;
+    detach();
+    store.player({ page: store.get().player.page + 1 });
+  }
+
   function problem(problem: 'refused' | 'stuck') {
     store.player({ problem, blocked: false });
     detach();
@@ -188,6 +205,7 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
 
   function onMessage(message: ServerMessage) {
     if (gone) return;
+    const seat = store.get().me;
     store.receive(message);
     switch (message.t) {
       case 'welcome':
@@ -201,11 +219,22 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
           // It kept what I did while the line was down, as if the room had yet to answer. The room never heard of it.
           if (before && engine.getState() === before) undo();
         }
+        {
+          // The line died with something I had said on it: what the room does not know was not said.
+          const lost = pending.filter((text) => !message.chat.some((m) => (m.by.id === message.you || m.by.id === seat) && m.text === cleanChatText(text)));
+          pending = [];
+          if (lost.length) store.unsent(lost.join(' '));
+        }
+        break;
+      case 'chat':
+        if (message.message.by.id === store.get().me) pending.shift();
         break;
       case 'state':
         follow(message.state);
         break;
-      case 'error':
+      case 'error': {
+        const text = message.code === 'rate_limited' ? pending.shift() : undefined;
+        if (text !== undefined) store.unsent(text);
         if (message.code === 'not_host' || message.code === 'rate_limited') undo();
         if (message.code === 'join_busy') {
           line.close();
@@ -214,6 +243,7 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
         }
         if (store.get().place === 'ended') { gone = true; stop(); line.close(); }
         break;
+      }
     }
   }
 
@@ -226,7 +256,11 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
   return {
     store,
     engine,
-    send: (message) => !gone && line.send(message),
+    send(message) {
+      if (gone || !line.send(message)) return false;
+      if (message.t === 'chat' && message.to === undefined) pending.push(message.text);
+      return true;
+    },
     first,
     view(next: PlayerView | null, videoId: string = '', start: number = 0) {
       page = next !== null;
@@ -275,7 +309,11 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
       voted = new Set(up ? [...voted, id] : [...voted].filter((one) => one !== id));
       return voted;
     },
-    failed: () => problem('stuck'),
+    failed() {
+      if (hidden) broken = true;
+      else if (Date.now() - backAt < BACK_MS) newPage();
+      else problem('stuck');
+    },
     again() {
       tries = 0;
       shown = null;
@@ -293,6 +331,8 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
         return;
       }
       line.setAway(false);
+      backAt = Date.now();
+      if (broken) newPage();
       if (store.get().link === 'closed') line.connect();
       else settle();
     },

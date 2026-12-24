@@ -34,7 +34,8 @@ describe('the words of a room', () => {
     expect(mayOf({ settings: { waitForAll: true }, hostId: null, me: null })).toEqual({ host: false, steer: true, queue: true, react: true });
   });
 
-  it('has a sentence for every "no"', () => {
+  it('has a sentence for every "no", and none for what the app asks again by itself', () => {
     expect([noWords('not_host'), noWords('queue_full'), noWords('table_own')]).toEqual(['Only the host can do that here', 'The queue is full', 'That did not work']);
+    expect(noWords('join_busy')).toBeNull();
   });
 });

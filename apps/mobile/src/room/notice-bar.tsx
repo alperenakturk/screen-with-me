@@ -6,15 +6,15 @@ import { color, font } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
 import type { Notice } from './notice.ts';
 
-export interface NoticeBarProps { notice: Notice; me: string | null; session: RoomSession; wide: boolean; onAdd(): void }
+export interface NoticeBarProps { notice: Notice; me: string | null; session: RoomSession; wide: boolean; /** Without it nobody is asked to add a video. */ onAdd: (() => void) | null }
 
 /** The one thing to say right now, between video and faces, with what can be done about it. */
 export function NoticeBar({ notice, me, session, wide, onAdd }: NoticeBarProps) {
   if (notice.kind === 'lost') {
     return (
-      <View style={styles.card} accessibilityLiveRegion="polite">
-        <Words kind="bold" max={1.4} style={styles.head}>{t('say.lost')}</Words>
-        <Words max={1.4} style={styles.body}>{t('say.lost.body')}</Words>
+      <View style={styles.card}>
+        <Words kind="bold" max={1.4} live style={styles.head}>{t('say.lost')}</Words>
+        <Words max={1.4} live style={styles.body}>{t('say.lost.body')}</Words>
         <Button small label={t('say.lost.now')} onPress={session.retry} style={styles.start} />
       </View>
     );
@@ -42,7 +42,7 @@ export function NoticeBar({ notice, me, session, wide, onAdd }: NoticeBarProps) 
     }
     case 'over': return line(t('say.over'), notice.next
       ? <Button small icon="next" label={t('say.over.next')} onPress={session.next} />
-      : <Button small icon="plus" label={t('say.over.add')} onPress={onAdd} />);
+      : onAdd && <Button small icon="plus" label={t('say.over.add')} onPress={onAdd} />);
   }
 }
 

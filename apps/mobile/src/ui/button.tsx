@@ -38,10 +38,21 @@ export function Button({ label, look = 'gold', icon, onPress, disabled, small, s
   );
 }
 
-export interface RoundProps { icon: IconName; label: string; onPress(): void; look?: 'raise' | 'cream' | 'gold' | 'night' | 'bare'; size?: number; disabled?: boolean }
+export interface RoundProps {
+  icon: IconName;
+  label: string;
+  onPress(): void;
+  look?: 'raise' | 'cream' | 'gold' | 'night' | 'bare';
+  size?: number;
+  disabled?: boolean;
+  /** Under the circle, where the drawing alone could mean something else. */
+  words?: string | false;
+  /** One of many in a list: a smaller, paler drawing. */
+  quiet?: boolean;
+}
 
 /** A round button with a drawing only; `label` is what a screen reader says. */
-export function Round({ icon, label, onPress, look = 'raise', size = 48, disabled }: RoundProps) {
+export function Round({ icon, label, onPress, look = 'raise', size = 48, disabled, words, quiet }: RoundProps) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -49,9 +60,12 @@ export function Round({ icon, label, onPress, look = 'raise', size = 48, disable
       accessibilityState={{ disabled: disabled === true }}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [styles.round, { width: size, height: size, borderRadius: size / 2 }, look !== 'bare' && styles[look], pressed && styles.pressed, disabled && styles.off]}
+      style={({ pressed }) => [styles.over, pressed && styles.pressed, disabled && styles.off]}
     >
-      <View pointerEvents="none"><Icon name={icon} tint={dark(look) ? color.ink : color.cream} /></View>
+      <View pointerEvents="none" style={[styles.round, { width: size, height: size, borderRadius: size / 2 }, look !== 'bare' && styles[look]]}>
+        <Icon name={icon} size={quiet ? 18 : 24} tint={dark(look) ? color.ink : quiet ? color.soft : color.cream} />
+      </View>
+      {words && <Words kind="smallest" lines={1} max={1.2} center>{words}</Words>}
     </Pressable>
   );
 }
@@ -61,6 +75,7 @@ const styles = StyleSheet.create({
   small: { minHeight: 48, borderRadius: 24, paddingHorizontal: 18 },
   smallWords: { fontSize: 16, lineHeight: 21 },
   withIcon: { paddingLeft: 14 },
+  over: { alignItems: 'center', gap: 3 },
   round: { alignItems: 'center', justifyContent: 'center' },
   gold: { backgroundColor: color.gold },
   cream: { backgroundColor: color.cream },

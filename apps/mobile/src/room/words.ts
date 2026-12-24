@@ -3,10 +3,15 @@ import type { ChatLine, RoomState } from '../core/room-store.ts';
 import { t, type TextKey } from '../texts/index.ts';
 
 /** What the room's "no" means for a person. What nobody asked for (`null`) is not said. */
-const NO: Partial<Record<ErrorCode, TextKey>> = {
+const NO: Partial<Record<ErrorCode, TextKey | null>> = {
+  // The session asks again by itself.
+  join_busy: null, not_joined: null,
   not_host: 'no.host', rate_limited: 'no.fast', flood: 'no.fast', queue_full: 'no.queue', bad_message: 'no.link', private_gone: 'no.gone', others_watching: 'no.film',
 };
-export const noWords = (code: ErrorCode): string => t(NO[code] ?? 'no.other');
+export function noWords(code: ErrorCode): string | null {
+  const key = NO[code];
+  return key === null ? null : t(key ?? 'no.other');
+}
 
 /** 65 → "1:05", 3700 → "1:01:40". */
 export function timeWords(seconds: number): string {

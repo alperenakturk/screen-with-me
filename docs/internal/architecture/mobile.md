@@ -2,13 +2,17 @@
 
 What is built, how it works, how to build and test it. Why it looks and behaves this way: `../design/mobile-app-spec.md`
 (approved 23 Dec 2026), the pictures `../design/mobile-app/`, the research `../research/mobile-app.md`.
-State: step 1 "Room" (card APP3) is being built: the app's room works without a screen, tested against the real server. Android is built and tried on an emulator, the iPhone part is
-written and bundled but **never compiled** (needs a Mac).
+State: step 1 "Room" (card APP3): the way in, the room and its sheets stand and were tried on an Android emulator (phone,
+smallest phone, tablet both ways, letters at 200 %, both languages) against a local server with real YouTube. **Never tried:**
+a real phone, an iPhone (written and bundled, never compiled; needs a Mac).
 
 ## Where things are
 | Part | File | Notes |
 |---|---|---|
-| Screens | `src/app/` | `index.tsx` first screen; `dev.tsx` diagnostics; `+native-intent.ts`: an address that opens the app always leads to the first screen, never into a room |
+| Pages | `src/app/` | `index.tsx` first screen, `join.tsx`, `ticket.tsx`, `me.tsx` (name, face, language), `room.tsx`; `dev.tsx` diagnostics; `+native-intent.ts`: an address that opens the app always leads to the first screen, never into a room |
+| Ways | `src/go.ts`, `src/phone.ts`, `src/core/visits.ts` | See "The screens" |
+| Room's screen | `src/room/`, `src/room/sheets/` | See "The screens" |
+| Pieces | `src/ui/` | Buttons, faces, fields, sheets, the ticket, the light, the mascot. `fit.ts` knows the real widths of the title font: a name breaks between words only |
 | Look | `src/ui/theme.ts` | The only place for colours, fonts, sizes; `theme.test.ts` holds text to 4.5:1 |
 | Texts | `src/texts/` | `en.ts` (keys), `tr.ts`; the test compares keys and `{placeholders}` |
 | Places | `src/layout/room-layout.ts` | One function gives every rectangle of a room for any window; the test runs it over thousands of windows: nothing touches the video, the player is never under 200 × 200. Typing in a low window: first faces and buttons go, then `apart` says that the message field opens on a page of its own. Smallest window looked at: 260 × 320 |
@@ -49,6 +53,31 @@ bridge to the player. Screens read `session.store` and call the session; no scre
   brought along as `prev` after a restart of the app.
 - **Checked against a real server:** `npm run room` (`test/room.check.ts`; address in `ROOM_SERVER`): phones with a stand-in
   for YouTube's page and a friend on the website, in eight real rooms at once, about 25 seconds.
+
+## The screens
+- **The visit lives outside the screens** (`visits.ts`, made in `phone.ts`): turning the phone, another text size or another page
+  changes nothing about the connection. `goHome()` is the only way out; the phone's Back button in a room asks first.
+- **A room's id is never in a page's address** (`go.ts` keeps where the next tap leads). Nothing connects before the ticket is
+  torn or "Just come in" / "Back to the room" is pressed.
+- **`room-screen.tsx` places, the parts draw.** It asks `roomLayout` for every rectangle and puts each part into its own. **The
+  player keeps one place in the tree**, so a new layout, the keyboard, a sheet or a turned tablet never loads YouTube's page
+  again. It is not drawn at all while a sheet takes the whole page or a low window gives typing a page of its own.
+- **A new YouTube page only when the old one is gone:** `player.page` is the page's key. The session raises it when the phone
+  ended the page in the background, or when it fails within three seconds of coming back; nobody sees an error for that.
+- **A link that opens the app while it is open changes nothing** (`+native-intent.ts` answers `null`), so there is never a second
+  room page with a second player. Two quick taps open or make a room once (`go.ts`, 700 ms).
+- **One thing is said at a time** (`notice.ts`, the bar under the video): line lost, somebody at the door, "tap the video for
+  sound", paused, over. A lost line is said after two seconds.
+- **The light** goes to whoever acted last (`people.ts` `whoActed`) for six seconds; a reaction jumps out of their face, once,
+  and never over the video. Where the faces under the light would not fit they stand in rows without it.
+- **Sheets** (`ui/sheet.tsx`) stand below the video, beside it on a tablet. Only Find with nothing on takes the whole page.
+  The words in the message field and the place in the chat stay while a sheet is open.
+- **A message is never lost quietly:** what the server turned away (too fast) or what a dropped line swallowed comes back into the
+  empty message field (`unsent` in the store). After a reconnect the session looks for its texts in the history.
+- **Notices of the room** ("Alex came in") stand where `toastPlace` says: never on the video, never on the message field.
+- **What a person may not do is not offered** (`words.ts` `mayOf`); the server decides anyway.
+- **Votes:** the server tells how many, never whose. Mine are remembered for the visit (`session.vote`).
+- An old build (`app-config.ts` `mustUpdate`) sees only "please update".
 
 ## The player's walls
 The web view is treated as a stranger, because adverts and redirects run in it.
@@ -91,7 +120,7 @@ the hostile page, both languages. Every other build does not contain it (`metro.
   the file picker (`runOpenPanelWith`, only from iOS 18.4) and the place (never give that build a location text). To try:
   the hostile page as a whole, a "click" made by a script (`a.click()`), whether YouTube accepts our address (error 153).
 - **Before rooms are saved (step 1):** the app's own store must be left out of iPhone backups (`Documents/SQLite`); Android does it.
-- The first screen is only its light and words. Half a screen with text at 200 % is tight; step 1 builds the real one.
 - `com.moviemigo.devclient` is a stand-in; the owner picks the final app id before the first public file (spec §14). Then change it in
   `app.config.ts`, `scripts/check-apk.mjs` and `src/app/dev.tsx`. The last word must not be a real internet ending.
-- Links from the web into a room (step 1), the update screen that uses `mustUpdate` (step 1), rooms, voice, Shorts, cameras.
+- A web link that opens the app at its ticket, YouTube's "Share" into Find, the room's other rules for the host (only on the site
+  so far), pictures and games of the site (the chat says where to see them), voice, Shorts full screen, cameras.

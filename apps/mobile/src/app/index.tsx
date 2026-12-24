@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { SavedRoom } from '../core/saved-rooms.ts';
 import type { RoomInfo } from '../core/site-api.ts';
 import { others, thereWords } from '../core/who.ts';
-import { goIn, toMe } from '../go.ts';
+import { goIn, toJoin, toMe } from '../go.ts';
 import { mine, rooms, site, useLanguage, visits } from '../phone.ts';
 import { getLanguage, t } from '../texts/index.ts';
 import { Button, Round } from '../ui/button.tsx';
@@ -26,7 +26,7 @@ const nameOf = (room: SavedRoom) => room.name ?? friendlyRoomName(room.id, getLa
 /** The saved rooms, and who is in the newest of them. `undefined`: not asked yet; `null`: no answer. */
 function useHome() {
   const [list, setList] = useState(rooms.list);
-  const [info, setInfo] = useState<RoomInfo | null | undefined>(undefined);
+  const [answer, setAnswer] = useState<{ id: string; info: RoomInfo | null }>();
   useFocusEffect(useCallback(() => {
     let here = true;
     const look = () => {
@@ -34,7 +34,7 @@ function useHome() {
       setList(now);
       const [last] = now;
       if (!last || AppState.currentState !== 'active') return;
-      void site.info(last.id).then((answer) => { if (here) setInfo(answer && others(answer, last, mine.get()?.name ?? null)); });
+      void site.info(last.id).then((info) => { if (here) setAnswer({ id: last.id, info: info && others(info, last, mine.get()?.name ?? null) }); });
     };
     look();
     const again = setInterval(look, ASK_MS);
@@ -43,8 +43,10 @@ function useHome() {
   }, []));
   const forget = (room: SavedRoom) => Alert.alert(t('home.forget', { room: nameOf(room) }), t('home.forget.body'), [
     { text: t('cancel'), style: 'cancel' },
-    { text: t('home.forget.yes'), style: 'destructive', onPress: () => { rooms.forget(room.id); setInfo(undefined); setList(rooms.list()); } },
+    { text: t('home.forget.yes'), style: 'destructive', onPress: () => { rooms.forget(room.id); setList(rooms.list()); } },
   ], { cancelable: true });
+  // What was said of another room is not said of this one.
+  const info = answer && answer.id === list[0]?.id ? answer.info : undefined;
   return { list, info, forget };
 }
 
@@ -79,9 +81,17 @@ export default function Home() {
   const title = titleSize(name, room, { most: Math.round(under ? Math.min(biggest, 34) : biggest), least: 15, lines: last ? (under ? 2 : 3) : 4, ...(last && !under ? { high: (lying ? 1.88 : 2.1) * reach - rest } : {}) });
   const there = info === undefined ? null : info === null ? t('home.offline') : thereWords(info, t);
 
-  const heading = (
-    <Words header max={1} style={{ color: color.ink, fontFamily: font.title, fontSize: title, lineHeight: Math.round(title * 1.02), letterSpacing: -title / 80 }}>{name}</Words>
-  );
+  const words = <Words header max={1} style={{ color: color.ink, fontFamily: font.title, fontSize: title, lineHeight: Math.round(title * 1.02), letterSpacing: -title / 80 }}>{name}</Words>;
+  const heading = last ? (
+    <Pressable
+      accessibilityRole="header"
+      accessibilityActions={[{ name: 'delete', label: t('home.forget.yes') }]}
+      onAccessibilityAction={() => forget(last)}
+      onLongPress={() => forget(last)}
+    >
+      {words}
+    </Pressable>
+  ) : words;
   const faces = (tone: 'ink' | 'cream') => !!info?.people.length && <FaceRow people={info.people} size={face} edge={tone === 'ink' ? '#ffb552' : color.night} />;
   const back = (tone: 'ink' | 'cream') => last && <Button small label={t('home.back')} look={tone === 'ink' ? 'ink' : 'gold'} onPress={() => void goIn({ room: last.id })} style={!lying && styles.start} />;
   const detail = (tone: 'ink' | 'cream') => (last ? (
@@ -94,12 +104,12 @@ export default function Home() {
   const buttons = last ? (
     <>
       <Button label={t('home.new')} look="bright" onPress={() => void goIn('new')} style={!wide && styles.half} />
-      <Button label={t('home.join')} look="outline" onPress={() => router.push('/join')} style={!wide && styles.half} />
+      <Button label={t('home.join')} look="outline" onPress={toJoin} style={!wide && styles.half} />
     </>
   ) : (
     <>
       <Button label={t('first.open')} onPress={() => void goIn('new')} />
-      <Button label={t('home.join')} look="outline" onPress={() => router.push('/join')} />
+      <Button label={t('home.join')} look="outline" onPress={toJoin} />
     </>
   );
 

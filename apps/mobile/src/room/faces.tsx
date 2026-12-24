@@ -11,7 +11,7 @@ import { Words } from '../ui/words.tsx';
 import { aroundLight, rowOf } from './people.ts';
 import { REACTION_MS, type Reaction } from './use-room.ts';
 
-/** A reaction jumps from the face of whoever sent it. Never upwards: the video is there. */
+/** A reaction jumps beside the face of whoever sent it, over its right edge. Never higher than the face: the video is there. */
 function Jump({ reaction, size }: { reaction: Reaction; size: number }) {
   const still = useReducedMotion();
   const grown = useSharedValue(still ? 1 : 0);
@@ -21,9 +21,11 @@ function Jump({ reaction, size }: { reaction: Reaction; size: number }) {
     seen.value = withDelay(REACTION_MS - 320, withTiming(0, { duration: 300 }));
   }, [grown, seen, still]);
   const style = useAnimatedStyle(() => ({ opacity: seen.value, transform: [{ scale: grown.value }] }));
+  const letter = Math.max(26, size * 0.42);
+  const box = Math.round(letter * 1.38);
   return (
-    <Animated.View pointerEvents="none" style={[styles.jump, { left: size * 0.5, top: size * 0.36 }, style]}>
-      <Words max={1} style={{ fontSize: Math.max(26, size * 0.42), lineHeight: Math.max(36, size * 0.58) }}>{reaction.emoji}</Words>
+    <Animated.View pointerEvents="none" style={[styles.jump, { left: size - box / 2 + 2, top: size * 0.44 - box / 2, width: box }, style]}>
+      <Words max={1} center style={{ fontSize: letter, lineHeight: box }}>{reaction.emoji}</Words>
     </Animated.View>
   );
 }
@@ -59,38 +61,41 @@ export function Faces({ layout, people, me, lit, waiting, reactions, onPress }: 
   const props = (m: Member, size: number) => ({ member: m, me, size, waiting: waiting.includes(m.id), reaction: reactions.get(m.id) });
   /** From the video's lower edge to our place. */
   const gap = faceArea.y - (video.y + video.h);
-  const beam = (size: number, center: number) => {
-    const width = Math.round(size * 2.15);
-    return <View pointerEvents="none" style={{ position: 'absolute', top: -gap, left: center - width / 2 }}><Beam top={Math.round(size * 0.5)} bottom={width} height={Math.min(faceArea.h + gap - 2, Math.round(size * 1.86))} /></View>;
-  };
+  const light = (center: number, top: number, bottom: number, height: number) => (
+    <View pointerEvents="none" style={{ position: 'absolute', top: -gap, left: center - bottom / 2 }}><Beam top={Math.round(top)} bottom={Math.round(bottom)} height={Math.round(height)} /></View>
+  );
+  const beam = (size: number, center: number) => light(center, size * 0.5, size * 2.15, Math.min(faceArea.h + gap - 2, size * 1.86));
 
   let content;
   if (faces === 'big' && faceArea.w > faceArea.h) {
     const small = Math.round(faceSize * (faceSize > 100 ? 0.743 : 0.773));
-    const light = faceArea.h >= faceSize * 1.7;
+    const bright = faceArea.h >= faceSize * 1.7;
     const places = Math.max(1, Math.min(7, Math.floor(faceArea.w / (faceSize * 1.32))));
     const { shown, more } = rowOf(people, me, lit, places);
-    const order = aroundLight(shown, me, light ? lit : null);
+    const order = aroundLight(shown, me, bright ? lit : null);
     const alone = people.length === 1;
-    const step = faceArea.w / (alone ? 3 : order.length + (more > 0 ? 0.6 : 0));
-    const center = (i: number) => step * (i + 0.5);
-    const top = (size: number) => (light ? Math.round(faceSize * 0.33) + (size === faceSize ? 0 : Math.round((faceSize - small) * 1.3)) : 8);
+    const slots = alone ? 3 : order.length + (more > 0 ? 0.6 : 0);
+    // On a wide place they sit together in the middle, not one in each corner.
+    const step = Math.min(faceArea.w / slots, faceSize * 2.1);
+    const start = (faceArea.w - step * slots) / 2;
+    const center = (i: number) => start + step * (i + 0.5);
+    const top = (size: number) => (bright ? Math.round(faceSize * 0.33) + (size === faceSize ? 0 : Math.round((faceSize - small) * 1.3)) : 8);
     content = (
       <>
-        {light && order.map((m, i) => (m.id === lit ? <View key="beam" style={StyleSheet.absoluteFill}>{beam(faceSize, center(alone ? 1 : i))}</View> : null))}
+        {bright && order.map((m, i) => (m.id === lit ? <View key="beam" style={StyleSheet.absoluteFill}>{beam(faceSize, center(alone ? 1 : i))}</View> : null))}
         {alone && [0, 2].map((i) => <View key={i} style={[styles.seat, { width: small, height: small, borderRadius: small / 2, left: center(i) - small / 2, top: top(small) }]} />)}
         {order.map((m, i) => {
-          const inLight = light && m.id === lit;
+          const inLight = bright && m.id === lit;
           const size = inLight ? faceSize : small;
           const width = Math.min(step - 4, faceSize * 1.9);
           return (
             <View key={m.id} style={{ position: 'absolute', alignItems: 'center', width, left: center(alone ? 1 : i) - width / 2, top: top(size) }}>
-              <Person {...props(m, size)} lit={inLight} dim={light && lit !== null && !inLight} />
-              <Words kind={inLight ? 'bold' : 'smallStrong'} tone={inLight ? 'ink' : 'cream'} lines={1} max={1.3} style={[styles.name, light && lit !== null && !inLight && styles.dim]}>{nameOf(m)}</Words>
+              <Person {...props(m, size)} lit={inLight} dim={bright && lit !== null && !inLight} />
+              <Words kind={inLight ? 'bold' : 'smallStrong'} tone={inLight ? 'ink' : 'cream'} lines={1} max={1.3} style={[styles.name, bright && lit !== null && !inLight && styles.dim]}>{nameOf(m)}</Words>
             </View>
           );
         })}
-        {more > 0 && <Words kind="bold" max={1.2} style={{ position: 'absolute', right: 6, top: top(small) + small / 2 - 12 }}>{t('room.more', { n: more })}</Words>}
+        {more > 0 && <Words kind="bold" max={1.2} style={{ position: 'absolute', left: start + step * order.length + 2, top: top(small) + small / 2 - 12 }}>{t('room.more', { n: more })}</Words>}
       </>
     );
   } else if (faces === 'big' || (faces === 'column' && faceArea.w >= 180)) {
@@ -135,13 +140,13 @@ export function Faces({ layout, people, me, lit, waiting, reactions, onPress }: 
   } else {
     // One row: the light on the first, the others a little over each other when there are many.
     const inLight = people.some((m) => m.id === lit) ? lit : null;
-    const loose = people.length <= Math.floor((faceArea.w - 14) / (faceSize + 14));
+    const loose = people.length * (faceSize + 14) - 4 <= faceArea.w;
     const step = loose ? faceSize + 14 : faceSize * 0.74;
     const places = Math.max(1, Math.floor((faceArea.w - 14 - faceSize - (inLight ? 14 : 0) - 40) / step) + 1);
     const { shown, more } = rowOf(people, me, inLight, loose ? people.length : places);
     content = (
       <>
-        {inLight && gap > 0 && gap < 40 && beam(faceSize * 0.82, 6 + faceSize / 2)}
+        {inLight && gap > 0 && gap < 40 && light(6 + faceSize / 2, faceSize * 0.5, (faceSize + 8) * 1.3, gap + (faceArea.h + faceSize) / 2 + 10)}
         <View style={styles.line}>
           {shown.map((m, i) => (
             <View key={m.id} style={i > 0 && { marginLeft: loose || (i === 1 && inLight) ? 14 : -faceSize * 0.26 }}>
@@ -154,7 +159,7 @@ export function Faces({ layout, people, me, lit, waiting, reactions, onPress }: 
     );
   }
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={t('room.people', { n: people.length })} onPress={onPress} style={StyleSheet.absoluteFill}>{content}</Pressable>
+    <Pressable accessibilityRole="button" accessibilityLabel={t(people.length === 1 ? 'room.people.one' : 'room.people', { n: people.length })} onPress={onPress} style={StyleSheet.absoluteFill}>{content}</Pressable>
   );
 }
 

@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { StyleSheet, Text, type StyleProp, type TextStyle } from 'react-native';
+import { useEffect, type ReactNode } from 'react';
+import { AccessibilityInfo, Platform, StyleSheet, Text, type StyleProp, type TextStyle } from 'react-native';
 import { color, font, size } from './theme.ts';
 
 export type Kind = 'title' | 'name' | 'text' | 'strong' | 'bold' | 'small' | 'smallStrong' | 'smallest';
@@ -10,6 +10,8 @@ export interface WordsProps {
   center?: boolean;
   /** Cut off with "…" after so many lines. */
   lines?: number;
+  /** Before it is cut off, the letters may become smaller, down to this share. */
+  least?: number;
   /** How far the phone's text size may enlarge it; only where the place cannot grow. */
   max?: number;
   header?: boolean;
@@ -21,12 +23,20 @@ export interface WordsProps {
   children: ReactNode;
 }
 
+/** Android reads a live text by itself; the iPhone has to be told. */
+function useSaid(words: string | null) {
+  useEffect(() => { if (words && Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(words); }, [words]);
+}
+
 /** Every text of the app goes through here, so there is one place for fonts and sizes. */
-export function Words({ kind = 'text', tone = 'cream', center, lines, max, header, live, onPress, style, children }: WordsProps) {
+export function Words({ kind = 'text', tone = 'cream', center, lines, least, max, header, live, onPress, style, children }: WordsProps) {
+  useSaid(live && typeof children === 'string' ? children : null);
   return (
     <Text
       style={[styles[kind], { color: color[tone] }, center && styles.center, style]}
       numberOfLines={lines}
+      adjustsFontSizeToFit={least !== undefined}
+      minimumFontScale={least}
       maxFontSizeMultiplier={max}
       onPress={onPress}
       accessibilityRole={header ? 'header' : onPress ? 'link' : undefined}

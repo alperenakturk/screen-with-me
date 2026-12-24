@@ -38,7 +38,7 @@ export default function Join() {
         returnKeyType="go"
         maxLength={2000}
       />
-      <Button small look="raise" icon="link" label={t('join.paste')} style={{ alignSelf: 'flex-start' }} onPress={async () => {
+      <Button small look="raise" icon="paste" label={t('join.paste')} style={{ alignSelf: 'flex-start' }} onPress={async () => {
         const copied = await Clipboard.getStringAsync().catch(() => '');
         setText(copied.slice(0, 2000));
         show(copied);

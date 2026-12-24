@@ -42,15 +42,15 @@ export function Queue({ session, state, place, whole, floating, safe, onClose, o
         </Pressable>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={t('queue.vote', { title, n: votes })}
+          accessibilityLabel={t(votes === 1 ? 'queue.vote.one' : 'queue.vote', { title, n: votes })}
           accessibilityState={{ selected: mine }}
           onPress={() => vote(item.id)}
           style={({ pressed }) => [styles.vote, mine && styles.voted, pressed && styles.pressed]}
         >
           <Icon name="thumb" size={20} tint={mine ? color.ink : color.cream} />
-          {votes > 0 && <Words kind="smallStrong" tone={mine ? 'ink' : 'cream'} max={1.2}>{String(votes)}</Words>}
+          <Words kind="smallStrong" tone={mine ? 'ink' : 'cream'} max={1.2}>{String(votes)}</Words>
         </Pressable>
-        {may.queue && <Round icon="x" look="bare" size={44} label={t('queue.remove', { title })} onPress={() => session.send({ t: 'dequeue', id: item.id })} />}
+        {may.queue && <Round icon="x" look="bare" quiet size={44} label={t('queue.remove', { title })} onPress={() => session.send({ t: 'dequeue', id: item.id })} />}
       </View>
     );
   };
@@ -78,13 +78,14 @@ export function Queue({ session, state, place, whole, floating, safe, onClose, o
 }
 
 const styles = StyleSheet.create({
-  list: { paddingHorizontal: 22, gap: 8 },
+  // The small X stands under the sheet's own.
+  list: { paddingLeft: 22, paddingRight: 12, gap: 8 },
   note: { marginBottom: 4 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  video: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56 },
+  video: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingRight: 8 },
   picture: { width: 76, height: 44, borderRadius: 10, overflow: 'hidden', backgroundColor: color.night },
   words: { flex: 1, gap: 1 },
-  vote: { minWidth: 48, height: 48, paddingHorizontal: 12, borderRadius: 24, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: color.night },
+  vote: { minWidth: 66, height: 48, paddingHorizontal: 12, borderRadius: 24, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: color.night },
   voted: { backgroundColor: color.gold },
   pressed: { opacity: 0.7 },
 });

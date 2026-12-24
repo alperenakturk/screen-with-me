@@ -8,7 +8,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { loadAppConfig, mustUpdate, storedAppConfig } from '../core/app-config.ts';
 import { phoneStore } from '../core/phone-stores.ts';
-import { BUILD, ORIGIN, SYSTEM } from '../phone.ts';
+import { BUILD, ORIGIN, SYSTEM, visits } from '../phone.ts';
 import { color } from '../ui/theme.ts';
 import { UpdatePage } from '../ui/update-page.tsx';
 
@@ -21,7 +21,10 @@ function useTooOld(): boolean {
   useEffect(() => {
     void loadAppConfig(() => fetch(`${ORIGIN}/app-config.json`).then((answer) => answer.text()), phoneStore).then(setConfig);
   }, []);
-  return mustUpdate(config, SYSTEM, BUILD);
+  const old = mustUpdate(config, SYSTEM, BUILD);
+  // The page that says so takes the room's place, so nobody stays in it unseen.
+  useEffect(() => { if (old) visits.leave(); }, [old]);
+  return old;
 }
 
 export default function Layout() {

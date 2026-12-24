@@ -72,12 +72,13 @@ export default function Me() {
         style={styles.name}
       />
       <Words kind="smallest" tone="soft" center>
-        {t('me.terms')}
+        {t(goal ? 'me.terms' : 'me.terms.read')}
         <Words kind="smallest" tone="soft" style={styles.link} onPress={() => page('terms.html')}>{t('me.terms.link')}</Words>
         {t('me.terms.and')}
         <Words kind="smallest" tone="soft" style={styles.link} onPress={() => page('privacy.html')}>{t('me.privacy.link')}</Words>
-        {t('me.terms.end')}
+        {t(goal ? 'me.terms.end' : 'me.terms.read.end')}
       </Words>
+      <Words kind="smallStrong" center style={styles.language}>{t('me.language')}</Words>
       <View style={styles.languages} accessibilityRole="radiogroup" accessibilityLabel={t('me.language')}>
         {LANGUAGES.map(([code, word]) => <Button key={code} small look={code === language ? 'raise' : 'bare'} label={word} selected={code === language} onPress={() => chooseLanguage(code)} />)}
       </View>
@@ -97,5 +98,6 @@ const styles = StyleSheet.create({
   label: { marginTop: 4, marginBottom: -6 },
   name: { borderRadius: 16 },
   link: { textDecorationLine: 'underline' },
+  language: { marginTop: 6, marginBottom: -6 },
   languages: { flexDirection: 'row', justifyContent: 'center', gap: 8 },
 });

@@ -89,6 +89,9 @@ export function Find({ session, state, place, whole, floating, safe, onClose, on
   const wide = Math.min(place.w, 860) - 44;
   const tile = (wide - gap * (columns - 1)) / columns;
   const tall = results?.short === true;
+  /** A link needs no search: its video is shown in the place of the results. */
+  const linked = choice !== null && results === null;
+  const big = Math.min(wide, 480);
   const chip = (shorts: boolean, label: string) => <Button key={label} small look={short === shorts ? 'cream' : 'outline'} label={label} selected={short === shorts} onPress={() => kind(shorts)} />;
   return (
     <Sheet
@@ -100,10 +103,10 @@ export function Find({ session, state, place, whole, floating, safe, onClose, on
       onClose={onClose}
       foot={choice && (
         <>
-          <View style={styles.chosen} accessibilityLiveRegion="polite">
+          <View style={styles.chosen}>
             <FaceRow people={people.slice(0, 3)} size={34} edge={color.raise} />
             <View style={styles.grow}>
-              <Words kind="smallStrong" lines={1}>{choice.title ?? t('find.link')}</Words>
+              <Words kind="smallStrong" lines={1} live>{choice.title ?? t('find.link')}</Words>
               <Words kind="small" tone="soft" lines={1}>{forWords(people.length)}</Words>
             </View>
           </View>
@@ -123,7 +126,7 @@ export function Find({ session, state, place, whole, floating, safe, onClose, on
           placeholder={t('find.field')}
           look={whole ? 'raise' : 'night'}
           value={text}
-          onChangeText={setText}
+          onChangeText={(next) => { setText(next); if (linked) setChoice(null); }}
           onSubmitEditing={() => look(text)}
           returnKeyType="search"
           autoCorrect={false}
@@ -132,9 +135,9 @@ export function Find({ session, state, place, whole, floating, safe, onClose, on
           autoFocus={whole}
         />
         <View style={[styles.row, styles.wrap]}>
-          {chip(true, t('find.shorts'))}
-          {chip(false, t('find.videos'))}
-          <Button small look="bare" icon="link" label={t('find.paste')} onPress={() => void paste()} style={styles.paste} />
+          {!linked && chip(true, t('find.shorts'))}
+          {!linked && chip(false, t('find.videos'))}
+          <Button small look="bare" icon="paste" label={t('find.paste')} onPress={() => void paste()} style={styles.paste} />
         </View>
       </View>
       <FlatList
@@ -148,7 +151,9 @@ export function Find({ session, state, place, whole, floating, safe, onClose, on
         contentContainerStyle={[styles.tiles, { width: wide, paddingBottom: (choice ? 0 : safe) + 16 }]}
         columnWrapperStyle={{ gap }}
         extraData={choice?.id}
-        ListHeaderComponent={why ? <Words tone="soft" live>{t(why)}</Words> : undefined}
+        ListHeaderComponent={why
+          ? <Words tone="soft" live>{t(why)}</Words>
+          : linked ? <Image source={{ uri: thumbnail(choice.id) }} style={[styles.picture, styles.linked, { width: big, height: Math.round((big * 9) / 16) }]} fadeDuration={0} /> : undefined}
         ListFooterComponent={busy
           ? <ActivityIndicator color={color.gold} size="large" style={styles.busy} />
           : results?.next ? <Button small look="bare" label={t('find.more')} onPress={() => void search(results.words, results.short, results)} /> : undefined}
@@ -188,6 +193,7 @@ const styles = StyleSheet.create({
   tiles: { alignSelf: 'center', gap: 14 },
   busy: { marginTop: 24 },
   picture: { borderRadius: 16, overflow: 'hidden', backgroundColor: color.night },
+  linked: { alignSelf: 'center' },
   ring: { ...StyleSheet.absoluteFill, borderWidth: 4, borderColor: color.gold, borderRadius: 16 },
   time: { position: 'absolute', right: 6, bottom: 6, backgroundColor: color.night, borderRadius: 8, paddingHorizontal: 6 },
   title: { marginTop: 6 },

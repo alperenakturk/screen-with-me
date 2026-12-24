@@ -20,6 +20,8 @@ export const useRoom = (session: RoomSession): RoomState => useSyncExternalStore
 export function useAway(session: RoomSession): boolean {
   const [here, setHere] = useState(AppState.currentState !== 'background');
   useEffect(() => {
+    // The phone may have built the screens anew while the app was out of sight: nobody told this one of the way back.
+    session.away(AppState.currentState === 'background');
     const watching = AppState.addEventListener('change', (next) => {
       if (next !== 'background' && next !== 'active') return;
       setHere(next === 'active');

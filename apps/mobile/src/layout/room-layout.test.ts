@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { roomLayout, type LayoutInput, type Rect, type RoomLayout } from './room-layout.ts';
+import { roomLayout, toastPlace, type LayoutInput, type Rect, type RoomLayout } from './room-layout.ts';
 
 const NONE = { top: 0, right: 0, bottom: 0, left: 0 };
 /** The phone the pictures are drawn on. */
@@ -40,7 +40,9 @@ describe('the drawn screens (mobile-app/screens.html)', () => {
 
   it('the most common tablet has big faces: the video gives a few points for them', () => {
     const l = roomLayout(wide({ width: 1280, height: 800, insets: { ...NONE, top: 24, bottom: 24 }, voice: 0 }));
-    expect([l.faces, l.video.w > 830]).toEqual(['big', true]);
+    expect([l.faces, l.video.w > 830, l.faceSize]).toEqual(['big', true, 111]);
+    // What the video leaves free goes to the chat: the video begins where "Leave" does.
+    expect([l.video.x, l.panel!.x - l.video.x - l.video.w]).toEqual([20, 20]);
   });
 
   it('phone with large letters: queue and invite get a row of their own under the faces', () => {
@@ -134,6 +136,10 @@ describe('the drawn screens (mobile-app/screens.html)', () => {
 
   it('without voice there are no buttons for it', () => {
     expect(roomLayout(drawn({ voice: 0, people: 5 })).tools!.w).toBe(48);
+    // With room for it, "Add" is written beside the "+".
+    expect(roomLayout(small({ voice: 0, people: 3 })).tools!.w).toBe(96);
+    expect(roomLayout(small({ width: 320, height: 568, voice: 0, people: 3 })).tools!.w).toBe(96);
+    expect(roomLayout(small({ voice: 2, people: 3 })).tools!.w).toBe(156);
     expect(roomLayout(drawn({ voice: 0, keyboard: 336 })).tools).toBeNull();
     for (const view of [wide, upright]) expect(roomLayout(view({ voice: 0 })).tools).toBeNull();
   });
@@ -222,6 +228,12 @@ describe('every window', () => {
                   if (l.composer && l.composer.y + l.composer.h > height - Math.max(l.apart ? 0 : keyboard, insets.bottom)) say('message field under the keyboard');
                   if (!look.sheet && keyboard && (view !== 'short' || l.kind.startsWith('tablet')) && !l.composer && !l.apart) say('no message field while typing');
                   if (l.apart && (!keyboard || (l.kind !== 'phone-side' && usable >= 340 && (view !== 'short' || !look.sheet)))) say('a page of its own without need');
+                  const over = look.sheet ? l.sheet : l.composer;
+                  if (over && !l.apart) {
+                    const toast = toastPlace(l.video, over, insets.top, height - Math.max(keyboard, insets.bottom));
+                    if (touch(toast, l.video)) say('a toast on the video');
+                    if (toast.h < 22 + 24 * Math.min(textScale, 1.6)) say('no room for a toast');
+                  }
                   if (l.strip && l.strip.y + l.strip.h > height - insets.bottom) say('strip on the home bar');
                   if (look.sheet || l.kind === 'phone-side') continue;
                   if (!l.faceArea && !l.strip && !l.notice && (!keyboard || usable >= 400)) say('no faces');

@@ -6,31 +6,42 @@ import { getLanguage } from './texts/index.ts';
 /** Where the next tap leads. Kept here and never in a page's address: a room's id opens the room, and addresses end up in logs. */
 export type Goal = { room: string } | 'new';
 let goal: Goal | null = null;
+/** A second tap while the next page is on its way must not open it, or make a room, twice. */
+const AGAIN_MS = 700;
+let going = false;
 export const getGoal = (): Goal | null => goal;
 
 export function toTicket(room: string): void {
   goal = { room };
-  router.push('/ticket');
+  router.navigate('/ticket');
 }
 
 export function toMe(): void {
   goal = null;
-  router.push('/me');
+  router.navigate('/me');
 }
+
+export const toJoin = (): void => router.navigate('/join');
 
 /** Goes into a room, or makes one. Only ever called by a tap. Without a name and a face it asks for them first. */
 export async function goIn(to: Goal): Promise<void> {
+  if (going) return;
   const who = mine.get();
   if (!who) {
     goal = to;
-    router.push('/me');
+    router.navigate('/me');
     return;
   }
   goal = null;
-  const id = to === 'new' ? newRoomId() : to.room;
-  const visit = await visits.enter(id, who, to === 'new' ? friendlyRoomName(id, getLanguage()) : undefined);
-  if (!visit) return;
-  if (router.canDismiss()) router.replace('/room'); else router.push('/room');
+  going = true;
+  try {
+    const id = to === 'new' ? newRoomId() : to.room;
+    const visit = await visits.enter(id, who, to === 'new' ? friendlyRoomName(id, getLanguage()) : undefined);
+    if (!visit) return;
+    if (router.canDismiss()) router.replace('/room'); else router.navigate('/room');
+  } finally {
+    setTimeout(() => { going = false; }, AGAIN_MS);
+  }
 }
 
 export function goHome(): void {

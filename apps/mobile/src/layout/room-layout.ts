@@ -71,6 +71,8 @@ const LINE = 24;
 const BIG_FACES_MAX = 3;
 /** Under the video of a lying tablet, big faces need this much. */
 const BIG_FACES_REST = 200;
+/** What the video of a lying tablet leaves free goes to the chat, up to here. */
+const PANEL_MAX = 480;
 /** So much of a sheet should stay to be seen while somebody types into it; the video gives way down to its minimum. */
 const SHEET_GOOD = 200;
 
@@ -129,6 +131,15 @@ export function roomLayout(input: LayoutInput): RoomLayout {
   if (input.view === 'short' && !input.sheet && !full.composer) return full;
   if (field(full)) for (const l of [full, place(input, true)]) if (field(l) && fits(l, input.insets.top)) return l;
   return { ...place({ ...input, keyboard: 0 }, false), apart: true };
+}
+
+/**
+ * Where a short sentence appears for a moment, in the column of the message field or sheet it belongs to: from the video's
+ * lower edge to the lowest line it may use. It stands above the field; without room for that it lies on the field.
+ */
+export function toastPlace(video: Rect | null, over: Rect, top: number, end: number): Rect {
+  const from = video && over.x < right(video) && video.x < right(over) ? bottom(video) + 6 : top;
+  return rect(over.x, from, over.w, end - from);
 }
 
 function place(input: LayoutInput, bare: boolean): RoomLayout {
@@ -221,7 +232,10 @@ function phoneRoom(f: Frame): Placed {
   }
   // While typing only the microphone stays: the rest is one tap away, under the keyboard.
   const buttons = f.typing ? Math.min(1, f.voice) : f.voice + 1;
-  const toolsWidth = buttons ? buttons * f.button + (buttons - 1) * 6 + 8 : 0;
+  // Beside faces a "+" alone would mean "add a friend", so it says what it adds. Next to microphone and camera it is clear.
+  const word = Math.round(62 + 34 * f.scale);
+  const add = f.voice === 0 && Math.min(f.people, 5) * 60 - 4 <= wide - word - 8 ? word : f.button;
+  const toolsWidth = buttons ? (buttons - 1) * (f.button + 6) + add + 8 : 0;
   const at = below + 13 + (line ? line + 8 : 0);
   // A low window: what there is to say goes before the faces.
   if (line && at + row > composer.y - 8) return { ...base, faces: 'none', faceSize: 46, notice: rect(16, below + 10, wide, Math.min(line, composer.y - 18 - below)) };
@@ -293,14 +307,16 @@ function chatPanel(panel: Rect, f: Frame, from = panel.y + 22): Pick<Placed, 'pa
 function tabletWide(f: Frame): Placed {
   const top = rect(20, f.top, f.width - 40, f.button);
   const y = bottom(top) + 10;
-  const panelWidth = Math.round(between(f.width * 0.271, 260, 380));
-  const panel = rect(f.width - 20 - panelWidth, y, panelWidth, f.floor - y);
-  const left = panel.x - 40;
-  const full = between((left * 9) / 16, VIDEO_MIN, Math.max(VIDEO_MIN, f.floor - y - f.button - 24));
+  const least = Math.round(between(f.width * 0.271, 260, 380));
+  const most = f.width - 60 - least;
+  const full = between((most * 9) / 16, VIDEO_MIN, Math.max(VIDEO_MIN, f.floor - y - f.button - 24));
   // A few points less video where that gives everybody a big face (1280 × 800, the most common tablet).
   const less = f.floor - y - BIG_FACES_REST;
   const h = less < full && less >= Math.max(VIDEO_MIN, 0.9 * full) ? less : full;
-  const w = between((h * 16) / 9, VIDEO_MIN, left);
+  const w = between((h * 16) / 9, VIDEO_MIN, most);
+  const panelWidth = Math.round(Math.max(least, Math.min(PANEL_MAX, f.width - 60 - w)));
+  const panel = rect(f.width - 20 - panelWidth, y, panelWidth, f.floor - y);
+  const left = panel.x - 40;
   const video = rect(20 + (left - w) / 2, y, w, h);
   const below = bottom(video);
   const rest = f.floor - below;
@@ -310,7 +326,7 @@ function tabletWide(f: Frame): Placed {
     const toolsWidth = f.voice ? Math.min(152, Math.floor(left / 2) - 8) : 0;
     const gap = f.voice ? 8 : 0;
     return {
-      ...base, faces: 'big', faceSize: rest >= 230 && left >= 640 ? 140 : 88,
+      ...base, faces: 'big', faceSize: left < 640 ? 88 : rest >= 250 ? 140 : Math.floor((rest - 8) / 1.72),
       tools: f.voice ? rect(20, f.floor - stack, toolsWidth, stack) : null,
       faceArea: rect(20 + toolsWidth + gap, below + 8, left - toolsWidth - gap, rest - 8),
     };

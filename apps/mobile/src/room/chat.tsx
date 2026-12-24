@@ -38,12 +38,17 @@ export interface ChatProps {
   /** The colour behind it: older lines go into it at the upper edge instead of being cut. */
   ground: string;
   width: number;
+  height: number;
+  /** The phone's text size. */
+  scale: number;
   onOlder(page: number): void;
 }
 
 /** The newest line stands at the lower edge; who reads older ones is not pulled away when a new one comes. */
-export function Chat({ state, dim, ground, width, onOlder }: ChatProps) {
+export function Chat({ state, dim, ground, width, height, scale, onOlder }: ChatProps) {
   const { lines, me, reacts, older, tables, members } = state;
+  // A line and a half, so no sliced letters are seen; less where there are only a few lines.
+  const fade = Math.round(Math.min(38 * Math.max(1, scale), height * 0.3));
   const newest = useMemo(() => [...lines].reverse(), [lines]);
   const players = tables.length > 0 ? members.filter((m) => tables.some((table) => m.table === table.id)).map((m) => m.name) : [];
   return (
@@ -60,18 +65,17 @@ export function Chat({ state, dim, ground, width, onOlder }: ChatProps) {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         style={[styles.list, dim && styles.dim]}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, { paddingBottom: Math.round(fade * 0.7) }]}
         initialNumToRender={20}
       />
-      <Svg width={width} height={FADE} style={styles.fade} pointerEvents="none" accessible={false}>
-        <Defs><LinearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={ground} /><Stop offset="1" stopColor={ground} stopOpacity="0" /></LinearGradient></Defs>
-        <Rect width={width} height={FADE} fill="url(#fade)" />
+      <Svg width={width} height={fade} style={styles.fade} pointerEvents="none" accessible={false}>
+        <Defs><LinearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><Stop offset="0.3" stopColor={ground} /><Stop offset="1" stopColor={ground} stopOpacity="0" /></LinearGradient></Defs>
+        <Rect width={width} height={fade} fill="url(#fade)" />
       </Svg>
     </View>
   );
 }
 
-const FADE = 22;
 const Gap = () => <View style={styles.gap} />;
 
 const styles = StyleSheet.create({

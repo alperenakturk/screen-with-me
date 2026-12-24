@@ -540,6 +540,30 @@ describe('trouble with the player', () => {
     expect([page.state, line.kinds()]).toEqual([2, []]);
   });
 
+  it('a page the phone ended behind the locked screen: a new one comes with the person, and nobody reads that something broke', async () => {
+    for (const when of ['locked', 'back'] as const) {
+      await watching();
+      const { page: before } = session.store.get().player;
+      session.away(true);
+      await later(60_000);
+      if (when === 'locked') session.failed();
+      expect(session.store.get().player).toMatchObject({ problem: null, page: before });
+      session.away(false);
+      if (when === 'back') session.failed();
+      expect(session.store.get().player).toMatchObject({ problem: null, page: before + 1 });
+      line.says(welcome(playing(item('i1'), 100)));
+      session.view(null);
+      screen();
+      page.ready();
+      await later(3000);
+      expect([page.state, line.kinds()]).toEqual([1, []]);
+      expect(Math.abs(page.time - roomTime())).toBeLessThan(1);
+      session.failed();
+      expect(session.store.get().player.problem).toBe('stuck');
+      session.leave();
+    }
+  });
+
   it('taps on suggestions during one long film do not add up to a broken player', async () => {
     await watching();
     page.length = 7200;
@@ -597,6 +621,35 @@ describe('trouble with the player', () => {
     await later(3000);
     expect(line.kinds()).toEqual([]);
     expect(Math.abs(page.time - roomTime())).toBeLessThan(1);
+  });
+});
+
+describe('what I write', () => {
+  const heard = (text: string, by = alex): ServerMessage => ({ t: 'chat', message: { id: text, by, text, at: Date.now() } });
+  const chat = (text: string) => session.send({ t: 'chat', text });
+  const unsent = () => session.store.get().unsent?.text;
+
+  it('comes back to the field when the room did not take it, and only that', async () => {
+    await watching();
+    for (const text of ['one', 'two', 'three']) chat(text);
+    line.says(heard('one'));
+    line.says(heard('hello', sam));
+    line.says(heard('two'));
+    expect(unsent()).toBeUndefined();
+    line.says({ t: 'error', code: 'rate_limited' });
+    expect(unsent()).toBe('three');
+    // A "no" for something else brings nothing back.
+    const { unsent: before } = session.store.get();
+    line.says({ t: 'error', code: 'rate_limited' });
+    expect(session.store.get().unsent).toBe(before);
+  });
+
+  it('comes back when the line died with it on the way', async () => {
+    await watching();
+    chat('it  arrived ');
+    chat('it did not');
+    line.says(welcome(session.store.get().playback!, { chat: [{ id: 'm1', by: alex, text: 'it arrived', at: 1 }] }));
+    expect(unsent()).toBe('it did not');
   });
 });
 
