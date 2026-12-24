@@ -26,6 +26,25 @@ export const NUDGE_START_SECONDS = 0.15;
 export const NUDGE_STOP_SECONDS = 0.04;
 export const NUDGE_FACTOR = 0.05;
 /**
+ * Card SYNC2: the same 5 % for a player that may take it although it does not promise to (`PlayerAdapter.mayNudge`,
+ * YouTube). Measured on the real embed (24 Dec 2026): its time is right to 5 ms, leaving speed 1 loses 25 ms once and
+ * coming back 3 ms, so a gap from 0.06 s is real and worth a step. A tick closes 25 ms, so stopping at 0.015 s lands
+ * within 0.015 s of the room, far from where the next step would begin.
+ */
+export const STEP_START_SECONDS = 0.06;
+export const STEP_STOP_SECONDS = 0.015;
+/** …only after the video has run evenly for this long: never while it loads, jumps or shows an advert. */
+export const STEP_STEADY_MS = 1000;
+/** Evenly: between two ticks at most this far apart, the time moved as the clock did, give or take this much. */
+export const STEP_TICK_MAX_MS = 1500;
+export const STEP_UNEVEN_SECONDS = 0.15;
+/** A step the player has not taken by then, it will not take: it is left alone from then on. */
+export const STEP_ANSWER_MS = 2000;
+/** The longest step (1 s of gap) needs 21 s. One that is not done by then does not do what the player says. */
+export const STEP_MAX_MS = 30_000;
+/** After a step that was cut short the next one waits this long, so an uneven player is not switched on and off. */
+export const STEP_REST_MS = 5000;
+/**
  * Oda "oynuyor" derken oynatıcı hâlâ başlamadıysa (yükleniyor, reklam vb.)
  * oynat komutu en fazla bu sıklıkla tekrarlanır.
  */
@@ -130,7 +149,7 @@ const PAST_END_S = 60;
 /** ROOM-IDLE: how long that must hold before the room is told (a moment's wrong length never ends it). */
 const PAST_HOLD_MS = 3000;
 
-type Command = 'play' | 'pause' | 'rate' | 'seek';
+type Command = 'play' | 'pause' | 'rate' | 'seek' | 'step';
 
 /**
  * Sunucudaki oda durumunu (PlaybackState) yerel oynatıcıya uygular ve
@@ -164,6 +183,15 @@ export class SyncEngine {
   private lastSample: { wall: number; time: number; playing: boolean } | null = null;
   private driftCooldownUntil = 0;
   private nudgeRate: number | null = null;
+  /** SYNC2: the last step asked of a player that only may take it: its speed, when, and whether the player runs at it. */
+  private step: { rate: number; wall: number; taken: boolean } | null = null;
+  /** SYNC2: this player was asked for a step and did something else: it is not asked again. */
+  private stepRefusedBy: PlayerAdapter | null = null;
+  /** SYNC2: since when the video has run evenly, and until when the next step waits. */
+  private evenSince = 0;
+  private stepRestUntil = 0;
+  /** SYNC2: steps taken so far (Test Lab). */
+  private steps = 0;
   /** The last ← / → jump: where it went and when (`wallNow`). */
   private keySeek: { target: number; at: number } | null = null;
   /** Hız kilidinin son geri almaları (inatlaşma sınırı için). */
@@ -218,6 +246,8 @@ export class SyncEngine {
     this.player = player;
     this.lastSample = null;
     this.nudgeRate = null;
+    this.step = null;
+    this.stepRestUntil = 0;
     this.started = false;
     this.crept = 0;
     this.firstPlayAt = null;
@@ -260,6 +290,8 @@ export class SyncEngine {
     if (this.tickTimer !== null) clearInterval(this.tickTimer);
     this.tickTimer = null;
     this.cancelPauseTimer();
+    // SYNC2: YouTube keeps the speed for the next video in the same player.
+    if (this.player !== null && this.stepping(this.player)) this.clearNudge(this.player, this.state);
     this.player = null;
     this.started = false;
   }
@@ -504,8 +536,9 @@ export class SyncEngine {
     if (player === null || state === null || state.item === null) return;
 
     // Kayma için hafifçe hızlanıyorsak (nudge) bu bilerek yapılan bir fark; bozma.
+    // (SYNC2: a step the player has not answered yet is the tick's to judge.)
     const wantedRate = this.nudgeRate ?? state.rate;
-    if (Math.abs(player.getRate() - wantedRate) > 0.01) {
+    if (!this.stepping(player) && Math.abs(player.getRate() - wantedRate) > 0.01) {
       this.nudgeRate = null;
       this.command('rate');
       player.setRate(state.rate);
@@ -578,6 +611,7 @@ export class SyncEngine {
   private handlePlayerEvent(player: PlayerAdapter, event: PlayerEvent): void {
     const state = this.current();
     if (player !== this.player || state === null) return;
+    if (event === 'ratechange' && this.step !== null && this.answersStep(player, state, this.step)) return;
     // Bizim komutumuzun beklenen sonucu mu? Öyleyse yok say.
     if (this.wallNow() < this.programmaticUntil && this.expected[event] > 0) {
       this.expected[event]--;
@@ -699,6 +733,13 @@ export class SyncEngine {
     // Card SRC3-fix1: a "blocked" player that plays now (a late start, or a play from its own bar) is no longer blocked.
     if (this.autoplayBlocked && playing) this.clearAutoplayBlocked();
 
+    // Card SYNC2: a step lasts only while the video runs evenly in a playing room at speed 1.
+    const elapsed = last === null ? Infinity : (wall - last.wall) / 1000;
+    const even =
+      last !== null && playing && last.playing && elapsed * 1000 <= STEP_TICK_MAX_MS && Math.abs(time - last.time - elapsed * player.getRate()) <= STEP_UNEVEN_SECONDS;
+    if (!even) this.evenSince = wall;
+    if (this.stepping(player) && (!even || state.paused || state.rate !== 1)) this.cutStep(player, state, wall);
+
     // 0) "Herkes hazır": video takıldıysa ya da tekrar hazırsa sunucuya söyle.
     this.trackReadiness(player, state, wall, last, time);
 
@@ -768,7 +809,72 @@ export class SyncEngine {
       } else if (Math.abs(diff) < NUDGE_STOP_SECONDS) {
         this.clearNudge(player, state);
       }
+    } else if (!relaxed) {
+      this.stepTowards(player, state, diff, wall);
     }
+  }
+
+  /** Card SYNC2: is a player that only may take a 5 % step on one now? */
+  private stepping(player: PlayerAdapter): boolean {
+    return this.nudgeRate !== null && !player.fineRate;
+  }
+
+  /**
+   * Card SYNC2: closes a gap below `DRIFT_SEEK_SECONDS` on a player that may take a 5 % step (YouTube): asks for it,
+   * reads back what the player does, and goes back to 1 at the goal. A player that does anything else is left alone.
+   */
+  private stepTowards(player: PlayerAdapter, state: PlaybackState, diff: number, wall: number): void {
+    const step = this.step;
+    if (this.stepping(player) && step !== null) {
+      if (Math.abs(player.getRate() - step.rate) < 0.001) step.taken = true;
+      const late = wall - step.wall >= (step.taken ? STEP_MAX_MS : STEP_ANSWER_MS);
+      if (late) this.stepRefusedBy = player;
+      if (late || (step.rate > 1 ? diff > -STEP_STOP_SECONDS : diff < STEP_STOP_SECONDS)) this.clearNudge(player, state);
+      return;
+    }
+    if (Math.abs(diff) <= STEP_START_SECONDS || state.rate !== 1 || !this.started) return;
+    if (wall - this.evenSince < STEP_STEADY_MS || wall < this.stepRestUntil) return;
+    if (player === this.stepRefusedBy || player.mayNudge?.() !== true) return;
+    const rate = diff > 0 ? 1 - NUDGE_FACTOR : 1 + NUDGE_FACTOR;
+    this.nudgeRate = rate;
+    this.step = { rate, wall, taken: false };
+    this.steps++;
+    this.command('step');
+    player.setRate(rate);
+  }
+
+  /** The step is over before its goal (a pause, a jump, buffering, an advert, somebody's hand in the speed menu). */
+  private cutStep(player: PlayerAdapter, state: PlaybackState, wall: number): void {
+    this.clearNudge(player, state);
+    this.stepRestUntil = wall + STEP_REST_MS;
+  }
+
+  /**
+   * Card SYNC2: the player's speed changed after a step was asked for. True = that was the step, not a person. Told
+   * apart by the speed itself: an event may never come (the player stays at 1), so none is "expected".
+   */
+  private answersStep(player: PlayerAdapter, state: PlaybackState, step: { rate: number; wall: number; taken: boolean }): boolean {
+    const rate = player.getRate();
+    const wall = this.wallNow();
+    if (Math.abs(rate - step.rate) < 0.001) {
+      if (this.stepping(player)) step.taken = true;
+      // Over already, yet never answered: this is the late answer, and our "back to 1" is right behind it.
+      else if (step.taken || wall - step.wall >= STEP_MAX_MS) return false;
+      return true;
+    }
+    if (!this.stepping(player)) return false;
+    // Back at the speed of the room: by somebody's hand, or the word about the step before.
+    if (rate === state.rate) {
+      if (step.taken) this.cutStep(player, state, wall);
+      return true;
+    }
+    // Rounded to a speed of its own (0.95 → 0.75): straight back. Anything further away is a person's choice.
+    if (!step.taken && Math.abs(rate - step.rate) < 0.24) {
+      this.stepRefusedBy = player;
+      this.clearNudge(player, state);
+      return true;
+    }
+    return false;
   }
 
   /**
@@ -791,8 +897,9 @@ export class SyncEngine {
   }
 
   /** Gap to the room (seconds, null before the first measurement) and drift jumps since start. */
-  syncStats(): { drift: number | null; jumps: number; lateSeeks: number; settleNoise: number } {
-    return { drift: this.drift, jumps: this.jumps, lateSeeks: this.lateSeeks, settleNoise: this.settleNoise };
+  syncStats(): { drift: number | null; jumps: number; steps: number; stepRefused: boolean; lateSeeks: number; settleNoise: number } {
+    const stepRefused = this.player !== null && this.player === this.stepRefusedBy;
+    return { drift: this.drift, jumps: this.jumps, steps: this.steps, stepRefused, lateSeeks: this.lateSeeks, settleNoise: this.settleNoise };
   }
 
   /**
@@ -836,11 +943,11 @@ export class SyncEngine {
     this.options.send({ t: 'ready', ready });
   }
 
-  private clearNudge(player: PlayerAdapter, state: PlaybackState): void {
+  private clearNudge(player: PlayerAdapter, state: PlaybackState | null): void {
     if (this.nudgeRate === null) return;
     this.nudgeRate = null;
-    this.command('rate');
-    player.setRate(state.rate);
+    this.command(player.fineRate ? 'rate' : 'step');
+    player.setRate(state?.rate ?? 1);
   }
 
   /** Yerel kullanıcının yaptığı değişikliği hemen uygular (sunucuyu beklemeden) ve sunucuya yollar. */
@@ -860,6 +967,7 @@ export class SyncEngine {
   }
 
   private seekTo(seconds: number): void {
+    if (this.player && this.stepping(this.player)) this.clearNudge(this.player, this.state);
     this.command('seek');
     if (this.player) this.ownSeek = { from: this.player.getTime(), to: seconds, wall: this.wallNow() };
     this.player?.seek(seconds);
@@ -868,6 +976,8 @@ export class SyncEngine {
 
   /** Oynatıcıya komut vermeden hemen önce çağrılır: hangi olayın geleceğini not eder. */
   private command(kind: Command): void {
+    // SYNC2: its answer is known by its speed (`answersStep`), and nothing else has to wait for it.
+    if (kind === 'step') return;
     const wall = this.wallNow();
     if (wall >= this.programmaticUntil) this.expected = { play: 0, pause: 0, ratechange: 0 };
     this.programmaticUntil = wall + PROGRAMMATIC_WINDOW_MS;

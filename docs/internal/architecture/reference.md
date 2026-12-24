@@ -179,7 +179,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   - Pause: sent **immediately** on a normal `<video>`; only for `seekNoise` players (YouTube) we wait 300 ms, and a
     message arriving during that wait does not restart playback.
   - Seeks are detected from unexpected jumps in time (YouTube has no seek event).
-  - Drift: >1 s → jump (3 s cooldown); smaller → close it with ±5% rate on `fineRate` players.
+  - Drift: >1 s → jump (3 s cooldown); smaller → close it with ±5% rate on `fineRate` players, and with a tried step on
+    YouTube (card SYNC2, below).
   - Play retry at most once every 3 s (so we don't fight the user during loading/ads).
   - If you change it, add a scenario to `sync-engine.test.ts` (fake clock + fake player).
   - **"3-2-1, together" (0.9.93.2):** a playing state whose `updatedAt` lies in the future is a held start: the engine
@@ -201,6 +202,38 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
     Test Lab `shorts.state` → `start` (0 = from its very start, null = not started yet).
   **Card QA5 (4), 30 Nov 2026: a seek the player takes late.** SoundCloud's widget answered our own `seekTo` late: its position stayed where it was (or a stale `playProgress` reported the old place once more) for over the 1 s settle window, then landed on our target, and `jumpedSince` took the landing for the person's own seek ("Sam seeked to 0:07" in the chat, nobody touched anything). `seekTo` remembers `ownSeek` (`from`, `to`, `wall`); for `LATE_SEEK_MS` (5 s) a jump that lands on `to` (or back on `from`), plus the time the player could have run since, is not a seek of mine (counted in `syncStats().lateSeeks`, the Test Lab's 📊 Status line "My seeks the player took late (not sent)"). A real jump elsewhere is still sent. Scenarios: `sync-engine.test.ts` "a player that takes our own seek late (SoundCloud)".
   **Card QA6 (2), 1 Dec 2026: a player that flaps while it settles.** QA5's late-seek window was not enough: after a track opens (and after our seek / play / pause) SoundCloud's widget also says "pause", "play" and reports old positions by itself for a few seconds ("Alperen seeked to 0:20", "paused", "Sam pressed play" with nobody touching it). `PlayerAdapter.settleMs` (SoundCloud: `SETTLE_MS` 6 s): from `attach` and from each of the engine's own seeks (not its play / pause: a quick move of the person's right after someone else's must still go out, e2e `players` harness) until `noiseUntil` the engine keeps to itself the player's jumps that land within `SETTLE_NEAR_SECONDS` (5 s) of the room's position (a jump far away, to 2:00, is still the person's), and holds a play / pause for `SETTLE_CONFIRM_MS` (1.5 s, on `pauseTimer`, so the tick does not correct it meanwhile): it is sent only if the player still differs from the room then (a person's own move holds; the widget's flap, a pause and a play back, does not) and counts what it kept in `syncStats().settleNoise`; after it settles everything is sent at once as before. Test Lab 📊 Status "My seeks the player took late · its own noise (not sent)". Scenarios: `sync-engine.test.ts` "a player that flaps while it settles (SoundCloud, QA6)".
+  **Card SYNC2, 24 Dec 2026: YouTube in step to about a tenth of a second.** YouTube is not `fineRate` (its list of
+  speeds has steps of 0.25), so a gap under `DRIFT_SEEK_SECONDS` stayed for the whole video: 0.13-0.57 s for a late guest
+  or after a jump. The real player takes finer speeds. Measured on the embed (muted headless Chromium 153 and Chrome 159
+  on Windows; two videos from 0.9 to 1.1, a Short and two live streams at 1.05 and 0.95; YouTube documents none of it):
+  - A speed is rounded **down** to 0.05: 1.01-1.04 → 1 (no event at all), 1.05-1.09 → 1.05, 0.96-0.99 → 0.95,
+    0.92 → 0.9. The picture really runs at that speed (0.9499, 1.0500), pitch kept (`preservesPitch`).
+  - `getPlaybackRate()` and `onPlaybackRateChange` tell the new speed 2-3 ms after the call. `getCurrentTime()` is within
+    5 ms of the `<video>` inside.
+  - Leaving speed 1 loses 22-28 ms once, coming back 3 ms; no buffering, no held frame, no hole in the sound.
+  - The speed stays for the next video in the same player (`cueVideoById`), not for another player or after a reload,
+    and nothing is stored. YouTube's own menu shows "Speed 1.05x" during a step.
+  - Shorts are the same. Live streams take it too, but have nothing ahead to hurry to. **Adverts were never shown in
+    these tests**, and phones were not measured.
+
+  What the engine does (`stepTowards`): a player that says `mayNudge()` (the site's `players/youtube.ts`, the app's
+  `bridge.ts`; true only while playing and not live) is asked for ±5 % when the gap is over `STEP_START_SECONDS` (0.06)
+  and the video has run evenly for `STEP_STEADY_MS`; at `STEP_STOP_SECONDS` (0.015) it goes back to 1. A tick closes
+  25 ms, so it lands within 0.015 s, four times nearer than where the next step begins: it does not hunt.
+  - **Read back:** a player that is at any other speed after `STEP_ANSWER_MS`, rounds to 0.75 / 1.25, or is not there
+    after `STEP_MAX_MS`, is not asked again (`stepRefusedBy`); its small gaps stay, as before the card.
+  - **A step ends at once** when the video stops running evenly (buffering, an advert, a jump, ticks more than
+    `STEP_TICK_MAX_MS` apart), on a pause, a seek, another room speed, or when the engine lets go of the player (`cutStep`,
+    `seekTo`, `detach`); the next one waits `STEP_REST_MS`. Never on a TV (`relaxed`) or in a room at another speed than 1.
+  - **The room never hears of it:** a step's `ratechange` is told from a person's by the speed itself (`answersStep`), not
+    by the `expected` count, because a refused step brings no event. `command('step')` therefore opens no window. A
+    speed a person picks during a step goes to the room as always.
+  - Everybody aims at the room's clock, not at each other. After a jump all players are late by their own loading time and
+    all speed up, so two of them come together only once the quicker one has arrived.
+  Test Lab: 🎬 `video.drift` with `-0.4` on a YouTube video, 📊 Status "Small speed steps on YouTube". Scenarios:
+  `sync-engine.test.ts` "card SYNC2", `youtube-player.test.ts`, the app's `bridge.test.ts`. The stand-in player
+  (`fake-youtube.cjs`) rounds the same way. Real YouTube in headless Chromium stops with error 5 about 43 s after the
+  start (also without any speed change), so long runs need the stand-in or a person's browser.
 - **The muted start when the browser refuses sound (card AP1, 23 Nov 2026; owner: "why doesn't it start by itself,
   does he really have to press?"):** browsers let a page play with sound only once the person has clicked, tapped or
   pressed a key in it (Chrome's autoplay policy; a muted video is always allowed). Before this card every refusal

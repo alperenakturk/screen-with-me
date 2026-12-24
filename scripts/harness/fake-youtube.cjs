@@ -136,7 +136,15 @@ const PLAYER = (duration, o = {}) => `(() => {
     getDuration() { return DURATION; }
     getPlayerState() { return this._state; }
     getPlaybackRate() { return this._rate; }
-    setPlaybackRate(rate) { this._time = this._now(); this._at = performance.now(); this._rate = Number(rate) || 1; }
+    // Card SYNC2: like the real one (measured 24 Dec 2026), a speed is rounded down to 0.05 and only a change is told.
+    setPlaybackRate(rate) {
+      const next = Math.floor((Number(rate) || 1) * 20 + 1e-6) / 20;
+      if (next === this._rate) return;
+      this._time = this._now();
+      this._at = performance.now();
+      this._rate = next;
+      setTimeout(() => this._events.onPlaybackRateChange && this._events.onPlaybackRateChange({ target: this, data: next }), 3);
+    }
     getAvailablePlaybackRates() { return [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]; }
     getVideoLoadedFraction() {
       if (!AHEAD_S) return 1;
