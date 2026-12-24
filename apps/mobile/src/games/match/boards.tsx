@@ -32,7 +32,7 @@ export interface BoardGame {
   shape: BoardShape;
   /** Its other form, for a place where it gets larger that way. */
   wide?: BoardShape;
-  /** The smallest side of a square that can still be played; 40 if not said. */
+  /** The smallest side of a square that can still be played; 40 if not said. 38 and 24 let the video stay above the board on an iPhone of 390 x 844. */
   square?: number;
   Board: ComponentType<BoardProps>;
   /** A side's piece on its plate. */
@@ -64,23 +64,23 @@ const DiscOf = ({ side }: { side: Mark }) => <Disc side={side} size={24} />;
 
 export const boards: Partial<Record<GameKind, BoardGame>> = {
   dama: {
-    shape: pairShape, Board: pair('dama'), Sign: DiscOf, nameOf: (s) => placeName(8, 8, s), how: () => [say('how.dama.1'), say('aim.pair'), say('how.dama.2'), say('how.dama.3')], aim: () => say('aim.pair'),
+    shape: pairShape, square: 38, Board: pair('dama'), Sign: DiscOf, nameOf: (s) => placeName(8, 8, s), how: () => [say('how.dama.1'), say('aim.pair'), say('how.dama.2'), say('how.dama.3')], aim: () => say('aim.pair'),
     end: (g) => say(g.winner === 'draw' ? 'end.dama.drawn' : g.board.every((c) => c === null || c === g.winner) ? 'end.dama.taken' : 'end.dama'), line: (g, mine, turn) => (!mine || !turn ? undefined : chained('dama', g) !== null ? say('chain') : mustTake('dama', g) ? say('must') : undefined),
     count: (g, side) => { const n = g.board.filter((c) => c === side).length; return { short: say('left', { n }), long: say('left', { n }), small: true }; },
   },
   chess: {
-    shape: pairShape, Board: pair('chess'), Sign: KingOf, nameOf: (s) => placeName(8, 8, s), how: () => [say('how.chess.1'), say('aim.pair'), say('how.chess.2'), say('how.chess.3')], aim: () => say('aim.pair'),
+    shape: pairShape, square: 38, Board: pair('chess'), Sign: KingOf, nameOf: (s) => placeName(8, 8, s), how: () => [say('how.chess.1'), say('aim.pair'), say('how.chess.2'), say('how.chess.3')], aim: () => say('aim.pair'),
     end: (g) => say(`end.${(g as ChessState).end ?? 'mate'}`), line: (g, mine, turn) => (!turn || checked('chess', g) === null ? undefined : say(mine ? 'check' : 'check.other')),
   },
   xox: { shape: singleShape.xox, Board: single('xox'), Sign: SignOf, nameOf: (s) => placeName(3, 3, s), how: () => [say('how.xox.1'), say('aim.xox'), say('how.xox.2')], aim: () => say('aim.xox'), end: (g) => say(g.winner === 'draw' ? 'end.drawn' : 'end.line') },
   four: { shape: singleShape.four, Board: single('four'), Sign: DiscOf, nameOf: (s) => say('column.said', { n: (s % 7) + 1 }), how: () => [say('how.four.1'), say('aim.four'), say('how.four.2')], aim: () => say('aim.four'), end: (g) => say(g.winner === 'draw' ? 'end.drawn' : 'end.four') },
   backgammon: {
-    shape: backgammonShape, wide: lyingShape, square: 26, Extra: Rolled, Board: BackgammonBoard, Sign: DiscOf, nameOf: (s) => say('point', { n: s + 1 }), how: () => [say('how.backgammon.1'), say('aim.backgammon'), say('how.backgammon.2'), say('how.backgammon.3')], aim: () => say('aim.backgammon'),
+    shape: backgammonShape, wide: lyingShape, square: 24, Extra: Rolled, Board: BackgammonBoard, Sign: DiscOf, nameOf: (s) => say('point', { n: s + 1 }), how: () => [say('how.backgammon.1'), say('aim.backgammon'), say('how.backgammon.2'), say('how.backgammon.3')], aim: () => say('aim.backgammon'),
     end: () => say('end.backgammon'), row: { Row: Dice, shows: hasDice },
     line: (g, mine, turn) => { const { passed } = g as BackgammonState; return passed === null || g.winner !== null || !mine ? undefined : say(turn ? 'pass.other' : 'pass.mine'); },
   },
   reversi: {
-    shape: singleShape.reversi, Board: single('reversi'), Sign: DiscOf, nameOf: (s) => placeName(8, 8, s), how: () => [say('how.reversi.1'), say('aim.reversi'), say('how.reversi.2')], aim: () => say('aim.reversi'),
+    shape: singleShape.reversi, square: 38, Board: single('reversi'), Sign: DiscOf, nameOf: (s) => placeName(8, 8, s), how: () => [say('how.reversi.1'), say('aim.reversi'), say('how.reversi.2')], aim: () => say('aim.reversi'),
     end: (g) => { const n = counts(g.board as ReversiState['board']); return say('end.discs', { x: Math.max(n.X, n.O), o: Math.min(n.X, n.O) }); },
     line: (g, mine, turn) => (g.last === undefined || g.winner !== null || g.board[g.last] !== g.turn || !mine ? undefined : say(turn ? 'pass.other' : 'pass.mine')),
     count: (g, side) => { const n = counts(g.board as ReversiState['board'])[side]; return { short: String(n), long: say('discs', { n }) }; },

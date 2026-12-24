@@ -32,7 +32,7 @@ thumbnail.
 
 | Window | Boards | Draw & Guess, Quiz |
 |---|---|---|
-| Phone | The video rests. "Keep the video" in the table's menu puts it back above the board where the board keeps its size (from about 800 points of height) | The video rests: with the keyboard or the four answers there is no room for 200 points of it, and a film's sound against the clock helps nobody |
+| Phone | The video rests. "Keep the video" in the table's menu puts it back above the board, at YouTube's smallest height, where the board still has squares of 38 (backgammon: points of 24): from an iPhone of 390 x 844 on | The video rests: with the keyboard or the four answers there is no room for 200 points of it, and a film's sound against the clock helps nobody |
 | Tablet, foldable | It stays above or beside the board | Quiz: it stays where it fits. Draw & Guess: it rests, because the keyboard would take its place at every guess and YouTube would start again |
 
 Rests = this phone takes YouTube's page away; the room plays on for the others and nobody waits for this phone. Back in the room the video is at the room's second. **Why resting is the start on a phone (my call):** the board gets the whole
@@ -134,7 +134,7 @@ repository) and photographed. What only a real phone can show (haptics, smoothne
 | Question | Recommendation |
 |---|---|
 | Where do games live in the room? | "Play" beside "Watch" in the Add sheet, and the ticket above the chat |
-| Does the video rest or stay above the board on a phone? | It rests at first, "Keep the video" brings it above the board |
+| Does the video rest or stay above the board on a phone? | Boards: it stays where it fits (waiting for the other's move is when one looks up at the film), and the menu puts it away. Draw & Guess and Quiz: it rests. Built today: it rests at first in all of them; changing that is one word in the room's screen |
 | Last Heart in the app? | Leave it out until the store's age rating is decided |
 | Snack Bar and Window Garden in the app? | Leave them out; they live beside a video on a computer |
 | Boards in our night colours, or wood and felt like the site? | Night colours |

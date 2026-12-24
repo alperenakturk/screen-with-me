@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { backgammonShape } from './match/backgammon.ts';
+import { pairShape } from './match/pair.ts';
 import type { Rect } from '../layout/room-layout.ts';
 import { boardNeeds, boardPlaces, overPlaces, tableFrame, type BoardShape, type TableWindow } from './table-layout.ts';
 
@@ -41,6 +43,17 @@ describe('the frame around a table', () => {
     expect(kept.video!.h).toBeGreaterThanOrEqual(200);
     expect(boardPlaces(kept.stage, EIGHT).cell).toBeGreaterThanOrEqual(40);
     expect(at(small, EIGHT, true)).toMatchObject({ video: null, canKeep: false });
+  });
+
+  it('the video can stay above chess and backgammon on the iPhones most people have', () => {
+    for (const [height, top] of [[844, 47], [852, 59]] as const) {
+      for (const [shape, square] of [[pairShape, 38], [backgammonShape, 24]] as const) {
+        const window = phone(390, height, { insets: { top, bottom: 34, left: 0, right: 0 } });
+        const frame = tableFrame(window, { ...boardNeeds(shape, 390, square), keep: true });
+        expect(frame.video).toMatchObject({ h: 200 });
+        expect(boardPlaces(frame.stage, shape, frame.button).cell).toBeGreaterThanOrEqual(square);
+      }
+    }
   });
 
   it('a lying tablet has the video and the chat beside the board', () => {
