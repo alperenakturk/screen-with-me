@@ -51,6 +51,7 @@ export interface TablePlaceProps {
 export function TablePlace({ desk, table, room, keyboard, keep, onKeep, onVideo, asks, chat }: TablePlaceProps) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const { silent } = useSyncExternalStore(desk.subscribe, desk.get);
   const [over, setOver] = useState<'chat' | 'boards' | null>(null);
   const [video, setVideo] = useState<Rect | null>(null);
   const hear = useCallback((place: Rect | null | undefined) => { setVideo(place ?? null); onVideo(place); }, [onVideo]);
@@ -70,7 +71,7 @@ export function TablePlace({ desk, table, room, keyboard, keep, onKeep, onVideo,
   const free = sheet.h - HEAD - (keyboard ? 0 : insets.bottom);
   return (
     <>
-      {table.what === 'draw' ? <DrawScreen session={table.session} around={around} />
+      {table.what === 'draw' ? <DrawScreen session={table.session} around={around} silent={silent} />
         : table.what === 'quiz' ? <QuizScreen session={table.session} around={around} />
           : table.what === 'duel' ? <DuelScreen session={table.session} around={around} />
             : <MatchScreen session={table.session} around={around} onOther={() => setOver('boards')} />}

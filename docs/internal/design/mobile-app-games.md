@@ -39,7 +39,7 @@ Rests = this phone takes YouTube's page away; the room plays on for the others a
 width, which is the difference between 37 and 48 points a square on a small phone; and who opens a game has chosen the game. The choice is remembered.
 
 - **Voice goes on** untouched. **The light still means one thing: talking.** So whose turn it is is never shown with light or a gold ring; the player's plate turns cream and says "Your turn" / "Sam's turn".
-- **Chat:** the bottom strip known from Shorts: the last message (a tap opens the chat as a sheet over the game), the microphone when voice comes. In Draw & Guess the guesses are the game's own and stay apart from the chat.
+- **Chat:** the bottom strip known from Shorts: the last message (a tap opens the chat as a sheet over the game), the microphone when voice comes. In Draw & Guess the guesses are the game's own and stay apart from the chat; what somebody I have blocked writes there is left out.
 - **Reactions** to a move are the table's eight emojis, in one row under the board. The row gives way before the board does.
 
 ## 4. Touch: how each game works on glass

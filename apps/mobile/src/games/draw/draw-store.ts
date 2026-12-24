@@ -82,6 +82,10 @@ export const drawing = (state: DrawState): boolean => state.phase === 'draw' && 
 export const mayGuess = (state: DrawState): boolean => state.phase === 'draw' && state.drawer !== state.me && playerOf(state, state.me)?.guessed === false;
 export const online = (state: Pick<DrawState, 'players'>): number => state.players.filter((p) => p.online).length;
 
+/** The talk without what these people wrote (I have blocked them). That they knew the word stays: the points come from it. */
+export const heard = (talk: readonly TalkLine[], silent: ReadonlySet<string>): readonly TalkLine[] =>
+  (silent.size === 0 ? talk : talk.filter((l) => l.kind !== 'guess' || l.mine || !silent.has(l.name)));
+
 /** Best first; equal points share a place. */
 export function standing(players: readonly DrawPlayer[]): { player: DrawPlayer; place: number }[] {
   const sorted = [...players].sort((a, b) => b.score - a.score);
