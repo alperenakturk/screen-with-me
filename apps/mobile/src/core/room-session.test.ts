@@ -483,6 +483,21 @@ describe('watching along', () => {
   });
 });
 
+describe('votes for the queue', () => {
+  it('remembers my own, takes one back on the second tap, and nothing while the line is down', async () => {
+    await watching();
+    const votes = () => line.sent.filter((m) => m.t === 'vote');
+    expect([...session.vote('q1')]).toEqual(['q1']);
+    expect([...session.vote('q2')]).toEqual(['q1', 'q2']);
+    expect([...session.vote('q1')]).toEqual(['q2']);
+    expect(votes()).toEqual([{ t: 'vote', id: 'q1', up: true }, { t: 'vote', id: 'q2', up: true }, { t: 'vote', id: 'q1', up: false }]);
+    line.open = false;
+    expect([...session.vote('q2')]).toEqual(['q2']);
+    expect([...session.voted()]).toEqual(['q2']);
+    expect(votes()).toHaveLength(3);
+  });
+});
+
 describe('trouble with the player', () => {
   it('a video YouTube refuses is said, holds nobody up, and the next one is fine', async () => {
     await watching();

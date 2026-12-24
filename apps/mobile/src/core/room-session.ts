@@ -43,6 +43,14 @@ export interface RoomSession {
   message(message: PlayerMessage): void;
   /** "Play for everyone". */
   play(): void;
+  /** For a video that plays somewhere else: pause for everyone, the next one, and the second it is at. */
+  pause(): void;
+  next(): void;
+  position(): number;
+  /** The videos I voted for since I came in: the server tells how many votes there are, never whose. */
+  voted(): ReadonlySet<string>;
+  /** Votes, or takes my vote back; what I voted for then. */
+  vote(id: string): ReadonlySet<string>;
   /** YouTube's page did not come up, or broke: `player.problem` says so and the page goes. */
   failed(): void;
   /** "Try again" after a problem with the video. */
@@ -68,6 +76,7 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
   const { inVoice = () => false } = options;
   let { create } = options;
   let page = false;
+  let voted: ReadonlySet<string> = new Set();
   let hidden = false;
   let gone = false;
   /** The item the page shows, or was asked to show. */
@@ -107,13 +116,12 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
   });
 
   function detach() { attached = false; engine.detach(); }
+  /** Where the room is now. Without the server's clock a wrong phone clock could be hours off. */
+  const at = (playback: PlaybackState) => Math.max(0, clock.synced ? expectedPosition(playback, clock.now()) : playback.position);
 
   function first() {
     const { playback } = store.get();
-    if (playback?.item?.media.kind !== 'youtube') return null;
-    // Without the server's clock a wrong phone clock could begin hours too late.
-    const start = clock.synced ? expectedPosition(playback, clock.now()) : playback.position;
-    return { videoId: playback.item.media.id, start: Math.max(0, start) };
+    return playback?.item?.media.kind === 'youtube' ? { videoId: playback.item.media.id, start: at(playback) } : null;
   }
 
   /** Brings page and engine to where the room is. Called after everything that may have changed one of them. */
@@ -247,6 +255,25 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
       const over = finished || (length > 0 && playback.position >= length - 1);
       // The room first: everybody starts at the same moment, however long this phone needs to load.
       line.send({ t: 'play', position: over ? 0 : playback.position, at: clock.now() });
+    },
+    pause() {
+      const { playback } = store.get();
+      if (!gone && playback?.item && !playback.paused) line.send({ t: 'pause', position: at(playback), at: clock.now() });
+    },
+    next() {
+      const from = store.get().playback?.item?.id;
+      if (!gone && from) line.send({ t: 'next', from });
+    },
+    position() {
+      const { playback } = store.get();
+      return playback ? at(playback) : 0;
+    },
+    voted: () => voted,
+    vote(id) {
+      const up = !voted.has(id);
+      if (gone || !line.send({ t: 'vote', id, up })) return voted;
+      voted = new Set(up ? [...voted, id] : [...voted].filter((one) => one !== id));
+      return voted;
     },
     failed: () => problem('stuck'),
     again() {

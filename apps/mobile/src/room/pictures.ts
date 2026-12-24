@@ -1,0 +1,5 @@
+import type { Media } from '@swm/shared/protocol';
+
+/** YouTube's own small picture of a video. The address is made from the checked id, never taken from an answer. */
+export const thumbnail = (id: string): string => `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
+export const pictureOf = (media: Media): string | null => (media.kind === 'youtube' ? thumbnail(media.id) : null);

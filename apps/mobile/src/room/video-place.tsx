@@ -1,0 +1,91 @@
+import { useEffect, useRef, useState } from 'react';
+import { Linking, StyleSheet, View } from 'react-native';
+import type { RoomSession } from '../core/room-session.ts';
+import type { RoomState } from '../core/room-store.ts';
+import type { Rect } from '../layout/room-layout.ts';
+import type { PlayerView } from '../player/bridge.ts';
+import { YouTubeView } from '../player/youtube-view.tsx';
+import { t } from '../texts/index.ts';
+import { Button, Round } from '../ui/button.tsx';
+import { Stub } from '../ui/stub.tsx';
+import { color, font } from '../ui/theme.ts';
+import { Words } from '../ui/words.tsx';
+import { useSecond } from './use-room.ts';
+import { mayOf, timeWords } from './words.ts';
+
+/** YouTube's page, for as long as it stands: it is made with the video of this moment and hears of every later one through the session. */
+function Player({ session }: { session: RoomSession }) {
+  const view = useRef<PlayerView>(null);
+  const [first] = useState(() => session.first());
+  useEffect(() => {
+    if (!first || !view.current) return;
+    session.view(view.current, first.videoId, first.start);
+    return () => session.view(null);
+  }, [session, first]);
+  return first && <YouTubeView ref={view} videoId={first.videoId} start={first.start} onMessage={session.message} onFailed={session.failed} />;
+}
+
+export interface VideoPlaceProps {
+  session: RoomSession;
+  state: RoomState;
+  place: Rect;
+  onAdd(): void;
+}
+
+/**
+ * The place of the video. YouTube's page fills it and nothing of ours lies on it; where there is no page, a card says why.
+ * The page goes as soon as something is wrong with the video, and a new one comes with "Try again" or the next video.
+ */
+export function VideoPlace({ session, state, place, onAdd }: VideoPlaceProps) {
+  const { playback, player, queue } = state;
+  const item = playback?.item;
+  const elsewhere = item != null && item.media.kind !== 'youtube';
+  useSecond(elsewhere && !playback!.paused);
+  const may = mayOf(state);
+  if (item && !elsewhere && !player.problem) return <Player session={session} />;
+
+  const roomy = place.w >= 330;
+  const tall = place.h > place.w;
+  const card = (pose: 'waiting' | 'sorry', title: string, body: string | null, buttons: React.ReactNode) => (
+    <View style={[styles.card, (tall || !roomy) && styles.tall]}>
+      {(roomy || tall) && <Stub pose={pose} size={Math.round(Math.min(place.w * 0.3, place.h * 0.5, 200))} />}
+      <View style={[styles.words, (tall || !roomy) && styles.middle]}>
+        <Words header max={1.3} lines={3} center={tall || !roomy} style={styles.title}>{title}</Words>
+        {body && <Words kind="small" tone="soft" max={1.2} lines={roomy ? 3 : 2} center={tall || !roomy}>{body}</Words>}
+        <View style={[styles.buttons, (tall || !roomy) && styles.middle]}>{buttons}</View>
+      </View>
+    </View>
+  );
+  const next = queue.length > 0 && <Button small look="night" icon="next" label={t('video.next')} onPress={session.next} />;
+
+  if (!item) return card('waiting', t('room.nothing'), null, may.steer || may.queue ? <Button small look="night" icon="plus" label={t('room.add.video')} onPress={onAdd} /> : null);
+  if (elsewhere) {
+    const paused = playback!.paused;
+    return card('waiting', item.title ?? t('video.elsewhere'), item.title ? t('video.elsewhere') : t('video.elsewhere.body'), (
+      <>
+        {may.steer && <Round icon={paused ? 'play' : 'pause'} look="gold" label={t(paused ? 'video.play' : 'video.pause')} onPress={paused ? session.play : session.pause} />}
+        <Words kind="bold" max={1.2}>{timeWords(session.position())}</Words>
+        {queue.length > 0 && <Round icon="next" look="night" label={t('video.next')} onPress={session.next} />}
+      </>
+    ));
+  }
+  if (player.problem === 'refused') {
+    const { id } = item.media as { id: string };
+    return card('sorry', t('video.refused'), item.title, (
+      <>
+        <Button small look="night" label={t('video.refused.open')} onPress={() => void Linking.openURL(`https://www.youtube.com/watch?v=${id}`).catch(() => {})} />
+        {next}
+      </>
+    ));
+  }
+  return card('sorry', t('video.stuck'), item.title, <><Button small look="gold" icon="again" label={t('again')} onPress={session.again} />{next}</>);
+}
+
+const styles = StyleSheet.create({
+  card: { flex: 1, backgroundColor: color.raise, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 16, paddingHorizontal: 18, overflow: 'hidden' },
+  tall: { flexDirection: 'column', paddingHorizontal: 12 },
+  words: { flexShrink: 1, gap: 8 },
+  middle: { alignItems: 'center', justifyContent: 'center' },
+  title: { fontFamily: font.title, fontSize: 21, lineHeight: 25 },
+  buttons: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10, marginTop: 4 },
+});
