@@ -152,9 +152,15 @@ test('CI3: the nightly date sweep tests on another day, in its own group, and ne
   assert.match(prepare, /if: env\.SWM_TEST_DAYS != ''/);
   // GitHub refuses NODE_OPTIONS in GITHUB_ENV (the nights of mid-Dec 2026 ran on the real date): BASH_ENV exports it.
   assert.doesNotMatch(prepare, /NODE_OPTIONS=[^\n]*>> \"\$GITHUB_ENV\"/, 'never NODE_OPTIONS through GITHUB_ENV');
-  assert.match(prepare, /export NODE_OPTIONS=\"--require %s\/scripts\/harness\/forced-date\.cjs\"/);
-  assert.match(prepare, /BASH_ENV=\$RUNNER_TEMP\/date-sweep\.sh\" >> \"\$GITHUB_ENV\"/);
+  assert.match(prepare, /export NODE_OPTIONS=\"\$NODE_OPTIONS --require %s\/scripts\/harness\/forced-date\.cjs\"/);
+  assert.match(prepare, /BASH_ENV=\$RUNNER_TEMP\/node-hooks\.sh\" >> \"\$GITHUB_ENV\"/);
   assert.match(prepare, /the date sweep is not on/, 'a sweep that is not on fails instead of testing today');
+});
+
+test('CI17: a test that hangs is ended in every test job, long before the job runs out of time', () => {
+  const prepare = readFileSync(join(dirname(FILE), '..', 'actions', 'prepare', 'action.yml'), 'utf8');
+  assert.match(prepare, /- name: End a test that hangs\n\s+shell: bash\n[\s\S]*?export NODE_OPTIONS=\"--require %s\/scripts\/harness\/quiet-limit\.cjs\"/, 'on in every job, no condition');
+  assert.ok(prepare.indexOf('quiet-limit.cjs"') < prepare.indexOf('forced-date.cjs"'), 'the file is started before the date sweep adds to it');
 });
 
 test('CI3b: CI numbers the release before the build, the tag job tags that number, a PR may not set one', () => {

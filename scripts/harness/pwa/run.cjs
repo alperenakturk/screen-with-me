@@ -76,6 +76,13 @@ const check = (ok, label, extra = '') => {
     // Wake lock: asked for while it plays, let go on pause.
     const asked = await page.waitForFunction(() => window.__wake.includes('request:screen'), null, { timeout: 10000 }).then(() => true).catch(() => false);
     check(asked, 'the screen wake lock is asked for while the video plays', JSON.stringify(await page.evaluate(() => window.__wake)));
+    // The lock is asked for with the room's state, a moment before the video itself plays: a pause before that changes
+    // nothing and the video starts anyway (CI, 24 Dec 2026). So it plays first, as for a person who sees it play.
+    const plays = await page
+      .waitForFunction(() => { const v = document.querySelector('video'); return !!v && !v.paused && v.currentTime > 0.5; }, null, { timeout: 15000 })
+      .then(() => true)
+      .catch(() => false);
+    check(plays, 'the video plays');
     // A pause from the player itself goes to everyone (the room's paused state), like a press on its own control.
     await page.evaluate(() => document.querySelector('video')?.pause());
     const released = await page.waitForFunction(() => window.__wake.at(-1) === 'release', null, { timeout: 8000 }).then(() => true).catch(() => false);

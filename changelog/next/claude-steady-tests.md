@@ -1,0 +1,1 @@
+- "Video ended" no longer opens on top of Settings or another open window: it waits until you close that window.

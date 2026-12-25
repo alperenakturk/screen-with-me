@@ -136,12 +136,22 @@ async function unnamed(page) {
     lastSig = sig;
     return same;
   }, 3000);
+  // About one random fleet in 2,700 leaves no ship at all room to turn (counted over 60,000 fleets, 24 Dec 2026; CI hit
+  // it that day): after the five ships, a new fleet, as a player would shuffle.
   const tried = new Set();
-  for (let tries = 0; tries < 10 && !turned; tries++) {
+  for (let tries = 0; tries < 20 && !turned; tries++) {
+    if (tried.size >= 5) {
+      tried.clear();
+      const old = (await cellsWith(alex.page, 'mine', 'ship')).join(',');
+      await click(alex.page, '#game-stage .sea-shuffle');
+      await until(async () => (await cellsWith(alex.page, 'mine', 'ship')).join(',') !== old, 5000);
+      await alex.page.click(`#game-stage .sea-mine .sea-cell[data-cell="${(await cellsWith(alex.page, 'mine', 'ship'))[0]}"]`);
+      await until(async () => (await cellsWith(alex.page, 'mine', 'picked')).length > 0, 3000);
+    }
     const beforeTurn = (await cellsWith(alex.page, 'mine', 'picked')).join(',');
     tried.add(beforeTurn);
     await click(alex.page, '#game-stage .sea-turn');
-    turned = !!(await until(async () => (await cellsWith(alex.page, 'mine', 'picked')).join(',') !== beforeTurn, 3000));
+    turned = !!(await until(async () => (await cellsWith(alex.page, 'mine', 'picked')).join(',') !== beforeTurn, 1500));
     if (turned) break;
     // Pick a ship not tried yet (a tap on a ship cell picks the whole ship), and wait until it shows as picked.
     const ships = await cellsWith(alex.page, 'mine', 'ship');

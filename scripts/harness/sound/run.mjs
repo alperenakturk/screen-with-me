@@ -105,8 +105,8 @@ b = await sounds(sam);
 check(b.join() === 'micOff,micOn', 'mic off / on sounds', b.join());
 
 // Chat: no sound while the chat is on screen, a sound when another tab is open.
-// A fresh room shows only the chat (card 6): the sync test makes it a room with a video, so the Queue tab exists.
-await alex.evaluate(() => document.getElementById('sync-test').click());
+// A fresh room shows only the chat (card 6); the video loaded above makes the Queue tab exist. Never the sync test here:
+// it is 12 s long, and on a slow runner its "Video ended" card covered Settings (CI, 24 Dec 2026).
 await sam.waitForSelector('.room:not(.fresh)');
 await alex.waitForSelector('.room:not(.fresh)');
 await sleep(600);
@@ -187,7 +187,7 @@ await sleep(300);
 
 // XOX: invite, every piece, win / lose.
 await sounds(sam);
-// card 2: the rail holds 🎮 on a computer; with the sync test playing it rests until the mouse comes to the edge.
+// card 2: the rail holds 🎮 on a computer; while the video plays it rests until the mouse comes to the edge.
 await alex.evaluate(() => document.getElementById('dock-game').click());
 // Classics (0.9.97.35): XOX is a board on the Classics table's shelf, no longer its own card in the hall.
 await alex.waitForSelector('#game-menu [data-kind="classics"]', { state: 'attached' });
@@ -197,7 +197,7 @@ await alex.evaluate(() => document.querySelector('#game-stage .cl-box[data-board
 await until(async () => (await sam.evaluate(() => window.__sounds.includes('gameInvite'))));
 b = await sounds(sam);
 check(count(b, 'gameInvite') === 1, 'Sam hears the game invite', b.join());
-// CI13: the short sync test ends during the game steps and its end card covers the page: closed as a person would (Esc).
+// CI13: should the video end during the game steps, its end card covers the page: closed as a person would.
 const closeEndCard = async (page) => {
   if (!(await page.$('.end-backdrop'))) return;
   await page.click('.end-backdrop .end-close').catch(() => {});
