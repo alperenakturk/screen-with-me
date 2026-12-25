@@ -5,6 +5,7 @@ import { Platform } from 'react-native';
 import { storedAppConfig, type Part, type System } from './core/app-config.ts';
 import { createBlocks } from './core/blocks.ts';
 import { createDeletion } from './core/deletion.ts';
+import { createEvenings } from './core/evenings.ts';
 import { forgetRooms, letGo } from './core/forget.ts';
 import { forgetPhone, loadIdentity } from './core/identity.ts';
 import { phoneSecret, phoneStore } from './core/phone-stores.ts';
@@ -28,6 +29,7 @@ export const BUILD = Number((SYSTEM === 'ios' ? Constants.expoConfig?.ios?.build
 export const rooms = savedRooms(phoneStore);
 export const mine = profile(phoneStore);
 export const blocks = createBlocks(phoneStore);
+export const evenings = createEvenings(phoneStore, Date.now);
 export const site = createSiteApi(ORIGIN, (address, init) => fetch(address, init));
 const identity = () => loadIdentity(phoneSecret, phoneStore, getRandomBytes);
 /** This phone's id for a room. */
@@ -38,6 +40,7 @@ export const visits = createVisits({
   origin: ORIGIN,
   rooms,
   blocks,
+  evenings,
   cid,
   session: createRoomSession,
   desk: (room, who) => createDesk({ room, sit: sitAt(ORIGIN, who) }),
@@ -65,7 +68,7 @@ async function forgetPhoneData(): Promise<void> {
   try {
     // The slow part first, so nobody can write something new between the rest and the end.
     await clearTraces();
-    await forgetPhone(phoneSecret, phoneStore, [rooms, blocks]);
+    await forgetPhone(phoneSecret, phoneStore, [rooms, blocks, evenings]);
   } finally {
     chooseLanguage(getLanguage());
   }

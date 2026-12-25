@@ -7,12 +7,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { SavedRoom } from '../core/saved-rooms.ts';
 import type { RoomInfo } from '../core/site-api.ts';
 import { others, thereWords } from '../core/who.ts';
-import { goIn, shared, toJoin, toSettings } from '../go.ts';
+import { goIn, shared, toEvening, toJoin, toSettings } from '../go.ts';
 import { takeSharedText } from '../native.ts';
-import { deletion, mine, rooms, site, useLanguage, visits } from '../phone.ts';
+import { deletion, evenings, mine, rooms, site, useLanguage, visits } from '../phone.ts';
 import { getLanguage, t } from '../texts/index.ts';
 import { ask } from '../ui/ask.ts';
 import { Button, Round } from '../ui/button.tsx';
+import { EveningStub } from '../ui/evening-stub.tsx';
 import { Face, FaceRow } from '../ui/face.tsx';
 import { FirstLight, lightReach } from '../ui/first-light.tsx';
 import { titleSize } from '../ui/fit.ts';
@@ -22,6 +23,9 @@ import { Stub } from '../ui/stub.tsx';
 import { color, font } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
 
+/** So many evenings lie on the first screen. */
+const TICKETS = 12;
+const TILT = [-1.6, 1.1, -0.6, 1.8] as const;
 /** Who is in the last room is asked again this often while the first screen is looked at. */
 const ASK_MS = 20_000;
 const nameOf = (room: SavedRoom) => room.name ?? friendlyRoomName(room.id, getLanguage());
@@ -29,6 +33,7 @@ const nameOf = (room: SavedRoom) => room.name ?? friendlyRoomName(room.id, getLa
 /** The saved rooms, and who is in the newest of them. `undefined`: not asked yet; `null`: no answer. */
 function useHome() {
   const [list, setList] = useState(rooms.list);
+  const [tickets, setTickets] = useState(evenings.list);
   const [answer, setAnswer] = useState<{ id: string; info: RoomInfo | null }>();
   // "Delete my Moviemigo data" goes on when its page is closed: the end of it may find this screen open.
   const deleting = useSyncExternalStore(deletion.subscribe, deletion.busy);
@@ -37,6 +42,7 @@ function useHome() {
     const look = () => {
       const now = rooms.list();
       setList(now);
+      setTickets(evenings.list());
       const [last] = now;
       if (!last || AppState.currentState !== 'active') return;
       void site.info(last.id).then((info) => { if (here) setAnswer({ id: last.id, info: info && others(info, last, mine.get()?.name ?? null) }); });
@@ -51,7 +57,7 @@ function useHome() {
   });
   // What was said of another room is not said of this one.
   const info = answer && answer.id === list[0]?.id ? answer.info : undefined;
-  return { list, info, forget };
+  return { list, tickets, info, forget };
 }
 
 /** This screen lies under every other page, so it is the one that asks the phone for what another app has shared. */
@@ -68,7 +74,7 @@ function useSharedText() {
 /** The first screen: the last room stands in the light. Before the first room the light says what this is. */
 export default function Home() {
   useLanguage();
-  const { list, info, forget } = useHome();
+  const { list, tickets, info, forget } = useHome();
   const waiting = useSharedText();
   const { width, height, fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -149,6 +155,12 @@ export default function Home() {
       <Words lines={1} style={wide ? undefined : styles.grow}>{nameOf(one)}</Words>
     </Pressable>
   ));
+  // Evenings that were. In a low window there is no room for looking back.
+  const past = tickets.length > 0 && !low && (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel={t('evening.list')} style={styles.past} contentContainerStyle={styles.pastRow}>
+      {tickets.slice(0, TICKETS).map((one, i) => <EveningStub key={one.id} evening={one} tilt={TILT[i % TILT.length]!} onPress={() => toEvening(one.id)} />)}
+    </ScrollView>
+  );
   const card = waiting && <SharedCard shared={waiting} first={!last} onClose={shared.clear} />;
   // In a low window the first sentence has its place beside the buttons.
   const aside = low && !last;
@@ -170,18 +182,19 @@ export default function Home() {
       </View>
 
       <View style={[styles.lower, { top: middle + (under ? clear : open + 10), bottom: insets.bottom + 18, left: insets.left + 22, right: insets.right + 22 }]}>
-        {wide && (low ? <View style={styles.beside}>{below}{card && <View style={styles.grow}>{card}</View>}</View> : <>{below}{card}</>)}
+        {wide && (low ? <View style={styles.beside}>{below}{card && <View style={styles.grow}>{card}</View>}</View> : <>{below}{card}{past}</>)}
         <View style={wide ? styles.wide : styles.tall}>
           {/* On a phone everything between the light and the buttons moves together, so nothing is ever cut off. */}
           {aside ? <View style={styles.list}>{detail('cream')}</View> : <ScrollView
             horizontal={wide}
-            style={styles.list}
+            style={[styles.list, !wide && styles.edge]}
             contentContainerStyle={wide ? styles.rowList : styles.columnList}
             showsHorizontalScrollIndicator={false}
           >
             {!wide && below}
             {!wide && <View style={styles.grow} />}
             {!wide && card && <View style={styles.apart}>{card}</View>}
+            {!wide && past}
             {rows}
           </ScrollView>}
           <View style={[styles.buttons, (last || wide) && styles.row]}>{buttons}</View>
@@ -208,7 +221,12 @@ const styles = StyleSheet.create({
   wide: { flex: 1, minHeight: 52, flexDirection: 'row', alignItems: 'flex-end', gap: 24 },
   list: { flex: 1 },
   apart: { marginVertical: 8 },
-  columnList: { flexGrow: 1, gap: 4 },
+  /** As wide as the screen, so the tickets run off its edge. */
+  past: { flexGrow: 0, marginHorizontal: -22 },
+  pastRow: { gap: 12, paddingHorizontal: 22, paddingVertical: 10 },
+  /** The list is as wide as the screen, what stands in it is not: only the tickets run off the edge. */
+  edge: { marginHorizontal: -22 },
+  columnList: { flexGrow: 1, gap: 4, paddingHorizontal: 22 },
   rowList: { gap: 28, paddingHorizontal: 4 },
   room: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 4 },
   grow: { flex: 1 },

@@ -147,7 +147,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
     setOpen('find');
   }, [sent, place, session, desk, say]);
 
-  const mayLeave = () => ask(t('room.leave.ask'), undefined, { text: t('room.leave'), style: 'destructive', onPress: goHome }, { text: t('room.stay') });
+  const mayLeave = () => ask(t('room.leave.ask'), undefined, { text: t('room.leave'), style: 'destructive', onPress: () => goHome(true) }, { text: t('room.stay') });
   const back = useRef(() => {});
   useEffect(() => { back.current = () => { if (place !== 'in') goHome(); else if (game) desk.back(); else if (open) setOpen(null); else mayLeave(); }; });
   useEffect(() => {
@@ -156,7 +156,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
     return () => watching.remove();
   }, [onTop]);
 
-  if (place !== 'in') return <Waiting state={state} session={session} lost={lost} onHome={goHome} />;
+  if (place !== 'in') return <Waiting state={state} session={session} lost={lost} onHome={() => goHome()} />;
 
   const may = mayOf(state);
   const mayAdd = may.steer || may.queue;
@@ -287,7 +287,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
             docked={layout.kind === 'phone' && !short}
             off={lost}
             mayAdd={mayAdd}
-            onLeave={goHome}
+            onLeave={() => goHome(true)}
             onAbout={() => show('about')}
             onAdd={add}
             onQueue={() => show('queue')}
