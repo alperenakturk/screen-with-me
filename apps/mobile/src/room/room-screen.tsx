@@ -364,7 +364,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
         </View>
       )}
       {!bare && short && <Tools layout={layout} next={state.queue.length > 0} words={broughtWords(pages.brought, me, true)} onTurn={turn} onAdd={mayAdd ? add : null} />}
-      {!bare && layout.grip && <Grip place={layout.grip} onClose={() => { Keyboard.dismiss(); setChatting(false); }} />}
+      {!bare && layout.grip && <Grip place={layout.grip} onClose={() => { Keyboard.dismiss(); setHeld(null); setChoosing(false); setChatting(false); }} />}
       {!bare && layout.dock && (
         <View style={at(layout.dock)}>
           <Dock width={layout.dock.w} height={layout.dock.h} button={layout.button} items={dock} />
