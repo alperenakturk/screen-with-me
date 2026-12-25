@@ -655,6 +655,7 @@ export function mountDebugPanel(): void {
     debugHooks.register('join', () => ({ commands: [{ id: 'join.links', tab: 'screen', run: async () => (await loadChunk(() => import('./lab-room.ts')))?.joinLinks() ?? 'no chunk' }] })),
     debugHooks.register('railSpeed', () => ({ commands: [{ id: 'rail.speed', tab: 'video', run: async () => (await loadChunk(() => import('./lab-room.ts')))?.railSpeed() ?? 'no chunk' }] })),
     debugHooks.register('room-idle', () => ({ commands: [{ id: 'room.idle', tab: 'video', run: async (arg?: string) => (await loadChunk(() => import('./lab-room.ts')))?.roomIdle(arg) ?? 'no chunk' }] })),
+    debugHooks.register('party', () => ({ commands: [{ id: 'party.lights', tab: 'screen', run: async (arg?: string) => (await loadChunk(() => import('./lab-room.ts')))?.partyLights(arg) ?? 'no chunk' }] })),
   ];
   // ♪ Song lists (card MUS3): the song chunk's own lab commands (kept out of the room's chunk for its JS budget).
   const songLab = async (c: string, arg?: string) => (await loadChunk(() => import('./song-list.ts')))?.lab(c, arg) ?? 'no chunk';

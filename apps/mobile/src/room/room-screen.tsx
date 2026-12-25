@@ -18,7 +18,7 @@ import { goHome, shared } from '../go.ts';
 import { besideWords, LINE, roomLayout, toastPlace, type LayoutInput, type Rect, type RoomLayout } from '../layout/room-layout.ts';
 import { trayPlace } from '../layout/tray.ts';
 import type { Way } from '../core/room-store.ts';
-import { swiped, useLanguage } from '../phone.ts';
+import { swiped, useGlow, useLanguage } from '../phone.ts';
 import { t } from '../texts/index.ts';
 import { ask, onQuestion, question } from '../ui/ask.ts';
 import { Button, Round } from '../ui/button.tsx';
@@ -32,6 +32,7 @@ import { ReactTray } from './react-tray.tsx';
 import { Dock, type DockItem } from './dock.tsx';
 import { Faces } from './faces.tsx';
 import { createDraft } from './draft.ts';
+import { onPhone } from './film-words.ts';
 import { NoticeBar } from './notice-bar.tsx';
 import { noticeOf } from './notice.ts';
 import { everyone, inList, presentOf } from './people.ts';
@@ -39,6 +40,7 @@ import { at } from './place.ts';
 import { About } from './sheets/about.tsx';
 import { Find } from './sheets/find.tsx';
 import { Games } from './sheets/games.tsx';
+import { Film } from './sheets/film.tsx';
 import { Invite, shareTicket } from './sheets/invite.tsx';
 import { People } from './sheets/people.tsx';
 import { Person } from './sheets/person.tsx';
@@ -58,10 +60,10 @@ import { VideoPlace } from './video-place.tsx';
 import { Waiting } from './waiting.tsx';
 import { doorWords, mayOf, noWords } from './words.ts';
 
-const SHEETS: Record<SheetName, (part: SheetPart) => React.ReactNode> = { queue: Queue, find: Find, invite: Invite, about: About, people: People, person: Person, report: Report, removed: Removed, games: Games };
+const SHEETS: Record<SheetName, (part: SheetPart) => React.ReactNode> = { queue: Queue, find: Find, invite: Invite, about: About, people: People, person: Person, report: Report, removed: Removed, games: Games, film: Film };
 
 /** Nobody else is here: the way to change that stands where the chat would be. */
-function Alone({ place, scale, saved, roomId }: { place: Rect; scale: number; saved: boolean; roomId: string }) {
+function Alone({ place, scale, saved, onSend }: { place: Rect; scale: number; saved: boolean; onSend(): void }) {
   const words = 26 * scale;
   const [title, body] = [place.h >= 58 + words, place.h >= 64 + 3 * words];
   return (
@@ -69,7 +71,7 @@ function Alone({ place, scale, saved, roomId }: { place: Rect; scale: number; sa
       {title && <Words kind="bold" center max={1.6}>{t('room.alone')}</Words>}
       {body && <Words kind="small" tone="soft" center max={1.6}>{t(saved ? 'room.alone.body' : 'room.alone.short')}</Words>}
       <View style={styles.buttons}>
-        <Button label={t('room.send')} onPress={() => shareTicket(roomId)} />
+        <Button label={t('room.send')} onPress={onSend} />
       </View>
     </View>
   );
@@ -107,6 +109,8 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   const { width, height, fontScale } = useWindowDimensions();
 
   const { place, playback, settings, members, me, notice: no } = state;
+  /** The party lights are on in the room and wanted on this phone. */
+  const glows = useGlow() && settings.party === true;
   const { table, front, news } = useSyncExternalStore(desk.subscribe, desk.get);
   /** The table I am at fills the window; the room stands behind it and lends it the video and the chat. */
   const game = front ? table : null;
@@ -196,7 +200,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   const short = item != null && isShortMedia(item.media);
   const notice = noticeOf(state, lost);
   const alone = people.length === 1 && !state.lines.some((line) => line.kind === 'said');
-  const lit = alone ? me : notice?.kind === 'paused' ? null : inList(people, members, acted);
+  const lit = alone ? me : notice?.kind === 'paused' || notice?.kind === 'film' ? null : inList(people, members, acted);
   const reactions = new Map([...reacted.values()].map((r) => [inList(people, members, r.by) ?? r.by, r]));
   const input: LayoutInput = {
     width, height, insets, keyboard, textScale: fontScale, people: people.length, voice: 0,
@@ -220,7 +224,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   const composer = apart ? { x: page.x + 16, y: floor, w: page.w - 32, h: 52 } : layout.composer;
   const chat = apart ? { x: page.x + 24, y: page.y + 8, w: page.w - 48, h: floor - page.y - 18 } : places.chat;
   const bare = apart || whole || game !== null;
-  const tray = (held || (choosing && !to)) && may.react && !lost && !bare && !open && keyboard === 0 ? trayPlace(places.chat, layout.composer, LINE * Math.max(1, fontScale)) : null;
+  const tray = (held || (choosing && !to)) && may.react && !lost && !bare && !open && keyboard === 0 ? trayPlace(places.chat, layout.composer, LINE * Math.max(1, fontScale), !held && may.steer) : null;
   // YouTube's player never plays where nobody can see it: behind another page there is none.
   const player = !onTop ? null : game ? (videoAt === undefined ? layout.video : videoAt) : bare ? null : layout.video;
   // Under a sheet the chat stays where it is, unseen, so whoever reads older lines finds them again.
@@ -259,8 +263,8 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   const lift = over ? end - Math.min(end, over.y + over.h) + 96 : near ? end - near.y + 10 : 0;
 
   const pickForLine = (emoji: Reaction | null) => { if (held && emoji) reactTo(held.id, emoji); setHeld(null); };
-  const chatIn = ({ w, h }: Rect, ground: string) => (
-    <Chat {...(game ? {} : { onPerson: person })} {...(may.react && !lost ? { onChoose: hold, onReact: reactTo, chosen: held?.id ?? null } : {})} state={state} dim={lost} width={w} height={h} scale={fontScale} ground={ground} onOlder={(number) => session.send({ t: 'chat-older', page: number })} />
+  const chatIn = ({ w, h }: Rect, ground: string | null) => (
+    <Chat {...(game ? {} : { onPerson: person })} {...(may.react && !lost ? { onChoose: hold, onReact: reactTo, chosen: held?.id ?? null } : {})} {...(may.steer && !lost ? { onJump: session.jump } : {})} state={state} dim={lost} width={w} height={h} scale={fontScale} ground={ground} onOlder={(number) => session.send({ t: 'chat-older', page: number })} />
   );
   const fieldIn = ({ w, h }: Rect, look: 'raise' | 'night') => (
     <Composer
@@ -302,7 +306,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   };
 
   return (
-    <Ground room>
+    <Ground room party={glows ? { dim: playback?.item != null && playback.paused } : null}>
       {game && (
         // Before the video, so the video lies on top: whatever goes wrong, nothing of a game stands over it.
         <TablePlace
@@ -330,7 +334,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
           strip={layout.strip}
           page={layout.video.h}
           at={pages.at}
-          pill={pillOf(state, { notice, brought: pages.brought, people, reaction: [...reacted.values()].at(-1) ?? null, ...rowWords })}
+          pill={pillOf(state, { notice: notice?.kind === 'film' ? { ...notice, at: onPhone(session, notice.at) } : notice, brought: pages.brought, people, reaction: [...reacted.values()].at(-1) ?? null, ...rowWords })}
           people={[...people.filter((m) => m.id !== me), ...people.filter((m) => m.id === me)]}
           big={fontScale >= 1.3}
           hint={hint && may.steer && state.queue.length > 0}
@@ -377,10 +381,10 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
           <TableRow desk={desk} tables={state.tables} members={members} me={me} width={places.row.w} look={layout.panel ? 'night' : 'raise'} onHall={() => show('games')} />
         </View>
       )}
-      {!bare && places.alone && <View style={at(places.alone)}><Alone place={places.alone} scale={fontScale} saved={settings.saved === true} roomId={roomId} /></View>}
+      {!bare && places.alone && <View style={at(places.alone)}><Alone place={places.alone} scale={fontScale} saved={settings.saved === true} onSend={() => shareTicket(roomId, settings.startsAt === undefined ? null : onPhone(session, settings.startsAt))} /></View>}
       {chatAt && (
         <View key="chat" style={[at(chatAt), !seen && styles.unseen]} pointerEvents={seen ? 'auto' : 'none'} accessibilityElementsHidden={!seen} importantForAccessibility={seen ? 'auto' : 'no-hide-descendants'}>
-          {chatIn(chatAt, layout.panel && !apart ? color.raise : groundAt(chatAt.y / height))}
+          {chatIn(chatAt, layout.panel && !apart ? color.raise : glows ? null : groundAt(chatAt.y / height))}
         </View>
       )}
       {!whole && !game && composer && <View key="composer" style={at(composer)}>{fieldIn(composer, layout.panel && !apart ? 'night' : 'raise')}</View>}
@@ -392,6 +396,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
             width={tray.place.w}
             look={layout.panel ? 'night' : 'raise'}
             line={held?.name ?? null}
+            party={tray.party ? { on: settings.party === true, onFlip: () => { session.send({ t: 'party', on: settings.party !== true }); } } : null}
             onPick={(emoji) => { if (held) pickForLine(emoji); else session.send({ t: 'react', emoji }); }}
           />
         </View>

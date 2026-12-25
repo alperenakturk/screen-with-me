@@ -1,6 +1,6 @@
 import {
-  isShortMedia, personOf, SYSTEM_MEMBER_ID,
-  type BanEntry, type ChatMessage, type ChatReact, type ErrorCode, type KnockEntry, type Member, type PlaybackAction, type PlaybackState, type QueueItem,
+  expectedPosition, isShortMedia, personOf, SYSTEM_MEMBER_ID,
+  type BanEntry, type ChatMessage, type ChatReact, type ErrorCode, type KnockEntry, type Member, type Pin, type PinList, type PlaybackAction, type PlaybackState, type QueueItem,
   type RoomGame, type RoomSettings, type ServerMessage,
 } from '@swm/shared/protocol';
 import type { FeedInfo } from '@swm/shared/feed';
@@ -38,6 +38,11 @@ export type ChatLine =
   | { kind: 'said'; id: string; at: number; who: Member; text: string; picture: boolean; deleted: boolean; to: Member | null }
   /** Small lines between the messages. `opened`: who started a video (`null` = it was next in the queue). */
   | { kind: 'came' | 'left' | 'host' | 'removed'; id: string; at: number; who: Member }
+  | { kind: 'party'; id: string; at: number; who: Member; on: boolean }
+  /** `second` of the video `item`; a tap goes there. */
+  | { kind: 'pin'; id: string; at: number; who: Member; item: string; second: number; note: string | null }
+  /** When the room will start by itself, on this phone's clock; `null`: not any more. `begun`: it is that time now. */
+  | { kind: 'film'; id: string; at: number; start: number | null; begun: boolean }
   | { kind: 'opened'; id: string; at: number; who: Member | null; item: string; title: string | null };
 
 export interface RoomState {
@@ -62,6 +67,8 @@ export interface RoomState {
   queue: readonly QueueItem[];
   /** The row that keeps the queue filled, if one runs. */
   feed: FeedInfo | null;
+  /** The moments people pinned, and in which video (`pinsNow`: only those of the video that is on). */
+  pins: PinList | null;
   settings: RoomSettings;
   /** Whom the room waits for right now. */
   waiting: readonly string[];
@@ -106,13 +113,19 @@ const ENDINGS: Partial<Record<ErrorCode, Ended>> = { kicked: 'removed', room_ful
 
 const START: RoomState = {
   link: 'connecting', place: 'joining', ended: null, hostHere: false, me: null, owner: false, hostId: null, members: [], blocked: [], playback: null, last: null,
-  finished: false, queue: [], feed: null, settings: { waitForAll: true }, waiting: [], lines: [], older: null, reacts: new Map(), knocks: [], bans: [], tables: [], reactions: [], notice: null, unsent: null,
+  finished: false, queue: [], feed: null, pins: null, settings: { waitForAll: true }, waiting: [], lines: [], older: null, reacts: new Map(), knocks: [], bans: [], tables: [], reactions: [], notice: null, unsent: null,
   player: { blocked: false, problem: null, over: false, page: 0, moving: null, shows: null },
 };
 
 const said = (m: ChatMessage): ChatLine => ({
   kind: 'said', id: m.id, at: m.at, who: m.by, text: m.text, picture: m.image !== undefined && !m.deleted, deleted: m.deleted !== undefined, to: m.to ?? null,
 });
+/** The room's clock is a guess: so many ms before its hour the film may already begin. */
+const EARLY = 2000;
+/** So many seconds may lie between the pin and the news of it. */
+const PIN_NEAR = 15;
+/** The pins of the video that is on. */
+export const pinsNow = ({ pins, playback }: Pick<RoomState, 'pins' | 'playback'>): readonly Pin[] => (pins && playback?.item?.id === pins.itemId ? pins.pins : []);
 const person = (by: Member) => (by.id === SYSTEM_MEMBER_ID ? null : by);
 
 /**
@@ -191,6 +204,26 @@ export function createRoomStore(now: () => number, blocks?: RoomBlocks): RoomSto
     };
   }
 
+  /** A video that comes back brings its old pins along; a new one stands where the video is right now. */
+  function pinned(pins: PinList): Partial<RoomState> {
+    const known = new Set(state.pins?.itemId === pins.itemId ? state.pins.pins.map((p) => p.id) : []);
+    const [one, ...more] = pins.pins.filter((p) => !known.has(p.id));
+    const { playback } = state;
+    const isNew = one && !more.length && playback?.item?.id === pins.itemId && Math.abs(one.at - expectedPosition(playback, now())) < PIN_NEAR;
+    return {
+      pins,
+      ...withLines(isNew && !hides(one.by) ? [{ kind: 'pin', id: `line-${++count}`, at: now(), who: one.by, item: pins.itemId, second: one.at, note: one.note ?? null }] : []),
+    };
+  }
+
+  /** The film time is set, moved, taken away, or it is that time. */
+  function film({ startsAt }: RoomSettings): ChatLine[] {
+    const before = state.settings.startsAt;
+    if (startsAt === before) return [];
+    const begun = startsAt === undefined && now() >= before! - EARLY;
+    return [{ kind: 'film', id: `line-${++count}`, at: now(), start: startsAt === undefined ? null : startsAt - (now() - Date.now()), begun }];
+  }
+
   function read(m: ServerMessage, itself: boolean): Partial<RoomState> | null {
     switch (m.t) {
       case 'welcome': {
@@ -200,7 +233,7 @@ export function createRoomStore(now: () => number, blocks?: RoomBlocks): RoomSto
         const lines = [...m.chat.map(said), ...kept].sort((a, b) => a.at - b.at).slice(-LINES_MAX);
         return {
           place: 'in', me: m.you, owner: m.owner === true, hostId: m.hostId, members: m.members, playback: m.state, last: null, finished: false, queue: m.queue, feed: m.feed ?? null,
-          settings: m.settings ?? START.settings, waiting: m.waiting ?? [], lines, older: m.chatMore ?? null, knocks: [], bans: [], tables: m.tables ?? (m.game ? [m.game] : []),
+          settings: m.settings ?? START.settings, waiting: m.waiting ?? [], lines, pins: m.pins ?? null, older: m.chatMore ?? null, knocks: [], bans: [], tables: m.tables ?? (m.game ? [m.game] : []),
         };
       }
       case 'knock-wait': return { place: 'door', hostHere: m.hostHere };
@@ -224,7 +257,9 @@ export function createRoomStore(now: () => number, blocks?: RoomBlocks): RoomSto
       case 'title': return titled(m.itemId, m.title);
       case 'queue': return { queue: m.queue };
       case 'feed': return { feed: m.feed };
-      case 'settings': return { settings: m.settings };
+      case 'pins': return pinned(m.pins);
+      // Only the party lights say who it was.
+      case 'settings': return { settings: m.settings, ...withLines([...film(m.settings), ...(m.by && !hides(m.by) ? [{ kind: 'party' as const, id: `line-${++count}`, at: now(), who: m.by, on: m.settings.party === true }] : [])]) };
       case 'waiting': return { waiting: m.ids };
       case 'knocks': return { knocks: m.list };
       case 'bans': return { bans: m.bans };

@@ -2,6 +2,7 @@ import type { Member } from '@swm/shared/protocol';
 import type { ChatLine, RoomState } from '../core/room-store.ts';
 import { mayAdd, mayFeed } from '../core/shorts-feed.ts';
 import { t, type TextKey } from '../texts/index.ts';
+import { whenWords } from './film-words.ts';
 import type { Notice } from './notice.ts';
 
 type Said = NonNullable<RoomState['notice']>['code'];
@@ -29,13 +30,14 @@ export function timeWords(seconds: number): string {
 /** Who stands at the door. */
 export const doorWords = ({ name, more }: { name: string; more: number }): string => t(more > 0 ? 'say.door.more' : 'say.door', { name, n: more });
 
-/** What is said above the chat, in one line. */
+/** What is said above the chat, in one line. A film time is told on this phone's clock (`onPhone`). */
 export function noticeWords(notice: Notice, me: string | null): string {
   switch (notice.kind) {
     case 'lost': return t('say.lost');
     case 'door': return doorWords(notice);
     case 'sound': return t('say.sound');
     case 'paused': return !notice.by ? t('say.paused.room') : notice.by.id === me ? t('say.paused.you') : t('say.paused', { name: notice.by.name });
+    case 'film': return t('say.film', { when: whenWords(notice.at, Date.now()) });
     case 'over': return t('say.over');
   }
 }
@@ -47,6 +49,9 @@ export function lineWords(line: Exclude<ChatLine, { kind: 'said' }>, me: string 
     const name = line.who?.name ?? '';
     return line.title ? t(key, { name, title: line.title }) : t(`${key}.some`, { name });
   }
+  if (line.kind === 'pin') return t(`chat.pin${line.note ? '.note' : ''}${line.who.id === me ? '.you' : ''}`, { name: line.who.name, time: timeWords(line.second), note: line.note ?? '' });
+  if (line.kind === 'film') return line.start !== null ? t('say.film', { when: whenWords(line.start, Date.now()) }) : t(line.begun ? 'chat.film.now' : 'chat.film.off');
+  if (line.kind === 'party') return t(`chat.party.${line.on ? 'on' : 'off'}${line.who.id === me ? '.you' : ''}`, { name: line.who.name });
   if (line.kind === 'host' && line.who.id === me) return t('chat.host.you');
   return t(`chat.${line.kind}`, { name: line.who.name });
 }

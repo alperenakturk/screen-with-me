@@ -9220,6 +9220,44 @@ html:not(.phone) .theater.side-rail.dock-mode .dock-group + .dock-group {
   cursor: default;
 }
 
+/* Card PARTY1: the party lights' row says On / Off at its end, and its mirror ball takes the lamp's colours when on (drawn
+   here: the mirror ball emoji is missing on older systems). */
+.room-more-end {
+  margin-left: auto;
+  padding-left: 16px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.room-more-end,
+.ph-tray-party .ph-row-end {
+  text-transform: capitalize;
+}
+
+[aria-checked='true'] > :is(.room-more-end, .ph-row-end) {
+  color: var(--ok);
+  font-weight: 600;
+}
+
+.party-ball::before {
+  content: '';
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  margin: 0 1px;
+  border-radius: 50%;
+  vertical-align: -4px;
+  background:
+    radial-gradient(circle at 32% 28%, #fff 6%, transparent 34%),
+    repeating-linear-gradient(90deg, #0b0d1f66 0 1px, transparent 1px 4.5px),
+    repeating-linear-gradient(#0b0d1f66 0 1px, transparent 1px 4.5px),
+    var(--ball, linear-gradient(140deg, #d5d9ea, #6d7390));
+}
+
+[aria-checked='true'] > .party-ball {
+  --ball: linear-gradient(140deg, #ffc65a 20%, #d65470 45%, #8a48a8 68%, #26969a);
+}
+
 /* What moved into "⋯ More" leaves the profile menu (the buttons stay in the page for the menus to press). */
 .profile-pop :is(#recap-open, #profile-keys) {
   display: none;
@@ -10432,6 +10470,11 @@ html.phone .src-pick-pop {
 .react-tray .ph-tray-image {
   margin-top: 6px;
   border-top: 1px solid var(--border);
+}
+
+.react-tray .ph-tray-party {
+  margin-top: 0;
+  border-top: 0;
 }
 
 .ph-tray-image {

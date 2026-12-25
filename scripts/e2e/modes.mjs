@@ -36,6 +36,22 @@ await guest.wait((m) => m.t === 'welcome', 'welcome guest');
 host.send({ t: 'load', media: { kind: 'youtube', id: 'dQw4w9WgXcQ' } });
 await guest.wait((m) => m.t === 'state' && m.state.item, 'loaded');
 
+// Party lights (card PARTY1): anyone switches them, the room says who; nonsense is refused; a second "on" changes nothing.
+const lights = (c, on, label) => c.wait((m) => m.t === 'settings' && (m.settings.party === true) === on, label);
+guest.send({ t: 'party', on: true });
+const lit = await lights(host, true, 'party on');
+ok(lit.by?.name === 'Sam' && lit.settings.waitForAll === true, 'Party lights: a guest switches them on, everyone gets it with the name (the room rules stay)');
+ok(!JSON.stringify(lit).includes('modeSam1234'), 'Party lights: the browser id of who switched them is not sent');
+await lights(guest, true, 'party on (guest)');
+guest.send({ t: 'party', on: true });
+ok((await lights(guest, true, 'party on again')).by === undefined && !host.inbox.some((m) => m.t === 'settings'), 'Party lights: "on" while on answers only the sender, the room is not told twice');
+guest.send({ t: 'party', on: 'yes' });
+ok((await guest.wait((m) => m.t === 'error', 'party nonsense')).code === 'bad_message', 'Party lights: anything but true / false is refused');
+host.send({ t: 'party', on: false });
+const dark = await lights(guest, false, 'party off');
+ok(dark.by?.name === 'Alex' && !('party' in dark.settings), 'Party lights: somebody else switches them off again (the field is gone)');
+host.inbox.length = 0;
+
 // Sadece yönetici kontrol etsin
 guest.send({ t: 'settings', hostOnly: true });
 ok((await guest.wait((m) => m.t === 'error', 'guest settings')).code === 'not_host', 'Ayarları sadece yönetici değiştirebiliyor');
@@ -46,6 +62,14 @@ guest.send({ t: 'pause', position: 10, at: Date.now() });
 ok((await guest.wait((m) => m.t === 'error', 'guest pause')).code === 'not_host', 'Açıkken başkası durduramıyor');
 host.send({ t: 'pause', position: 10, at: Date.now() });
 ok((await guest.wait((m) => m.t === 'state' && m.state.paused, 'host pause')).by.name === 'Alex', 'Yönetici durdurabiliyor');
+
+guest.send({ t: 'party', on: true });
+ok((await guest.wait((m) => m.t === 'error', 'guest party')).code === 'not_host', 'Party lights: with "only the host controls" on, a guest is refused');
+host.send({ t: 'party', on: true });
+await lights(guest, true, 'host party on');
+host.send({ t: 'party', on: false });
+await lights(guest, false, 'host party off');
+ok(true, 'Party lights: the host still switches them there');
 
 // Sırayı kilitle
 host.send({ t: 'settings', lockQueue: true });

@@ -12,6 +12,7 @@ const icons = {
   /** The ticket a friend gets. */
   ticket: 'M3 6h18v3.700a2.3 2.3 0 0 0 0 4.600V18H3v-3.700a2.3 2.3 0 0 0 0-4.600zM14.5 6.500v1.200M14.5 11.400v1.200M14.5 16.300v1.2',
   plus: 'M12 5v14M5 12h14',
+  minus: 'M5 12h14',
   smile: `${circle(12, 12, 9)}M8.5 14.5q3.5 3.5 7 0M9 9.5v.1M15 9.5v.1`,
   paste: 'M9 5H7a1.5 1.5 0 0 0-1.5 1.5v12A1.5 1.5 0 0 0 7 20h10a1.5 1.5 0 0 0 1.5-1.5v-12A1.5 1.5 0 0 0 17 5h-2M9 3.5h6v3H9z',
   link: 'M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.7-5.7L12 7M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.7 5.7L12 17',
@@ -23,6 +24,7 @@ const icons = {
   swipe: `${circle(12, 17, 4)}M12 10V3M8.5 6.5L12 3l3.5 3.5`,
   chat: 'M5 5h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z',
   again: 'M20 12a8 8 0 1 1-2.5-5.8M20 4v5h-5',
+  pin: 'M9 4h6l-.8 6.200 3.300 3.300h-11l3.300-3.300zM12 13.500V20',
   thumb: 'M7 11l4-7c1.5 0 2.5 1 2 3l-.5 3H19a1.5 1.5 0 0 1 1.5 2l-2 6a2 2 0 0 1-2 1H7zM7 11H4v8h3',
   search: `${circle(11, 11, 6.5)}M16 16l5 5`,
   send: 'M5 12h14M13 6l6 6-6 6',
@@ -42,6 +44,10 @@ const icons = {
   pad: 'M7 7h10a5 5 0 0 1 5 5v2a3.5 3.5 0 0 1-6.3 2H8.3A3.5 3.5 0 0 1 2 14v-2a5 5 0 0 1 5-5zM7.5 10v3M6 11.5h3M15 10.5v.1M17.5 12.5v.1',
   paw: `M12 12c2.5 0 5 2.6 5 5a2.3 2.3 0 0 1-2.5 2.3c-1 0-1.6-.5-2.5-.5s-1.5.5-2.5.5A2.3 2.3 0 0 1 7 17c0-2.4 2.5-5 5-5z${circle(4.8, 11.5, 1.4)}${circle(9, 6.8, 1.4)}${circle(15, 6.8, 1.4)}${circle(19.2, 11.5, 1.4)}`,
   ball: `${circle(12, 12, 9)}M12 8l3.8 2.8-1.5 4.4H9.7L8.2 10.8zM12 8V3M15.8 10.8l4.6-1.6M14.3 15.2l2.9 4M9.7 15.2l-2.9 4M8.2 10.8L3.6 9.2`,
+  /** The room's own settings; the gear is this phone's (and YouTube's, just below it). */
+  tune: `M4 8h7M17 8h3M4 16h3M13 16h7${circle(14, 8, 2.6)}${circle(10, 16, 2.6)}`,
+  /** Somebody who could come. */
+  friend: `${circle(10, 8, 4)}M3 20c.4-4.200 3-6.500 7-6.500 1.600 0 3 .4 4.100 1.100M18 14v6M15 17h6`,
   gear: `${circle(12, 12, 6.3)}${circle(12, 12, 2.3)}`,
 } as const;
 /** The gear's teeth are drawn with a thicker pen. */

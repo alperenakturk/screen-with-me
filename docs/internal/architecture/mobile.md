@@ -86,13 +86,22 @@ bridge to the player. Screens read `session.store` and call the session; no scre
   sound", paused, over. A lost line is said after two seconds.
 - **People sit in cinema seats** (`faces.tsx`, `ui/seat.tsx`): up to three in large ones with names, four and five in a row of small ones, from six on faces that
   overlap. `RoomLayout.seats` says how many stand beside each other. **Everybody keeps their seat while they are here** (`people.ts` `seatsOf`, mine is the second), so the light moves, not the
-  people. Empty seats have a plus: the invitation.
+  people. Empty seats show somebody with a plus: the invitation.
 - **The dock** (`dock.tsx`) is the row under the faces: Add, Queue, Invite, each with its word. `room-screen.tsx` lists the buttons in the order they are shown, and microphone and camera
   will be two more. **Anything new that is not used all evening goes into a sheet or the tray, never into this row.** Too low a window: drawings only, in one row with the faces.
 - **Add** (`sheets/find.tsx`, `sheets/games.tsx`, `add-tabs.tsx`) has two pages, "Video" and "Games" (owner, 25 Dec 2026); where only the host chooses videos the dock shows "Games" alone.
   Nothing typed yet: six chips to start from. They only fill in a search.
 - **Reactions** stand in a tray on the message field (`react-tray.tsx`, place and size in `layout/tray.ts`): eight to a page, every page the site has. The chat gives the room for it and keeps
   at least two lines; where it cannot, one row takes the field's place. A line held for a moment opens the same tray with the heart first, and the chat scrolls so that line stays in sight.
+- **Party lights** (card PARTY1; `ui/party.tsx`, drawn by `Ground` behind everything): `settings.party` is the server's, the message is `party`, and `settings.by` makes the small
+  line "Alex turned the party lights on". Four gels and the ball's flecks, moved by `transform` and `opacity` alone in eight small steps a second (`ui/drift.ts`; sixty a second kept the phone drawing without a pause and looked the same), a fade of six seconds; "Reduce motion" leaves a still glow, a paused video dims it. The switch is
+  the row under the reactions (`trayPlace` leaves it out where the chat would get less than two lines) and in "About this room"; Settings → "Show party lights" is for this phone only (`core/glow.ts`). While
+  it is on the chat stands on a dark pane of its own, because there is no one colour to fade into; the oldest line fades into the pane's darker upper edge. `theme.test.ts` holds the words at 4.5:1 on every gel at its brightest.
+- **Pinned moments** (the site's 📌; `room-store.ts` `pinned`, `pinsNow`): "On now" at the top of the queue (`sheets/on-now.tsx`) has the video, "Pin this moment" and the pins to go back to; a new pin is also a line in the
+  chat, and a tap on it takes everybody there (`session.jump`; only where I may steer, only while its video is on). A video that comes back brings its old pins without lines. No pins on a Short. Writing a note to a pin is the site's only.
+- **Film time** (the site's ⏰, `settings.startsAt`; `core/film-time.ts` the choosing, `room/film-words.ts` the words, `sheets/film.tsx` the page): a row in "About this room" opens it; the host picks an hour in
+  quarters (held down it runs) and one of seven days. While nothing plays, the notice under the video says the time and what is left (`notice.ts` `film`, in the place of "paused"), a line in the chat says a change, and the ticket somebody sends says
+  day and hour. The server starts the video. Times are shown rounded to their minute: the room's clock is known to hundredths, so 21:00 can come back as 20:59:59.9.
 - **The light** goes to whoever acted last (`people.ts` `whoActed`) for six seconds; a reaction jumps out of their face, once,
   and never over the video. Where the faces under the light would not fit they stand in rows without it.
 - **Sheets** (`ui/sheet.tsx`) stand below the video, beside it on a tablet. Only Find with nothing on takes the whole page.

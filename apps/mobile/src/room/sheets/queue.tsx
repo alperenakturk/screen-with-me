@@ -10,6 +10,7 @@ import { color } from '../../ui/theme.ts';
 import { Words } from '../../ui/words.tsx';
 import { pictureOf } from '../pictures.ts';
 import { mayOf, rowWords } from '../words.ts';
+import { OnNow } from './on-now.tsx';
 import type { SheetPart } from './types.ts';
 
 /** What waits. The server puts it in order: most votes first. */
@@ -74,16 +75,21 @@ export function Queue({ session, state, place, whole, floating, safe, onClose, o
         renderItem={row}
         extraData={voted}
         contentContainerStyle={[styles.list, queue.length === 0 && styles.alone, !may.queue && { paddingBottom: safe + 16 }]}
-        ListHeaderComponent={keeps ? (
-          <View style={styles.header}>
-            <View style={[styles.keeps, !whole && styles.dark]}>
-              <Icon name="again" size={22} tint={color.gold} />
-              <Words kind="smallStrong" lines={3} max={1.5} style={styles.grow}>{keeps}</Words>
-              {may.feed && <Button small look="outline" label={t('row.stop')} say={t('row.stop.say')} onPress={() => session.feed.stop()} />}
-            </View>
-            {note}
-          </View>
-        ) : note}
+        ListHeaderComponent={
+          <>
+            <OnNow session={session} state={state} onClose={onClose} />
+            {keeps ? (
+              <View style={styles.header}>
+                <View style={[styles.keeps, !whole && styles.dark]}>
+                  <Icon name="again" size={22} tint={color.gold} />
+                  <Words kind="smallStrong" lines={3} max={1.5} style={styles.grow}>{keeps}</Words>
+                  {may.feed && <Button small look="outline" label={t('row.stop')} say={t('row.stop.say')} onPress={() => session.feed.stop()} />}
+                </View>
+                {note}
+              </View>
+            ) : note}
+          </>
+        }
         ListEmptyComponent={
           <View style={styles.empty}>
             <Stub pose="waiting" size={Math.round(Math.max(84, Math.min(148, place.h * 0.3)))} />

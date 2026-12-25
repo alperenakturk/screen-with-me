@@ -37,6 +37,15 @@ Two sessions never edit the same lines; the Planner splits work by files.
 
 (each session's state: `STATUS.md` "Task queue")
 
+### PARTY1. Party lights for the room (owner, 25 Dec 2026; 🔨 Developer lane A)
+- Why: the owner asked for new "modes" with a night-party feel, stylish and sweet, never cluttered.
+- Do: anybody switches the room's party lights on or off (`RoomSettings.party`, message `party`); everybody sees soft coloured light drift behind
+  the room's panels, never over a video, a face or a text. Switch: ⋯ More on a computer and tablet, the 😀 sheet on a phone; Settings → My
+  screen "Party lights" switches them off for me only.
+- Done when: it works as above, calm (no flashing, still with reduced motion), off again when everybody has left; Test Lab `party.lights`.
+- Tests: `protocol.test.ts`, e2e `modes` + `idle`, harness `party`, contrast page `party` (all themes).
+- Owner's pick: none needed. The phone app draws the same field in its own card.
+
 ### APP1. A real phone and tablet app: research, design direction, first designs (owner, 23 Dec 2026; 🔎 Research + 🎨 Design)
 - Why: the owner wants a real app for the App Store and Google Play ("not the web in an app version"), phone and tablet, Shorts full
   screen like Reels; hoped for during his mid-year break. It comes before 1.0 now, next to the store work.
@@ -78,10 +87,26 @@ Two sessions never edit the same lines; the Planner splits work by files.
 ### APP8. The app's design pass and the ticket after an evening (owner, 25 Dec 2026; 🎨 Design + 🔨 Developer, main session)
 - Why: the owner wants the app to look beautiful, with a style of its own and as sweet as the site: no tiny menus, nothing squeezed together, nothing that bursts when a feature is added.
 - What: seats for up to five that everybody keeps; a dock with words; games inside "Add"; ideas to start from; a tray of large reactions for the room and for a line of the chat; questions on our own card; a ticket after an
-  evening together (his pick of 23 Dec); the first screen and the room on 360-point phones, tablets, in Turkish and with large text. No server change.
+  evening together (his pick of 23 Dec); the first screen and the room on 360-point phones, tablets, in Turkish and with large text; the site's party lights (PARTY1). No server change of its own.
 - Done when: the screens are looked at on a small phone, a phone and a tablet in both languages, a fresh reviewer has seen the pictures, and his page of choices has not been answered for him.
-- Tests: `layout/room-layout.test.ts`, `layout/tray.test.ts`, `core/evenings.test.ts`, `evening-words.test.ts`, `room/people.test.ts`, `ui/ask.test.ts`; Diagnostics "Write three tickets" instead of a Test Lab hook.
-- Open: sharing the ticket as a picture (a native part), a real phone, an iPhone.
+- Tests: `layout/room-layout.test.ts`, `layout/tray.test.ts`, `core/evenings.test.ts`, `evening-words.test.ts`, `room/people.test.ts`, `ui/ask.test.ts`, `core/glow.test.ts`; Diagnostics "Write three tickets" instead of a Test Lab hook.
+- State (25 Dec 2026): a fresh reviewer saw ten pictures; of twelve findings seven are fixed. Left as they are: the settings in the phone's own light look (design), no headings over tickets and rooms, "Send a ticket" (his ticket
+  idea), "Shorts / Videos / Paste a link" in Add (goes with card APP7).
+- Open: sharing the ticket as a picture (a native part), how smooth the party lights are on a real phone, an iPhone.
+
+### APP9. Pinned moments in the phone app (owner, 25 Dec 2026: "add on top of what the site has"; 🔨 Developer, main session)
+- Why: the site lets people pin a moment and go back to it; the app showed nothing of it.
+- What: the server's pins in "On now" at the top of the queue, a line in the chat for a new one, a tap takes everybody there. No new button in the room, no server change.
+- Done when: pins of the site and of the app are seen on both sides and a tap jumps for everybody.
+- Tests: `core/room-store.test.ts`, `room/words.test.ts`; tried on the emulator with two friends on a local server (instead of a Test Lab hook).
+- Open: a note to one's own pin.
+
+### APP10. Film time in the phone app (owner, 25 Dec 2026: "add on top of what the site has"; 🔨 Developer, main session)
+- Why: a film time set on the site was invisible in the app, and the app could not set one.
+- What: a page behind "About this room", the notice under the video with what is left, a ticket that says the time. No new button in the room, no server change.
+- Done when: a time set in the app starts the video for everybody, and one set on the site shows in the app.
+- Tests: `core/film-time.test.ts`, `room/film-words.test.ts`, `room/notice.test.ts`, `core/room-store.test.ts`; tried on the emulator with two friends on a local server (instead of a Test Lab hook).
+- Open: the first screen and an invitation's ticket could say the time too (`/info` would have to carry `startsAt`, never behind a door); a reminder by the phone itself (needs notifications, a decision of the owner).
 
 ### APP7. Shorts: step 4 of the phone app (owner, 23 Dec 2026; 🔨 Developer, own session)
 - Why: the owner wants Shorts "like Reels" with friends. By the approved order they come before voice while no real phone is connected.

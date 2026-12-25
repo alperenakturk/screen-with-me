@@ -6,6 +6,7 @@ import type { ChatLine, RoomState } from '../core/room-store.ts';
 import { t } from '../texts/index.ts';
 import { Button } from '../ui/button.tsx';
 import { Face } from '../ui/face.tsx';
+import { Icon } from '../ui/icon.tsx';
 import { color } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
 import { begins, onlyEmoji } from './chat-lines.ts';
@@ -29,11 +30,21 @@ interface LineProps {
   onPerson: ((who: Member) => void) | undefined;
   onChoose: ((line: Said) => void) | undefined;
   onReact: ((id: string, emoji: Reaction) => void) | undefined;
+  /** To the second this line pinned; only while its video is on. */
+  onJump: ((second: number) => void) | undefined;
 }
 
 /** One line. The name and what was said are one text, so a screen reader reads them as one. */
-const Line = memo(function Line({ line, me, mine, first, face, reacts, chosen, onPerson, onChoose, onReact }: LineProps) {
+const Line = memo(function Line({ line, me, mine, first, face, reacts, chosen, onPerson, onChoose, onReact, onJump }: LineProps) {
   const indent = { paddingLeft: SIDE + face + 10 };
+  if (line.kind === 'pin') {
+    return (
+      <Pressable accessibilityRole={onJump ? 'button' : 'text'} disabled={!onJump} hitSlop={6} onPress={() => onJump?.(line.second)} style={({ pressed }) => [styles.quiet, styles.pin, indent, pressed && styles.pressed]}>
+        <Icon name="pin" size={18} tint={onJump ? color.gold : color.soft} />
+        <Words kind="small" tone={onJump ? 'gold' : 'soft'} style={styles.pinned}>{lineWords(line, me)}</Words>
+      </Pressable>
+    );
+  }
   if (line.kind !== 'said') return <View style={[styles.quiet, indent]}><Words kind="small" tone="soft">{lineWords(line, me)}</Words></View>;
   const { who } = line;
   const name = mine ? t('room.you') : who.name;
@@ -101,8 +112,8 @@ export interface ChatProps {
   state: RoomState;
   /** The line to the room is gone. */
   dim: boolean;
-  /** The colour behind it: older lines go into it at the upper edge instead of being cut. */
-  ground: string;
+  /** The colour the oldest line fades into; `null`: there is light behind the chat, no one colour. */
+  ground: string | null;
   width: number;
   height: number;
   /** The phone's text size. */
@@ -112,6 +123,8 @@ export interface ChatProps {
   onPerson?(who: Member): void;
   /** A line held for a moment: a reaction for it is chosen where the message field stands. */
   onChoose?(line: Extract<ChatLine, { kind: 'said' }>): void;
+  /** To a second of the video that is on. */
+  onJump?(second: number): void;
   /** The line a reaction is being chosen for. */
   chosen?: string | null;
   /** A tap on a reaction under a line: mine too, or not any more. */
@@ -119,8 +132,9 @@ export interface ChatProps {
 }
 
 /** The newest line stands at the lower edge; who reads older ones is not pulled away when a new one comes. */
-export function Chat({ state, dim, ground, width, height, scale, onOlder, onPerson, onChoose, chosen, onReact }: ChatProps) {
-  const { lines, me, members, reacts, older } = state;
+export function Chat({ state, dim, ground, width, height, scale, onOlder, onPerson, onChoose, chosen, onReact, onJump }: ChatProps) {
+  const { lines, me, members, reacts, older, playback } = state;
+  const playing = playback?.item?.id;
   // What I wrote before I left and came back has an older id of mine.
   const self = members.find((m) => m.id === me);
   const mine = (line: ChatLine) => line.kind === 'said' && (line.who.id === me || (self?.pk !== undefined && personOf(line.who) === personOf(self)));
@@ -137,25 +151,30 @@ export function Chat({ state, dim, ground, width, height, scale, onOlder, onPers
   }, [chosen, height]);
   const face = Math.round(28 * Math.min(1.4, Math.max(1, scale)));
   return (
-    <View style={styles.list}>
+    <View style={[styles.list, !ground && styles.sheer]}>
       <FlatList
         ref={list}
         inverted
         onScrollToIndexFailed={() => {}}
         data={newest}
         keyExtractor={(line) => line.id}
-        renderItem={({ item, index }) => <Line line={item} me={me} mine={mine(item)} first={begins(item, newest[index + 1])} face={face} reacts={reacts.get(item.id) ?? NONE} chosen={chosen === item.id} onPerson={onPerson} onChoose={onChoose} onReact={onReact} />}
+        renderItem={({ item, index }) => <Line line={item} me={me} mine={mine(item)} first={begins(item, newest[index + 1])} face={face} reacts={reacts.get(item.id) ?? NONE} chosen={chosen === item.id} onPerson={onPerson} onChoose={onChoose} onReact={onReact} onJump={item.kind === 'pin' && item.item === playing ? onJump : undefined} />}
         ListFooterComponent={older === null ? undefined : <Button small look="bare" label={t('chat.older')} onPress={() => onOlder(older)} />}
         maintainVisibleContentPosition={{ minIndexForVisible: 0, autoscrollToTopThreshold: 60 }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
-        style={[styles.list, styles.wider, dim && styles.dim]}
-        contentContainerStyle={[styles.content, { paddingBottom: Math.round(fade * 0.7) }]}
+        style={[styles.list, ground !== null && styles.wider, dim && styles.dim]}
+        contentContainerStyle={[styles.content, { paddingBottom: Math.round(fade * 0.7) }, !ground && styles.inside]}
         initialNumToRender={20}
       />
-      <Svg width={width} height={fade} style={styles.fade} pointerEvents="none" accessible={false}>
-        <Defs><LinearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><Stop offset="0.3" stopColor={ground} /><Stop offset="1" stopColor={ground} stopOpacity="0" /></LinearGradient></Defs>
-        <Rect width={width} height={fade} fill="url(#fade)" />
+      <Svg width={ground ? width : width + 2 * SIDE} height={fade} style={styles.fade} pointerEvents="none" accessible={false}>
+        <Defs>
+          <LinearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset={ground ? 0.3 : 0} stopColor={ground ?? color.night} stopOpacity={ground ? 1 : 0.9} />
+            <Stop offset="1" stopColor={ground ?? color.night} stopOpacity="0" />
+          </LinearGradient>
+        </Defs>
+        <Rect width={width + 2 * SIDE} height={fade} fill="url(#fade)" />
       </Svg>
     </View>
   );
@@ -167,6 +186,10 @@ const styles = StyleSheet.create({
   // Upside down: what comes first stands at the lower edge, also when there is little of it.
   content: { flexGrow: 1, justifyContent: 'flex-start' },
   fade: { position: 'absolute', left: 0, top: 0 },
+  /** On the party lights: a pane of its own, so a line ends at its edge and not in the middle of the light. */
+  sheer: { marginHorizontal: -SIDE, borderRadius: 18, overflow: 'hidden', backgroundColor: `${color.night}73` },
+  // Upside down: this is the lower edge.
+  inside: { paddingTop: 7 },
   dim: { opacity: 0.68 },
   line: { flexDirection: 'row', paddingTop: 2, paddingBottom: 2, paddingHorizontal: SIDE, borderRadius: 14 },
   first: { marginTop: 8 },
@@ -174,6 +197,8 @@ const styles = StyleSheet.create({
   face: { marginRight: 10, marginTop: -1 },
   words: { flex: 1 },
   quiet: { marginTop: 8, marginBottom: 2, paddingRight: SIDE },
+  pin: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  pinned: { flexShrink: 1 },
   big: { fontSize: 34, lineHeight: 44 },
   reacts: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4, marginBottom: 4 },
   react: { minHeight: 32, borderRadius: 16, paddingHorizontal: 10, justifyContent: 'center', backgroundColor: color.raise, borderWidth: 1.5, borderColor: color.raise },

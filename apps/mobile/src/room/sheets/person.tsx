@@ -54,7 +54,7 @@ export function Person({ who, session, state, roomId, place, whole, floating, sa
         <Rows>
           {here && !blocked && <Row icon="lock" title={t('person.message')} onPress={() => onWrite(here)} />}
           {!blocked && <Row icon="hide" title={t('person.block')} body={t('person.block.body', { name })} onPress={() => mine.add(person)} />}
-          <Row icon="flag" strong more title={t('person.report')} onPress={() => onOpen('report', person)} />
+          <Row icon="flag" more title={t('person.report')} onPress={() => onOpen('report', person)} />
           {here && host && state.owner && !here.away && !blocked && <Row icon="crown" title={t('person.host')} onPress={handOver} />}
           {here && host && mayRemove(here) && <Row icon="out" title={t('person.remove')} onPress={() => askRemove(session, here, onClose, onSay)} />}
         </Rows>
