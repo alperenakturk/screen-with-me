@@ -1,0 +1,60 @@
+import type { FeedInfo } from '@swm/shared/feed';
+import { POOL_KINDS, type PoolKind } from '@swm/shared/youtube-search';
+import { Pressable, StyleSheet, View } from 'react-native';
+import type { RoomSession } from '../../core/room-session.ts';
+import { t } from '../../texts/index.ts';
+import { Icon, type IconName } from '../../ui/icon.tsx';
+import { color } from '../../ui/theme.ts';
+import { Words } from '../../ui/words.tsx';
+
+const DRAWING: Record<PoolKind, IconName> = { popular: 'flame', music: 'note', gaming: 'pad', comedy: 'smile', animals: 'paw', sports: 'ball' };
+const GAP = 10;
+
+export interface TopicsProps {
+  session: RoomSession;
+  /** The row that runs now. */
+  feed: FeedInfo | null;
+  width: number;
+  look: 'night' | 'raise';
+  onStart(): void;
+  onFail(): void;
+}
+
+/** Shorts that keep coming: one tap on a topic, and nobody has to look for the next one. The site gathers them once a day for everybody. */
+export function Topics({ session, feed, width, look, onStart, onFail }: TopicsProps) {
+  const columns = width >= 520 ? 3 : 2;
+  const tile = Math.floor((width - GAP * (columns - 1)) / columns);
+  const now = feed?.source.kind === 'pool' ? feed.source.pool : null;
+  return (
+    <View style={styles.all}>
+      <Words kind="small" tone="soft">{t('find.topics')}</Words>
+      <View style={styles.tiles}>
+        {POOL_KINDS.map((pool) => {
+          const chosen = pool === now;
+          const label = t(`topic.${pool}`);
+          return (
+            <Pressable
+              key={pool}
+              accessibilityRole="button"
+              accessibilityLabel={label}
+              accessibilityState={{ selected: chosen }}
+              onPress={() => (session.feed.start(label, { kind: 'pool', pool }) ? onStart() : onFail())}
+              style={({ pressed }) => [styles.tile, { width: tile, backgroundColor: chosen ? color.cream : color[look] }, pressed && styles.pressed]}
+            >
+              <Icon name={DRAWING[pool]} size={26} tint={chosen ? color.ink : color.gold} />
+              <Words kind="bold" tone={chosen ? 'ink' : 'cream'} lines={1} max={1.4} style={styles.word}>{label}</Words>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  all: { gap: 12, paddingTop: 2 },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP },
+  tile: { minHeight: 62, borderRadius: 22, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16 },
+  word: { flex: 1 },
+  pressed: { opacity: 0.7 },
+});

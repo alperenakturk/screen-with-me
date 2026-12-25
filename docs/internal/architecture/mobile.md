@@ -114,6 +114,38 @@ bridge to the player. Screens read `session.store` and call the session; no scre
 - **Votes:** the server tells how many, never whose. Mine are remembered for the visit (`session.vote`).
 - An old build (`app-config.ts` `mustUpdate`) sees only "please update".
 
+## Shorts (step 4, `src/room/shorts/`)
+- **Two views** (`roomLayout`): `short` fills an upright phone's width, with a strip under it; `short-chat` is the smaller one
+  with faces, buttons and chat. The small one also comes for a sheet, a table, the keyboard and a question's card, because
+  nothing of ours may lie on the video. A tablet and a lying phone keep one view; on an upright tablet "Previous" and "Next"
+  stand under the Short. On a small phone the whole "Add" sheet scrolls (`low` in `find.tsx`), else the topics had no room.
+- **Moving on and back** (`session.next`, `session.prev`): the message names the item it is meant for (`from`), so two people who
+  swipe together move the room once. My own player stops at once and waits for the answer; without one it goes back to where
+  the room is. "Previous" is only certain when this phone has seen the Short before (`sureBack`); otherwise nothing turns
+  until the room says that there is one (else the notice `first`).
+- **Pages** (`pages.ts`, `pager.tsx`): Shorts lie under each other, each with YouTube's picture; `at` = where the window looks,
+  `here` = where the room is, `lies` = where the player lies. My move turns the window at once. The player comes to the new
+  page only when it has let go of the Short before (`player.shows`, from the page's message `opens`): it never plays where
+  nobody can see it, never shows the old picture on the new page, and nothing lies over it. YouTube's own dark loading
+  screen may be seen for a moment; hiding it would be against its rules.
+- **The strip** (`strip.tsx`, words in `pill.ts`): the swipe is heard from the video's lower edge down, never on the video. The page follows
+  the finger up to 40 %. A swipe counts only for the page it began on, and not within 0.4 s after somebody else's move
+  (`meantBefore`). A tap whose finger was lifted elsewhere is a swipe that a slow phone has lost.
+- **A faster start** (`page.ts`, "warm"): the room holds a new video's start for a moment. Meanwhile the page plays it without
+  sound, stops at the first picture and starts with the room. Never without a start that is coming: a paused room only
+  gets the picture.
+- **The look in which a Short never ends:** YouTube gives some Shorts another look, and there a video turns over to its start
+  without the state "ended". `page.ts` (`watch`) sees the jump from the last 0.7 s to the first second, stops it and
+  says "ended" itself; a jump of ours to the end counts as the end too. Only up to 181 s (longer videos are no Shorts), and
+  never while YouTube still tells of the video before (`old`) or knows no length yet: that once ended films nobody had seen.
+- **A room that stands past the video's end** (everybody's phone was locked): YouTube begins such a video at 0. `bridge.ts`
+  (`strayed`) takes that for a fresh start, not for a person's jump; the engine then brings it to the room's place, which is the end, and the next one comes.
+- **A row that never ends** (`shorts-feed.ts`): the room says what it follows (`RoomState.feed`), one person's phone or tab keeps the
+  queue filled, by the same rules as the site's (`apps/web/src/ui/shorts-feed.ts`); when they leave, the first one still here goes on.
+  With a locked queue it waits, and the queue says so. Topics (`topics.tsx` in "Add") use the site's daily pool, which costs no search. The queue says what runs and has "Stop".
+- **Small vibrations** on a turned page and in games: a switch in the settings (`unfelt` in `phone.ts`).
+- **Checked by** `npm run room` (moves, the row, the hand-over) and by hand on an emulator (plan, "What was measured").
+
 ## People, safety, the host (step 2)
 Nothing here needed a change of the server.
 - **"Block for me"** (`blocks.ts`) counts in one room and stays on this phone; nobody is told. **The store leaves blocked people out**
@@ -238,4 +270,4 @@ room's, YouTube's last report (`src/dev/room-facts.tsx`). Every other build does
 - `com.moviemigo.devclient` is a stand-in; the owner picks the final app id before the first public file (spec §14). Then change it in
   `app.config.ts`, `scripts/check-apk.mjs` and `src/app/dev.tsx`. The last word must not be a real internet ending.
 - A web link that opens the app at its ticket, "Share" on the iPhone, the room's other rules for the host (only on the site
-  so far), own names for the two danger reasons on the server, pictures and games of the site (the chat says where to see them), voice, Shorts full screen, cameras.
+  so far), own names for the two danger reasons on the server, pictures and games of the site (the chat says where to see them), voice (and with it faces during Shorts), cameras.

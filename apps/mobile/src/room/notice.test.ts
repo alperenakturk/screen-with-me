@@ -27,18 +27,18 @@ describe('what is said above the chat', () => {
     expect(noticeOf(room({ playback: playback({ paused: false }) }), false)).toBeNull();
     expect(noticeOf(room({ waiting: ['s'] }), false)).toBeNull();
     expect(noticeOf(room({ playback: playback({ item: null }) }), false)).toBeNull();
-    expect(noticeOf(room({ player: { blocked: false, problem: 'refused', over: false, page: 0 } }), false)).toBeNull();
+    expect(noticeOf(room({ player: { blocked: false, problem: 'refused', over: false, page: 0, moving: null, shows: null } }), false)).toBeNull();
   });
 
   it('asks for the tap only while the room plays', () => {
-    const player = { blocked: true, problem: null, over: false, page: 0 };
+    const player = { blocked: true, problem: null, over: false, page: 0, moving: null, shows: null };
     expect(noticeOf(room({ player, playback: playback({ paused: false }) }), false)).toEqual({ kind: 'sound' });
     expect(noticeOf(room({ player }), false)).toMatchObject({ kind: 'paused' });
   });
 
   it('offers the next one, or to add one', () => {
     const next = { id: 'n', media: { kind: 'youtube', id: 'M7lc1UVf-VE' }, title: null, by: 'Sam' } as const;
-    expect(noticeOf(room({ player: { blocked: false, problem: null, over: true, page: 0 }, queue: [next] }), false)).toEqual({ kind: 'over', next: true });
+    expect(noticeOf(room({ player: { blocked: false, problem: null, over: true, page: 0, moving: null, shows: null }, queue: [next] }), false)).toEqual({ kind: 'over', next: true });
     expect(noticeOf(room({ finished: true }), false)).toEqual({ kind: 'over', next: false });
   });
 

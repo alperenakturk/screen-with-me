@@ -10,15 +10,17 @@ import type { Shared } from '../core/shared-link.ts';
 import type { Visit } from '../core/visits.ts';
 import { RoomFacts } from '../dev/room-facts.tsx';
 import { chatPlaces, rowPlace } from '../games/room-places.ts';
+import { feel } from '../games/feel.ts';
 import { TablePlace, useCalled } from '../games/table-place.tsx';
-import { hasRow, TableRow } from '../games/table-row.tsx';
+import { hasRow, TableRow, useRowWords } from '../games/table-row.tsx';
 import { say as sayGame } from '../games/texts/common.ts';
 import { goHome, shared } from '../go.ts';
 import { besideWords, LINE, roomLayout, toastPlace, type LayoutInput, type Rect, type RoomLayout } from '../layout/room-layout.ts';
 import { trayPlace } from '../layout/tray.ts';
-import { useGlow, useLanguage } from '../phone.ts';
+import type { Way } from '../core/room-store.ts';
+import { swiped, useGlow, useLanguage } from '../phone.ts';
 import { t } from '../texts/index.ts';
-import { ask } from '../ui/ask.ts';
+import { ask, onQuestion, question } from '../ui/ask.ts';
 import { Button, Round } from '../ui/button.tsx';
 import { Ground, groundAt } from '../ui/ground.tsx';
 import { useKeyboard } from '../ui/keyboard.ts';
@@ -31,7 +33,7 @@ import { Dock, type DockItem } from './dock.tsx';
 import { Faces } from './faces.tsx';
 import { createDraft } from './draft.ts';
 import { onPhone } from './film-words.ts';
-import { doorWords, NoticeBar } from './notice-bar.tsx';
+import { NoticeBar } from './notice-bar.tsx';
 import { noticeOf } from './notice.ts';
 import { everyone, inList, presentOf } from './people.ts';
 import { at } from './place.ts';
@@ -46,11 +48,17 @@ import { Queue } from './sheets/queue.tsx';
 import { Removed } from './sheets/removed.tsx';
 import { Report } from './sheets/report.tsx';
 import type { SheetName, SheetPart } from './sheets/types.ts';
+import { Grip } from './shorts/grip.tsx';
+import { Leaf, Still, useTurning } from './shorts/pager.tsx';
+import { meantBefore, NO_PAGES, pictures, sureBack, turned } from './shorts/pages.ts';
+import { broughtWords, pillOf } from './shorts/pill.ts';
+import { Strip } from './shorts/strip.tsx';
+import { Tools } from './shorts/tools.tsx';
 import { queueLabel, TopBar } from './top-bar.tsx';
 import { useAway, useLight, useLost, useReactions, useRoom, useToast } from './use-room.ts';
 import { VideoPlace } from './video-place.tsx';
 import { Waiting } from './waiting.tsx';
-import { mayOf, noWords } from './words.ts';
+import { doorWords, mayOf, noWords } from './words.ts';
 
 const SHEETS: Record<SheetName, (part: SheetPart) => React.ReactNode> = { queue: Queue, find: Find, invite: Invite, about: About, people: People, person: Person, report: Report, removed: Removed, games: Games, film: Film };
 
@@ -110,6 +118,24 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   /** Where the table wants the video; `undefined`: it has not said so yet, the room's own place counts. */
   const [videoAt, setVideoAt] = useState<Rect | null | undefined>();
   const open = game ? null : opened;
+  /** On a phone a Short fills the window until somebody opens the chat. */
+  const [chatting, setChatting] = useState(false);
+  /** A question's card lies at the lower edge, where a Short that fills the window would be under it. */
+  const asking = useSyncExternalStore(onQuestion, question) !== null;
+  const [hint, setHint] = useState(() => !swiped.get());
+  const [before, setPages] = useState(NO_PAGES);
+  const pages = turned(before, state);
+  if (pages !== before) setPages(pages);
+  const turning = useTurning(pages.at);
+  const looked = useRef(pages.at);
+  const since = useRef(0);
+  useEffect(() => {
+    if (looked.current === pages.at) return;
+    looked.current = pages.at;
+    since.current = Date.now();
+    if (here) feel('tick');
+  }, [pages.at, here]);
+  const rowWords = useRowWords(desk, state.tables, members, me);
   useCalled(desk);
   useEffect(() => desk.away(!here), [desk, here]);
   useEffect(() => {
@@ -155,9 +181,11 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
     setOpen('find');
   }, [sent, place, session, desk, say]);
 
+  /** The chat stands open under a Short: only an upright phone has that (roomLayout). */
+  const small = chatting && playback?.item != null && isShortMedia(playback.item.media) && width < 600 && height >= 480;
   const mayLeave = () => ask(t('room.leave.ask'), undefined, { text: t('room.leave'), onPress: () => goHome(true) }, { text: t('room.stay') });
   const back = useRef(() => {});
-  useEffect(() => { back.current = () => { if (place !== 'in') goHome(); else if (game) desk.back(); else if (open) setOpen(null); else if (held) setHeld(null); else if (choosing) setChoosing(false); else mayLeave(); }; });
+  useEffect(() => { back.current = () => { if (place !== 'in') goHome(); else if (game) desk.back(); else if (open) setOpen(null); else if (held) setHeld(null); else if (choosing) setChoosing(false); else if (small) setChatting(false); else mayLeave(); }; });
   useEffect(() => {
     if (!onTop) return;
     const watching = BackHandler.addEventListener('hardwareBackPress', () => { back.current(); return true; });
@@ -175,7 +203,8 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   const lit = alone ? me : notice?.kind === 'paused' || notice?.kind === 'film' ? null : inList(people, members, acted);
   const reactions = new Map([...reacted.values()].map((r) => [inList(people, members, r.by) ?? r.by, r]));
   const input: LayoutInput = {
-    width, height, insets, keyboard, textScale: fontScale, people: people.length, view: short ? 'short-chat' : 'room', voice: 0,
+    width, height, insets, keyboard, textScale: fontScale, people: people.length, voice: 0,
+    view: !short ? 'room' : chatting || open || game || asking || keyboard > 0 ? 'short-chat' : 'short',
     notice: notice ? (notice.kind === 'lost' ? 'card' : 'line') : 'none', alone, sheet: open !== null,
   };
   // The games' row takes its place from the chat; while somebody writes, every point is the chat's.
@@ -207,9 +236,16 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   const write = (about: Member | null) => { draft.turn(about?.id ?? null); setTo(about); };
   const close = () => { Keyboard.dismiss(); setOpen(null); };
   const add = () => show('find');
-  // Beside a Short: the two buttons under each other, with a word under each where there is room.
-  const both = layout.tools !== null && layout.tools.h >= 2 * layout.button + 10;
-  const worded = layout.tools !== null && layout.tools.h >= 2 * (layout.button + 26) + 10;
+  const turn = (way: Way): boolean => {
+    if (!may.steer) { say(t('no.host')); return false; }
+    if (way === 'next' && state.queue.length === 0) { say(t('queue.empty')); return false; }
+    if (meantBefore(pages, me, Date.now() - since.current)) return false;
+    const sure = way === 'next' || sureBack(pages);
+    if (!(way === 'next' ? session.next() : session.prev(sure))) return false;
+    if (hint) { swiped.set(true); setHint(false); }
+    // Only a Short's page turns by itself; anything else waits for the room where it is.
+    return sure && pages.shorts.has(pages.here);
+  };
   const tablet = layout.kind === 'tablet-wide' || layout.kind === 'tablet-tall';
   /** In this order the row under the faces shows them; `Dock` says how a new one joins. */
   const dock: DockItem[] = [
@@ -222,7 +258,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   const Open = open && SHEETS[open];
   const over = place2 && open ? place2 : null;
   const end = height - Math.max(keyboard, insets.bottom);
-  const near = game ? { x: page.x + 16, y: floor, w: page.w - 32, h: 52 } : over ?? composer;
+  const near = game ? { x: page.x + 16, y: floor, w: page.w - 32, h: 52 } : over ?? composer ?? layout.strip;
   const toastAt = near && toastPlace(player, near, page.y, end);
   const lift = over ? end - Math.min(end, over.y + over.h) + 96 : near ? end - near.y + 10 : 0;
 
@@ -287,9 +323,28 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
         />
       )}
       {!bare && layout.panel && <View style={[at(layout.panel), styles.panel, layout.kind === 'phone' ? { height: height - layout.panel.y } : styles.floating]} />}
+      {!bare && layout.strip && layout.video.w > page.w - 1 && <View style={[styles.black, { height: layout.video.y + layout.video.h }]} />}
       <View key="video" style={player ? [at(player), styles.video] : styles.gone}>
-        {player && <VideoPlace session={session} state={state} place={player} docked={layout.dock !== null || layout.kind === 'phone'} onAdd={add} />}
+        {player && pictures(pages).map(({ page: number, video }) => <Leaf key={number} page={number} height={player.h} turning={turning}><Still video={video} /></Leaf>)}
+        {player && <Leaf key="player" page={pages.lies} height={player.h} turning={turning}><VideoPlace session={session} state={state} place={player} docked={layout.dock !== null || layout.kind === 'phone'} onAdd={add} /></Leaf>}
       </View>
+      {!bare && layout.strip && (
+        <Strip
+          area={{ x: page.x, y: layout.video.y + layout.video.h, w: page.w, h: height - layout.video.y - layout.video.h }}
+          strip={layout.strip}
+          page={layout.video.h}
+          at={pages.at}
+          pill={pillOf(state, { notice: notice?.kind === 'film' ? { ...notice, at: onPhone(session, notice.at) } : notice, brought: pages.brought, people, reaction: [...reacted.values()].at(-1) ?? null, ...rowWords })}
+          people={[...people.filter((m) => m.id !== me), ...people.filter((m) => m.id === me)]}
+          big={fontScale >= 1.3}
+          hint={hint && may.steer && state.queue.length > 0}
+          next={may.steer && state.queue.length > 0 ? 'next' : mayAdd ? 'add' : null}
+          turning={turning}
+          onTurn={turn}
+          onAdd={add}
+          onChat={() => setChatting(true)}
+        />
+      )}
       {!bare && layout.top && (
         <View style={at(layout.top)}>
           <TopBar
@@ -313,14 +368,8 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
           <Faces layout={layout} people={people} me={me} lit={lit} waiting={state.waiting} reactions={reactions} seating={seating} onPress={() => show('people')} onInvite={lost ? null : () => show('invite')} />
         </View>
       )}
-      {!bare && layout.tools && (
-        <View style={[at(layout.tools), styles.tools, short && styles.toolsShort, tablet && styles.toolsTablet]}>
-          {short && (layout.tools.w >= 130
-            ? <Button small look={layout.faces === 'small' ? 'night' : 'raise'} icon="next" label={t('video.next')} disabled={state.queue.length === 0} onPress={session.next} />
-            : <Round icon="next" size={layout.button} label={t('video.next')} words={worded && t('video.next.short')} disabled={state.queue.length === 0} onPress={session.next} />)}
-          {short && !tablet && mayAdd && both && <Round icon="plus" size={layout.button} label={t('room.add.video')} words={worded && t('room.add')} onPress={add} />}
-        </View>
-      )}
+      {!bare && short && <Tools layout={layout} next={state.queue.length > 0} words={broughtWords(pages.brought, me, true)} onTurn={turn} onAdd={mayAdd ? add : null} />}
+      {!bare && layout.grip && <Grip place={layout.grip} onClose={() => { Keyboard.dismiss(); setHeld(null); setChoosing(false); setChatting(false); }} />}
       {!bare && layout.dock && (
         <View style={at(layout.dock)}>
           <Dock width={layout.dock.w} height={layout.dock.h} button={layout.button} items={dock} />
@@ -387,13 +436,12 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
 
 const styles = StyleSheet.create({
   video: { backgroundColor: color.night, overflow: 'hidden' },
+  black: { position: 'absolute', left: 0, right: 0, top: 0, backgroundColor: color.black },
   gone: { position: 'absolute', width: 0, height: 0 },
   unseen: { opacity: 0 },
   panel: { backgroundColor: color.raise, borderTopLeftRadius: 28, borderTopRightRadius: 28 },
   floating: { borderRadius: 28 },
   tools: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-  toolsShort: { flexDirection: 'column', justifyContent: 'flex-start', gap: 10 },
-  toolsTablet: { alignItems: 'flex-start', justifyContent: 'flex-end' },
   alone: { flex: 1, gap: 6, justifyContent: 'center' },
   buttons: { gap: 10, marginTop: 10 },
   // The words stand as low as `lift` says; the space under them gives way first, so they never go up over the video.

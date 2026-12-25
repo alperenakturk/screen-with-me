@@ -1,6 +1,7 @@
 import type { Feedback, Report } from '@swm/shared/feedback';
+import type { FeedKind, FeedSource } from '@swm/shared/feed';
 import { cleanName, cleanRoomName, cleanText, isAvatar, ROOM_ID_PATTERN, type Avatar } from '@swm/shared/protocol';
-import { FEED_RESULTS, parseSearchAnswer, SEARCH_RESULTS, type SearchAnswer } from '@swm/shared/youtube-search';
+import { FEED_RESULTS, parseSearchAnswer, POOL_RESULTS, SEARCH_RESULTS, type SearchAnswer } from '@swm/shared/youtube-search';
 import type { Language } from '../texts/index.ts';
 
 /** What a room's ticket shows. Behind a door the server names nobody and only counts. */
@@ -24,6 +25,8 @@ export interface SiteApi {
   /** `null` = no answer, or a strange one. An empty room answers with a count of 0. */
   info(roomId: string): Promise<RoomInfo | null>;
   search(words: string, options: SearchOptions): Promise<SearchAnswer>;
+  /** The next videos of a row that keeps the queue filled. */
+  feed(source: FeedSource, options: { kind: FeedKind; language: Language; page: string | null }): Promise<SearchAnswer>;
   /** A report about a person, or a word to us. */
   send(message: Report | Feedback): Promise<Sent>;
 }
@@ -32,6 +35,18 @@ const WAIT_MS = 8000;
 /** The server passes a message on before it answers, and may itself wait 8 seconds for that. */
 const SEND_MS = 20_000;
 const PEOPLE = 3;
+
+/** Where each kind of row is asked for (the same addresses as the site's). */
+function feedPath(source: FeedSource, videos: boolean): string {
+  const more = (order?: string) => `${videos ? '&videos=1' : ''}${order === 'popular' ? '&order=popular' : ''}`;
+  switch (source.kind) {
+    case 'pool': return `${videos ? 'chart' : 'pool'}?kind=${source.pool}&region=${source.region ?? 'auto'}`;
+    case 'like': return `like?id=${source.id}${more()}`;
+    case 'channel': return `channel?c=${encodeURIComponent(source.c)}${more(source.order)}`;
+    case 'chanOf': return `channel?of=${source.id}${more(source.order)}`;
+    case 'topic': return `search?${videos ? 'long' : 'short'}=1${source.region && source.region !== 'world' ? `&region=${source.region}` : ''}${source.pool ? `&cat=${source.pool}` : ''}`;
+  }
+}
 
 /** What we ask our own server. Its answers are checked and copied like a stranger's. */
 export function createSiteApi(origin: string, fetch: Fetch): SiteApi {
@@ -46,6 +61,9 @@ export function createSiteApi(origin: string, fetch: Fetch): SiteApi {
     const answer = await talk(WAIT_MS, ...request);
     return answer?.ok ? answer.data : null;
   }
+
+  /** The words go in the body: the server's own lists of requests must never hold them. */
+  const words = (q: string) => ({ method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' }, body: `q=${encodeURIComponent(q.trim())}` });
 
   return {
     async info(roomId) {
@@ -66,13 +84,16 @@ export function createSiteApi(origin: string, fetch: Fetch): SiteApi {
       };
     },
 
-    async search(words, { short, language, page }) {
+    async search(q, { short, language, page }) {
       const address = `${origin}/api/youtube/search?hl=${language}${short ? '&short=1' : ''}${page ? `&page=${encodeURIComponent(page)}` : ''}`;
-      // The words go in the body: the server's own lists of requests must never hold them.
-      const data = await ask(address, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' }, body: `q=${encodeURIComponent(words.trim())}` });
-      const answer = parseSearchAnswer(data, short ? FEED_RESULTS : SEARCH_RESULTS);
+      const answer = parseSearchAnswer(await ask(address, words(q)), short ? FEED_RESULTS : SEARCH_RESULTS);
       // A search for videos brings Shorts too; they have their own list.
       return 'error' in answer || short ? answer : { ...answer, items: answer.items.filter((item) => !item.short) };
+    },
+
+    async feed(source, { kind, language, page }) {
+      const address = `${origin}/api/youtube/${feedPath(source, kind === 'videos')}&hl=${language}${page ? `&page=${encodeURIComponent(page)}` : ''}`;
+      return parseSearchAnswer(await (source.kind === 'topic' ? ask(address, words(source.q)) : ask(address)), POOL_RESULTS);
     },
 
     async send(message) {

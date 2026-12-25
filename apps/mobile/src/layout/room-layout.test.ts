@@ -11,7 +11,7 @@ const wide = (over: Partial<LayoutInput> = {}) => drawn({ width: 1180, height: 8
 const upright = (over: Partial<LayoutInput> = {}) => drawn({ width: 820, height: 1180, insets: { ...NONE, top: 10 }, ...over });
 
 /** The sheet lies behind chat and message field, so it is looked at on its own below. */
-const parts = (l: RoomLayout) => (['top', 'video', 'faceArea', 'tools', 'dock', 'strip', 'notice', 'alone', 'chat', 'composer'] as const).flatMap((name) => (l[name] ? [[name, l[name]] as [string, Rect]] : []));
+const parts = (l: RoomLayout) => (['top', 'video', 'faceArea', 'tools', 'dock', 'strip', 'grip', 'notice', 'alone', 'chat', 'composer'] as const).flatMap((name) => (l[name] ? [[name, l[name]] as [string, Rect]] : []));
 const touch = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
 describe('the drawn screens (mobile-app/screens.html)', () => {
@@ -102,6 +102,7 @@ describe('the drawn screens (mobile-app/screens.html)', () => {
     expect(l.video.w).toBeGreaterThanOrEqual(320);
     expect(l.video.w).toBeLessThan(375);
     expect(l.strip!.y + l.strip!.h).toBeLessThanOrEqual(667);
+    expect(l.strip!.y - l.video.y - l.video.h).toBeGreaterThanOrEqual(11);
     expect(roomLayout(small()).faces).toBe('small');
   });
 
@@ -115,6 +116,16 @@ describe('the drawn screens (mobile-app/screens.html)', () => {
     expect(short.video).toEqual({ x: 392, y: 68, w: 412, h: 732 });
     expect(short.faces).toBe('column');
     expect(short.chat).not.toBeNull();
+  });
+
+  it('tablet upright: back and on stand under the Short, large and with words, wherever there is room for them', () => {
+    const l = roomLayout(upright({ view: 'short' }));
+    expect(l.tools!.y).toBeGreaterThanOrEqual(l.video.y + l.video.h + 16);
+    expect([l.tools!.x, l.tools!.w]).toEqual([l.video.x, l.video.w]);
+    expect(l.tools!.x + l.tools!.w).toBeLessThan(l.panel!.x);
+    // With the keyboard up there is none: they go to the faces.
+    const typing = roomLayout(upright({ view: 'short', keyboard: 430 }));
+    expect(typing.tools!.x).toBeGreaterThan(typing.panel!.x);
   });
 
   it('tablet upright: video over the whole width, faces and chat below it', () => {
