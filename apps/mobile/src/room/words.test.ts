@@ -1,6 +1,6 @@
 import type { Member } from '@swm/shared/protocol';
 import { describe, expect, it } from 'vitest';
-import { lineWords, mayOf, mayRemove, noWords, stateWords, timeWords } from './words.ts';
+import { lineWords, mayOf, mayRemove, noWords, rowWords, stateWords, timeWords } from './words.ts';
 
 const sam: Member = { id: 'sam', name: 'Sam' };
 
@@ -39,6 +39,16 @@ describe('the words of a room', () => {
     // Adding one is not starting a row of them.
     expect(mayOf({ settings: { waitForAll: true, feedHostOnly: true }, hostId: 'sam', me: 'me' })).toMatchObject({ queue: true, feed: false });
     expect(mayOf({ settings: { waitForAll: true }, hostId: null, me: null })).toEqual({ host: false, steer: true, queue: true, feed: true, react: true });
+  });
+
+  it('says what keeps the queue filled: a topic in my language, no words of somebody I blocked', () => {
+    const row = { kind: 'shorts', label: 'Hayvanlar', source: { kind: 'pool', pool: 'animals' }, by: 'sam', paused: false, steers: 0 } as const;
+    const typed = { ...row, kind: 'videos', label: 'lofi', source: { kind: 'topic', q: 'lofi' } } as const;
+    expect(rowWords({ feed: null, blocked: [] })).toBeNull();
+    expect(rowWords({ feed: row, blocked: ['sam'] })).toBe('Animals: new Shorts keep coming');
+    expect(rowWords({ feed: typed, blocked: [] })).toBe('lofi: new videos keep coming');
+    expect(rowWords({ feed: typed, blocked: ['sam'] })).toBe('new videos keep coming');
+    expect(rowWords({ feed: { ...row, paused: true }, blocked: [] })).toBe('Animals: no new ones for now');
   });
 
   it('has a sentence for every "no", and none for what the app asks again by itself', () => {

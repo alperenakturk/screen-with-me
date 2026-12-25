@@ -61,6 +61,14 @@ export function stateWords(member: Member, { waiting, hostId, blocked }: Pick<Ro
   return all.map((key) => t(key)).join(', ');
 }
 
+/** What keeps the queue filled. A topic is told in my language; words of somebody I blocked are left out. */
+export function rowWords({ feed, blocked }: Pick<RoomState, 'feed' | 'blocked'>): string | null {
+  if (!feed) return null;
+  const of = feed.source.kind === 'pool' ? t(`topic.${feed.source.pool}`) : blocked.includes(feed.by) ? null : feed.label;
+  const does = t(feed.paused ? 'row.paused' : feed.kind === 'shorts' ? 'row.shorts' : 'row.videos');
+  return of === null ? does : t('row.of', { of, does });
+}
+
 /** Whoever stands in for a host whose phone is locked never removes them; the server refuses it too. */
 export const mayRemove = (member: Member): boolean => member.owner !== true;
 

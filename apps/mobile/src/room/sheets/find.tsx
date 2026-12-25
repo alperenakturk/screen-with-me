@@ -14,6 +14,7 @@ import { color } from '../../ui/theme.ts';
 import { Words } from '../../ui/words.tsx';
 import { everyone } from '../people.ts';
 import { thumbnail } from '../pictures.ts';
+import { Topics } from '../shorts/topics.tsx';
 import { mayOf, timeWords } from '../words.ts';
 import { AddTabs } from './add-tabs.tsx';
 import type { SheetPart } from './types.ts';
@@ -161,7 +162,9 @@ export function Find({ session, state, place, whole, floating, safe, start, stil
         contentContainerStyle={[styles.tiles, { width: wide, paddingBottom: (choice ? 0 : safe) + 16 }]}
         columnWrapperStyle={{ gap }}
         extraData={choice?.id}
-        ListEmptyComponent={busy || why || linked || links ? undefined : (
+        ListEmptyComponent={busy || why || linked || links ? undefined : short && may.feed && !isOff('shorts') ? (
+          <Topics session={session} feed={state.feed} width={wide} look={whole ? 'raise' : 'night'} onStart={() => { onSay(t('find.topics.on')); onClose(); }} onFail={() => onSay(t('no.other'))} />
+        ) : (
           <View style={styles.ideas}>
             <Words kind="small" tone="soft">{t('find.ideas')}</Words>
             <View style={[styles.row, styles.wrap]}>

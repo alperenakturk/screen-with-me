@@ -2,16 +2,17 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState, useSyncExternalStore } from 'react';
 import { Linking } from 'react-native';
 import { goHome, toMe } from '../go.ts';
-import { blocks, chooseLanguage, deletion, mine, ORIGIN, rooms, useLanguage, visits } from '../phone.ts';
+import { blocks, chooseLanguage, deletion, mine, ORIGIN, rooms, unfelt, useLanguage, visits } from '../phone.ts';
 import { LANGUAGES, t } from '../texts/index.ts';
 import { ask, tell } from '../ui/ask.ts';
 import { Face } from '../ui/face.tsx';
-import { Group, Item, PlainPage } from '../ui/plain.tsx';
+import { Group, Item, PlainPage, PlainSwitch } from '../ui/plain.tsx';
 
 /** What belongs to this phone and not to one room. It opens from the first screen and from my own line in a room, which goes on behind it. */
 export default function Settings() {
   const language = useLanguage();
   const [me, setMe] = useState(mine.get);
+  const [ticks, setTicks] = useState(() => !unfelt.get());
   const [inRoom, setInRoom] = useState(() => visits.current() !== null);
   useFocusEffect(useCallback(() => { setMe(mine.get()); setInRoom(visits.current() !== null); }, []));
   const blocked = useSyncExternalStore(blocks.subscribe, blocks.list);
@@ -49,6 +50,9 @@ export default function Settings() {
       </Group>
       <Group title={t('me.language')}>
         {LANGUAGES.map(([code, name]) => <Item key={code} title={name} chosen={code === language} onPress={() => chooseLanguage(code)} />)}
+      </Group>
+      <Group>
+        <PlainSwitch title={t('settings.ticks')} value={ticks} onChange={(on) => { unfelt.set(!on); setTicks(on); }} />
       </Group>
       <Group>
         <Item title={t('blocked.title')} end={blocked.length ? String(blocked.length) : ''} onPress={() => router.navigate('/blocked')} />
