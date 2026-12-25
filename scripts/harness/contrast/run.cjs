@@ -86,7 +86,8 @@ function collect() {
     if (!color) continue;
     const size = parseFloat(s.fontSize);
     const bold = Number(s.fontWeight) >= 700;
-    for (const r of lines) {
+    for (const line of lines) {
+      let r = line;
       if (r.right < 0 || r.bottom < 0 || r.left > vw || r.top > vh) continue;
       // Clipped away by an overflow ancestor?
       let clipped = false;
@@ -98,6 +99,11 @@ function collect() {
         if (/(hidden|auto|scroll|clip)/.test(cs.overflow + cs.overflowX + cs.overflowY)) {
           const b = e.getBoundingClientRect();
           if (r.bottom <= b.top + 1 || r.top >= b.bottom - 1 || r.right <= b.left + 1 || r.left >= b.right - 1) clipped = true;
+          // Half scrolled out: rate the part that shows (what lies above the list is not behind the text).
+          const top = Math.max(r.top, b.top);
+          const bottom = Math.min(r.bottom, b.bottom);
+          if (bottom - top < line.height / 2) clipped = true;
+          r = { left: r.left, right: r.right, top, bottom };
         }
       }
       if (clipped) continue;
