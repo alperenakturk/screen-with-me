@@ -34,14 +34,18 @@ const dock = async (page) => {
   return JSON.parse(line.slice(line.indexOf('{')));
 };
 
-/** The table drawn and the window settled: the same box in three reads in a row (it is re-checked 4× a second). */
+/**
+ * The table drawn and the window settled: the same box over the same number of things in three reads in a row (it is
+ * re-checked 4× a second, so a table that re-fits a moment later may lie under it until the next check; what stays
+ * covered still fails).
+ */
 async function settled(page) {
   let last = '';
   let same = 0;
   let d = null;
   for (const end = Date.now() + 8000; Date.now() < end && same < 3; await wait(250)) {
     d = await dock(page);
-    const now = JSON.stringify([d.docked, d.spot, d.strip, d.tallerChat]);
+    const now = JSON.stringify([d.docked, d.spot, d.strip, d.tallerChat, d.covers]);
     same = d.docked && now === last ? same + 1 : 0;
     last = now;
   }
