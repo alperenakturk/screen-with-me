@@ -771,7 +771,8 @@ export class Room extends DurableObject<Env> {
     // Yönetici modları: oynatma ya da sıra yöneticiye kilitliyse başkasının isteği reddedilir
     // (istemci "not_host" alınca kendi oynatıcısını odanın durumuna geri döndürür).
     if (!this.isHost(ws)) {
-      const playback = ['play', 'pause', 'seek', 'rate', 'load', 'jump', 'prev'].includes(message.t) || (message.t === 'song' && message.op === 'other' && this.room.state.item?.id === message.id);
+      // `next` with `end`: a player says the video is over; that is not somebody's wish (the case below looks at it).
+      const playback = ['play', 'pause', 'seek', 'rate', 'load', 'jump', 'prev'].includes(message.t) || (message.t === 'next' && !message.end) || (message.t === 'song' && message.op === 'other' && this.room.state.item?.id === message.id);
       const queueEdit = ['enqueue', 'dequeue', 'move', 'songs'].includes(message.t) || (message.t === 'song' && (message.op === 'find' || this.room.state.item?.id !== message.id));
       if ((playback && this.settings.hostOnly) || (queueEdit && this.settings.lockQueue)) {
         this.sendTo(ws, { t: 'error', code: 'not_host' });
@@ -1450,6 +1451,8 @@ export class Room extends DurableObject<Env> {
       case 'next': {
         // Döngü açıkken biten Shorts sıradakine geçmez, başa sarar ("Sonraki"ye basmak yine geçer).
         const item = this.room.state.item;
+        // Host mode: what stands still is not over, whatever a guest's player says (no refusal: nobody pressed anything).
+        if (this.settings.hostOnly && this.room.state.paused && !this.isHost(ws)) return;
         const loop = message.end && this.settings.loop && ((item?.media.kind === 'youtube' && item.media.short) || item?.media.kind === 'tiktok');
         await this.apply(ws, me, loop ? { t: 'restart', from: message.from } : { t: 'next', from: message.from, ...(this.pastAllowed(ws, message) ? { past: true as const, ...(this.settings.autoNext === false ? { hold: true as const } : {}) } : {}) });
         return;

@@ -1,0 +1,1 @@
+- A film time always shows the minute you picked: 21:00 could read 20:59 on some screens.

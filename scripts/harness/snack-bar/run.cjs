@@ -45,7 +45,8 @@ async function person(ctx, name, avatar, extra = {}) {
 const openSnack = (page) =>
   page.evaluate(async () => {
     document.getElementById('game-btn').click();
-    await new Promise((r) => setTimeout(r, 150));
+    // The menu is a lazy chunk: it comes when it comes.
+    for (let i = 0; i < 50 && !document.querySelector('#game-menu [data-solo="snack"]'); i++) await new Promise((r) => setTimeout(r, 100));
     const entry = document.querySelector('#game-menu [data-solo="snack"]');
     if (!entry) return 'no entry';
     entry.click();
@@ -236,8 +237,12 @@ const text = (page, sel) => page.evaluate((s) => document.querySelector(s)?.text
   await alex.evaluate(() => document.getElementById('game-btn').click());
   check(!!(await until(() => alex.evaluate(() => !document.getElementById('game-stage').hidden), 3000)), '🎮 brings the minimized game back');
   await alex.evaluate(() => document.querySelector('.sg-restart').click());
-  await wait(300);
-  await alex.evaluate(() => document.querySelector('.dialog-backdrop:not([hidden]) .btn.primary')?.click());
+  // The game's own question: the sync test may just have ended, and "Video ended" is a dialog with a button like it.
+  await until(() => alex.evaluate(() => {
+    const ask = [...document.querySelectorAll('.dialog-backdrop:not([hidden])')].find((d) => /Start Snack Bar over/.test(d.textContent));
+    ask?.querySelector('.btn.primary').click();
+    return !!ask;
+  }), 3000);
   await wait(1200);
   const reset = await alex.evaluate(() => JSON.parse(localStorage.getItem('snackBar')));
   check(reset.coins < 20 && reset.levels.soda === 0 && reset.levels.popcorn === 1, '↺ Start over (after its question) starts from zero', JSON.stringify(reset.levels));

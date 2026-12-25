@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { SAMPLE_MAX_AGE_MS, ServerClock } from './clock.ts';
+import { SAMPLE_MAX_AGE_MS, ServerClock, toMinute } from './clock.ts';
+
+describe('toMinute', () => {
+  it('keeps a chosen minute, although the clock estimate moved by some hundredths of a second since', () => {
+    const nine = Date.UTC(2027, 4, 3, 21);
+    expect([toMinute(nine - 80), toMinute(nine), toMinute(nine + 80)]).toEqual([nine, nine, nine]);
+  });
+});
 
 describe('ServerClock', () => {
   it('estimates the server offset from the lowest-latency sample', () => {
