@@ -27,10 +27,12 @@ export interface PlayerState {
   page: number;
   /** I moved the room on or back, and it has not answered yet. */
   moving: Way | null;
+  /** The YouTube video to be seen in the player now; after a change that is the one before for a moment. `null`: a new page, black. */
+  shows: string | null;
 }
 export type Way = 'next' | 'prev';
-/** What this phone found out by itself. `private_unsure`: the line died with a private word on it, nobody can tell whether it arrived. `feed_…`: why the row of Shorts stopped. */
-export type OwnNotice = 'private_unsure' | 'feed_end' | 'feed_quota' | 'feed_off';
+/** What this phone found out by itself. `private_unsure`: the line died with a private word on it, nobody can tell whether it arrived. `first`: there is nothing to go back to. `feed_…`: why the row of Shorts stopped. */
+export type OwnNotice = 'private_unsure' | 'first' | 'feed_end' | 'feed_quota' | 'feed_off';
 
 export type ChatLine =
   | { kind: 'said'; id: string; at: number; who: Member; text: string; picture: boolean; deleted: boolean; to: Member | null }
@@ -105,7 +107,7 @@ const ENDINGS: Partial<Record<ErrorCode, Ended>> = { kicked: 'removed', room_ful
 const START: RoomState = {
   link: 'connecting', place: 'joining', ended: null, hostHere: false, me: null, owner: false, hostId: null, members: [], blocked: [], playback: null, last: null,
   finished: false, queue: [], feed: null, settings: { waitForAll: true }, waiting: [], lines: [], older: null, reacts: new Map(), knocks: [], bans: [], tables: [], reactions: [], notice: null, unsent: null,
-  player: { blocked: false, problem: null, over: false, page: 0, moving: null },
+  player: { blocked: false, problem: null, over: false, page: 0, moving: null, shows: null },
 };
 
 const said = (m: ChatMessage): ChatLine => ({

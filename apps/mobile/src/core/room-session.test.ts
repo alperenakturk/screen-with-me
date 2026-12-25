@@ -598,8 +598,9 @@ describe('watching along', () => {
       session.prev(false);
       await later(300);
       expect([page.state, moving(), session.next()]).toEqual([1, 'prev', false]);
+      expect(session.store.get().notice).toBeNull();
       await later(800);
-      expect([page.state, moving()]).toEqual([1, null]);
+      expect([page.state, moving(), session.store.get().notice?.code]).toEqual([1, null, 'first']);
       session.prev(false);
       answer(item('i0', B), 'load');
       await later(2000);

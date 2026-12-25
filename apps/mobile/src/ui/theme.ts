@@ -28,6 +28,8 @@ export const color = {
   ink: '#140d33',
   /** The dotted line of the ticket. */
   perforation: '#8a4a12',
+  /** Around a Short that fills the window. */
+  black: '#000000',
   /** The triangle of the logo. */
   white: '#ffffff',
 } as const;

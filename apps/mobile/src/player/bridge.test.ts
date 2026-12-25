@@ -12,7 +12,7 @@ let bridge: Bridge;
 let page: FakePage;
 /** Off: the page is still there, but its words do not arrive. */
 let line = true;
-const heard = { opened: vi.fn(), lost: vi.fn(), refused: vi.fn(), events: [] as string[] };
+const heard = { opened: vi.fn(), lost: vi.fn(), refused: vi.fn(), shows: vi.fn(), events: [] as string[] };
 const state = (part: Partial<Extract<PlayerMessage, { t: 'state' }>>): PlayerMessage => ({ t: 'state', video: A, state: 1, time: 10, duration: 600, rate: 1, loaded: 0.1, at: Date.now(), done: 99, ...part });
 
 beforeEach(() => {
@@ -20,8 +20,8 @@ beforeEach(() => {
   vi.setSystemTime(1_000_000);
   line = true;
   heard.events = [];
-  for (const f of [heard.opened, heard.lost, heard.refused]) f.mockReset();
-  bridge = createBridge({ now: () => Date.now(), onOpened: heard.opened, onLost: heard.lost, onRefused: heard.refused });
+  for (const f of [heard.opened, heard.lost, heard.refused, heard.shows]) f.mockReset();
+  bridge = createBridge({ now: () => Date.now(), onOpened: heard.opened, onLost: heard.lost, onShows: heard.shows, onRefused: heard.refused });
   bridge.onEvent((e) => heard.events.push(e));
   page = new FakePage((m) => { if (line) bridge.message(m); }, A, 12);
   bridge.view(page, A, 12);
@@ -56,6 +56,20 @@ describe('opening', () => {
     bridge.message(state({ video: A, state: 0, time: 600 }));
     expect([bridge.getTime(), bridge.isEnded(), bridge.isPaused()]).toEqual([3, false, true]);
     expect(heard.lost).not.toHaveBeenCalled();
+  });
+
+  it('says which video is to be seen, as soon as it is, and not about one it no longer wants', () => {
+    page.ready();
+    expect(heard.shows).toHaveBeenLastCalledWith(A);
+    line = false;
+    bridge.show(B, 3, true);
+    line = true;
+    heard.shows.mockReset();
+    for (const video of [A, B]) bridge.message({ t: 'opens', video });
+    expect(heard.shows.mock.calls).toEqual([[B]]);
+    // Without that word its first report says it too.
+    bridge.message(state({ video: B, state: 3, time: 3 }));
+    expect(heard.shows.mock.calls).toEqual([[B], [B]]);
   });
 
   it('the same video once more does not begin with its old end', () => {

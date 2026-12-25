@@ -141,8 +141,8 @@ describe('warming up', () => {
     const page = run();
     page.ready();
     page.tell('load', 'M7lc1UVf-VE', 0, false);
-    page.change(5);
     page.player.url = 'https://www.youtube.com/watch?v=M7lc1UVf-VE';
+    page.change(5);
     page.sent.length = 0;
     page.tell('prime');
     return page;
@@ -178,8 +178,11 @@ describe('warming up', () => {
     // The last word of the video before.
     page.change(1);
     expect(page.player.pauseVideo).not.toHaveBeenCalled();
+    expect(page.sent).toEqual([]);
     page.player.url = 'https://www.youtube.com/watch?v=M7lc1UVf-VE';
     page.change(-1);
+    // Now nothing of the video before is to be seen any more.
+    expect(page.sent.splice(0)).toMatchObject([{ t: 'opens', video: 'M7lc1UVf-VE' }]);
     vi.advanceTimersByTime(900);
     page.change(1);
     expect(page.player.seekTo).toHaveBeenCalledWith(3, true);
@@ -201,7 +204,7 @@ describe('warming up', () => {
       expect(page.player.muted).toBe(false);
       expect(page.player.pauseVideo).not.toHaveBeenCalled();
       // Before the start the app would stop it again.
-      if (first === 1450) expect(page.sent).toEqual([]);
+      if (first === 1450) expect(page.sent.map((m) => m.t)).toEqual(['opens']);
       vi.advanceTimersByTime(60);
       expect(page.sent.at(-1)).toMatchObject({ t: 'state', state: 1 });
     }

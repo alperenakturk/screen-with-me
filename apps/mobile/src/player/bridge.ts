@@ -19,6 +19,8 @@ export interface BridgeOptions {
   onOpened(): void;
   /** The player shows something nobody asked for: ask for the right video again. */
   onLost(): void;
+  /** The video before is gone from the player: what is to be seen there from now on is this one. */
+  onShows?(video: string): void;
   /** YouTube's number for why this video cannot play. */
   onRefused(code: number): void;
 }
@@ -72,7 +74,7 @@ const STEP_S = 0.5;
 /** A pause this soon after a finger on the player may be that finger's (card SYNC3). */
 const TOUCH_MS = 2000;
 
-export function createBridge({ now, onOpened, onLost, onRefused }: BridgeOptions): Bridge {
+export function createBridge({ now, onOpened, onLost, onShows, onRefused }: BridgeOptions): Bridge {
   let page: PlayerView | null = null;
   /** The number of the last command given to this page, and when that was. */
   let given = 0;
@@ -204,6 +206,7 @@ export function createBridge({ now, onOpened, onLost, onRefused }: BridgeOptions
       if (early || now() - shownAt > OPEN_MS) { shownAt = now(); onLost(); }
       return;
     }
+    onShows?.(video);
     if (opening && again && m.state !== 5 && Math.abs(m.time - start) > NEAR_S && now() - shownAt < OPEN_MS) return;
     const before = report;
     const shown = getTime();
@@ -277,6 +280,7 @@ export function createBridge({ now, onOpened, onLost, onRefused }: BridgeOptions
       switch (m.t) {
         // YouTube is there. A play asked for before may be lost or still on its way: its first word tells (`heard`).
         case 'ready': first = true; counted = 0; report = null; if (aim) aim.from = null; break;
+        case 'opens': if (m.video === video) onShows?.(video); break;
         case 'state': heard(m); break;
         case 'blocked': wants = false; ourPlay = -Infinity; answer?.('blocked'); break;
         case 'error': if (!older(m.done)) onRefused(m.code); break;

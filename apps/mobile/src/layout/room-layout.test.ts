@@ -11,7 +11,7 @@ const wide = (over: Partial<LayoutInput> = {}) => drawn({ width: 1180, height: 8
 const upright = (over: Partial<LayoutInput> = {}) => drawn({ width: 820, height: 1180, insets: { ...NONE, top: 10 }, ...over });
 
 /** The sheet lies behind chat and message field, so it is looked at on its own below. */
-const parts = (l: RoomLayout) => (['top', 'video', 'faceArea', 'tools', 'dock', 'strip', 'notice', 'alone', 'chat', 'composer'] as const).flatMap((name) => (l[name] ? [[name, l[name]] as [string, Rect]] : []));
+const parts = (l: RoomLayout) => (['top', 'video', 'faceArea', 'tools', 'dock', 'strip', 'grip', 'notice', 'alone', 'chat', 'composer'] as const).flatMap((name) => (l[name] ? [[name, l[name]] as [string, Rect]] : []));
 const touch = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
 describe('the drawn screens (mobile-app/screens.html)', () => {

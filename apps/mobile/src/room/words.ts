@@ -2,6 +2,7 @@ import type { Member } from '@swm/shared/protocol';
 import type { ChatLine, RoomState } from '../core/room-store.ts';
 import { mayAdd, mayFeed } from '../core/shorts-feed.ts';
 import { t, type TextKey } from '../texts/index.ts';
+import type { Notice } from './notice.ts';
 
 type Said = NonNullable<RoomState['notice']>['code'];
 
@@ -9,7 +10,7 @@ type Said = NonNullable<RoomState['notice']>['code'];
 const NO: Partial<Record<Said, TextKey | null>> = {
   // The session asks again by itself.
   join_busy: null, not_joined: null,
-  not_host: 'no.host', rate_limited: 'no.fast', flood: 'no.fast', queue_full: 'no.queue', bad_message: 'no.link', private_gone: 'no.gone', others_watching: 'no.film', private_unsure: 'no.unsure',
+  not_host: 'no.host', rate_limited: 'no.fast', flood: 'no.fast', queue_full: 'no.queue', bad_message: 'no.link', private_gone: 'no.gone', others_watching: 'no.film', private_unsure: 'no.unsure', first: 'no.first',
   feed_host: 'no.host', feed_end: 'no.row.end', feed_quota: 'no.row.quota', feed_off: 'no.row.off',
 };
 export function noWords(code: Said): string | null {
@@ -23,6 +24,20 @@ export function timeWords(seconds: number): string {
   const [h, m, s] = [Math.floor(whole / 3600), Math.floor(whole / 60) % 60, whole % 60];
   const two = (n: number) => String(n).padStart(2, '0');
   return h > 0 ? `${h}:${two(m)}:${two(s)}` : `${m}:${two(s)}`;
+}
+
+/** Who stands at the door. */
+export const doorWords = ({ name, more }: { name: string; more: number }): string => t(more > 0 ? 'say.door.more' : 'say.door', { name, n: more });
+
+/** What is said above the chat, in one line. */
+export function noticeWords(notice: Notice, me: string | null): string {
+  switch (notice.kind) {
+    case 'lost': return t('say.lost');
+    case 'door': return doorWords(notice);
+    case 'sound': return t('say.sound');
+    case 'paused': return !notice.by ? t('say.paused.room') : notice.by.id === me ? t('say.paused.you') : t('say.paused', { name: notice.by.name });
+    case 'over': return t('say.over');
+  }
 }
 
 /** A small line between the messages. */

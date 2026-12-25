@@ -51,6 +51,8 @@ export interface RoomLayout {
   strip: Rect | null;
   /** The raised sheet behind chat and message field. */
   panel: Rect | null;
+  /** The bar at its top that closes the chat under a Short. */
+  grip: Rect | null;
   chat: Rect | null;
   composer: Rect | null;
   notice: Rect | null;
@@ -113,7 +115,7 @@ interface Frame {
 }
 
 type Placed = Omit<RoomLayout, 'kind' | 'button' | 'apart' | 'seats'> & { seats?: number };
-const EMPTY = { top: null, faceArea: null, tools: null, dock: null, strip: null, panel: null, chat: null, composer: null, notice: null, alone: null, sheet: null } as const;
+const EMPTY = { top: null, faceArea: null, tools: null, dock: null, strip: null, panel: null, grip: null, chat: null, composer: null, notice: null, alone: null, sheet: null } as const;
 
 /** One line of words and a button beside it; in a narrow place the button stands under the words. */
 export const besideWords = (w: number, scale: number): boolean => w >= 300 * Math.max(1, scale);
@@ -126,7 +128,7 @@ const sheetOrNot = (f: Frame, sheet: Rect) => (sheet.h >= f.field + 24 ? sheet :
 const touch = (a: Rect, b: Rect) => a.x < right(b) && b.x < right(a) && a.y < bottom(b) && b.y < bottom(a);
 /** Nothing on anything else, nothing without a size, nothing above the window's usable part (the field is placed from below). */
 function fits(l: RoomLayout, top: number): boolean {
-  const all = [l.top, l.video, l.faceArea, l.tools, l.dock, l.strip, l.notice, l.alone, l.chat, l.composer].filter((r) => r !== null);
+  const all = [l.top, l.video, l.faceArea, l.tools, l.dock, l.strip, l.grip, l.notice, l.alone, l.chat, l.composer].filter((r) => r !== null);
   return all.every((a, i) => a.w > 0 && a.h > 0 && a.y >= top && all.slice(i + 1).every((b) => !touch(a, b))) && !(l.panel && touch(l.panel, l.video));
 }
 
@@ -181,14 +183,14 @@ function place(input: LayoutInput, bare: boolean): RoomLayout {
   if (input.sheet && placed.sheet) {
     const under = (r: Rect | null) => (r && touch(r, placed.sheet!) ? null : r);
     placed = {
-      ...placed, faces: under(placed.faceArea) ? placed.faces : 'none', faceArea: under(placed.faceArea), tools: under(placed.tools), dock: under(placed.dock), strip: under(placed.strip),
+      ...placed, faces: under(placed.faceArea) ? placed.faces : 'none', faceArea: under(placed.faceArea), tools: under(placed.tools), dock: under(placed.dock), strip: under(placed.strip), grip: under(placed.grip),
       notice: under(placed.notice), alone: under(placed.alone), chat: under(placed.chat), composer: under(placed.composer),
     };
   }
   const move = (r: Rect | null) => (r ? { ...r, x: r.x + insets.left } : null);
   return {
     kind, button, faces: placed.faces, faceSize: placed.faceSize, seats: placed.faceArea ? placed.seats ?? 0 : 0, video: move(placed.video)!, top: move(placed.top), faceArea: move(placed.faceArea),
-    tools: move(placed.tools), dock: move(placed.dock), strip: move(placed.strip), panel: move(placed.panel), chat: move(placed.chat), composer: move(placed.composer),
+    tools: move(placed.tools), dock: move(placed.dock), strip: move(placed.strip), panel: move(placed.panel), grip: move(placed.grip), chat: move(placed.chat), composer: move(placed.composer),
     notice: move(placed.notice), alone: move(placed.alone), sheet: move(placed.sheet),
     apart: false,
   };
@@ -319,12 +321,13 @@ function phoneShortChat(f: Frame): Placed {
   const panel = rect(0, panelTop, f.width, bottom(composer) - panelTop);
   const column = { x: right(video) + 4, w: f.width - right(video) - 4 };
   const half = Math.floor((h - 8) / 2);
+  const grip = rect(0, panelTop, f.width, 28);
   return {
     ...EMPTY, faces: 'column', faceSize: 50, video, top, composer,
     faceArea: narrow ? rect(column.x, y + 8, column.w, half - 4) : rect(0, y + 8, side, h - 8),
     tools: narrow ? rect(column.x, y + 8 + half + 4, column.w, half - 4) : rect(column.x, y + 8, column.w, h - 8),
-    panel, sheet: sheetOrNot(f, rect(0, panelTop, f.width, f.end - panelTop)),
-    ...talk(f, 24, panelTop + (f.notice === 'none' ? 30 : 16), f.width - 48, composer.y - chatGap),
+    panel, grip, sheet: sheetOrNot(f, rect(0, panelTop, f.width, f.end - panelTop)),
+    ...talk(f, 24, bottom(grip) + 2, f.width - 48, composer.y - chatGap),
   };
 }
 

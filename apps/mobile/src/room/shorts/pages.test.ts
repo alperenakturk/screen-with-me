@@ -6,22 +6,25 @@ import { NO_PAGES, pictures, sureBack, swipeOf, turned, type Pages } from './pag
 const short = (n: number): QueueItem => ({ id: `i${n}`, title: null, by: 'Sam', media: { kind: 'youtube', id: `video-000${String(n).padStart(2, '0')}`, short: true } });
 const long = (n: number): QueueItem => ({ ...short(n), media: { kind: 'youtube', id: `video-000${String(n).padStart(2, '0')}` } });
 const video = (n: number) => (short(n).media as { id: string }).id;
-const room = (item: QueueItem | null, moving: Way | null = null) => ({ playback: { item }, player: { moving } }) as unknown as RoomState;
+const sam = { id: 'sam', name: 'Sam' };
+const room = (item: QueueItem | null, moving: Way | null = null, last: RoomState['last'] = null, queue: QueueItem[] = []) => ({ playback: { item }, player: { moving, shows: null, problem: null }, last, queue }) as unknown as RoomState;
 const walk = (...states: RoomState[]) => states.reduce(turned, NO_PAGES);
 const steps = ({ at, here }: Pages, from: Pages) => [at - from.here, here - from.here];
 
 describe('turning pages', () => {
   it('my swipe: the window goes at once, the player when the room has answered', () => {
-    const first = walk(room(short(1)));
-    let pages = turned(first, room(short(1), 'next'));
+    const first = walk(room(short(1), null, null, [short(2), short(3)]));
+    let pages = turned(first, room(short(1), 'next', null, [short(2), short(3)]));
     expect(steps(pages, first)).toEqual([1, 0]);
-    expect(pictures(pages, [short(2), short(3)])).toEqual([{ page: pages.at, video: video(2) }]);
+    // The room's new queue comes before the new Short.
+    pages = turned(pages, room(short(1), 'next', null, [short(3)]));
+    expect(pictures(pages)).toEqual([{ page: pages.here, video: video(1) }, { page: pages.at, video: video(2) }]);
     // The answer comes while this phone still counts itself as waiting.
     pages = turned(pages, room(short(2), 'next'));
     expect(steps(pages, first)).toEqual([1, 1]);
-    pages = turned(pages, room(short(2)));
+    pages = turned(pages, room(short(2), null, null, [short(3)]));
     expect(steps(pages, first)).toEqual([1, 1]);
-    expect(pictures(pages, [short(3)])).toEqual([{ page: pages.at - 1, video: video(1) }, { page: pages.at + 1, video: video(3) }]);
+    expect(pictures(pages)).toEqual([1, 2, 3].map((n) => ({ page: pages.at + n - 2, video: video(n) })));
   });
 
   it('the room says no, or nothing: back to where the player still lies', () => {
@@ -55,18 +58,47 @@ describe('turning pages', () => {
   });
 
   it('a film is no page; from it to a Short the window jumps', () => {
-    const film = walk(room(short(1)), room(short(2)), room(long(3)));
+    const film = walk(room(short(1)), room(short(2)), room(long(3), null, null, [short(4)]));
     expect(film.at).toBe(film.here);
-    expect(pictures(film, [short(4)])).toEqual([]);
+    expect(pictures(film)).toEqual([]);
     const next = turned(film, room(short(4)));
     expect(next.at - film.at).toBeGreaterThan(1);
     expect(next.at).toBe(next.here);
     // Moving on from a film, or to one, turns nothing.
-    expect(turned(film, room(long(3), 'next'))).toBe(film);
+    expect(turned(film, room(long(3), 'next', null, [short(4)]))).toBe(film);
   });
 
   it('a film next in the queue has no picture to show', () => {
-    expect(pictures(walk(room(short(1))), [long(2)])).toEqual([]);
+    const pages = walk(room(short(1), null, null, [long(2)]));
+    expect(pictures(pages)).toEqual([{ page: pages.here, video: video(1) }]);
+  });
+
+  it('the player stays where it is until it has let go of the video before', () => {
+    const showing = (state: RoomState, n: number | null, problem: string | null = null) => ({ ...state, player: { ...state.player, shows: n && video(n), problem } }) as RoomState;
+    const first = walk(showing(room(short(1)), 1));
+    const on = turned(first, showing(room(short(2)), 1));
+    expect([on.at, on.here, on.lies].map((page) => page - first.here)).toEqual([1, 1, 0]);
+    for (const next of [showing(room(short(2)), 2), showing(room(short(2)), null), showing(room(short(2)), 1, 'refused')]) expect(turned(on, next).lies).toBe(on.here);
+    // From a film, and to one.
+    const film = turned(on, showing(room(long(3)), 2));
+    expect([film.lies, film.at]).toEqual([film.here, film.here]);
+    const back = turned(film, showing(room(short(4)), 3));
+    expect([back.lies, back.at]).toEqual([film.here, back.here]);
+  });
+
+  it('says who brought the room here, and how', () => {
+    const load = { action: 'load', by: sam } as const;
+    const first = walk(room(short(1), null, load));
+    expect(first.brought).toEqual({ by: sam, how: 'pick' });
+    const on = turned(first, room(short(2), null, { action: 'next', by: sam }));
+    expect(on.brought).toEqual({ by: sam, how: 'next' });
+    // Pausing it afterwards is not bringing it.
+    expect(turned(on, room(short(2), null, { action: 'pause', by: sam })).brought).toEqual({ by: sam, how: 'next' });
+    expect(turned(on, room(short(1), null, load)).brought).toEqual({ by: sam, how: 'prev' });
+    expect(turned(on, room(short(3), null, load)).brought).toEqual({ by: sam, how: 'pick' });
+    // It was over, or I have just come in.
+    expect(turned(on, room(short(3), null, { action: 'next', by: null })).brought).toBeNull();
+    expect(walk(room(short(1))).brought).toBeNull();
   });
 
   it('nothing changes, nothing is drawn anew', () => {

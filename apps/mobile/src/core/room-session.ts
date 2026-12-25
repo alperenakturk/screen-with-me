@@ -144,6 +144,7 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
     now: () => Date.now(),
     onOpened() { ready = true; detach(); settle(); },
     onLost: () => openAgain(),
+    onShows: (shows) => { if (store.get().player.shows !== shows) store.player({ shows }); },
     onRefused: (code) => problem(REFUSED.includes(code) ? 'refused' : 'stuck'),
   });
 
@@ -211,6 +212,7 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
   /** It did not go along: the video here goes on where the room is. */
   function stay() {
     if (!store.get().player.moving) return;
+    if (!stands) store.tell('first');
     moved();
     settle();
   }
@@ -273,7 +275,7 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
   function onMessage(message: ServerMessage) {
     if (gone) return;
     const seat = store.get().me;
-    store.receive(message, message.t === 'state' && message.action === 'next' && atEnd());
+    store.receive(message, message.t === 'state' && message.action === 'next' && !store.get().player.moving && atEnd());
     switch (message.t) {
       case 'welcome':
         busy = 0;
@@ -342,6 +344,7 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
       page = next !== null;
       ready = false;
       detach();
+      store.player({ shows: null });
       if (!next) {
         shown = null;
         bridge.view(null);

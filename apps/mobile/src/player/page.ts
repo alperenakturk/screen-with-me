@@ -44,6 +44,8 @@ export function playerPage({ videoId, start, key, appId }: PageOptions): string 
   let plays = false;
   let done = 0;
   let quietUntil = 0;
+  // Another video was asked for, and what is to be seen is still the one before.
+  let old = false;
   // Warming up: YouTube loads nothing before a video plays, so it plays without sound up to its first picture, goes back
   // and waits. That is nobody's play or pause: until somebody plays it, it still counts as only ready (5). Where the time
   // of the start is known ("until") and has come, it does not go back but simply plays on.
@@ -101,12 +103,14 @@ export function playerPage({ videoId, start, key, appId }: PageOptions): string 
     silentUntil = 0;
     plays = play;
     quietUntil = Date.now() + 1000;
+    old = true;
     if (play) player.loadVideoById(video);
     else if (until > Date.now()) warmUp(video.startSeconds, until, () => player.loadVideoById(video));
     else player.cueVideoById(video);
   };
   const changed = ({ data }) => {
     quietUntil = 0;
+    if (old && data !== 0 && data !== 2 && shows() === wanted) { old = false; send({ t: 'opens', video: wanted }); }
     // The video before may still have its last word.
     if (warming) { if (data === 1 && shows() === wanted) cool(); return; }
     // The picture may move on for a moment after it was told to stop; the next time it moves somebody has pressed play.
