@@ -4,8 +4,21 @@ The Planner's working memory, so a fresh Planner session can continue without th
 "keep contexts small, everything needed must be in the repo"). The Planner rewrites this file at every handoff;
 rules stay in `CLAUDE.md`, cards in `CARDS.md` / `cards-games.md` / `cards-proposed.md`, the owner's lists in `STATUS.md`.
 
-## State on 25 Dec 2026 (local main session, night)
-- **Five pull requests from the owner's "yes, fix them" and "go on with all the work" (24 Dec), each green, tried together.** #1101 EC2 + CI17 ("Video ended" over Settings, the shaky checks), #1102 E9-9 (the extension keeps the site's
+## State on 25 Dec 2026, morning (local main session)
+- **The owner approved the four proposals for the app** (they are in `STATUS.md` and `design/mobile-app.md` §9: app id
+  `com.moviemigo.client` once the domain is his, "Arkadaşının yanına otur.", the undrawn screens stay, games inside "Add") and
+  asked for a night of design work on the app and for new things on top of what the site has, until 07:50.
+- **Open pull requests, in the order they go in:** #1108 (dock-fix check, tests only), #1109 (the app's design pass: seats, dock,
+  reaction tray, question card, the ticket after an evening, APP8), #1110 (party lights on the site and server, PARTY1), #1111 (party lights and pinned
+  moments in the app, APP8 / APP9, and what a fresh look at the pictures found). #1111 holds the commits of #1109 and #1110: rebase it onto main once
+  both are in. The app of #1111 needs #1110 live for the lights; the pins work with the server of today.
+- 📱 The app's session is on Shorts (APP7, `claude/app-shorts`); it rebases onto main after #1109 and uses `ask` / `tell` instead of `Alert`.
+- **Not tried yet:** the lights' smoothness on a real phone (measured only on the emulator: eight small steps a second), an iPhone.
+- **Open with the owner:** the MobSF download (yes / no), and everything under 24 Dec.
+- **Next step:** merge the four in order and watch the deploy of #1110; then the owner's phone by USB.
+
+## State on 25 Dec 2026, night (local main session)
+- **Five pull requests from the owner's "yes, fix them" and "go on with all the work" (24 Dec), each green, tried together; all live (0.9.97.346).** #1101 EC2 + CI17 ("Video ended" over Settings, the shaky checks), #1102 E9-9 (the extension keeps the site's
   settings in its own database, behind its background), #1103 wrangler 4.177.0 (`npm audit`: 0), #1104 CI14 (the "Join voice"
   press right after the film page comes back; the `e2e` job was at its 20 min limit, three site checks moved to `site`),
   #1105 GL10 (side games). Merged in this order, #1101 first (25 Dec); this file's PR (#1106) goes last.
