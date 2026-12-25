@@ -48,7 +48,7 @@ No High findings. **Two Medium findings, both fixed with tests before this repor
 | E9-5 | While any room is live, every frame of every tab connects and scans briefly before hearing `idle` | Info | `content.ts` | fixed (#1094) |
 | E9-6 | The film page can observe room view: ducking timing, DOM marks, hole geometry | Info | `content.ts`, `focus.ts` | noted |
 | E9-7 | `shell.js` in `web_accessible_resources` is not needed | Info | `build.mjs` | fixed (#1094) |
-| E9-9 | Any content script can read `chrome.storage.local`, including `site:cid` | Info | `store.ts` | as R8-22 |
+| E9-9 | Any content script can read `chrome.storage.local`, including `site:cid` | Info | `store.ts` | fixed (card E9-9: the extension's own IndexedDB) |
 | E9-10 | Fullscreen messages are not `isTrusted`-checked (harmless) | Info | `content.ts` | noted |
 | D9-1 | GitHub security alert for the Vite development server (8.3.5) | Low (development only) | `apps/web/package.json` | fixed: Vite ~8.3.7 (#1066) |
 | D9-2 | `npm audit`: `ws` through wrangler / miniflare (local test server only) | Low (development only) | `package-lock.json` | card |
@@ -78,7 +78,7 @@ No High findings. **Two Medium findings, both fixed with tests before this repor
 | R8-19 Stub on a bare timer | **Closed** | `botAt` from the alarm |
 | R8-20 Duel wins inherited | **Closed** | e2e `game-seats.mjs` |
 | R8-21 watcher view, second identity | **Open by the owner's decision** (1 Dec 2026, option B) | |
-| R8-22 info items | Quiz `qid` (G9-1), Duel daily word (G9-2), bearer table ids (G9-4), Draw undo (G9-3), `storage.local` readable by content scripts (E9-9): **still open**; session area restricted: closed | |
+| R8-22 info items | Quiz `qid` (G9-1), Duel daily word (G9-2), bearer table ids (G9-4), Draw undo (G9-3), **still open**; `storage.local` readable by content scripts (E9-9) and the session area: closed | |
 
 ## 1. Medium findings
 

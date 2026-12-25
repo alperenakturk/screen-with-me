@@ -10,7 +10,7 @@ import { ALT_VOICE_COMMANDS, cleanAltVoice, EXT_COMPAT, EXT_SOURCE, SHELL_VERSIO
 import { cleanFilmCamSignal } from '@swm/shared/film-cam';
 import { EXT_KIND } from './config.ts';
 import { BRIDGE_PORT_NAME, type BridgeWorld, type ShellPortMessage, type ShellPortReply, type SiteGoMessage } from './messages.ts';
-import { fromStore, mergeStore, readStore } from './store.ts';
+import { fromStore, mergeStore, readStore } from './store-client.ts';
 
 // Card EXT-FIX3: the background asks this before it adds the bridge to an open tab: a second one in the same page would
 // answer the site twice, and the room says "Two Moviemigo extensions are on". False once this copy is cut off from its
@@ -92,7 +92,7 @@ addEventListener('message', (event: MessageEvent) => {
   if (data?.source !== SITE_SOURCE) return;
   switch (data.type) {
     case 'store-hello':
-      void readStore().then((entries) => toSite({ type: 'store', entries }));
+      void readStore().then((entries) => entries && toSite({ type: 'store', entries }));
       break;
     case 'store-push':
       if (data.entries) void mergeStore(data.entries);

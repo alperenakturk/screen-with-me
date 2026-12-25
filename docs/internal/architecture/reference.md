@@ -1106,8 +1106,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   - *Storage (SEC8-11):* `chrome.storage.session` is `TRUSTED_CONTEXTS` again (room ids, film addresses and room tabs
     are for the extension's own pages: background, popup). Frames read only `LIVE_KEY` in `chrome.storage.local`
     (`{ on, sites }`, the film sites as `siteKey` hashes; written by `persist`, cleared on browser start). `restore`
-    checks `ROOM_ID_PATTERN`. `chrome.storage.local` still holds the site's settings for the bridge (`cid` included):
-    content scripts can read it, which only a compromised renderer could use (not changed here).
+    checks `ROOM_ID_PATTERN`. The site's settings (`cid` included) left `chrome.storage.local` with E9-9: see "Shared
+    settings".
 - **Security:** user data is never written with `innerHTML`; every typed text others see goes through `cleanText` (L1). Rate limits live on the server. Host/kick use a
   persistent browser identity (`cid`, not an account); a kicked person cannot rejoin until the host lifts the ban
   (the `bans` list only goes to the host, removed with `unban`; cids are never sent to clients). Host checks are per
@@ -1683,9 +1683,15 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   connection counts as dead after 5 s). e2e `away.mjs` (`raw-socket.mjs`: a phone whose network died), harness
   `presence`.
 - **Shared settings (`storage.ts` + extension `store.ts`):** every `save()` on the site also goes to the extension with
-  its write time (`__at`) (in the extension each setting has its own key: `site:<key>`; the old single object
-  `siteStore` is read-only. With a single object, two quick read-modify-writes overwrote each other: the name got
-  lost and the person appeared with an old name on the film page; writes are also serialized). On startup
+  its write time (`__at`). *Card E9-9 (review 9):* the extension keeps them in its own IndexedDB (`swm-settings`, one row
+  per setting; a write and its "is it newer?" look are one transaction, so two quick saves never lose one), which no
+  content script can open; before, they were in `chrome.storage.local` (`site:<key>`, and the older single object
+  `siteStore`), readable from every page's content script. Only `background.ts` opens it (`store.ts`); the site bridge
+  and shell.html ask with `store-get` / `store-put` (`store-client.ts`), answered only for our own origin and for the
+  overlay of a room's film tab (`mayUseSettings`). `moveOld()` runs at every background start: it copies what an older
+  build left (the newer of its two places) and removes it there only after the copy is saved. The language alone also
+  stays in `chrome.storage.local` (`LANG_KEY`) for the extension's own texts in content scripts. An asleep background
+  answers in about 30 ms (the bridge's port has woken it by then). Test: `ext-review.mjs` part G. On startup
   `syncStore()` reconciles (newest wins), then `app.ts` loads (language/theme correct on the first frame). On the
   main site the bridge is site-bridge; in the shell it is shell.html (the shell site's own storage may be separate or
   blocked; then in memory). Shell mode only if the top frame really is `chrome-extension://` (so another site can't

@@ -11,7 +11,7 @@ import { ALT_VOICE_COMMANDS, EXT_COMPAT, EXT_SOURCE, SITE_SOURCE, type ExtToSite
 import { cleanFilmCamSignal } from '@swm/shared/film-cam';
 import { SITE_URL } from './config.ts';
 import { SHELL_KEY_SOURCE, SHELL_PORT_NAME, type ShellPortMessage, type ShellPortReply } from './messages.ts';
-import { fromStore, mergeStore, readStore } from './store.ts';
+import { fromStore, mergeStore, readStore } from './store-client.ts';
 
 const SITE_ORIGIN = new URL(SITE_URL).origin;
 
@@ -174,7 +174,7 @@ addEventListener('message', (event: MessageEvent) => {
     case 'pong':
       break;
     case 'store-hello':
-      void readStore().then((entries) => toSite({ type: 'store', entries }));
+      void readStore().then((entries) => entries && toSite({ type: 'store', entries }));
       break;
     case 'shell-ready':
       // Site çizildi: yüklenirken film sayfasını örten zemin kalkar (deliğin içindeki mesajlar saydam görünsün).

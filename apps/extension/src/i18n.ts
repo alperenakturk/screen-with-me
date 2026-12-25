@@ -1,7 +1,7 @@
 // Eklentinin kendi birkaç metni (popup, "İzlemeye başla" kartı, video seçme düğmeleri); asıl arayüz sitenin kendisi.
-// Dil sitedekiyle aynı: site seçimi eklentinin deposuna (`site:lang`, bkz. store.ts) yazar. Varsayılan Türkçe.
+// The language is the site's own (card E9-9: `LANG_KEY`, the copy store.ts keeps for these texts). English by default.
 
-import { readValue } from './store.ts';
+import { LANG_KEY } from './messages.ts';
 
 const tr = {
   autoplayBlocked: 'Tarayıcın videoyu kendiliğinden başlatmadı.',
@@ -46,12 +46,12 @@ const en: typeof tr = {
 export type Key = keyof typeof tr;
 let dict: typeof tr = en;
 
-export const langReady: Promise<void> = readValue('lang')
-  .then((lang) => {
-    // English unless Turkish was chosen on the site (owner, 2 Nov 2026).
-    dict = lang === 'tr' ? tr : en;
-  })
-  .catch(() => {});
+async function readLang(): Promise<void> {
+  // English unless Turkish was chosen on the site (owner, 2 Nov 2026).
+  dict = (await chrome.storage.local.get(LANG_KEY))[LANG_KEY] === 'tr' ? tr : en;
+}
+
+export const langReady: Promise<void> = readLang().catch(() => {});
 
 /** The product's name from the manifest (store/listing.mjs `PRODUCT`, card STORE4: a rename is one line there). */
 const product = (): string => chrome.runtime.getManifest().short_name ?? 'Moviemigo';

@@ -7,7 +7,9 @@
 //  C) after the room left the film page (a new item), a restart doesn't play the old film again;
 //  D) two "go" messages at once open one film tab, not two;
 //  E) after a restart the overlay reconnects (its nonce is new) and the room still drives the film;
-//  F) our site's page has one site bridge, also when it was loading while the extension went in (card EXT-FIX3).
+//  F) our site's page has one site bridge, also when it was loading while the extension went in (card EXT-FIX3);
+//  G) the site's settings are where no page's content script can read them, and an older build's settings move there
+//     once without a loss (review 9, E9-9).
 // `REVIEW_ONLY=A,F` runs only these parts.
 //
 //   FILM_VIDEO=video.webm node scripts/harness/embed/film-server.mjs
@@ -271,6 +273,74 @@ if (part('F')) {
   check((await bridges()) === 0, 'a page opened without the extension has none');
   await b.browser('Extensions.loadUnpacked', { path: ext });
   check(!!(await until(async () => (await bridges()) === 1, 6000)), 'a first install: the open page gets its bridge without a reload');
+  b.close();
+}
+
+// ---- G) The site's settings are out of the content scripts' reach (review 9, E9-9) ----
+if (part('G')) {
+  console.log("\n— G) No page's content script can read the site's settings —");
+  const b = await launch({ ext, width: 1280, height: 860, out: OUT });
+  check(!b.loaded.error, 'G: the extension loads', JSON.stringify(b.loaded.error));
+  const local = () => inExtension(b, `chrome.storage.local.get(null).then((all) => JSON.stringify(all))`);
+  // What an older build left: one key per setting, and the still older single object (its name is the older one).
+  await inExtension(b, `chrome.storage.local.set({
+    'site:name': { v: 'Moved Alex', at: 50 },
+    'site:cid': { v: 'secret-browser-id', at: 40 },
+    'site:lang': { v: 'tr', at: 40 },
+    siteStore: { name: { v: 'Very old Alex', at: 10 }, avatar: { v: 'moved-avatar', at: 20 }, broken: 7 },
+  }).then(() => 1)`);
+  check(await stopWorker(b), 'the background is stopped (it starts again as after an update)');
+  await b.navigate(`${SITE}/privacy.html`);
+  /** The settings as our own site gets them from the bridge. */
+  const asked = () => b.evaluate(`new Promise((done) => {
+    const on = (e) => { if (e.source === window && e.data?.source === 'screenwithme-extension' && e.data.type === 'store') { removeEventListener('message', on); done(JSON.stringify(e.data.entries)); } };
+    addEventListener('message', on);
+    window.postMessage({ source: 'screenwithme-site', type: 'store-hello' }, location.origin);
+    setTimeout(() => { removeEventListener('message', on); done('{}'); }, 1500);
+  })`);
+  const moved = JSON.parse((await until(async () => ((await asked()) ?? '').includes('Moved Alex') && (await asked()), 8000)) ?? '{}');
+  check(moved.name?.v === 'Moved Alex' && moved.name.at === 50, 'the saved name came over, the newer one', JSON.stringify(moved.name));
+  check(moved.avatar?.v === 'moved-avatar' && moved.avatar.at === 20, 'a setting only the oldest build had came over too', JSON.stringify(moved.avatar));
+  check(moved.cid?.v === 'secret-browser-id' && !('broken' in moved), 'the browser id came over, a broken entry did not', JSON.stringify(Object.keys(moved)));
+  const gone = await until(async () => !/site:|siteStore|secret-browser-id|Moved Alex/.test(await local()), 5000);
+  check(!!gone, "nothing of it is left in the area content scripts can read", String(await local()).slice(0, 300));
+
+  // The site saves a setting: it reaches the store (another page of the site gets it), never that area.
+  await b.evaluate(`window.postMessage({ source: 'screenwithme-site', type: 'store-push', entries: { name: { v: 'New Alex', at: 60 }, avatar: { v: 'too old', at: 5 } } }, location.origin); 1`);
+  const pushed = await until(async () => ((await asked()) ?? '').includes('New Alex') && JSON.parse(await asked()), 5000);
+  check(pushed?.name?.v === 'New Alex' && pushed.avatar?.v === 'moved-avatar', 'a newer setting is saved, an older one never wins', JSON.stringify(pushed ?? null));
+  check(await stopWorker(b), 'the background is stopped once more');
+  const again = JSON.parse((await asked()) ?? '{}');
+  check(again.name?.v === 'New Alex' && again.cid?.v === 'secret-browser-id', 'the settings are there after a restart', JSON.stringify(again.name));
+
+  // A page that isn't ours: its content script's own world (what a broken-into page process could reach).
+  const id = b.loaded.result?.id;
+  const worlds = [];
+  const off = b.onEvent((m) => {
+    if (m.method === 'Runtime.executionContextCreated' && String(m.params.context.origin).startsWith(`chrome-extension://${id}`)) worlds.push(m.params.context.id);
+  });
+  await b.cdp('Runtime.enable');
+  await b.navigate(`${FILM}/film`);
+  await until(() => b.evaluate(`location.href.startsWith('${FILM}') && document.readyState === 'complete'`));
+  await until(() => worlds.length > 0, 5000);
+  off();
+  const world = worlds.at(-1);
+  const inWorld = async (expression) => {
+    const r = await b.cdp('Runtime.evaluate', { expression, contextId: world, awaitPromise: true, returnByValue: true });
+    return r.result?.result?.value ?? JSON.stringify(r.result?.exceptionDetails ?? r.error);
+  };
+  check((await inWorld('chrome.runtime.id')) === id, "the film page has the extension's content script", String(await inWorld('chrome.runtime.id')));
+  const seen = String(await inWorld(`chrome.storage.local.get(null).then((all) => JSON.stringify(all))`));
+  // (`swm-live`: is there a room, on which sites, hashed; `swm-lang`: the language of the extension's own texts.)
+  const left = seen.startsWith('{') ? Object.keys(JSON.parse(seen)).filter((key) => !['swm-live', 'swm-lang'].includes(key)) : ['?'];
+  check(left.length === 0 && JSON.parse(seen)['swm-lang'] === 'tr', "a content script's storage holds no setting of the site but the language", seen.slice(0, 300));
+  const asking = (message) => inWorld(`Promise.race([chrome.runtime.sendMessage(${JSON.stringify(message)}).then((r) => (r == null ? 'nothing' : JSON.stringify(r)), () => 'nothing'), new Promise((r) => setTimeout(() => r('nothing'), 1500))])`);
+  const answer = String(await asking({ type: 'store-get' }));
+  check(answer === 'nothing', 'the background gives it nothing either', answer.slice(0, 200));
+  await asking({ type: 'store-put', entries: { name: { v: 'Mallory', at: 9e15 } } });
+  await b.navigate(`${SITE}/privacy.html`);
+  const kept = await until(async () => ((await asked()) ?? '').includes('secret-browser-id') && JSON.parse(await asked()), 8000);
+  check(kept?.name?.v === 'New Alex', "and takes no setting from it", JSON.stringify(kept?.name ?? null));
   b.close();
 }
 

@@ -14,7 +14,7 @@ import { ALT_VOICE_COMMANDS, cleanAltVoice, cleanLayout, FILM_BLOCKED, type AltV
 import { cleanFilmCamSignal } from '@swm/shared/film-cam';
 import { isSiteOrigin, sitePatterns } from './config.ts';
 import { COVER_MARK_PATTERN, LIVE_KEY, siteKey, type Live } from './cover-key.ts';
-import { readValue } from './store.ts';
+import { mergeStore, readStore, readValue } from './store.ts';
 import {
   BRIDGE_PORT_NAME,
   PORT_NAME,
@@ -28,6 +28,7 @@ import {
   type ShellPortMessage,
   type ShellPortReply,
   type SiteGoMessage,
+  type StoreMessage,
 } from './messages.ts';
 
 // Sayfalardaki betikler "bir odada mıyım" diye buraya bakabilsin
@@ -678,6 +679,29 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) =>
   const cover = typeof go.cover === 'string' && COVER_MARK_PATTERN.test(go.cover) ? go.cover : null;
   note(`go from room tab ${tabId} → ${url.host}`);
   void altGo(tabId, go.roomId, url.href, cover).then((ok) => sendResponse({ ok }));
+  return true;
+});
+
+/**
+ * Card E9-9 (review 9): the site's settings go only to our own site's page (its site bridge) and to the overlay of a
+ * room's film tab; Chrome itself says who sent the message, so no other page's content script can pass for them.
+ */
+function mayUseSettings(sender: chrome.runtime.MessageSender): boolean {
+  if (isSiteOrigin(sender.origin)) return true;
+  return isShellPage(sender.url) && sender.tab?.id !== undefined && shells.has(sender.tab.id);
+}
+
+chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) => {
+  const ask = message as Partial<StoreMessage> | null;
+  if (ask?.type !== 'store-get' && ask?.type !== 'store-put') return;
+  void ready
+    .then(async () => {
+      if (!mayUseSettings(sender)) return sendResponse();
+      if (ask.type === 'store-put') await mergeStore(ask.entries);
+      sendResponse(ask.type === 'store-get' ? { entries: await readStore() } : {});
+    })
+    // The settings can't be read now (a full or broken disk): no answer, the site goes on with its own copy.
+    .catch(() => sendResponse());
   return true;
 });
 
