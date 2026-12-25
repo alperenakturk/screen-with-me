@@ -30,6 +30,7 @@ export type ChatLine =
   | { kind: 'said'; id: string; at: number; who: Member; text: string; picture: boolean; deleted: boolean; to: Member | null }
   /** Small lines between the messages. `opened`: who started a video (`null` = it was next in the queue). */
   | { kind: 'came' | 'left' | 'host' | 'removed'; id: string; at: number; who: Member }
+  | { kind: 'party'; id: string; at: number; who: Member; on: boolean }
   | { kind: 'opened'; id: string; at: number; who: Member | null; item: string; title: string | null };
 
 export interface RoomState {
@@ -213,7 +214,8 @@ export function createRoomStore(now: () => number, blocks?: RoomBlocks): RoomSto
       }
       case 'title': return titled(m.itemId, m.title);
       case 'queue': return { queue: m.queue };
-      case 'settings': return { settings: m.settings };
+      // Only the party lights say who it was.
+      case 'settings': return { settings: m.settings, ...withLines(m.by && !hides(m.by) ? [{ kind: 'party', id: `line-${++count}`, at: now(), who: m.by, on: m.settings.party === true }] : []) };
       case 'waiting': return { waiting: m.ids };
       case 'knocks': return { knocks: m.list };
       case 'bans': return { bans: m.bans };

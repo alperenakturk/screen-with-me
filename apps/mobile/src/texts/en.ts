@@ -19,6 +19,8 @@ export const en = {
   'home.forget.yes': 'Forget',
   'cancel': 'Cancel',
   'ok': 'OK',
+  'on': 'On',
+  'off': 'Off',
   'back': 'Back',
   'close': 'Close',
 
@@ -166,6 +168,10 @@ export const en = {
   'chat.opened.some': '{name} started a video',
   'chat.opened.you.some': 'You started a video',
   'chat.opened.next.some': 'Next video from the queue',
+  'chat.party.on': '{name} turned the party lights on',
+  'chat.party.on.you': 'You turned the party lights on',
+  'chat.party.off': '{name} turned the party lights off',
+  'chat.party.off.you': 'You turned the party lights off',
   'chat.older': 'Show older messages',
 
   'people.count': '{n} in the room',
@@ -331,6 +337,8 @@ export const en = {
   'about.title': 'About this room',
   'about.name': 'Name of the room',
   'about.save': 'Save',
+  'about.party': 'Party lights',
+  'about.party.body': 'Soft coloured light behind the room, for everyone.',
   'about.keep': 'Keep this room',
   'about.keep.body': 'It stays for 30 days after the last visit. Switched off, for one day.',
   'about.saved': 'Saved',

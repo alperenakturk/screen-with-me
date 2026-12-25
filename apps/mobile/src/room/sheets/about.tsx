@@ -40,6 +40,7 @@ export function About({ session, state, roomId, place, whole, floating, safe, on
           </View>
         ) : <Words kind="strong">{now}</Words>}
         <Rows>
+          <Toggle title={t('about.party')} body={t('about.party.body')} value={settings.party === true} disabled={!mayOf(state).steer} onChange={(on) => { session.send({ t: 'party', on }); }} />
           <Toggle title={t('about.keep')} body={t('about.keep.body')} value={settings.saved === true} disabled={!owner} onChange={(saved) => set({ saved })} />
           <Toggle title={t('about.only')} body={t('about.only.body')} value={settings.hostOnly === true} disabled={!host} onChange={(hostOnly) => set({ hostOnly })} />
           <Toggle title={t('about.knock')} body={t('about.knock.body')} value={settings.knock === true} disabled={!host} onChange={(knock) => set({ knock })} />

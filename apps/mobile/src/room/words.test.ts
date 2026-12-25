@@ -18,6 +18,12 @@ describe('the words of a room', () => {
     ]).toEqual(['Sam came in', 'You are the host now', 'Sam is the host now', 'Sam started “Night train”', 'You started “Night train”', 'Next from the queue: “Night train”', 'Sam started a video']);
   });
 
+  it('says who switched the party lights', () => {
+    const line = { id: 'l', at: 1, kind: 'party', who: sam } as const;
+    expect([lineWords({ ...line, on: true }, 'me'), lineWords({ ...line, on: true }, 'sam'), lineWords({ ...line, on: false }, 'me'), lineWords({ ...line, on: false }, 'sam')])
+      .toEqual(['Sam turned the party lights on', 'You turned the party lights on', 'Sam turned the party lights off', 'You turned the party lights off']);
+  });
+
   it('offers no "remove" for the host whose place I hold', () => {
     expect([mayRemove(sam), mayRemove({ ...sam, away: true }), mayRemove({ ...sam, away: true, owner: true })]).toEqual([true, true, false]);
   });

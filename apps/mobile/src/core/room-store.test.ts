@@ -306,4 +306,15 @@ describe('people I blocked', () => {
     expect(store.linesBy(sam, 1)).toEqual(['only you']);
     expect(store.linesBy(alex, 5)).toEqual([]);
   });
+
+  it('writes down who switched the party lights, and nothing for any other setting', () => {
+    store.receive(welcome());
+    store.receive({ t: 'settings', settings: { waitForAll: true, name: 'Friday crew' } } as ServerMessage);
+    expect(store.get().lines).toEqual([]);
+    store.receive({ t: 'settings', settings: { waitForAll: true, party: true }, by: sam } as ServerMessage);
+    expect(store.get().settings.party).toBe(true);
+    expect(store.get().lines).toMatchObject([{ kind: 'party', who: sam, on: true }]);
+    store.receive({ t: 'settings', settings: { waitForAll: true }, by: sam } as ServerMessage);
+    expect(store.get().lines).toMatchObject([{ on: true }, { kind: 'party', on: false }]);
+  });
 });

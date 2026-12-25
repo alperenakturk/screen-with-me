@@ -20,6 +20,8 @@ export const tr: Record<TextKey, string> = {
   'home.forget.yes': 'Unut',
   'cancel': 'Vazgeç',
   'ok': 'Tamam',
+  'on': 'Açık',
+  'off': 'Kapalı',
   'back': 'Geri',
   'close': 'Kapat',
 
@@ -167,6 +169,10 @@ export const tr: Record<TextKey, string> = {
   'chat.opened.some': '{name} bir video açtı',
   'chat.opened.you.some': 'Bir video açtın',
   'chat.opened.next.some': 'Sıradaki video açıldı',
+  'chat.party.on': '{name} parti ışıklarını açtı',
+  'chat.party.on.you': 'Parti ışıklarını açtın',
+  'chat.party.off': '{name} parti ışıklarını kapattı',
+  'chat.party.off.you': 'Parti ışıklarını kapattın',
   'chat.older': 'Eski mesajları göster',
 
   'people.count': 'Odada {n} kişi',
@@ -332,6 +338,8 @@ export const tr: Record<TextKey, string> = {
   'about.title': 'Bu oda',
   'about.name': 'Odanın adı',
   'about.save': 'Kaydet',
+  'about.party': 'Parti ışıkları',
+  'about.party.body': 'Odanın arkasında yumuşak renkli ışık, herkes için.',
   'about.keep': 'Bu oda kalsın',
   'about.keep.body': 'Son girişten sonra 30 gün durur. Kapalıysa bir gün.',
   'about.saved': 'Kaydedildi',

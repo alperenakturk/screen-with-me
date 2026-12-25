@@ -30,6 +30,7 @@ export function lineWords(line: Exclude<ChatLine, { kind: 'said' }>, me: string 
     const name = line.who?.name ?? '';
     return line.title ? t(key, { name, title: line.title }) : t(`${key}.some`, { name });
   }
+  if (line.kind === 'party') return t(`chat.party.${line.on ? 'on' : 'off'}${line.who.id === me ? '.you' : ''}`, { name: line.who.name });
   if (line.kind === 'host' && line.who.id === me) return t('chat.host.you');
   return t(`chat.${line.kind}`, { name: line.who.name });
 }

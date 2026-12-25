@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LINE, roomLayout, type LayoutInput } from './room-layout.ts';
-import { CELL, trayPlace } from './tray.ts';
+import { CELL, PARTY, trayPlace } from './tray.ts';
 
 const look = (width: number, height: number, more: Partial<LayoutInput> = {}): LayoutInput => ({
   width, height, insets: { top: 24, bottom: 24, left: 0, right: 0 }, keyboard: 0, textScale: 1, people: 3, view: 'room', voice: 0, notice: 'none', alone: false, sheet: false, ...more,
@@ -30,6 +30,12 @@ describe('the tray of reactions', () => {
       expect(chat.h).toBeGreaterThanOrEqual(2 * LINE);
     }
     expect(seen).toBeGreaterThan(60);
+  });
+
+  it('the party lights have a row under them where two lines of the chat still stay', () => {
+    const [chat, field] = [{ x: 0, y: 400, w: 340, h: 260 }, { x: 0, y: 670, w: 340, h: 52 }];
+    expect(trayPlace(chat, field, LINE, true)).toMatchObject({ party: true, place: { h: trayPlace(chat, field, LINE)!.place.h + PARTY } });
+    expect(trayPlace({ ...chat, y: 450, h: 210 }, field, LINE, true)).toMatchObject({ party: false });
   });
 
   it('no room: the field gives its own place', () => {

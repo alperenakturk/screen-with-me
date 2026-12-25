@@ -2,8 +2,9 @@ import { CHAT_REACTIONS, REACTION_PAGES, type Reaction } from '@swm/shared/proto
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
-import { CELL, DOTS, type Tray } from '../layout/tray.ts';
+import { CELL, DOTS, PARTY, type Tray } from '../layout/tray.ts';
 import { t } from '../texts/index.ts';
+import { Ball } from '../ui/party.tsx';
 import { color } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
 
@@ -17,10 +18,12 @@ export interface ReactTrayProps extends Pick<Tray, 'columns'> {
   /** Whose line in the chat it is for; `null`: for the room, it jumps out of my face. */
   line: string | null;
   onPick(emoji: Reaction): void;
+  /** The room's party lights; `null`: not for me to switch, or no room for the row. */
+  party: { on: boolean; onFlip(): void } | null;
 }
 
 /** Every reaction of the site, eight to a page; a swipe brings the next eight. */
-export function ReactTray({ columns, width, look, line, onPick }: ReactTrayProps) {
+export function ReactTray({ columns, width, look, line, onPick, party }: ReactTrayProps) {
   const pages = line === null ? REACTION_PAGES : LINE_PAGES;
   const [page, setPage] = useState(0);
   return (
@@ -51,6 +54,13 @@ export function ReactTray({ columns, width, look, line, onPick }: ReactTrayProps
       <View style={styles.dots} accessible={false}>
         {pages.map((_, index) => <View key={index} style={[styles.dot, index === page && styles.now]} />)}
       </View>
+      {party && (
+        <Pressable accessibilityRole="switch" accessibilityLabel={t('about.party')} accessibilityHint={t('about.party.body')} accessibilityState={{ checked: party.on }} onPress={party.onFlip} style={({ pressed }) => [styles.party, pressed && styles.dim]}>
+          <Ball on={party.on} />
+          <Words kind="strong" lines={1} max={1.3} style={styles.wide}>{t('about.party')}</Words>
+          <Words kind="smallStrong" tone={party.on ? 'gold' : 'soft'} lines={1} max={1.3}>{t(party.on ? 'on' : 'off')}</Words>
+        </Pressable>
+      )}
     </Animated.View>
   );
 }
@@ -64,4 +74,7 @@ const styles = StyleSheet.create({
   dots: { height: DOTS, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6 },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: color.line },
   now: { backgroundColor: color.cream },
+  party: { height: PARTY, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line },
+  wide: { flex: 1 },
+  dim: { opacity: 0.7 },
 });
