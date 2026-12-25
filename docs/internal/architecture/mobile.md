@@ -97,6 +97,8 @@ bridge to the player. Screens read `session.store` and call the session; no scre
   line "Alex turned the party lights on". Four gels and the ball's flecks, moved by `transform` and `opacity` alone, a fade of six seconds; "Reduce motion" leaves a still glow, a paused video dims it. The switch is
   the row under the reactions (`trayPlace` leaves it out where the chat would get less than two lines) and in "About this room"; Settings → "Show party lights" is for this phone only (`core/glow.ts`). While
   it is on the chat stands on a dark pane of its own, because there is no one colour to fade into. `theme.test.ts` holds the words at 4.5:1 on every gel at its brightest.
+- **Pinned moments** (the site's 📌; `room-store.ts` `pinned`, `pinsNow`): "On now" at the top of the queue (`sheets/on-now.tsx`) has the video, "Pin this moment" and the pins to go back to; a new pin is also a line in the
+  chat, and a tap on it takes everybody there (`session.jump`; only where I may steer, only while its video is on). A video that comes back brings its old pins without lines. No pins on a Short. Writing a note to a pin is the site's only.
 - **The light** goes to whoever acted last (`people.ts` `whoActed`) for six seconds; a reaction jumps out of their face, once,
   and never over the video. Where the faces under the light would not fit they stand in rows without it.
 - **Sheets** (`ui/sheet.tsx`) stand below the video, beside it on a tablet. Only Find with nothing on takes the whole page.

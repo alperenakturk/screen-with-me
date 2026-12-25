@@ -18,6 +18,11 @@ describe('the words of a room', () => {
     ]).toEqual(['Sam came in', 'You are the host now', 'Sam is the host now', 'Sam started “Night train”', 'You started “Night train”', 'Next from the queue: “Night train”', 'Sam started a video']);
   });
 
+  it('says who pinned which moment', () => {
+    const line = { id: 'l', at: 1, kind: 'pin', who: sam, item: 'i1', second: 253.4, note: null } as const;
+    expect([lineWords(line, 'me'), lineWords(line, 'sam'), lineWords({ ...line, note: 'the squirrel!' }, 'me')]).toEqual(['Sam pinned 4:13', 'You pinned 4:13', 'Sam pinned 4:13: “the squirrel!”']);
+  });
+
   it('says who switched the party lights', () => {
     const line = { id: 'l', at: 1, kind: 'party', who: sam } as const;
     expect([lineWords({ ...line, on: true }, 'me'), lineWords({ ...line, on: true }, 'sam'), lineWords({ ...line, on: false }, 'me'), lineWords({ ...line, on: false }, 'sam')])

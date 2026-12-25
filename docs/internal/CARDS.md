@@ -94,6 +94,13 @@ Two sessions never edit the same lines; the Planner splits work by files.
   idea), "Shorts / Videos / Paste a link" in Add (goes with card APP7).
 - Open: sharing the ticket as a picture (a native part), how smooth the party lights are on a real phone, an iPhone.
 
+### APP9. Pinned moments in the phone app (owner, 25 Dec 2026: "add on top of what the site has"; 🔨 Developer, main session)
+- Why: the site lets people pin a moment and go back to it; the app showed nothing of it.
+- What: the server's pins in "On now" at the top of the queue, a line in the chat for a new one, a tap takes everybody there. No new button in the room, no server change.
+- Done when: pins of the site and of the app are seen on both sides and a tap jumps for everybody.
+- Tests: `core/room-store.test.ts`, `room/words.test.ts`; tried on the emulator with two friends on a local server (instead of a Test Lab hook).
+- Open: a note to one's own pin.
+
 ### APP4. The table games in the phone and tablet app (owner, 24 Dec 2026; 🎮 Game Studio, own session)
 - Why: the owner wants our games inside the app, as screens made for a phone and a tablet, with solutions of their own instead of the site's page.
 - What: `design/mobile-app-games.md`: a shared base (connection, layout, touch, hall, ticket above the chat), then Draw & Guess, Quiz, tic-tac-toe, Four in a Row, reversi,

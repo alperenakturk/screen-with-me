@@ -10,6 +10,7 @@ import { color } from '../../ui/theme.ts';
 import { Words } from '../../ui/words.tsx';
 import { pictureOf } from '../pictures.ts';
 import { mayOf } from '../words.ts';
+import { OnNow } from './on-now.tsx';
 import type { SheetPart } from './types.ts';
 
 /** What waits. The server puts it in order: most votes first. */
@@ -71,7 +72,12 @@ export function Queue({ session, state, place, whole, floating, safe, onClose, o
         renderItem={row}
         extraData={voted}
         contentContainerStyle={[styles.list, queue.length === 0 && styles.alone, !may.queue && { paddingBottom: safe + 16 }]}
-        ListHeaderComponent={queue.length > 1 || !may.queue ? <Words kind="small" tone="soft" style={styles.note}>{t(may.queue ? 'queue.note' : 'queue.locked')}</Words> : undefined}
+        ListHeaderComponent={
+          <>
+            <OnNow session={session} state={state} onClose={onClose} />
+            {(queue.length > 1 || !may.queue) && <Words kind="small" tone="soft" style={styles.note}>{t(may.queue ? 'queue.note' : 'queue.locked')}</Words>}
+          </>
+        }
         ListEmptyComponent={
           <View style={styles.empty}>
             <Stub pose="waiting" size={Math.round(Math.max(84, Math.min(148, place.h * 0.3)))} />

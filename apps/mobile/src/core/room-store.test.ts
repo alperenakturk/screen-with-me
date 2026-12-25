@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Member, PlaybackState, QueueItem, ServerMessage } from '@swm/shared/protocol';
 import { createBlocks } from './blocks.ts';
-import { createRoomStore, type RoomStore } from './room-store.ts';
+import { createRoomStore, pinsNow, type RoomStore } from './room-store.ts';
 
 const alex: Member = { id: 'a', name: 'Alex', avatar: 'chef' };
 const sam: Member = { id: 's', name: 'Sam', avatar: 'elf' };
@@ -316,5 +316,19 @@ describe('people I blocked', () => {
     expect(store.get().lines).toMatchObject([{ kind: 'party', who: sam, on: true }]);
     store.receive({ t: 'settings', settings: { waitForAll: true }, by: sam } as ServerMessage);
     expect(store.get().lines).toMatchObject([{ on: true }, { kind: 'party', on: false }]);
+  });
+
+  it('says a new pin in the chat, not the ones an old video brings back, and shows only those of the video that is on', () => {
+    store.receive(welcome({ state: at(item('i1'), true) }));
+    const pin = (id: string, second: number, by = sam) => ({ id, at: second, by: { id: by.id, name: by.name } });
+    store.receive({ t: 'pins', pins: { itemId: 'i1', pins: [pin('p1', 0)] } });
+    expect(store.get().lines).toMatchObject([{ kind: 'pin', who: { name: 'Sam' }, item: 'i1', second: 0, note: null }]);
+    store.receive({ t: 'pins', pins: { itemId: 'i1', pins: [pin('p1', 0), pin('p2', 90), pin('p3', 200)] } });
+    expect(store.get().lines).toHaveLength(1);
+    expect(pinsNow(store.get()).map((p) => p.id)).toEqual(['p1', 'p2', 'p3']);
+    store.receive({ t: 'pins', pins: { itemId: 'i1', pins: [pin('p2', 90)] } });
+    expect([store.get().lines.length, pinsNow(store.get()).length]).toEqual([1, 1]);
+    store.receive({ t: 'state', state: at(item('i2')), action: 'next', by: system });
+    expect(pinsNow(store.get())).toEqual([]);
   });
 });

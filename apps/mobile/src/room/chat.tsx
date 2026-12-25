@@ -6,6 +6,7 @@ import type { ChatLine, RoomState } from '../core/room-store.ts';
 import { t } from '../texts/index.ts';
 import { Button } from '../ui/button.tsx';
 import { Face } from '../ui/face.tsx';
+import { Icon } from '../ui/icon.tsx';
 import { color } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
 import { begins, onlyEmoji } from './chat-lines.ts';
@@ -29,11 +30,21 @@ interface LineProps {
   onPerson: ((who: Member) => void) | undefined;
   onChoose: ((line: Said) => void) | undefined;
   onReact: ((id: string, emoji: Reaction) => void) | undefined;
+  /** To the second this line pinned; only while its video is on. */
+  onJump: ((second: number) => void) | undefined;
 }
 
 /** One line. The name and what was said are one text, so a screen reader reads them as one. */
-const Line = memo(function Line({ line, me, mine, first, face, reacts, chosen, onPerson, onChoose, onReact }: LineProps) {
+const Line = memo(function Line({ line, me, mine, first, face, reacts, chosen, onPerson, onChoose, onReact, onJump }: LineProps) {
   const indent = { paddingLeft: SIDE + face + 10 };
+  if (line.kind === 'pin') {
+    return (
+      <Pressable accessibilityRole={onJump ? 'button' : 'text'} disabled={!onJump} hitSlop={6} onPress={() => onJump?.(line.second)} style={({ pressed }) => [styles.quiet, styles.pin, indent, pressed && styles.pressed]}>
+        <Icon name="pin" size={18} tint={onJump ? color.gold : color.soft} />
+        <Words kind="small" tone={onJump ? 'gold' : 'soft'} style={styles.pinned}>{lineWords(line, me)}</Words>
+      </Pressable>
+    );
+  }
   if (line.kind !== 'said') return <View style={[styles.quiet, indent]}><Words kind="small" tone="soft">{lineWords(line, me)}</Words></View>;
   const { who } = line;
   const name = mine ? t('room.you') : who.name;
@@ -101,7 +112,6 @@ export interface ChatProps {
   state: RoomState;
   /** The line to the room is gone. */
   dim: boolean;
-  /** The colour behind it: older lines go into it at the upper edge instead of being cut. */
   /** The colour the oldest line fades into; `null`: there is light behind the chat, no one colour. */
   ground: string | null;
   width: number;
@@ -113,6 +123,8 @@ export interface ChatProps {
   onPerson?(who: Member): void;
   /** A line held for a moment: a reaction for it is chosen where the message field stands. */
   onChoose?(line: Extract<ChatLine, { kind: 'said' }>): void;
+  /** To a second of the video that is on. */
+  onJump?(second: number): void;
   /** The line a reaction is being chosen for. */
   chosen?: string | null;
   /** A tap on a reaction under a line: mine too, or not any more. */
@@ -120,8 +132,9 @@ export interface ChatProps {
 }
 
 /** The newest line stands at the lower edge; who reads older ones is not pulled away when a new one comes. */
-export function Chat({ state, dim, ground, width, height, scale, onOlder, onPerson, onChoose, chosen, onReact }: ChatProps) {
-  const { lines, me, members, reacts, older } = state;
+export function Chat({ state, dim, ground, width, height, scale, onOlder, onPerson, onChoose, chosen, onReact, onJump }: ChatProps) {
+  const { lines, me, members, reacts, older, playback } = state;
+  const playing = playback?.item?.id;
   // What I wrote before I left and came back has an older id of mine.
   const self = members.find((m) => m.id === me);
   const mine = (line: ChatLine) => line.kind === 'said' && (line.who.id === me || (self?.pk !== undefined && personOf(line.who) === personOf(self)));
@@ -145,7 +158,7 @@ export function Chat({ state, dim, ground, width, height, scale, onOlder, onPers
         onScrollToIndexFailed={() => {}}
         data={newest}
         keyExtractor={(line) => line.id}
-        renderItem={({ item, index }) => <Line line={item} me={me} mine={mine(item)} first={begins(item, newest[index + 1])} face={face} reacts={reacts.get(item.id) ?? NONE} chosen={chosen === item.id} onPerson={onPerson} onChoose={onChoose} onReact={onReact} />}
+        renderItem={({ item, index }) => <Line line={item} me={me} mine={mine(item)} first={begins(item, newest[index + 1])} face={face} reacts={reacts.get(item.id) ?? NONE} chosen={chosen === item.id} onPerson={onPerson} onChoose={onChoose} onReact={onReact} onJump={item.kind === 'pin' && item.item === playing ? onJump : undefined} />}
         ListFooterComponent={older === null ? undefined : <Button small look="bare" label={t('chat.older')} onPress={() => onOlder(older)} />}
         maintainVisibleContentPosition={{ minIndexForVisible: 0, autoscrollToTopThreshold: 60 }}
         keyboardShouldPersistTaps="handled"
@@ -179,6 +192,8 @@ const styles = StyleSheet.create({
   face: { marginRight: 10, marginTop: -1 },
   words: { flex: 1 },
   quiet: { marginTop: 8, marginBottom: 2, paddingRight: SIDE },
+  pin: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  pinned: { flexShrink: 1 },
   big: { fontSize: 34, lineHeight: 44 },
   reacts: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4, marginBottom: 4 },
   react: { minHeight: 32, borderRadius: 16, paddingHorizontal: 10, justifyContent: 'center', backgroundColor: color.raise, borderWidth: 1.5, borderColor: color.raise },
