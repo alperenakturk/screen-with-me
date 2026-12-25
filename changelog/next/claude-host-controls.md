@@ -1,0 +1,1 @@
+- When "Only the host controls playback" is on, going to the next video is the host's too, like play, pause and seek. A video that ends still moves the room on by itself, no matter whose screen it ends on first.

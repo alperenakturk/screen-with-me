@@ -148,6 +148,23 @@ async function scenario(browser, reduced) {
   const up = await flick(tabs, Array(12).fill(-30), 1);
   at = up.at;
   check(at.every((i) => i === 1) && up.moved === 1, `${label}an upward wheel gesture over the video = back one, for both`, `${JSON.stringify(at)}, longest pause ${up.pause} ms`);
+
+  // 5) Host mode: ↓ is the host's. A guest gets the reason beside the buttons and nothing moves; the host goes on.
+  if (!reduced) {
+    const sam = tabs[1].page;
+    await alex.page.evaluate(() => document.getElementById('opt-hostonly').click());
+    await sam.waitForFunction(() => document.getElementById('opt-autonext').disabled, null, { timeout: 5000 });
+    await sam.mouse.click(5, 300);
+    await sam.keyboard.press('ArrowDown');
+    const why = await sam.waitForSelector('.hint-bubble', { timeout: 3000 }).then((b) => b.textContent()).catch(() => null);
+    await sam.waitForTimeout(800); // wait-ok: a move would have reached both by now
+    at = await where(tabs);
+    check(why === 'Only the host is in control' && at.every((i) => i === 1), 'host mode: a guest\'s ↓ moves nothing and says why', JSON.stringify({ why, at }));
+    await alex.page.mouse.click(5, 300);
+    await alex.page.keyboard.press('ArrowDown');
+    at = await settle(tabs, 2);
+    check(at.every((i) => i === 2), 'host mode: the host\'s ↓ = one more Short, for both', JSON.stringify(at));
+  }
   for (const t of tabs) await t.ctx.close();
 }
 
