@@ -10,7 +10,10 @@ rules stay in `CLAUDE.md`, cards in `CARDS.md` / `cards-games.md` / `cards-propo
 - **HOST2 (#1113):** host mode covers the next video too (site, server; card in `CARDS.md`).
 - **#1114, tests only:** `game-windows` failed on main and on #1112 with the same three Snack Bar checks; the harness pressed the button of
   "Video ended" instead of the game's own question. `site-more` may take 25 min now (a slow runner was cut off at 20).
-- **Next step:** see that these and #1111, #1112 are in main and that the last deploy is green; then the owner's phone by USB, then step 3 "Voice".
+- **In main:** #1111 (the app's party lights, pins, film time), #1112, #1113, #1114. Live at 12:20: 0.9.97.348 (party lights and HOST2); #1112 comes
+  with the deploy after it.
+- **Next step:** see that the Shorts pull request is in main and that the last deploy is green; then the owner's phone by USB, then step 3 "Voice".
+- **The date sweep of 25 Dec was red** (it ran before #1114, with 1 Feb 2027 as the day): card SNACK-DAY in `cards-proposed.md`.
 - **Found on the way, for the owner's go:** SYNC4 (`CARDS.md` Proposed): in a paused room a press on our play button can be lost while YouTube loads.
 - The open questions to the owner are unchanged: under "morning" and 24 Dec.
 
