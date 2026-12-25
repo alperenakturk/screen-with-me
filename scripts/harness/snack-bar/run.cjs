@@ -147,7 +147,7 @@ const text = (page, sel) => page.evaluate((s) => document.querySelector(s)?.text
   const playing = await until(() => alex.evaluate(() => document.querySelector('.sb-state').classList.contains('on') && /Film on/.test(document.querySelector('.sb-state').getAttribute('aria-label'))), 10000);
   check(!!playing, 'the pill turns to "Film on" when the room plays');
   check(await alex.evaluate(() => document.querySelector('.sb-rest').hidden), 'the "closed" sign goes away while the film plays');
-  check(/\+10 %/.test(await text(alex, '.sb-together')), 'together bonus +10 % with one other person', await text(alex, '.sb-together'));
+  check(/\+10%/.test(await text(alex, '.sb-together')), 'together bonus +10% with one other person', await text(alex, '.sb-together'));
   const p0 = await alex.evaluate(() => JSON.parse(localStorage.getItem('snackBar')).coins);
   await wait(5600);
   const p1 = await alex.evaluate(() => JSON.parse(localStorage.getItem('snackBar')).coins);
@@ -208,6 +208,22 @@ const text = (page, sel) => page.evaluate((s) => document.querySelector(s)?.text
   const moreShown = await alex.evaluate(() => !document.querySelector('#game-stage .sb-more')?.hidden);
   check(rowsShown >= (short ? 2 : 3) && (rowsShown >= 3 || moreShown), `at least ${short ? 'two' : 'three'} upgrade rows show (and "+N more")`, String(rowsShown));
   await alex.screenshot({ path: __dirname + '/snack-window.png' });
+  // GL10: "+N more" turns the list, so every stand can be reached in a small window; after the last page the first again.
+  const turned = await alex.evaluate(async () => {
+    const shown = () => [...document.querySelectorAll('.sb-row')].filter((r) => !r.hidden).map((r) => r.dataset.stand);
+    const more = document.querySelector('#game-stage .sb-more');
+    const first = shown().join();
+    const seen = new Set(shown());
+    let hidden = Number(more.textContent.match(/\d+/)?.[0] ?? 0);
+    const all = seen.size + hidden;
+    for (let i = 0; i < 9; i++) {
+      more.click();
+      if (shown().join() === first) return { back: true, seen: seen.size, all };
+      for (const s of shown()) seen.add(s);
+    }
+    return { back: false, seen: seen.size, all };
+  });
+  check(turned.back && turned.seen === turned.all, '"+N more" turns the list: every stand comes, then the first ones again', JSON.stringify(turned));
 
   // Game window rules (owner, 4 Nov 2026): no Close for a solo game, ✕ only minimizes, ↺ Start over asks first.
   const head = await alex.evaluate(() => [...document.querySelectorAll('#game-stage .game-stage-head button')].filter((b) => !b.hidden && b.offsetParent).map((b) => b.className + '|' + b.title));
@@ -254,6 +270,8 @@ const text = (page, sel) => page.evaluate((s) => document.querySelector(s)?.text
   });
   check(decor.saved.includes('marquee') && decor.shown && /Yours/.test(decor.owned), 'a decoration is bought once and shows on the counter', JSON.stringify(decor));
   check((await fits(alex)).length === 0, 'the wall with decorations fits without scrollbars', (await fits(alex)).join('; '));
+  const smallBadge = await alex.evaluate(() => { const r = document.querySelector('.sb-badge').getBoundingClientRect(); return [r.width, r.height]; });
+  check(Math.min(...smallBadge) >= 23.9, 'its badges stay a 24 px target', JSON.stringify(smallBadge));
   await wait(300);
   await alex.screenshot({ path: __dirname + '/snack-decor.png' });
   await alex.evaluate(() => document.querySelector('.sb-panel-close').click());
@@ -266,7 +284,7 @@ const text = (page, sel) => page.evaluate((s) => document.querySelector(s)?.text
   const opened = await pam.evaluate(async () => {
     const btn = document.getElementById('game-btn');
     btn.click();
-    await new Promise((r) => setTimeout(r, 200));
+    for (let i = 0; i < 50 && !document.querySelector('#game-menu [data-solo="snack"]'); i++) await new Promise((r) => setTimeout(r, 100));
     document.querySelector('#game-menu [data-solo="snack"]')?.click();
     for (let i = 0; i < 50 && !document.querySelector('#game-stage .sb'); i++) await new Promise((r) => setTimeout(r, 100));
     return !!document.querySelector('#game-stage .sb');
@@ -294,7 +312,7 @@ const text = (page, sel) => page.evaluate((s) => document.querySelector(s)?.text
   const lan = await person(land, 'Lan', 'elf');
   await lan.evaluate(async () => {
     document.getElementById('game-btn').click();
-    await new Promise((r) => setTimeout(r, 200));
+    for (let i = 0; i < 50 && !document.querySelector('#game-menu [data-solo="snack"]'); i++) await new Promise((r) => setTimeout(r, 100));
     document.querySelector('#game-menu [data-solo="snack"]')?.click();
     for (let i = 0; i < 50 && !document.querySelector('#game-stage .sb'); i++) await new Promise((r) => setTimeout(r, 100));
   });

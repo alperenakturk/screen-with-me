@@ -380,6 +380,8 @@ export function mountMatch(app: HTMLElement, tableKind: GameKind | 'classics', g
   let endOnPick = false;
   let how: HowToPlay | null = null;
   let howTimer: ReturnType<typeof setTimeout> | undefined;
+  /** GL10: the board I picked, until the table answers (its own state, a refusal or a new connection). */
+  let pickedBoard: GameKind | null = null;
   const running = () => !!state?.started && state.game.winner === null;
   shelfButton.addEventListener('click', async () => {
     if (running()) {
@@ -633,6 +635,7 @@ export function mountMatch(app: HTMLElement, tableKind: GameKind | 'classics', g
             // Back to the running game's own board: nothing to change.
             if (busy && box.kind === kind) return render();
             // Always sent otherwise: the table learns a board was chosen (CL2), even the one it already has.
+            pickedBoard = box.kind === kind ? null : (box.kind as GameKind);
             send({ t: 'switch', game: box.kind as GameKind, ...(end ? { end: true } : {}) });
             render();
           });
@@ -815,10 +818,13 @@ export function mountMatch(app: HTMLElement, tableKind: GameKind | 'classics', g
       how?.destroy();
       how = null;
       clearTimeout(howTimer);
-      if (screen !== 'picker' && HOW_ART[screen as GameKind])
-        howTimer = setTimeout(() => {
-          if (page.dataset.board === screen && !how) how = tableHowTo(app, `classics:${screen}:howSeen`, () => howCards(screen as GameKind));
-        }, 450);
+      // GL10: that moment lasts as long as the answer takes; on a slow connection the old board's cards opened instead.
+      const openHow = (): void => {
+        if (page.dataset.board !== screen || how) return;
+        if (pickedBoard) howTimer = setTimeout(openHow, 450);
+        else how = tableHowTo(app, `classics:${screen}:howSeen`, () => howCards(screen as GameKind));
+      };
+      if (screen !== 'picker' && HOW_ART[screen as GameKind]) howTimer = setTimeout(openHow, 450);
       page.dispatchEvent(new Event('swm-game-size', { bubbles: true }));
     }
     // QA2 (12): the chip says what the eye counts (people watching, not playing).
@@ -920,6 +926,7 @@ export function mountMatch(app: HTMLElement, tableKind: GameKind | 'classics', g
       } catch {
         return;
       }
+      if (message.t === 'welcome' || message.t === 'error' || (message.t === 'state' && message.kind === pickedBoard)) pickedBoard = null;
       if (message.t === 'welcome') me = message.you;
       else if (message.t === 'state') {
         // Classics (CL2): the picker shows until someone picks a board (`chosen`); joining a chosen table goes straight

@@ -342,7 +342,9 @@ async function windowPasses(page, label, g, phone) {
     };
     const small = await drag(-3000, -3000);
     const screenSmall = start.vw - 16 < lim.min[0] || start.vh - 16 < lim.min[1];
-    check(screenSmall || (small.w >= lim.min[0] - 2 && small.h >= lim.min[1] - 2), `${label}: the grip stops at the smallest size (${lim.min.join('×')})`, `${small.w}×${small.h}`);
+    // GL10: an upright tablet's column can be smaller than that; there the window keeps at least the size it opened with.
+    const least = [Math.min(lim.min[0], start.w), Math.min(lim.min[1], start.h)];
+    check(screenSmall || (small.w >= least[0] - 2 && small.h >= least[1] - 2), `${label}: the grip stops at the smallest size (${least.join('×')})`, `${small.w}×${small.h}`);
     await judge(page, `${label} at its smallest`, phone);
     const big = await drag(3000, 3000);
     check(big.w <= lim.max[0] + 2 && big.h <= lim.max[1] + 2 && big.x + big.w <= big.vw && big.y + big.h <= big.vh, `${label}: the grip stops at the largest size (${lim.max.join('×')}) or the screen`, `${big.w}×${big.h} at ${big.x},${big.y}`);

@@ -16,6 +16,7 @@
   height: 100%;
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
   gap: 7px;
   padding: 9px 12px 10px;
   background: linear-gradient(180deg, var(--sb-panel), var(--sb-night));
@@ -48,7 +49,9 @@
 .sb-together { color: #0d2a20; background: var(--sb-teal); }
 .sb-jar.on { color: var(--sb-ink); background: #ffd98a; }
 
-.sb-scene-box { position: relative; flex: 0 1 104px; min-height: 64px; }
+.sb-scene-box { position: relative; flex: 1 1 104px; min-height: 64px; max-height: max(64px, 30cqw); }
+/* GL10: it takes the height the stands leave, up to the whole drawing (340 × 110): taller, its left side was cut and the
+   popcorn machine stood at the edge under the ▶ pill. */
 /* 0.9.97.134: the counter picture gives up height first (104 → 64 px) before the window scales the game's text down. */
 .sb-scene-box > .sb-scene { height: 100%; }
 .sb-scene {
@@ -83,6 +86,8 @@
 /* 0.9.97.134: the stands never shrink with the counter picture (squeezed below their own height they counted as
    overflow and the window scaled the whole game down); the picture gives up its height first (`.sb-scene-box`). */
 .sb-rows { flex-shrink: 0; }
+/* GL10: nor do the bars (a phone's 48 px buy bar was squeezed to 38 under a stand on two lines instead of one stand fewer). */
+.sb-head, .sb-buybar, .sb-foot { flex-shrink: 0; }
 .sb-row {
   display: grid; grid-template-columns: 32px 1fr auto; align-items: center; gap: 10px; min-height: 46px; box-sizing: border-box; padding: 3px 6px 3px 6px;
   border-radius: 10px; background: rgba(255, 255, 255, 0.05);
@@ -107,9 +112,13 @@
 .sb-price:disabled { background: rgba(255, 255, 255, 0.08); color: var(--sb-muted); }
 .sb-price:not(:disabled):hover { filter: brightness(1.08); }
 
-.sb-more { margin: 0; text-align: center; color: var(--sb-muted); font-size: 13px; }
-.sb-more[hidden] { display: none; }
-.sb-foot { margin-top: auto; display: flex; align-items: center; gap: 8px; }
+.sb .sb-more {
+  align-self: center; flex: none; min-height: 24px; margin: 0; padding: 0 12px; border: 0; border-radius: 8px;
+  background: rgba(255, 255, 255, 0.06); color: var(--sb-cream); font-size: 13px; font-weight: 600;
+}
+html.phone .sb .sb-more { min-height: 44px; }
+.sb .sb-more[hidden] { display: none; }
+.sb-foot { display: flex; align-items: center; gap: 8px; }
 .sb-cinema { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--sb-muted); font-size: 13px; white-space: nowrap; }
 .sb-prestige {
   min-height: 40px; padding: 6px 12px; border-radius: 8px; border: 1.5px solid var(--sb-gold); background: transparent;
@@ -152,7 +161,7 @@
 }
 .sb-panel {
   position: absolute; inset: 8px; z-index: 3; display: flex; flex-direction: column; gap: 8px; padding: 14px; box-sizing: border-box;
-  border-radius: 12px; background: rgba(20, 16, 43, 0.97); box-shadow: 0 0 0 1px var(--sb-line), 0 10px 30px #000a;
+  border-radius: 12px; background: rgb(20, 16, 43); box-shadow: 0 0 0 1px var(--sb-line), 0 10px 30px #000a;
   animation: sb-note 0.25s ease-out;
 }
 .sb-panel[hidden] { display: none; }
@@ -193,7 +202,8 @@
 .sb-decor-title { font-size: 15px !important; margin-top: 2px !important; }
 .sb-decor { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .sb-decor-item { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 4px 4px 4px 8px; border-radius: 9px; background: rgba(255, 255, 255, 0.05); font-size: 13px; min-width: 0; }
-.sb-decor-item > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* (GL10: a name takes a second line beside its price; in a small window all four ended in "…".) */
+.sb-decor-item > span { min-width: 0; line-height: 1.15; }
 .sb .sb-decor-buy { flex: none; min-height: 32px; padding: 2px 8px; border: 0; border-radius: 7px; background: var(--sb-gold); color: var(--sb-ink); font-weight: 800; font-size: 13px; }
 .sb .sb-decor-buy:disabled { background: rgba(255, 255, 255, 0.08); color: var(--sb-muted); }
 .sb .sb-decor-buy.owned { background: transparent; color: var(--sb-teal); }
@@ -229,18 +239,16 @@ html.phone .sb-scene-box { flex-basis: 108px; }
 /* 0.9.97.134: a long name wraps (a -webkit-box flex item never did, it showed "Ice cream ca…"); the tag follows it. */
 .sb-name-line .sb-name { flex: 0 1 auto; min-width: 0; }
 .sb-tag { flex: none; font-size: 13px; line-height: 1.2; font-weight: 800; color: var(--sb-gold); white-space: nowrap; }
-/* 0.9.97.137: on an upright tablet (`html.tablet-up`: the game's free window beside the chat is narrow and short) the
-   tag (the day's "⭐ ×2 today", the 📋 menu mark) stays on the name's line and gives way first (an ellipsis, its words
-   in its title): wrapping to a line of its own made the day's special row taller and the whole game smaller (text
-   under 11 px, depending on the day). Elsewhere it has room and shows whole (games-sweep's "no …" check). */
-html.tablet-up .sb .sb-name-line { flex-wrap: nowrap; }
-html.tablet-up .sb .sb-name-line .sb-name { flex: 0 0 auto; max-width: 100%; }
-html.tablet-up .sb .sb-tag { flex: 0 1000 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-/* GL5 (games sweep, upright tablets: "⭐ ×2 to…"): there the tag is the short "⭐ ×2" (the row's gold edge and the tag's
-   title say the rest), so it shows whole. */
+/* The day's tag in a small window (`snug`) and on an upright tablet: "×2" on the stand's picture, top left (the row's
+   gold edge and the tag's title say the rest). On the name's line it took a line of its own beside a long name, which cost
+   a stand or shrank the whole game depending on the day (0.9.97.137), or it was cut (GL5, GL10: "Dondurma arabası"). */
 .sb-tag-short { display: none; }
-html.tablet-up .sb .sb-tag-long { display: none; }
-html.tablet-up .sb .sb-tag-short { display: inline; }
+:is(html.tablet-up, #game-stage.snug) .sb .sb-row { position: relative; }
+:is(html.tablet-up, #game-stage.snug) .sb .sb-tag-long { display: none; }
+:is(html.tablet-up, #game-stage.snug) .sb .sb-tag-short {
+  display: block; position: absolute; top: 1px; left: 1px; z-index: 1; padding: 0 3px; border-radius: 6px; line-height: 15px;
+  background: var(--sb-gold); color: var(--sb-ink);
+}
 .sb-tag[hidden] { display: none; }
 .sb-row.special { box-shadow: inset 0 0 0 1px rgba(255, 198, 90, 0.5); background: rgba(255, 198, 90, 0.08); }
 .sb-icon.small { width: 26px; height: 26px; }
@@ -313,6 +321,32 @@ html.phone #game-stage .sb :is(.sb-mode, .sb-upgrades-open, .sb-up-buy, .sb-pric
   #game-stage .sb-up-title { margin-top: 0; }
   #game-stage .sb-panel h3 { font-size: 16px; }
 }
+/* GL10: the badge wall (41 badges, a line about the one tapped, the decorations) in a low window: its last rows sat under
+   that line and the decorations. Smaller badges (24 px, still a target) in ten columns; under 320 px, eleven side by side
+   and thinner decorations. A phone has the height for badges of 44 px. */
+@container game (max-width: 360px) and (max-height: 420px) {
+  #game-stage .sb-badge-grid { grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 2px; }
+  #game-stage .sb-badge { padding: 1px 0; border-radius: 6px; }
+  #game-stage .sb-badge-glyph { width: 22px; height: 22px; font-size: 13px; }
+  #game-stage .sb-decor-item { padding: 3px 3px 3px 5px; gap: 3px; }
+  #game-stage .sb .sb-decor-buy { padding-inline: 6px; }
+}
+@container game (max-width: 360px) and (max-height: 320px) {
+  #game-stage .sb-panel { padding: 6px 10px; gap: 2px; }
+  #game-stage .sb-badge-grid { grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 0; }
+  #game-stage .sb-decor { gap: 3px 6px; }
+  /* The decorations speak for themselves here: their heading gives its line to the badges (a wider font, CI's DejaVu Sans,
+     took a second line above them and cut their last row). */
+  #game-stage .sb-panel .sb-decor-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #game-stage .sb-decor { margin-top: 4px; }
+  #game-stage .sb-decor-item { padding-block: 0; }
+  #game-stage .sb .sb-decor-buy { min-height: 26px; }
+}
+@container game (min-height: 540px) {
+  html.phone #game-stage .sb-badge-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  html.phone #game-stage .sb-badge { padding: 4px 1px; }
+  html.phone #game-stage .sb-badge-glyph { width: 36px; height: 36px; font-size: 20px; }
+}
 /* PROP: in the video's place (a wide, short box) the badge wall has fourteen columns, so its rows fit the height. */
 @container game (min-aspect-ratio: 16 / 10) {
   #game-stage .sb-badge-grid { grid-template-columns: repeat(14, minmax(0, 1fr)); }
@@ -341,7 +375,7 @@ html.phone #game-stage .sb :is(.sb-mode, .sb-upgrades-open, .sb-up-buy, .sb-pric
   --sb-fill: rgb(28 26 36 / 0.06);
   box-shadow: inset 0 0 0 1px var(--border);
 }
-:root[data-theme='matinee'] .sb :is(.sb-pill:not(.on, .sb-together), .sb-row, .sb-bar, .sb-modes, .sb-upgrades-open, .sb-up, .sb-decor-item, .sb-badge,
+:root[data-theme='matinee'] .sb :is(.sb-pill:not(.on, .sb-together), .sb-row, .sb-more, .sb-bar, .sb-modes, .sb-upgrades-open, .sb-up, .sb-decor-item, .sb-badge,
   .sb-badge-glyph, .sb-panel-close):not(.theater *) { background: var(--sb-fill); }
 :root[data-theme='matinee'] .sb :is(.sb-price, .sb-up-buy, .sb-decor-buy):disabled:not(.theater *) { background: var(--surface-2); color: var(--muted); }
 :root[data-theme='matinee'] .sb :is(.sb-rest, .sb-elsewhere, .sb-panel):not(.theater *) { background: rgb(245 242 236 / 0.96); box-shadow: 0 0 0 1px var(--border); }
@@ -355,10 +389,12 @@ html.phone #game-stage .sb :is(.sb-mode, .sb-upgrades-open, .sb-up-buy, .sb-pric
 #game-stage.in-tab .sb .sb-mode { min-width: 44px; }
 /* Tighter gaps in the Games tab, so eight stands fit unscaled and every target stays 44 px. */
 #game-stage.in-tab .sb { gap: 5px; padding: 6px 10px 8px; }
-/* The counter's picture keeps the 80 px it has on a 360 px phone (wider phones made it taller, and three stands no
-   longer fitted under it). */
-#game-stage.in-tab .sb .sb-scene-box { height: 80px; max-height: 80px; }
-#game-stage.in-tab .sb .sb-scene { height: 80px; }
+/* The counter's picture is counted at 80 px (`SCENE_TAB`), so the stands come first; GL10: it grows into the height they
+   leave (a new game's three stands left a third of the phone empty above the foot), as far as the drawing (340 × 110)
+   still shows its popcorn machine whole; then the stands grow (`--row-extra`, `fitRows`), and what is left spreads. */
+#game-stage.in-tab .sb .sb-scene-box { flex: 1 1 80px; min-height: 80px; max-height: max(80px, 30cqw); }
+#game-stage.in-tab .sb .sb-row { grid-template-columns: auto 1fr auto; padding-block: calc(3px + var(--row-extra, 0px) / 2); }
+#game-stage.in-tab .sb .sb-icon-box { width: calc(32px + var(--row-extra, 0px) * 0.4); height: calc(32px + var(--row-extra, 0px) * 0.4); margin-block: calc(var(--row-extra, 0px) * -0.2); }
 /* The "closed" note keeps both lines but sits lower and thinner in that 80 px scene, under the SNACK BAR sign. */
 /* GPH1 (part 3b: a computer's free window too): on a phone the "closed" note is one line (its title) under the picture, not over it (it covered the popcorn machine and
    Glowbeam); the stands fitted under it are counted with it (`fitRows`). */
@@ -421,6 +457,14 @@ html.phone #game-stage .sb :is(.sb-mode, .sb-upgrades-open, .sb-up-buy, .sb-pric
   #game-stage .sb-scene-box { min-height: 48px; }
 }
 
+/* GL10: "+N more" is a button now (24 px, not a 17 px line). Between 300 and 420 px the column gives those pixels back
+   elsewhere, so three stands still show there with the film paused. */
+@container game (min-height: 300.1px) and (max-height: 420px) {
+  #game-stage.snug .sb { gap: 4px; }
+  #game-stage.snug .sb-scene-box { min-height: 44px; }
+  #game-stage.snug .sb-buybar, #game-stage.snug .sb-upgrades-open { min-height: 30px; }
+  html:not(.is-touch) #game-stage.snug .sb-foot > button { min-height: 36px; padding-block: 3px; }
+}
 /* GL9 (QA7 follow-up): the free window keeps its corner resize grip (22 px, room.css `.game-resize`) clear of the foot's
    last button ("New cinema"): the foot ends a little short of the right edge (Test Lab `gameWindow.clear`). */
 #game-stage.float:not(.in-tab) .sb-foot { padding-right: 14px; }
@@ -434,7 +478,7 @@ html.phone #game-stage .sb :is(.sb-mode, .sb-upgrades-open, .sb-up-buy, .sb-pric
   #game-stage.snug .sb-head { min-height: 24px; row-gap: 2px; }
   #game-stage.snug .sb-coin { width: 22px; height: 22px; }
   #game-stage.snug .sb-coins { font-size: 20px; line-height: 1.2; }
-  #game-stage.snug .sb-scene-box { flex: 0 1 48px; min-height: 40px; }
+  #game-stage.snug .sb-scene-box { flex: 1 1 48px; min-height: 40px; }
   #game-stage.snug .sb .sb-scene-box:has(> .sb-rest:not([hidden])) { margin-bottom: 0; }
   #game-stage.snug .sb .sb-rest {
     top: auto; bottom: 2px; left: 50%; transform: translateX(-50%); max-width: calc(100% - 8px); padding: 0 8px;

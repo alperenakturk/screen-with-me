@@ -344,6 +344,15 @@ html:not(.phone) #game-stage .ff:not(.duel) :is(.ff-stub, .ff-streak) { font-siz
   #game-stage.snug .ff:not(.duel) .ff-result { min-height: 24px; }
 }
 
+/* GL10: an upright tablet's window (about 330 px for the game): the legend took two lines and the seven tickets were lower
+   than their own letter boxes. The legend goes (? says it), and Enter ends short of the resize grip instead of the tray
+   standing a grip's height above the window's foot, like the short tier below. */
+@container game (max-height: 360px) {
+  html:not(.phone) #game-stage.snug .ff:not(.duel) .ff-legend { display: none; }
+  #game-stage.snug.float .ff:not(.duel) .ff-tray { margin-bottom: 0; }
+  #game-stage.snug.float .ff:not(.duel) .ff-key.enter { margin-right: 18px; }
+}
+
 /* GL9 (QA7 follow-up): a short laptop window (1366 × 657, a bookmarks bar) has about 300 × 300 under the side panel's
    tabs, the game's box about 290 × 265 (`snug`). The picker joins the head's row (like a small phone's Games tab), the
    legend goes (? says it), the seven tickets share what is left (≈ 19 px, 14 px letters) above three rows of 24 px keys.

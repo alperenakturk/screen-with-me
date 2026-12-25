@@ -28,6 +28,12 @@
 /* Night 17 Dec 2026 (board gl9): on a short laptop (1366×657) the picture took the height and Next fell under the
    window's edge and its resize grip. The picture gives way: the words, dots and buttons below it keep ~210 px. */
 .htp-art svg { max-height: max(72px, calc(100cqh - 210px)); }
+/* GL10: a very low window (an upright 768 tablet's, about 216 px for the game) has no room for a picture at all: with it the
+   game was scaled to 0.8 and the words were 10.5 px. The words and buttons take the card there. */
+@container game (max-height: 260px) {
+  .htp { gap: 6px; padding: 8px 12px; }
+  .htp-picture { display: none; }
+}
 .htp-words { display: flex; flex-direction: column; gap: 6px; max-width: 340px; }
 .htp-title { font-size: 17px; font-weight: 800; }
 .htp-line { margin: 0; color: var(--muted); }

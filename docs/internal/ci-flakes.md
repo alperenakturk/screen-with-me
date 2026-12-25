@@ -217,6 +217,9 @@ Do not edit by hand: run `NODE_USE_ENV_PROXY=1 node scripts/ci-flakes.mjs` (clou
   with the chunk held back 3 s. Each tab now waits for the chunk before the link; budgets unchanged. A late or missing
   frame prints the raw timeline. Also: `waitForFunction(async …)` returns at once (a Promise is truthy), so
   `check-waits.mjs` now refuses it (#754, which also fixed rail-speed's "the speed reaches everyone").
+- **games · table-how "dama's cards open the first time"** (#1105, once, 25 Dec 2026). A fault of the product: after a pick
+  the old board shows until the table answers, and its "How to play" cards opened when that took longer than 450 ms
+  (reproduced every time with the answer held back 1.5 s). They wait for the answer now; the harness holds it back too.
 - **games · quiz-keys "the game starts"** (CI10, #753; main 489c936, then once more on #753's own CI). Two races in
   seating the Test Lab 🤖 friend: (1) its socket reached the table first, it became the host and never presses Start
   (reproduced every time with my socket held back 2.5 s); (2) right after `games.open.*` the command is refused until

@@ -130,8 +130,8 @@ const TEXT = {
     'locked': '🔒 Opens with the {name}',
     'buy': 'Buy for {price}',
     'milestone': 'Lv {n}: income ×2',
-    'more': '+{n} more when the window is bigger',
-    moreFloat: '+{n} more in the video’s place',
+    'more': '+{n} more',
+    moreTitle: 'Show the other stands',
     'cinema': 'Cinema #{n} · ★ {stars}',
     cinemaShort: '{icon} Cinema {n} · ★ {stars}',
     'place.lobby': 'The lobby',
@@ -303,8 +303,8 @@ const TEXT = {
     'locked': '🔒 {name} ile açılır',
     'buy': '{price} karşılığında al',
     'milestone': 'Sev. {n}: gelir ×2',
-    'more': 'Pencere büyüyünce +{n} tane daha',
-    moreFloat: 'Videonun yerinde +{n} tane daha',
+    'more': '+{n} tane daha',
+    moreTitle: 'Öteki stantları göster',
     'cinema': '{n}. sinema · ★ {stars}',
     cinemaShort: '{icon} {n}. sinema · ★ {stars}',
     'place.lobby': 'Lobi',
@@ -530,8 +530,9 @@ const COMPACT_H = 470;
 const ROWS_COMPACT = 3;
 const SHORT_H = 420;
 const HEAD_ONE_LINE = 48;
-/** Room kept for the "+N more" line when fitting the rows. */
-const MORE_RESERVE = 20;
+/** Room kept for the "+N more" button (24 px, 44 px on a phone) and its gap when fitting the rows. */
+const MORE_RESERVE = 28;
+const MORE_RESERVE_TAB = 49;
 /** One tab plays at a time (two tabs would earn twice and overwrite each other's save). */
 const LOCK_KEY = 'snackBar:tab';
 const LOCK_FRESH_MS = 4000;
@@ -796,7 +797,14 @@ export function mountSnackBar(root: HTMLElement, roomNow: () => SoloRoom): () =>
       (seasonPrice !== null && seasonPrice <= game.coins)
     );
   };
-  const more = el('p', { class: 'sb-more' });
+  // GL10: the stands that do not fit are one press away (it turns the list, the newest first): the line only said where
+  // they were, and a side game no longer has a bigger place ("in the video's place") to show them in.
+  const more = el('button', { type: 'button', class: 'sb-more' });
+  let rowPage = 0;
+  more.addEventListener('click', () => {
+    rowPage++;
+    draw();
+  });
 
   // ---- Footer: cinema and prestige ----
   const cinema = el('span', { class: 'sb-cinema' });
@@ -1088,7 +1096,16 @@ export function mountSnackBar(root: HTMLElement, roomNow: () => SoloRoom): () =>
     const openShown = Math.min(openEnd, Math.max(1, room));
     const ids = STANDS.slice(openEnd - openShown, openEnd).map((s) => s.id);
     if (firstLocked >= 0 && room > openShown) ids.push(STANDS[firstLocked]!.id);
-    return new Set(ids);
+    // GL10: "+N more" turns the list: the older open stands, then the locked next one; every page keeps the same number of
+    // stands, and after the last comes the first again.
+    const rest = STANDS.slice(0, openEnd - openShown).reverse().map((s) => s.id);
+    if (firstLocked >= 0 && room <= openShown) rest.push(STANDS[firstLocked]!.id);
+    const pages = rest.length ? 1 + Math.ceil(rest.length / ids.length) : 1;
+    rowPage %= pages;
+    if (rowPage === 0) return new Set(ids);
+    const all = [...ids, ...rest];
+    const from = Math.min(rowPage * ids.length, all.length - ids.length);
+    return new Set(all.slice(from, from + ids.length));
   }
 
   let compact = false;
@@ -1185,7 +1202,7 @@ export function mountSnackBar(root: HTMLElement, roomNow: () => SoloRoom): () =>
       // GL5: the whole words and a short "⭐ ×2" (an upright tablet's narrow window shows the short one, snack-bar.css).
       if (row.tag.dataset.text !== tags) {
         row.tag.dataset.text = tags;
-        row.tag.replaceChildren(...(tags ? [el('span', { class: 'sb-tag-long' }, tags), el('span', { class: 'sb-tag-short' }, '⭐ ×2')] : []));
+        row.tag.replaceChildren(...(tags ? [el('span', { class: 'sb-tag-long' }, tags), el('span', { class: 'sb-tag-short' }, '×2')] : []));
       }
       row.tag.hidden = !tags;
       row.tag.title = tags ? t('specialTitle') : '';
@@ -1209,9 +1226,8 @@ export function mountSnackBar(root: HTMLElement, roomNow: () => SoloRoom): () =>
     const openCount = STANDS.filter((st) => unlocked(game, st.id)).length + (STANDS.some((st) => !unlocked(game, st.id)) ? 1 : 0);
     const hidden = Math.max(0, openCount - shown.size);
     more.hidden = hidden < 1;
-    // GW5: a free window always shows the same stands at any size; the video's place has room for more.
-    const free = root.closest<HTMLElement>('#game-stage')?.dataset.place === 'float' && !root.closest('#game-stage.in-tab');
-    more.textContent = t(free ? 'moreFloat' : 'more', { n: hidden });
+    more.textContent = `${t('more', { n: hidden })} ▸`;
+    more.title = t('moreTitle');
     cinema.textContent = t('cinemaShort', { icon: PLACE_ICON[placeOf(game)], n: game.cinemas + 1, stars: game.stars });
     cinema.title = `${t('cinema', { n: game.cinemas + 1, stars: game.stars })} · ${t(`place.${placeOf(game)}`)}: ${t(`twist.${placeOf(game)}`)}`;
     badgeButton.textContent = t('badges', { n: game.badges.length, all: BADGES.length });
@@ -1300,6 +1316,15 @@ export function mountSnackBar(root: HTMLElement, roomNow: () => SoloRoom): () =>
 
   /** The counter picture's height the stands are counted with (its CSS floor outside a short window). */
   const SCENE_FLOOR = 64;
+  /** ...and in a phone's Games tab, where a stand grows by up to `ROW_EXTRA_MAX` px while there are few. */
+  const SCENE_TAB = 80;
+  const ROW_EXTRA_MAX = 56;
+  let rowExtra = 0;
+  function setRowExtra(px: number): void {
+    if (px === rowExtra) return;
+    rowExtra = px;
+    list.style.setProperty('--row-extra', `${px}px`);
+  }
   /** Rows that fit the window (SB3): never a scrollbar; the rest is the "+N more" line. */
   function fitRows(): void {
     // The window scales the game down when it overflows (stage.ts `refit`, `--fit`), which makes the game's own box
@@ -1315,13 +1340,13 @@ export function mountSnackBar(root: HTMLElement, roomNow: () => SoloRoom): () =>
     const first = rows.find((r) => !r.node.hidden)?.node;
     if (!height || !first) return;
     const gap = parseFloat(getComputedStyle(list).rowGap) || 0;
-    const rowH = first.offsetHeight + gap;
+    const rowH = first.offsetHeight - rowExtra + gap;
     // Everything but the list and the "+N more" line, which gets a fixed reserve (so showing it never changes the sum).
     // 0.9.97.134: the blocks added up one by one (a box with room to spare reports its own height as `scrollHeight`, which
-    // left a big window showing three stands); the counter picture counts at the height it has now (it gives up height to
-    // the stands down to 64 px before the window scales).
+    // left a big window showing three stands).
     const bs = getComputedStyle(box);
-    let others = parseFloat(bs.paddingTop) + parseFloat(bs.paddingBottom) + MORE_RESERVE;
+    const inTab = !!stage?.classList.contains('in-tab');
+    let others = parseFloat(bs.paddingTop) + parseFloat(bs.paddingBottom);
     let blocks = 0;
     for (const child of box.children) {
       const cs = getComputedStyle(child);
@@ -1331,14 +1356,24 @@ export function mountSnackBar(root: HTMLElement, roomNow: () => SoloRoom): () =>
       if (child === list) continue;
       // GL1: the counter picture counts at least at its usual 64 px floor; the lower floor of a short window (48 px,
       // snack-bar.css) is spare room for a head that wraps on wider fonts, never room for another stand.
-      others += child === sceneBox ? Math.max(child.offsetHeight, SCENE_FLOOR) : child.offsetHeight;
+      // GL10: the picture takes whatever height the stands leave (no empty band above the foot), so it counts at its floor.
+      others += child === sceneBox ? (inTab ? SCENE_TAB : SCENE_FLOOR) : child.offsetHeight;
     }
     others += (parseFloat(bs.rowGap) || 0) * blocks;
     // 0.9.97.134: a very short window (a sideways tablet's free window, under 420 px), or a head on two lines (the
     // rate and the 👥 pill of a busy bar), keeps two stands rather than shrink the text below 13 px or a phone's
     // targets below 44 px; the "+N more" line says the rest come with a bigger window.
+    // GL10: on a phone the stands of a young game share the height the picture cannot take (none is left when they are many).
+    if (inTab) {
+      const showing = rows.filter((r) => !r.node.hidden).length;
+      const spare = height - others - (root.clientWidth * 0.3 - SCENE_TAB) - showing * rowH - (more.hidden ? 0 : MORE_RESERVE_TAB);
+      setRowExtra(Math.max(0, Math.min(ROW_EXTRA_MAX, Math.floor(spare / showing / 2) * 2)));
+    } else setRowExtra(0);
     const least = height < SHORT_H || head.offsetHeight > HEAD_ONE_LINE ? 2 : ROWS_COMPACT;
-    let next = Math.max(least, Math.min(STANDS.length, Math.floor((height - others + gap) / rowH)));
+    const fitting = (reserve: number) => Math.min(STANDS.length, Math.floor((height - others - reserve + gap) / rowH));
+    // GL10: no room is kept for "+N more" when every stand there is to show fits without it.
+    const toShow = Math.min(STANDS.length, STANDS.filter((st) => unlocked(game, st.id)).length + 1);
+    let next = Math.max(least, fitting(0) >= toShow ? fitting(0) : fitting(inTab ? MORE_RESERVE_TAB : MORE_RESERVE));
     // A count that overflowed at this height stays the most (else the estimate puts the stand back and it flickers).
     // (GL11: within 2 px, as the window's scale coming back to 1 can move the real height by a rounding pixel.)
     if (rowCap && Math.abs(rowCap.height - Math.round(height)) <= 2 && rowCap.key === capKey()) next = Math.max(1, Math.min(next, rowCap.rows));

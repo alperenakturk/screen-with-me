@@ -2729,7 +2729,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   design grew to 320 × 480 (size 400 × 600); its head is one line at every size (coins, income, ?): the room's pills
   (▶ / ⏸, 👥, 🫙) sit on the counter picture's top left (`.sb-scene-pills`), the 📋 menu mark on the stand's picture
   (`.sb-menu-mark`), and in the small design a stand's name and line keep one line, so three stands show even at the
-  busiest (games-sweep `snackBusy`); in a free window the "+N more" line points to the video's place (`moreFloat`). Window
+  busiest (games-sweep `snackBusy`); "+N more" under the stands is a button that turns the list (GL10). Window
   Garden's 🎨 page keeps its title, petals line and ✕ in sight and scrolls its shop rows inside (`.wg-decor-list`, like
   Snack Bar's Upgrades): they need ≈ 630 px of the 444 px design. In the video's place a box smaller than the
   table's own size lays the table out in the box at full size instead of scaling it under 13 px (a sideways tablet),
@@ -2869,7 +2869,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   hint never shrinks under 13 px (`HINT_MIN`); a ≥ 900 px wide box shows the whole theme (`.draw-theme` 18em). The hall
   (`keepHubOnScreen`) on a tablet moves up inside the video's card (at most to its top); in a phone's Games tab its
   head shows only the count (at the tabs' row end), What's new is one line and the covers are 16 : 6, so both rows of
-  tables show on an iPhone 13. Snack Bar's day tag is "⭐ ×2" on an upright tablet (`.sb-tag-short`). Five Frames' own
+  tables show on an iPhone 13. Snack Bar's day tag is a short "×2" on the stand's picture on an upright tablet and in every small window (`.sb-tag-short`, GL10). Five Frames' own
   title is hidden everywhere (the window's head names it); the daily word is "🎟️ Daily word" / "🎟️ Günün kelimesi"
   (the only Turkish name), "🎟️ #30" in a small phone's head row (`dailyLabel`, a box ≤ 480 px tall). The Duel's word of
   the day is its own (`duelAnswer`, never a solo word of today or tomorrow, `soloWordsNear`; tag "Duel of the day #N" /
@@ -3610,7 +3610,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   the position from the room's state); a film of ≥ 20 min within its last 10 s gives its seed once (`filmEnded`).
   Saves every 5 s, on a seed / bloom, on close and `pagehide`; one tab at a time (`windowGarden:tab`). Sounds
   `gardenPlant` / `gardenWater` / `gardenSeed` / `gardenBloom` / `gardenPick` / `gardenNew`. Gallery progress
-  "🌱 2 growing · 📖 3/8". Harness `scripts/harness/garden/run.cjs` (17 checks).
+  "🌱 2 growing · 📖 3/8". Harness `scripts/harness/garden/run.cjs` (39 checks, CI game-windows since GL10).
   **WG2 (16 Nov 2026):** nothing moves while playing: the pot's card keeps one height (the name on one line, two lines
   kept for the text, the buttons beside it, or always under it in a game box ≤ 380 px), so the sill above (`flex: 1`)
   no longer jumps when the text changes; numbers are tabular. The 🎨 page adds a window view (`GARDEN_VIEWS`: `lights`
@@ -3689,9 +3689,21 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   300 × 418 window the busy column (a head on two lines, stands of up to three lines on CI's fonts) overflowed at its
   fewest stands and the stage scaled the game to 0.83–0.87 (locally the TR busy column fills its 375 px exactly: stands
   of 79 + 61 px). GL11's snug check now goes down to one stand (`rowRoom > 1`, `rowCap` floor 1) instead of letting the
-  window scale; the "+N more" line says the rest are in the video's place. Test Lab `snack.fit`: the stage's `--fit` (1 = fits at its own size), `snug`, the box, the column's client / scroll height, the stands shown and
+  window scale. Test Lab `snack.fit`: the stage's `--fit` (1 = fits at its own size), `snug`, the box, the column's client / scroll height, the stands shown and
   their heights, each block's height (`over` when it overflows), the foot's width and each foot item's width.
-  games-sweep logs it for every Snack Bar page (`fit  <label>: …`). CI showed the cause: the busy Turkish head on two
+  games-sweep logs it for every Snack Bar page (`fit  <label>: …`).
+  **Card GL10 (25 Dec 2026):** "+N more" is a button (`button.sb-more`, 24 px; 44 px on a phone): each press shows the next
+  stands (`rowPage`; every page as many as the first, then the first again), as side games open only in their own window and
+  the other stands could not be reached in a small one. `MORE_RESERVE` / `MORE_RESERVE_TAB` keep its height, none when every
+  stand fits. The counter picture takes the column's leftover height up to its whole drawing (`30cqw`; taller, the popcorn
+  machine left the picture); on a phone few stands grow too (`--row-extra` ≤ 56 px) and what is left spreads, so no empty
+  band stays. The day's short tag never takes a line of its own, and between 300 and 420 px of height gaps, picture and
+  buttons give back what "+N more" took: three stands at 1366 × 768, two at 1366 × 657. The badge wall has ten or eleven
+  columns of 24 px in a small window; the decorations' names take two lines there and their heading is for screen readers
+  only (with CI's wider font it cut the badges' last row). Five Frames in a window ≤ 360 px tall
+  (an upright tablet's) shows no legend (? says it), so its tickets keep their height. A side game's low window takes the column's width up to `SNUG` of its
+  design (`lowWidth`, stage.ts), so an upright tablet has no empty band beside it. The How-to-play card drops its picture
+  in a game box ≤ 260 px tall (its words were scaled to 10.5 px). Harness `snack-bar` (48 checks, CI game-windows). CI showed the cause: the busy Turkish head on two
   lines (64 px) at two stands; now one stand, `fit` 1. (Still open: a sideways tablet's busy English window was seen at
   `fit` 0.948 with three stands; its buttons stay over 24 px.)
   `fitRows` may keep two stands (`SHORT_H`, or a head on two lines: `HEAD_ONE_LINE`), drops one more while the
@@ -3715,7 +3727,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   three chunks): picture cards from `games/art/tutorial/` (Design's, no words in them, ids prefixed `htpN-`), texts in
   each game's `TEXT`, shown on the first open (`snackBar:howSeen`, `windowGarden:howSeen`, `fiveFrames:howSeen`, set on
   close) and from the "?" (`.htp-open`) in the game's own top bar; ✕ / Esc / ← → / Enter while it has the focus (it never
-  takes it); the game keeps ticking behind it. Harness `scripts/harness/side-games-polish/run.cjs` (39 checks).
+  takes it); the game keeps ticking behind it. Harness `scripts/harness/side-games-polish/run.cjs` (39 checks). A Classics
+  board's cards wait for the table's answer to the pick (`pickedBoard`, match.ts): until then the old board is drawn, and
+  on a slow connection its cards opened. `table-how` holds the answer back 1.5 s.
   **THEMEG:** the card is drawn in the room theme's tokens (`--surface-2` → `--surface` over `--bg`, so it stays opaque on
   the scene themes; `--text`, `--muted`, `--accent`, Next in `--accent-btn`); the tables' "?" (`.htp-head`) looks like
   the head's other `.btn`s; the side games' round "?" keeps its game's dark bar colours. Classics: the pink / blue turn
