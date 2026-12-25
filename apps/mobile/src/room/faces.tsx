@@ -1,8 +1,8 @@
-import type { Member } from '@swm/shared/protocol';
-import { useEffect, type ReactNode } from 'react';
+import { personOf, type Member } from '@swm/shared/protocol';
+import { useEffect, type ReactNode, type RefObject } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
-import { BIG_FACES_MAX, SEAT, type RoomLayout } from '../layout/room-layout.ts';
+import { SEAT, type RoomLayout } from '../layout/room-layout.ts';
 import { t } from '../texts/index.ts';
 import { Beam } from '../ui/beam.tsx';
 import { Face } from '../ui/face.tsx';
@@ -61,14 +61,22 @@ export interface FacesProps {
   lit: string | null;
   waiting: readonly string[];
   reactions: ReadonlyMap<string, Reaction>;
+  /** Who sat where, kept by the room: a sheet over the seats does not mix them up. */
+  seating: RefObject<(string | null)[]>;
   onPress(): void;
   /** An empty seat asks for a friend. `null`: not now. */
   onInvite: (() => void) | null;
 }
 
 /** Everybody in the room, under the video that throws its light on whoever did something last. A tap shows the whole list. */
-export function Faces({ layout, people, me, lit, waiting, reactions, onPress, onInvite }: FacesProps) {
-  const { faces, faceSize, faceArea, video } = layout;
+export function Faces({ layout, people, me, lit, waiting, reactions, seating, onPress, onInvite }: FacesProps) {
+  const { faces, faceSize, faceArea, video, seats: least } = layout;
+  const seatW = Math.round(faceSize * SEAT.w);
+  // A wide tablet has room for more than the row's least.
+  const row = faceArea && least > 0 ? rowOf(people, me, lit, Math.max(least, Math.min(7, Math.floor(faceArea.w / (seatW * 1.06))))) : null;
+  const mine = people.find((m) => m.id === me);
+  const seated = row && seatsOf(seating.current, row.shown.map(personOf), mine ? personOf(mine) : null, least);
+  useEffect(() => { if (seated) seating.current = seated; });
   if (!faceArea || faces === 'none') return null;
   const nameOf = (m: Member) => (m.id === me ? t('room.you') : m.name);
   const props = (m: Member, size: number) => ({ member: m, me, size, waiting: waiting.includes(m.id), reaction: reactions.get(m.id) });
@@ -81,15 +89,16 @@ export function Faces({ layout, people, me, lit, waiting, reactions, onPress, on
 
   let content;
   /** Empty seats: buttons of their own beside the big one. */
-  let free: ReactNode = null;
-  if (faces === 'big' && faceArea.w > faceArea.h) {
-    const [seatW, seatH] = [Math.round(faceSize * SEAT.w), Math.round(faceSize * SEAT.h)];
-    const places = Math.max(BIG_FACES_MAX, Math.min(7, Math.floor(faceArea.w / (seatW * 1.06))));
-    const { shown, more } = rowOf(people, me, lit, places);
-    const seats = seatsOf(people.filter((m) => shown.includes(m)), me, BIG_FACES_MAX);
+  let empty: ReactNode = null;
+  if (row && seated) {
+    // Big seats carry the names; small ones only the faces, the list behind them has the names.
+    const named = faces === 'big';
+    const seatH = Math.round(faceSize * (named ? SEAT.h : SEAT.low));
+    const { shown, more } = row;
+    const seats = seated.map((who) => shown.find((m) => personOf(m) === who) ?? null);
     const slots = seats.length + (more > 0 ? 0.6 : 0);
     // On a wide place they stand together in the middle, not one in each corner.
-    const step = Math.min(faceArea.w / slots, seatW * 1.12);
+    const step = Math.min(faceArea.w / slots, seatW * (named ? 1.12 : 1.2));
     const start = (faceArea.w - step * slots) / 2;
     const left = (i: number) => Math.round(start + step * (i + 0.5) - seatW / 2);
     const top = Math.round(faceArea.h - seatH - 4);
@@ -104,18 +113,18 @@ export function Faces({ layout, people, me, lit, waiting, reactions, onPress, on
           if (!m) return null;
           return (
             <View key={m.id} style={place}>
-              <Seat size={faceSize} lit={i === inLight} />
+              <Seat size={faceSize} named={named} lit={i === inLight} />
               <View style={[styles.sits, { top: faceSize * FACE_TOP }]}><Person {...props(m, faceSize)} lit={i === inLight} /></View>
-              <Words kind={faceSize > 100 ? 'bold' : 'smallStrong'} center lines={1} max={1.25} style={[styles.name, { top: Math.round(faceSize * NAME_TOP), left: seatW * 0.13, right: seatW * 0.13 }]}>{nameOf(m)}</Words>
+              {named && <Words kind={faceSize > 100 ? 'bold' : 'smallStrong'} center lines={1} max={1.25} style={[styles.name, { top: Math.round(faceSize * NAME_TOP), left: seatW * 0.13, right: seatW * 0.13 }]}>{nameOf(m)}</Words>}
             </View>
           );
         })}
         {more > 0 && <Words kind="bold" max={1.2} style={{ position: 'absolute', left: start + step * seats.length + 2, top: top + seatH / 2 - 12 }}>{t('room.more', { n: more })}</Words>}
       </>
     );
-    free = seats.map((m, i) => (m ? null : (
+    empty = seats.map((m, i) => (m ? null : (
       <Pressable key={i} accessibilityRole="button" accessibilityLabel={t('room.invite')} disabled={!onInvite} onPress={onInvite ?? undefined} style={({ pressed }) => [{ position: 'absolute', left: left(i), top, width: seatW, height: seatH }, pressed && styles.pressed]}>
-        <Seat size={faceSize} empty />
+        <Seat size={faceSize} named={named} empty />
         <View style={[styles.sits, { top: faceSize * 0.3 }]}><Icon name="plus" size={Math.round(faceSize * 0.36)} tint={color.soft} /></View>
       </Pressable>
     )));
@@ -182,7 +191,7 @@ export function Faces({ layout, people, me, lit, waiting, reactions, onPress, on
   return (
     <>
       <Pressable accessibilityRole="button" accessibilityLabel={t(people.length === 1 ? 'room.people.one' : 'room.people', { n: people.length })} onPress={onPress} style={StyleSheet.absoluteFill}>{content}</Pressable>
-      {free}
+      {empty}
     </>
   );
 }

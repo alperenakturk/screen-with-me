@@ -39,14 +39,20 @@ describe('people', () => {
     expect(['a', 'tab', 'tv', 'gone', null].map((id) => inList(people, members, id))).toEqual(['a', 'a', 'b', null, null]);
   });
 
-  it('seats: mine is the second and stays mine; whoever comes takes a free one', () => {
-    const row = (...ids: string[]) => seatsOf(ids.map((id) => m(id)), 'me', 3).map((x) => x?.id ?? '-').join(' ');
-    expect(row('me')).toBe('- me -');
-    expect(row('me', 'a')).toBe('a me -');
-    expect(row('a', 'me', 'b')).toBe('a me b');
-    expect(row('a', 'b', 'me', 'c')).toBe('a me b c');
+  it('seats: mine is the second and stays mine; everybody keeps theirs, whoever is new takes a free one', () => {
+    let row: (string | null)[] = [];
+    const now = (people: string, least = 3) => { row = seatsOf(row, people.split(' '), 'me', least); return row.map((x) => x ?? '-').join(' '); };
+    expect(now('me')).toBe('- me -');
+    expect(now('me a')).toBe('a me -');
+    expect(now('b me a')).toBe('a me b');
+    // a leaves: b does not move up.
+    expect(now('b me')).toBe('- me b');
+    expect(now('c b me')).toBe('c me b');
+    // One more person: a longer row of smaller seats, and back again.
+    expect(now('c b me d', 5)).toBe('c me b d -');
+    expect(now('me d')).toBe('d me -');
     // Before the room has told me who I am.
-    expect(seatsOf([m('a')], null, 3).map((x) => x?.id ?? '-').join(' ')).toBe('a - -');
+    expect(seatsOf([], ['a'], null, 3)).toEqual(['a', null, null]);
   });
 });
 

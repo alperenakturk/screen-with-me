@@ -35,6 +35,8 @@ export interface RoomLayout {
   faces: 'big' | 'small' | 'strip' | 'column' | 'none';
   /** Diameter of the biggest face. */
   faceSize: number;
+  /** So many cinema seats stand beside each other, the free ones too; 0 = the faces stand without them. */
+  seats: number;
   /** Height (and least width) of a button. */
   button: number;
   video: Rect;
@@ -69,8 +71,8 @@ const USABLE_HEIGHT = 392;
 const LINE = 24;
 /** Three people have room for big faces; from four on, the chat matters more. */
 export const BIG_FACES_MAX = 3;
-/** A cinema seat around a face, in face widths: how wide and how high it is. */
-export const SEAT = { w: 1.5, h: 1.58 } as const;
+/** A cinema seat around a face, in face widths: how wide it is, how high with a name on its cushion, how high without. */
+export const SEAT = { w: 1.5, h: 1.58, low: 1.3 } as const;
 /** Between two buttons of the dock. */
 export const DOCK_GAP = 8;
 /** Under the video of a lying tablet, big faces need this much. */
@@ -110,7 +112,7 @@ interface Frame {
   alone: boolean;
 }
 
-type Placed = Omit<RoomLayout, 'kind' | 'button' | 'apart'>;
+type Placed = Omit<RoomLayout, 'kind' | 'button' | 'apart' | 'seats'> & { seats?: number };
 const EMPTY = { top: null, faceArea: null, tools: null, dock: null, strip: null, panel: null, chat: null, composer: null, notice: null, alone: null, sheet: null } as const;
 
 /** One line of words and a button beside it; in a narrow place the button stands under the words. */
@@ -184,7 +186,7 @@ function place(input: LayoutInput, bare: boolean): RoomLayout {
   }
   const move = (r: Rect | null) => (r ? { ...r, x: r.x + insets.left } : null);
   return {
-    kind, button, faces: placed.faces, faceSize: placed.faceSize, video: move(placed.video)!, top: move(placed.top), faceArea: move(placed.faceArea),
+    kind, button, faces: placed.faces, faceSize: placed.faceSize, seats: placed.faceArea ? placed.seats ?? 0 : 0, video: move(placed.video)!, top: move(placed.top), faceArea: move(placed.faceArea),
     tools: move(placed.tools), dock: move(placed.dock), strip: move(placed.strip), panel: move(placed.panel), chat: move(placed.chat), composer: move(placed.composer),
     notice: move(placed.notice), alone: move(placed.alone), sheet: move(placed.sheet),
     apart: false,
@@ -234,7 +236,7 @@ function phoneRoom(f: Frame): Placed {
     const seat = Math.floor(wide / BIG_FACES_MAX / SEAT.w);
     const faceArea = line ? rect(16, below + 20 + line, wide, 110) : rect(16, below, wide, 162);
     const dock = dockAt(bottom(faceArea) + 12);
-    const big = { ...base, faces: 'big' as const, faceSize: Math.min(seat, line ? 66 : 76), notice, faceArea, dock };
+    const big = { ...base, faces: 'big' as const, seats: BIG_FACES_MAX, faceSize: Math.min(seat, line ? 66 : 76), notice, faceArea, dock };
     const alone = aloneFor(bottom(dock) + 12);
     if (alone && alone.h >= 118) return { ...big, alone };
     const chat = f.alone ? null : chatFor(bottom(dock) + 16);
@@ -249,6 +251,17 @@ function phoneRoom(f: Frame): Placed {
   const at = below + 13 + (line ? line + 8 : 0);
   const size = { faceSize: f.bigText ? 52 : 46 };
   const lowest = composer.y - 8;
+  // Smaller seats without names, as many as stand beside each other; from one person more on, faces over each other.
+  const seats = f.bigText ? 0 : Math.floor(wide / (size.faceSize * SEAT.w));
+  if (f.people <= seats) {
+    const high = Math.round(size.faceSize * SEAT.low) + 4;
+    const faceArea = line ? rect(16, at, wide, high) : rect(16, below, wide, 13 + high);
+    const dock = dockAt(bottom(faceArea) + 10);
+    const from = bottom(dock) + 16;
+    const alone = aloneFor(from);
+    const chat = f.alone ? null : chatFor(from);
+    if (alone || (chat && chat.h >= 96)) return { ...base, ...size, faces: 'small', seats, notice, faceArea, dock, alone, chat };
+  }
   const dock = dockAt(at + row + 10);
   const from = bottom(dock) + 16;
   // Two lines of the chat stay under it, or the invitation's button.
@@ -342,7 +355,7 @@ function tabletWide(f: Frame): Placed {
   const seat = Math.min(140, Math.floor((rest - 14) / (SEAT.h + 0.12)), Math.floor((left - beside) / BIG_FACES_MAX / SEAT.w));
   if (rest >= BIG_FACES_REST && seat >= 60) {
     return {
-      ...base, faces: 'big', faceSize: seat,
+      ...base, faces: 'big', faceSize: seat, seats: BIG_FACES_MAX,
       tools: f.voice ? rect(20, f.floor - stack, beside - 8, stack) : null,
       faceArea: rect(20 + beside, below + 8, left - beside, rest - 8),
     };

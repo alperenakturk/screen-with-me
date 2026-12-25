@@ -85,6 +85,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   const [to, setTo] = useState<Member | null>(null);
   /** The line of the chat somebody chooses a reaction for. */
   const [held, setHeld] = useState<{ id: string; name: string } | null>(null);
+  const seating = useRef<(string | null)[]>([]);
   /** No other page of the app lies on it. */
   const onTop = useIsFocused();
   const [draft] = useState(() => createDraft(session.store.get().unsent?.key));
@@ -274,7 +275,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
       )}
       {!bare && layout.panel && <View style={[at(layout.panel), styles.panel, layout.kind === 'phone' ? { height: height - layout.panel.y } : styles.floating]} />}
       <View key="video" style={player ? [at(player), styles.video] : styles.gone}>
-        {player && <VideoPlace session={session} state={state} place={player} onAdd={add} />}
+        {player && <VideoPlace session={session} state={state} place={player} docked={layout.dock !== null || layout.kind === 'phone'} onAdd={add} />}
       </View>
       {!bare && layout.top && (
         <View style={at(layout.top)}>
@@ -296,7 +297,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
       )}
       {!bare && layout.faceArea && (
         <View style={at(layout.faceArea)}>
-          <Faces layout={layout} people={people} me={me} lit={lit} waiting={state.waiting} reactions={reactions} onPress={() => show('people')} onInvite={lost ? null : () => show('invite')} />
+          <Faces layout={layout} people={people} me={me} lit={lit} waiting={state.waiting} reactions={reactions} seating={seating} onPress={() => show('people')} onInvite={lost ? null : () => show('invite')} />
         </View>
       )}
       {!bare && layout.tools && (

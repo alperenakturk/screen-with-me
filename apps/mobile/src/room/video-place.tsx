@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Linking, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import type { RoomSession } from '../core/room-session.ts';
 import type { RoomState } from '../core/room-store.ts';
 import type { Rect } from '../layout/room-layout.ts';
@@ -29,6 +29,8 @@ export interface VideoPlaceProps {
   session: RoomSession;
   state: RoomState;
   place: Rect;
+  /** The row of buttons with "Add" stands under it, so the empty screen has none of its own; it can be tapped as a whole. */
+  docked: boolean;
   onAdd(): void;
 }
 
@@ -36,7 +38,7 @@ export interface VideoPlaceProps {
  * The place of the video. YouTube's page fills it and nothing of ours lies on it; where there is no page, a card says why.
  * The page goes as soon as something is wrong with the video, and a new one comes with "Try again" or the next video.
  */
-export function VideoPlace({ session, state, place, onAdd }: VideoPlaceProps) {
+export function VideoPlace({ session, state, place, docked, onAdd }: VideoPlaceProps) {
   const { playback, player, queue } = state;
   const item = playback?.item;
   const elsewhere = item != null && item.media.kind !== 'youtube';
@@ -52,7 +54,7 @@ export function VideoPlace({ session, state, place, onAdd }: VideoPlaceProps) {
       <View style={[styles.words, (tall || !roomy) && styles.middle]}>
         <Words header max={1.3} lines={3} center={tall || !roomy} style={styles.title}>{title}</Words>
         {body && <Words kind="small" tone="soft" max={1.2} lines={roomy ? 3 : 2} center={tall || !roomy}>{body}</Words>}
-        <View style={[styles.buttons, (tall || !roomy) && styles.middle]}>{buttons}</View>
+        {buttons && <View style={[styles.buttons, (tall || !roomy) && styles.middle]}>{buttons}</View>}
       </View>
     </View>
   );
@@ -60,6 +62,13 @@ export function VideoPlace({ session, state, place, onAdd }: VideoPlaceProps) {
 
   const mayAdd = may.steer || may.queue;
 
+  if (!item && docked) {
+    return (
+      <Pressable accessibilityRole={mayAdd ? 'button' : undefined} accessibilityLabel={mayAdd ? `${t('room.nothing')}. ${t('room.add.video')}` : t('room.nothing')} disabled={!mayAdd} onPress={onAdd} style={({ pressed }) => [styles.fill, pressed && styles.pressed]}>
+        {card('waiting', t('room.nothing'), mayAdd ? t('room.nothing.body') : null, null)}
+      </Pressable>
+    );
+  }
   if (!item) return card('waiting', t('room.nothing'), null, mayAdd ? <Button small look="night" icon="plus" label={t('room.add.video')} onPress={onAdd} /> : null);
   if (elsewhere) {
     const paused = playback!.paused;
@@ -86,6 +95,8 @@ export function VideoPlace({ session, state, place, onAdd }: VideoPlaceProps) {
 }
 
 const styles = StyleSheet.create({
+  fill: { flex: 1 },
+  pressed: { opacity: 0.8 },
   card: { flex: 1, backgroundColor: color.raise, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 16, paddingHorizontal: 18, overflow: 'hidden' },
   tall: { flexDirection: 'column', paddingHorizontal: 12 },
   words: { flexShrink: 1, gap: 8 },

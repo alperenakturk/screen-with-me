@@ -65,6 +65,17 @@ describe('the drawn screens (mobile-app/screens.html)', () => {
     }
   });
 
+  it('four or five people have smaller seats, from six on their faces stand over each other', () => {
+    const at = (people: number, over: Partial<LayoutInput> = {}) => roomLayout(drawn({ people, voice: 0, ...over }));
+    expect([3, 4, 5, 6].map((n) => [at(n).faces, at(n).seats])).toEqual([['big', 3], ['small', 5], ['small', 5], ['small', 0]]);
+    for (const l of [at(4), at(5), at(2, { width: 375, height: 667, insets: { ...NONE, top: 20 } }), at(4, { width: 360, height: 740 })]) {
+      expect(l.seats * l.faceSize * SEAT.w).toBeLessThanOrEqual(l.faceArea!.w);
+      expect(l.faceSize * SEAT.low).toBeLessThanOrEqual(l.faceArea!.h);
+      expect(l.chat!.h).toBeGreaterThanOrEqual(96);
+    }
+    expect(at(4, { textScale: 1.5 }).seats).toBe(0);
+  });
+
   it('a low window: faces and buttons share one row', () => {
     const l = roomLayout(drawn({ width: 360, height: 500, insets: { ...NONE, top: 24, bottom: 24 }, voice: 0 }));
     expect([l.faces, l.dock!.h, l.dock!.w, l.dock!.x > l.faceArea!.x + l.faceArea!.w]).toEqual(['small', 48, 156, true]);

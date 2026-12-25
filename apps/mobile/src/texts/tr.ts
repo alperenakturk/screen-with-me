@@ -79,6 +79,7 @@ export const tr: Record<TextKey, string> = {
   'room.you': 'Sen',
   'people.you': '{name} (sen)',
   'room.nothing': 'Henüz bir şey açık değil',
+  'room.nothing.body': 'Bir şey açmak için buraya dokun.',
   'room.alone': 'Henüz başka kimse yok.',
   'room.alone.body': 'Herkes çıksa da oda burada durur.',
   'room.alone.short': 'Herkes çıktıktan sonra oda bir gün durur.',

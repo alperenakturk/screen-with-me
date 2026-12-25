@@ -78,6 +78,7 @@ export const en = {
   'room.you': 'You',
   'people.you': '{name} (you)',
   'room.nothing': 'Nothing is on yet',
+  'room.nothing.body': 'Tap here to put something on.',
   'room.alone': 'Nobody else is here yet.',
   'room.alone.body': 'The room stays here, even when everyone leaves.',
   'room.alone.short': 'When everyone has left, the room stays for a day.',
