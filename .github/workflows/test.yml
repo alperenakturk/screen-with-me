@@ -337,27 +337,6 @@ jobs:
       - name: Door, kick dialog and removed screen
         run: node scripts/harness/knock/run.cjs http://localhost:8787
 
-      # Card CI5 (23 Nov 2026): moved here from `site`, which had grown past its 20 min limit (#683's run was cancelled
-      # mid-step at 20:15); e2e had ~12 min to spare. They only need the local server and Playwright.
-      # Card SRC3: more players without the extension (SoundCloud …), each embed replaced by a fake speaking its protocol.
-      - name: More players
-        run: node scripts/harness/players/run.cjs http://localhost:8787
-
-      # Card VS1: link → first frame with real-world player delays (alone, two people, dropped plays, a dead player
-      # rebuilt, "Loading the video…" beside the player), read from Test Lab `video.startTiming`.
-      - name: Video start time
-        run: node scripts/harness/video-start/run.cjs http://localhost:8787
-
-      # Card AP1: a browser that refuses to play with sound before the person has done something in the page (Chrome's
-      # strictest autoplay rule) must not stop the room: the invite link's Join plays with sound, a reload plays muted
-      # with "🔊 Tap for sound", one tap (or any click or key) brings the sound, and only a browser that refuses even a
-      # muted start gets the "Start watching" card. The full Chromium, because the headless shell ignores the rule.
-      - name: Muted start when the browser refuses sound
-        run: |
-          bash scripts/ci-test-video.sh sound 5310
-          CHROME="$(node -e "console.log(require('playwright').chromium.executablePath())")" \
-            node scripts/harness/autoplay/run.cjs http://localhost:8787 http://localhost:5310/sound.webm
-
       # Card VC2: 20 quick leave → rejoin rounds of voice with both cameras on (the CI flake where the friend's link
       # stayed "new/new" and the camera never came): both pictures move again within 10 s every round.
       - name: Voice leave and rejoin
@@ -501,6 +480,27 @@ jobs:
           CHROME_NO_SANDBOX=1 CHROME="$(node -e "console.log(require('playwright').chromium.executablePath())")" \
             node scripts/harness/voice/run.mjs http://localhost:8787
           node scripts/harness/shorts-rail/run.cjs http://localhost:8787
+
+      # Card CI14 (25 Dec 2026): back from `e2e`, which had reached its own 20 min limit (#1104's run was cancelled at
+      # 20:14); `site` had 7 min to spare. They only need the local server and Playwright.
+      # Card SRC3: more players without the extension (SoundCloud …), each embed replaced by a fake speaking its protocol.
+      - name: More players
+        run: node scripts/harness/players/run.cjs http://localhost:8787
+
+      # Card VS1: link → first frame with real-world player delays (alone, two people, dropped plays, a dead player
+      # rebuilt, "Loading the video…" beside the player), read from Test Lab `video.startTiming`.
+      - name: Video start time
+        run: node scripts/harness/video-start/run.cjs http://localhost:8787
+
+      # Card AP1: a browser that refuses to play with sound before the person has done something in the page (Chrome's
+      # strictest autoplay rule) must not stop the room: the invite link's Join plays with sound, a reload plays muted
+      # with "🔊 Tap for sound", one tap (or any click or key) brings the sound, and only a browser that refuses even a
+      # muted start gets the "Start watching" card. The full Chromium, because the headless shell ignores the rule.
+      - name: Muted start when the browser refuses sound
+        run: |
+          bash scripts/ci-test-video.sh sound 5310
+          CHROME="$(node -e "console.log(require('playwright').chromium.executablePath())")" \
+            node scripts/harness/autoplay/run.cjs http://localhost:8787 http://localhost:5310/sound.webm
 
       - name: Server log (on failure)
         if: failure()
@@ -706,7 +706,8 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true' && (github.event_name != 'push' || needs.changes.outputs.proven != 'true') && needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # ~17 min on a normal runner (25 Dec 2026: cancelled at 20 min with every step green, its setup took 220 s, not 30).
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -952,6 +953,18 @@ jobs:
       # text, a whole head title, "How to play" (first open only, "?", Esc), Five Frames' marks turning cell by cell.
       - name: Side games polish
         run: node scripts/harness/side-games-polish/run.cjs http://localhost:8787
+
+      # Card GL10 (an old harness brought back): Snack Bar in the room: income, serving, buying, "+N more" turns through
+      # every stand, the badge wall whole in the smallest window, decorations, the film's receipt, phones.
+      - name: Snack Bar in the room
+        run: node scripts/harness/snack-bar/run.cjs http://localhost:8787
+
+      # Card GL10: two old harnesses brought back. Window Garden (grows only while the video plays, the album, an upright
+      # tablet's window fills its column) and Five Frames (marks, levels, a category, Turkish, the result in a low window).
+      - name: Window Garden and Five Frames
+        run: |
+          node scripts/harness/garden/run.cjs http://localhost:8787
+          node scripts/harness/five-frames/run.cjs http://localhost:8787
 
       # Card CI3: the state matrix runs here, after the proportions (one runner instead of two; ≈ 11 min together).
       - name: Game windows in every state

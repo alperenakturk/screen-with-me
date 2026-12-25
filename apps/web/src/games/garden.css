@@ -360,6 +360,17 @@ html.phone #game-stage .wg-btn { min-height: 44px; }
 @container game (min-aspect-ratio: 3 / 2) and (min-width: 600px) {
   #game-stage .wg .wg-action { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'title' 'text' 'buttons'; }
 }
+/* GL10: a low window (an upright tablet's, a 900 × 560 one's: 300 to 360 px for the game) has no height for the name, the
+   three lines and the buttons under each other: the card was squeezed, so the name sat on the meters and "Water" on the
+   album. The button stands beside the name there (two of them keep their own row, or the name is cut to "P…"), the card
+   keeps its height and the window sill gives up the rest. */
+@container game (max-height: 360px) {
+  #game-stage.snug .wg .wg-action { flex: none; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'title buttons' 'text text'; gap: 2px 8px; }
+  #game-stage.snug .wg .wg-action:has(.wg-action-buttons > :nth-child(2):not([hidden])) {
+    grid-template-columns: minmax(0, 1fr); grid-template-areas: 'title' 'text' 'buttons';
+  }
+  #game-stage.snug .wg-scene { min-height: 64px; }
+}
 .wg .wg-meter { width: 38px; }
 
 /* GL9 (QA7 follow-up): the free window keeps its corner resize grip (22 px, room.css `.game-resize`) clear of the

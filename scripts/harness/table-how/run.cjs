@@ -30,8 +30,9 @@ const cards = (page) =>
   });
 const press = (page, sel) => page.evaluate((s) => document.querySelector(`#game-stage ${s}`)?.click(), sel);
 
-async function person(browser, opts, lang = 'en', more = {}) {
+async function person(browser, opts, lang = 'en', more = {}, prepare = null) {
   const ctx = await browser.newContext(opts);
+  await prepare?.(ctx);
   await ctx.addInitScript(([lang, more]) => {
     for (const [k, v] of Object.entries({ lang, name: 'Robin', avatar: 'wizard', 'opt:autoInvite': '0', tipsSeen: '1', 'opt:tableHow': '1', ...more })) localStorage.setItem(k, v);
   }, [lang, more]);
@@ -107,6 +108,31 @@ async function person(browser, opts, lang = 'en', more = {}) {
       await wait(300);
     }
     check(!errors.length, `${label}: no page errors`, errors.slice(0, 2).join(' | '));
+    await ctx.close();
+  }
+  // GL10 (CI, 25 Dec 2026: "dama's cards open the first time" showed tic-tac-toe's): the table answers a pick 1.5 s late.
+  // The old board's cards never open meanwhile; the picked board's come with the answer.
+  {
+    const { ctx, page, run } = await person(browser, { viewport: { width: 1366, height: 768 } }, 'en', {}, async (ctx) => {
+      await ctx.routeWebSocket(/\/api\/games\//, (ws) => {
+        const server = ws.connectToServer();
+        ws.onMessage((m) => server.send(m));
+        server.onMessage((m) => setTimeout(() => ws.send(m), 1500));
+      });
+    });
+    await run('games.open.classics');
+    await until(() => page.evaluate(() => !!document.querySelector('#game-stage .cl-box[data-board="dama"]:not([disabled])')), 15000);
+    await page.evaluate(() => {
+      window.__titles = [];
+      setInterval(() => {
+        const title = [...document.querySelectorAll('#game-stage .htp')].find((l) => !l.hidden)?.querySelector('.htp-title')?.textContent;
+        if (title && window.__titles.at(-1) !== title) window.__titles.push(title);
+      }, 50);
+    });
+    await press(page, '.cl-box[data-board="dama"]');
+    await until(() => page.evaluate(() => window.__titles.some((x) => /forward|sideways/i.test(x))), 8000);
+    const titles = await page.evaluate(() => window.__titles);
+    check(titles.length === 1 && /forward|sideways/i.test(titles[0]), 'slow table: a picked board shows only its own cards', titles);
     await ctx.close();
   }
   // Turkish: the cards speak the page's language.

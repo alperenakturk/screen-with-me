@@ -1,0 +1,1 @@
+- In the film tab, "Join voice" works even when you press it the moment it comes back after leaving voice.

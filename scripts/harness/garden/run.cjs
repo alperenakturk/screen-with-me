@@ -45,8 +45,8 @@ async function person(ctx, name, avatar, extra = {}) {
 }
 const openGarden = (page) =>
   page.evaluate(async () => {
-    const button = ['#dock-game', '#game-btn', '#more-game'].map((x) => document.querySelector(x)).find((e) => e && (e.getBoundingClientRect().width > 0 || e.id === 'more-game'));
-    button.click();
+    const buttons = ['#dock-game', '#game-btn', '#more-game'].map((x) => document.querySelector(x)).filter(Boolean);
+    (buttons.find((e) => e.getBoundingClientRect().width > 0 || e.id === 'more-game') ?? buttons[0]).click();
     for (let i = 0; i < 30 && !document.querySelector('#game-menu [data-solo="garden"]'); i++) await new Promise((r) => setTimeout(r, 100));
     document.querySelector('#game-menu [data-solo="garden"]')?.click();
     for (let i = 0; i < 50 && !document.querySelector('#game-stage .wg'); i++) await new Promise((r) => setTimeout(r, 100));
@@ -164,7 +164,7 @@ const saved = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('win
   const again = await alex.evaluate(() => { const b = document.querySelector('.wg-action .wg-btn.lamp'); return b ? b.disabled : 'none'; });
   check(again === true || again === 'none', 'only once per film: no second lamp', String(again));
   await alex.click('.wg-pot[data-pot="1"]');
-  await alex.screenshot({ path: __dirname + '/garden-window.png' });
+  await alex.screenshot({ path: __dirname + '/shot-window.png' });
 
   // Pick 11 B: a long film that ended while I was in the room (noted by the room page) gives its seed.
   const seedsBefore = (await saved(alex)).seeds;
@@ -177,22 +177,23 @@ const saved = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('win
   await wait(600);
   check((await fits(alex)).length === 0, 'fits a 900×560 window', (await fits(alex)).join('; '));
 
-  // QA3 (d): a wide, low game window (an upright tablet's panel under the video, about 796 × 460): the sill beside the
-  // pot's card and the album, not a strip across the top.
-  await alex.setViewportSize({ width: 1366, height: 900 });
-  await wait(400);
-  const strip = await alex.evaluate(() => {
-    const stage = document.querySelector('#game-stage');
-    const win = stage.closest('.game-window, [class*=float]') || stage.parentElement;
-    Object.assign(win.style, { left: '10px', top: '60px', width: '796px', height: '460px', maxWidth: 'none', maxHeight: 'none' });
-    // The fit wrapper (`.game-fit`) settles on the new size after a resize observer and a frame or two.
-    return new Promise((done) => setTimeout(() => {
-      const r = (s) => document.querySelector(s).getBoundingClientRect();
-      const scene = r('#game-stage .wg-scene'); const album = r('#game-stage .wg-album');
-      done({ sceneW: Math.round(scene.width), sceneH: Math.round(scene.height), beside: r('#game-stage .wg-action').left >= scene.right, under: album.top >= scene.bottom, album: [Math.round(album.left), Math.round(album.width)], sceneL: Math.round(scene.left) });
-    }, 900));
+  // An upright tablet: the window beside the chat. (QA3 (d)'s wide, low layout is gone from here: since 0.9.97.114 a side
+  // game plays only in its own tall window, never in the video's place.) GL10: it takes the column's width (it left an
+  // empty band on its left), and the pot's card keeps its name, its lines and its button apart in that low window.
+  const ctxT = await browser.newContext({ viewport: { width: 820, height: 1180 }, hasTouch: true });
+  const tia = await person(ctxT, 'Tia', 'elf', { windowGarden: seed });
+  check(await openGarden(tia), 'tablet: Window Garden opens');
+  await wait(500);
+  const column = await tia.evaluate(() => {
+    const r = (s) => document.querySelector(s).getBoundingClientRect();
+    const [stage, chat, title, meters, button, album] = ['#game-stage', '.room .chat-panel', '#game-stage .wg-action-title', '#game-stage .wg-meters', '#game-stage .wg-action-buttons', '#game-stage .wg-album'].map(r);
+    return { gap: Math.round(stage.left - chat.right), apart: title.bottom <= meters.top + 1 && button.bottom <= album.top + 1 };
   });
-  check(strip.beside && strip.under && strip.sceneH >= 0.6 * strip.sceneW, 'a wide, low window: the sill beside the pot\'s card, the album under it, not a strip', JSON.stringify(strip));
+  check(column.gap >= 0 && column.gap <= 16, 'tablet: the window fills the column beside the chat', `${column.gap} px between them`);
+  check(column.apart, "tablet: the pot's name, lines and button do not sit on each other", JSON.stringify(column));
+  check((await fits(tia)).length === 0, 'tablet: it fits', (await fits(tia)).join('; '));
+  await tia.screenshot({ path: __dirname + '/shot-tablet.png' });
+  await tia.close();
   await alex.setViewportSize({ width: 900, height: 560 });
   await wait(400);
 
@@ -202,7 +203,7 @@ const saved = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('win
   check(await openGarden(pam), 'phone: it opens');
   await wait(500);
   check((await fits(pam)).length === 0, 'phone: fits without scrollbars', (await fits(pam)).join('; '));
-  await pam.screenshot({ path: __dirname + '/garden-phone.png' });
+  await pam.screenshot({ path: __dirname + '/shot-phone.png' });
 
   // PH2 (0.9.97.130): no sideways phone check any more: a phone turned with a game open keeps its upright Games tab
   // (the stage's own harnesses, phone-sideways and game-window-head, check that).

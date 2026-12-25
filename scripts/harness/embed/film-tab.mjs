@@ -281,7 +281,9 @@ for (const kind of KINDS) {
   const film = await b.attach(filmInfo.targetId);
   // ALT3 review: the film tab opens covered (`#swm-cover`, removed before the page's scripts run): no flash of the film
   // site before the room's layer.
-  const nav = await until(() => film.evaluate(`(() => { const n = performance.getEntriesByType('navigation')[0]; return n ? n.name + ' | ' + location.hash : ''; })()`), 5000);
+  // (Waits for the mark to go: on a busy computer this read the address before the content script had run at all.)
+  const readNav = () => film.evaluate(`(() => { const n = performance.getEntriesByType('navigation')[0]; return n ? n.name + ' | ' + location.hash : ''; })()`);
+  const nav = (await until(async () => { const said = String(await readNav()); return said.endsWith('| ') && said; }, 5000)) ?? (await readNav());
   check(/#swm-cover=[A-Za-z0-9_-]{22} \| $/.test(String(nav)), 'the film tab opened covered (#swm-cover=<mark>, SEC8-7), and the mark is gone from the address', String(nav));
   const filmCard = await until(() => b.evaluate(`!!document.getElementById('alt-film-show') && document.getElementById('external').hidden`));
   check(!!filmCard, 'the room says the film plays in its own window / tab ("Show the film" / "Close the film")');
@@ -367,10 +369,18 @@ for (const kind of KINDS) {
   check(!!(await until(rv.deaf)), 'overlay deafen → the room tab is deafened');
   await b.evaluate(`document.getElementById('voice-deaf').click(); 1`);
   check(!!(await until(async () => !(await ov2.deaf()))), 'room tab undeafen → the overlay follows');
+  // Card CI14: this check failed now and then for weeks: "Join voice" pressed the moment it came back did nothing (the
+  // guard of hidden clicks still had its answer from while the button was hidden). Now it is pressed at that very moment.
+  await oe(`(() => {
+    const join = document.getElementById('voice-join');
+    const shown = () => !join.hidden && join.getClientRects().length > 0;
+    const watch = new MutationObserver(() => { if (!shown()) return; watch.disconnect(); window.__joinBack = true; join.click(); });
+    watch.observe(document.body, { subtree: true, attributes: true, childList: true });
+    return 1;
+  })()`);
   await b.evaluate(`document.getElementById('voice-leave').click(); 1`);
-  check(!!(await until(ov2.joinShown)), 'room tab leaves voice → the overlay offers "Join voice" again');
-  await ov2.click('voice-join');
-  // Card CI14: this check failed about one run in two in a cloud container (6 Dec 2026) and never locally. On a failure
+  check(!!(await until(() => oe(`window.__joinBack === true`))), 'room tab leaves voice → the overlay offers "Join voice" again');
+  // On a failure
   // print what the room tab did with the overlay's join (Test Lab ext.altLayer: lastCommand { cmd, ok }) and its voice.
   const rejoined = !!(await until(rv.inVoice));
   const rejoinWhy = rejoined ? '' : String(await b.evaluate(`window.__swmLab ? window.__swmLab.run('ext.altLayer').then((r) => r?.text ?? String(r), (e) => 'FAIL ' + e) : 'no lab'`)).slice(0, 400);

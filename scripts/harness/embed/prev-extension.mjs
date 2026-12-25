@@ -27,7 +27,9 @@ const link = (target, path) => {
 let ref = process.argv[4];
 if (!ref) {
   try {
-    git('fetch', '--quiet', '--tags', '--depth=1', 'origin');
+    // (`--depth=1` only where the history is short already, as on CI: in a full clone it would cut the history off.)
+    const short = git('rev-parse', '--is-shallow-repository') === 'true';
+    git('fetch', '--quiet', '--tags', ...(short ? ['--depth=1'] : []), 'origin');
   } catch {
     // Offline: use the tags there are.
   }
