@@ -64,24 +64,6 @@ owner decide whether a card here becomes Ready; then it moves back to `CARDS.md`
   server-backed jobs stay green.
 - Tests: the full CI.
 
-### Test: phone-sideways checks its own wait for the video (CI, 22 Dec 2026; lane A)
-- Severity: test flake (first seen in PR #1065, CI run 50937801147, iPhone 13 EN: "sideways with a video: no note",
-  the lab hook said `watching: false`; not in the 60 runs before it)
-- Why: `scripts/harness/phone-sideways/run.cjs` part (2) waits for `.room.has-item` with `until` but ignores the
-  result, so a slow video start (or a dialog, or a player error) fails later checks with no hint of which.
-- Done when: the wait is a check of its own (`the friend's test video reaches Alex's room`) with a longer limit, and
-  a `watching: false` failure prints which of `watching()`'s conditions failed (no item, another tab, player error,
-  a game, a dialog); the harness passes 10 times in a row locally.
-
-### Test: classics-switch waits for a board before Glowbeam moves (CI, 22 Dec 2026; Game Studio)
-- Severity: test flake (PR #1066, e2e: "backgammon on the table" after "backgammon → xox"; the switch itself is
-  unrelated to that PR)
-- Why: `scripts/e2e/classics-switch.mjs` `onBoard()` asks for a fresh board that has not started, but Glowbeam may
-  start it (its own first move or roll) before the check looks.
-- Done when: `onBoard()` accepts a fresh game Glowbeam has opened (no winner, at most Glowbeam's first move), or
-  the bot waits for the person's first move after a switch if that is the intended rule (Game Studio decides); the
-  file passes 10 times in a row locally.
-
 ### More players without the extension: which services and how (Research first; owner's idea, 2 Nov 2026)
 - Why: Watch2Gether's search box has a source picker (YouTube, Vimeo, Dailymotion, SoundCloud-like audio, podcasts,
   web radio…); embeds play on our site for everyone without the extension.

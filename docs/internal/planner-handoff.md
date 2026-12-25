@@ -26,7 +26,7 @@ rules stay in `CLAUDE.md`, cards in `CARDS.md` / `cards-games.md` / `cards-propo
   Two own sessions work on it, both started from the main one: 📱 the app (step 2, Safety, since 24 Dec afternoon) and
   🎮 its games (Five Frames Duel #1093, then Sea Battle). No APK goes to anybody before step 2 is done, and the owner
   hands it out himself.
-- **24 Dec, the site:** live is 0.9.97.339: SYNC2 (#1083), CI16 (#1090: two checks of the red date sweep are steady) and
+- **24 Dec, the site:** live is 0.9.97.342: SYNC2 (#1083), CI16 (#1090: two checks of the red date sweep are steady) and
   SYNC3 (#1091: a pause pressed right after someone else's jump on YouTube counts). Review 9's low findings are closed for
   the server and the room page (#1092) and the extension (#1094); the games' are open (`cards-proposed.md`). EXT-FIX3
   (#1095): one extension was sometimes taken for two right after its install.
@@ -38,8 +38,9 @@ rules stay in `CLAUDE.md`, cards in `CARDS.md` / `cards-games.md` / `cards-propo
   - how long a silent player may hold a turn in Sea Battle and the Duel (review 9, G9);
   - `WIPE_TOKEN`, the ten hand tests on the board, the lawyer's ten questions (`security-review-legal-2.md` §7), the
     publisher account's 2FA and verified e-mail, the Edge Partner Center account.
-- **Next step:** merge #1094, #1095 and #1097 (privacy leftovers), then this file's own #1096; then E9-9 (`cards-proposed.md`), GL10
-  and the test-flake cards.
+- **24 Dec, evening:** #1094–#1097 are live. The owner: "yes, fix them now" for the checks that failed now and then (CI17) and for "Video ended"
+  opening over Settings (EC2): `claude/steady-tests`; what was found and what was not is on the card (`archive/cards-done.md`).
+- **Next step:** E9-9 (`cards-proposed.md`), GL10, the `ws` update through miniflare.
 
 ## State on 18 Dec 2026 (rename to Moviemigo + launch-ready pass, local main session)
 - **Name: Moviemigo** (owner, 18 Dec; NAME6 #1045). Repo name, live address, storage keys, extension id kept on purpose.

@@ -88,7 +88,7 @@ jobs:
           fetch-depth: 0
 
       - name: Check the change detection and the workflow guards
-        run: node --test scripts/ci-changes.test.mjs scripts/ci-settle.test.mjs scripts/harness/forced-date.test.cjs scripts/release.test.mjs scripts/keep-assets.test.mjs scripts/ci-workflow.test.mjs scripts/tag-live.test.mjs scripts/e2e/shard.test.mjs scripts/ci-flakes.test.mjs scripts/check-voice-privacy.test.mjs
+        run: node --test scripts/ci-changes.test.mjs scripts/ci-settle.test.mjs scripts/harness/forced-date.test.cjs scripts/harness/quiet-limit.test.cjs scripts/release.test.mjs scripts/keep-assets.test.mjs scripts/ci-workflow.test.mjs scripts/tag-live.test.mjs scripts/e2e/shard.test.mjs scripts/ci-flakes.test.mjs scripts/check-voice-privacy.test.mjs
 
       - id: diff
         env:
@@ -528,7 +528,9 @@ jobs:
 
       # Card LAB3: a phone held sideways (the first-time tips wait, an iPhone SE's empty room fits).
       - name: Phone held sideways
-        run: node scripts/harness/phone-sideways/run.cjs http://localhost:8787
+        run: |
+          bash scripts/ci-test-video.sh
+          node scripts/harness/phone-sideways/run.cjs http://localhost:8787 http://localhost:5300/video.webm
 
       # R27 + 0.9.97.129: the avatar picker is one fixed grid, and a pick never sends it back to the top.
       - name: Avatar picker
@@ -939,7 +941,7 @@ jobs:
 
       # Card PROP: every game well proportioned in the video's place and the free window (laptop, desktop, tablet).
       - name: Game proportions
-        run: SIZES=laptop,desktop,tablet,upright node scripts/harness/game-proportions/run.cjs http://localhost:8787
+        run: SWM_QUIET_MIN=12 SIZES=laptop,desktop,tablet,upright node scripts/harness/game-proportions/run.cjs http://localhost:8787 # says nothing until its end (≈ 6 min)
 
       # GL2: every table and side game shows its final layout from its first frame (opened, reloaded, the Duel's race
       # and its 🪟 frame); Five Frames' word list held back 1.5 s as on the live site. Turkish (the longer words).
@@ -983,6 +985,7 @@ jobs:
       # Card CI3: the Test Lab sweep runs here, after the contrast check (one runner instead of two; ≈ 11 min together).
       - name: Test Lab sweep
         run: |
+          export SWM_QUIET_MIN=8 # each device runs every command (≈ 4 min) before its next line
           DEVICES=laptop LANGS=en node scripts/harness/lab-sweep/run.cjs harness-lab-code
           DEVICES=phone LANGS=tr node scripts/harness/lab-sweep/run.cjs harness-lab-code
 

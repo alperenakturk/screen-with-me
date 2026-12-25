@@ -4717,3 +4717,51 @@ leaves room; check at 1366, 1920 and a phone. Each card: Test Lab hook, harness 
 - Tests: the help harness (both languages); e2e `room-wipe.mjs` if the wipe reaches tables.
 - Done: https://github.com/alperenakturk/screen-with-me/pull/1097. Found on the way: the feedback form itself still promised "within 90 days". The optional wipe of game tables is left out: they
   expire on their own and the policy says so.
+
+### EC2. "Video ended" never opens over another dialog (owner, 24 Dec 2026; 🔨 Developer lane A)
+- Why: found behind a red "Sound effects" check on main: a video that ended while someone was in Settings opened its card on top of Settings, took
+  the focus to "▶ Start next" (the next key press started a video) and hid what they were doing.
+- Done when: the card waits until the other dialog is closed (computer, tablet, phone), comes then with its focus as before, and never comes if the
+  next video started meanwhile. Test Lab `endcard.show` says `waiting`.
+- Tests: harness `end-card` (new checks, red on the code before it), `qa6`.
+- Owner's pick: yes (24 Dec, "fix them now").
+- Done: https://github.com/alperenakturk/screen-with-me/pull/1101.
+
+### CI17. The checks that failed now and then (owner, 24 Dec 2026; 🔨 Developer)
+- Why: 16 test jobs failed since 21 Dec on code that was fine. Each failure's log was read, and the suspects ran in a loop on GitHub's own machines.
+- Found and fixed at the cause:
+  - `sound`, `phone-sideways`: the 12-second Sync test ended meanwhile and its card covered the page; phone-sideways also pressed it before the
+    friend was connected (the card below).
+  - `pwa` "pausing lets the screen sleep again" (6 of some 160 tries): the test paused before the video itself had begun (its `pause()` at 994 ms, the
+    room's `play()` at 995 ms), so nothing was paused. It waits until the video plays.
+  - `sea` "Turn turns a picked ship": 1 random fleet in 2,700 has no ship that can turn; the test shuffles then.
+  - `side-games-polish`: pressed the games hall's buttons before that lazy chunk was in, so no game opened.
+  - Test Lab sweep, "covered: … fr-backdrop": the rating questions came after `rate.fill` and its Undo on a slow connection and stayed over the room;
+    the lab's `film.rate` now waits for them.
+- Already fixed before this card: `offline-reload` and the busy Snack Bar (CI16), two date-dependent harnesses (#1067), the extension's "Go to the
+  film" (EXT-FIX3).
+- Not found: ROOM2 hung once until the job's time ran out (no hang in 435 more runs) and the card below about `classics-switch` (no failure in
+  35 full runs; Glowbeam never opens a fresh board, so the card's guess does not hold). A test that hangs now ends after 6 silent minutes and names its last
+  line (`scripts/harness/quiet-limit.cjs`), and `classics-switch` prints what the table said.
+- Tests: `quiet-limit.test.cjs`, `ci-workflow.test.mjs`; every changed harness at normal and at slowed speed.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/1101.
+
+### Test: phone-sideways checks its own wait for the video (CI, 22 Dec 2026; lane A)
+- Severity: test flake (first seen in PR #1065, CI run 50937801147, iPhone 13 EN: "sideways with a video: no note",
+  the lab hook said `watching: false`; not in the 60 runs before it)
+- Why: `scripts/harness/phone-sideways/run.cjs` part (2) waits for `.room.has-item` with `until` but ignores the
+  result, so a slow video start (or a dialog, or a player error) fails later checks with no hint of which.
+- Done when: the wait is a check of its own (`the friend's test video reaches Alex's room`) with a longer limit, and
+  a `watching: false` failure prints which of `watching()`'s conditions failed (no item, another tab, player error,
+  a game, a dialog); the harness passes 10 times in a row locally.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/1101 (CI17).
+
+### Test: classics-switch waits for a board before Glowbeam moves (CI, 22 Dec 2026; Game Studio)
+- Severity: test flake (PR #1066, e2e: "backgammon on the table" after "backgammon → xox"; the switch itself is
+  unrelated to that PR)
+- Why: `scripts/e2e/classics-switch.mjs` `onBoard()` asks for a fresh board that has not started, but Glowbeam may
+  start it (its own first move or roll) before the check looks.
+- Done when: `onBoard()` accepts a fresh game Glowbeam has opened (no winner, at most Glowbeam's first move), or
+  the bot waits for the person's first move after a switch if that is the intended rule (Game Studio decides); the
+  file passes 10 times in a row locally.
+- Closed by CI17: https://github.com/alperenakturk/screen-with-me/pull/1101 (its guess was wrong; the test prints the evidence if it ever fails again).
