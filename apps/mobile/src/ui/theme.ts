@@ -33,8 +33,9 @@ export const color = {
 } as const;
 
 /**
- * The party lights: four gels before a warm lamp and the flecks of a mirror ball, after the website's (`ui/party.css` there),
- * clearer because the ground here is bluer. `light` and `fleck`: how strong they get at most (gold is bright by itself); theme.test.ts holds the room's words on them to 4.5:1.
+ * The party lights: four gels before a warm lamp and the flecks of a mirror ball, after the website's (`ui/party.css`
+ * there), clearer because the ground here is bluer. `light` and `fleck`: how strong they get at most (gold is bright by
+ * itself); theme.test.ts holds the room's words on them to 4.5:1.
  */
 export const party = {
   gold: '#ff8a2b',

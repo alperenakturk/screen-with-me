@@ -20,8 +20,7 @@ export const tr: Record<TextKey, string> = {
   'home.forget.yes': 'Unut',
   'cancel': 'Vazgeç',
   'ok': 'Tamam',
-  'on': 'Açık',
-  'off': 'Kapalı',
+  'party.all': 'Odadaki herkes için',
   'back': 'Geri',
   'close': 'Kapat',
 
@@ -233,6 +232,8 @@ export const tr: Record<TextKey, string> = {
   'settings.home': 'Ana sayfa',
   'settings.me': 'Yeni odalardaki adın',
   'settings.me.here': 'Buradaki ve yeni odalardaki adın',
+  'settings.party': 'Parti ışıklarını göster',
+  'settings.party.body': 'Odada biri açtığında. Kapatırsan yalnızca sen görmezsin.',
   'settings.privacy': 'Gizlilik',
   'settings.terms': 'Koşullar',
 

@@ -125,7 +125,7 @@ export function Faces({ layout, people, me, lit, waiting, reactions, seating, on
     empty = seats.map((m, i) => (m ? null : (
       <Pressable key={i} accessibilityRole="button" accessibilityLabel={t('room.invite')} disabled={!onInvite} onPress={onInvite ?? undefined} style={({ pressed }) => [{ position: 'absolute', left: left(i), top, width: seatW, height: seatH }, pressed && styles.pressed]}>
         <Seat size={faceSize} named={named} empty />
-        <View style={[styles.sits, { top: faceSize * 0.3 }]}><Icon name="plus" size={Math.round(faceSize * 0.36)} tint={color.soft} /></View>
+        <View style={[styles.sits, { top: faceSize * 0.3 }]}><Icon name="friend" size={Math.round(faceSize * 0.4)} tint={color.soft} /></View>
       </Pressable>
     )));
   } else if (faces === 'big' || (faces === 'column' && faceArea.w >= 180)) {

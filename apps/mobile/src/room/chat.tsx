@@ -138,7 +138,7 @@ export function Chat({ state, dim, ground, width, height, scale, onOlder, onPers
   }, [chosen, height]);
   const face = Math.round(28 * Math.min(1.4, Math.max(1, scale)));
   return (
-    <View style={styles.list}>
+    <View style={[styles.list, !ground && styles.sheer]}>
       <FlatList
         ref={list}
         inverted
@@ -150,8 +150,8 @@ export function Chat({ state, dim, ground, width, height, scale, onOlder, onPers
         maintainVisibleContentPosition={{ minIndexForVisible: 0, autoscrollToTopThreshold: 60 }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
-        style={[styles.list, styles.wider, dim && styles.dim]}
-        contentContainerStyle={[styles.content, { paddingBottom: Math.round(fade * 0.7) }]}
+        style={[styles.list, ground !== null && styles.wider, dim && styles.dim]}
+        contentContainerStyle={[styles.content, { paddingBottom: Math.round(fade * 0.7) }, !ground && styles.inside]}
         initialNumToRender={20}
       />
       {ground && <Svg width={width} height={fade} style={styles.fade} pointerEvents="none" accessible={false}>
@@ -168,6 +168,10 @@ const styles = StyleSheet.create({
   // Upside down: what comes first stands at the lower edge, also when there is little of it.
   content: { flexGrow: 1, justifyContent: 'flex-start' },
   fade: { position: 'absolute', left: 0, top: 0 },
+  /** On the party lights: a pane of its own, so a line ends at its edge and not in the middle of the light. */
+  sheer: { marginHorizontal: -SIDE, borderRadius: 18, overflow: 'hidden', backgroundColor: `${color.night}73` },
+  // Upside down: this is the lower edge.
+  inside: { paddingTop: 7 },
   dim: { opacity: 0.68 },
   line: { flexDirection: 'row', paddingTop: 2, paddingBottom: 2, paddingHorizontal: SIDE, borderRadius: 14 },
   first: { marginTop: 8 },

@@ -33,6 +33,10 @@ const icons = {
   flag: 'M6 21V4h11l-2 4 2 4H6',
   out: 'M10 5H5v14h5M14 8l4 4-4 4M18 12H9',
   crown: 'M4 18V8l4.5 4L12 6l3.5 6L20 8v10z',
+  /** The room's own settings; the gear is this phone's (and YouTube's, just below it). */
+  tune: `M4 8h7M17 8h3M4 16h3M13 16h7${circle(14, 8, 2.6)}${circle(10, 16, 2.6)}`,
+  /** Somebody who could come. */
+  friend: `${circle(10, 8, 4)}M3 20c.4-4.200 3-6.500 7-6.500 1.600 0 3 .4 4.100 1.100M18 14v6M15 17h6`,
   gear: `${circle(12, 12, 6.3)}${circle(12, 12, 2.3)}`,
 } as const;
 /** The gear's teeth are drawn with a thicker pen. */

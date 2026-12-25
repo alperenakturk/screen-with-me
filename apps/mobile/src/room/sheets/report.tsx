@@ -67,7 +67,7 @@ export function Report({ who, session, state, roomId, place, whole, floating, sa
     return (
       <Sheet {...part} title={t('report.title', { name })} lead={<Round icon="back" look="bare" label={t('back')} onPress={stepBack} />} safe={0}>
         <ScrollView contentContainerStyle={[styles.body, { paddingBottom: safe + 16 }]}>
-          <Rows>{REASONS.map((one) => <Row key={one} title={t(`report.${one}`)} strong more onPress={() => setReason(one)} />)}</Rows>
+          <Rows>{REASONS.map((one) => <Row key={one} title={t(`report.${one}`)} more onPress={() => setReason(one)} />)}</Rows>
         </ScrollView>
       </Sheet>
     );

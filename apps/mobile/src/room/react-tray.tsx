@@ -1,6 +1,6 @@
 import { CHAT_REACTIONS, REACTION_PAGES, type Reaction } from '@swm/shared/protocol';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { CELL, DOTS, PARTY, type Tray } from '../layout/tray.ts';
 import { t } from '../texts/index.ts';
@@ -57,8 +57,13 @@ export function ReactTray({ columns, width, look, line, onPick, party }: ReactTr
       {party && (
         <Pressable accessibilityRole="switch" accessibilityLabel={t('about.party')} accessibilityHint={t('about.party.body')} accessibilityState={{ checked: party.on }} onPress={party.onFlip} style={({ pressed }) => [styles.party, pressed && styles.dim]}>
           <Ball on={party.on} />
-          <Words kind="strong" lines={1} max={1.3} style={styles.wide}>{t('about.party')}</Words>
-          <Words kind="smallStrong" tone={party.on ? 'gold' : 'soft'} lines={1} max={1.3}>{t(party.on ? 'on' : 'off')}</Words>
+          <View style={styles.wide}>
+            <Words kind="strong" lines={1} max={1.2}>{t('about.party')}</Words>
+            <Words kind="small" tone="soft" lines={1} max={1.2}>{t('party.all')}</Words>
+          </View>
+          <View pointerEvents="none" importantForAccessibility="no-hide-descendants">
+            <Switch value={party.on} trackColor={{ true: color.gold, false: color.line }} thumbColor={color.cream} ios_backgroundColor={color.line} />
+          </View>
         </Pressable>
       )}
     </Animated.View>

@@ -15,6 +15,7 @@ import { ask } from '../ui/ask.ts';
 import { Button, Round } from '../ui/button.tsx';
 import { EveningStub } from '../ui/evening-stub.tsx';
 import { Face, FaceRow } from '../ui/face.tsx';
+import { FadingList } from '../ui/fading-list.tsx';
 import { FirstLight, lightReach } from '../ui/first-light.tsx';
 import { titleSize } from '../ui/fit.ts';
 import { Ground } from '../ui/ground.tsx';
@@ -95,9 +96,11 @@ export default function Home() {
   const beside = lying || (under && !low && waiting !== null);
   // In a small lying phone the card takes the words' place; the faces say it too.
   const wordless = low && width < 800 && waiting !== null && !!info?.people.length;
-  const share = low ? 0.42 : under ? 0.32 : lying ? 0.45 : wide ? 0.4 : last ? 0.38 : 0.44;
+  // Tickets and more than one other room: the light makes a little place for them.
+  const full = tickets.length > 0 && more.length > 1;
+  const share = low ? 0.42 : under ? 0.32 : lying ? 0.45 : wide ? 0.4 : last ? (full ? 0.35 : 0.38) : 0.44;
   const middle = Math.round(insets.top + inner * share);
-  const open = Math.min((under ? 150 : last ? 242 : 300) * (wide && !low ? 1.2 : 1), middle - insets.top - 56);
+  const open = Math.min((under ? 150 : last ? (full ? 214 : 242) : 300) * (wide && !low ? 1.2 : 1), middle - insets.top - 56);
   const reach = lightReach(left, width, open, scale);
   // Cream words cannot be read on the light: a whole sentence starts below its far end, a short row below the lamp.
   const clear = Math.max(open * 0.55 + 8, low ? 65 : 0, last || waiting ? 0 : open + 8);
@@ -185,18 +188,17 @@ export default function Home() {
         {wide && (low ? <View style={styles.beside}>{below}{card && <View style={styles.grow}>{card}</View>}</View> : <>{below}{card}{past}</>)}
         <View style={wide ? styles.wide : styles.tall}>
           {/* On a phone everything between the light and the buttons moves together, so nothing is ever cut off. */}
-          {aside ? <View style={styles.list}>{detail('cream')}</View> : <ScrollView
-            horizontal={wide}
-            style={[styles.list, !wide && styles.edge]}
-            contentContainerStyle={wide ? styles.rowList : styles.columnList}
-            showsHorizontalScrollIndicator={false}
-          >
-            {!wide && below}
-            {!wide && <View style={styles.grow} />}
-            {!wide && card && <View style={styles.apart}>{card}</View>}
-            {!wide && past}
-            {rows}
-          </ScrollView>}
+          {aside ? <View style={styles.list}>{detail('cream')}</View> : wide ? (
+            <ScrollView horizontal style={styles.list} contentContainerStyle={styles.rowList} showsHorizontalScrollIndicator={false}>{rows}</ScrollView>
+          ) : (
+            <FadingList style={[styles.list, styles.edge]} contentContainerStyle={styles.columnList}>
+              {below}
+              <View style={styles.grow} />
+              {card && <View style={styles.apart}>{card}</View>}
+              {past}
+              {rows}
+            </FadingList>
+          )}
           <View style={[styles.buttons, (last || wide) && styles.row]}>{buttons}</View>
         </View>
       </View>

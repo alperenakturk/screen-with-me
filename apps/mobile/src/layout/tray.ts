@@ -6,7 +6,7 @@ const PAD = 8;
 /** Under the reactions, the dots that say how many pages there are. */
 export const DOTS = 20;
 /** The row of the party lights under them. */
-export const PARTY = 56;
+export const PARTY = 60;
 /** Eight beside each other where each still gets this much. */
 const LEAST = 48;
 

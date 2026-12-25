@@ -16,7 +16,7 @@ import { say as sayGame } from '../games/texts/common.ts';
 import { goHome, shared } from '../go.ts';
 import { besideWords, LINE, roomLayout, toastPlace, type LayoutInput, type Rect, type RoomLayout } from '../layout/room-layout.ts';
 import { trayPlace } from '../layout/tray.ts';
-import { useLanguage } from '../phone.ts';
+import { useGlow, useLanguage } from '../phone.ts';
 import { t } from '../texts/index.ts';
 import { ask } from '../ui/ask.ts';
 import { Button, Round } from '../ui/button.tsx';
@@ -99,6 +99,8 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   const { width, height, fontScale } = useWindowDimensions();
 
   const { place, playback, settings, members, me, notice: no } = state;
+  /** The party lights are on in the room and wanted on this phone. */
+  const glows = useGlow() && settings.party === true;
   const { table, front, news } = useSyncExternalStore(desk.subscribe, desk.get);
   /** The table I am at fills the window; the room stands behind it and lends it the video and the chat. */
   const game = front ? table : null;
@@ -266,7 +268,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   };
 
   return (
-    <Ground room party={settings.party ? { dim: playback?.item != null && playback.paused } : null}>
+    <Ground room party={glows ? { dim: playback?.item != null && playback.paused } : null}>
       {game && (
         // Before the video, so the video lies on top: whatever goes wrong, nothing of a game stands over it.
         <TablePlace
@@ -331,7 +333,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
       {!bare && places.alone && <View style={at(places.alone)}><Alone place={places.alone} scale={fontScale} saved={settings.saved === true} roomId={roomId} /></View>}
       {chatAt && (
         <View key="chat" style={[at(chatAt), !seen && styles.unseen]} pointerEvents={seen ? 'auto' : 'none'} accessibilityElementsHidden={!seen} importantForAccessibility={seen ? 'auto' : 'no-hide-descendants'}>
-          {chatIn(chatAt, layout.panel && !apart ? color.raise : settings.party ? null : groundAt(chatAt.y / height))}
+          {chatIn(chatAt, layout.panel && !apart ? color.raise : glows ? null : groundAt(chatAt.y / height))}
         </View>
       )}
       {!whole && !game && composer && <View key="composer" style={at(composer)}>{fieldIn(composer, layout.panel && !apart ? 'night' : 'raise')}</View>}

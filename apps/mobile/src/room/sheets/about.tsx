@@ -45,7 +45,7 @@ export function About({ session, state, roomId, place, whole, floating, safe, on
           <Toggle title={t('about.only')} body={t('about.only.body')} value={settings.hostOnly === true} disabled={!host} onChange={(hostOnly) => set({ hostOnly })} />
           <Toggle title={t('about.knock')} body={t('about.knock.body')} value={settings.knock === true} disabled={!host} onChange={(knock) => set({ knock })} />
           <Toggle title={t('about.lock')} body={t('about.lock.body')} value={settings.lockQueue === true} disabled={!host} onChange={(lockQueue) => set({ lockQueue })} />
-          {host && <Row title={t('removed.title')} strong more end={bans.length ? String(bans.length) : ''} onPress={() => onOpen('removed')} />}
+          {host && <Row title={t('removed.title')} more end={bans.length ? String(bans.length) : ''} onPress={() => onOpen('removed')} />}
         </Rows>
         {host && !owner && <Words kind="small" tone="soft">{t('about.stand')}</Words>}
       </ScrollView>

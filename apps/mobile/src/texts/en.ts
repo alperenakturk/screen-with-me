@@ -7,7 +7,7 @@ export const en = {
   'home.new': 'New room',
   'home.back': 'Back to the room',
   'home.settings': 'Settings',
-  'home.empty': 'Nobody is there right now',
+  'home.empty': 'Nobody is there now',
   'home.one': '{a} is there',
   'home.two': '{a} and {b} are there',
   'home.many': '{a}, {b} and {n} more are there',
@@ -19,8 +19,7 @@ export const en = {
   'home.forget.yes': 'Forget',
   'cancel': 'Cancel',
   'ok': 'OK',
-  'on': 'On',
-  'off': 'Off',
+  'party.all': 'For everyone in the room',
   'back': 'Back',
   'close': 'Close',
 
@@ -232,6 +231,8 @@ export const en = {
   'settings.home': 'Home',
   'settings.me': 'Your name in new rooms',
   'settings.me.here': 'Your name here and in new rooms',
+  'settings.party': 'Show party lights',
+  'settings.party.body': 'When somebody turns them on in a room. Off: only you do not see them.',
   'settings.privacy': 'Privacy',
   'settings.terms': 'Terms',
 

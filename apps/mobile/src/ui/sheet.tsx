@@ -105,7 +105,7 @@ const styles = StyleSheet.create({
   edge: { position: 'absolute', left: 0, top: 0 },
   handle: { position: 'absolute', top: 8, alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: color.line },
   head: { flexDirection: 'row', alignItems: 'center', paddingLeft: 22, paddingRight: 10, paddingTop: 16, paddingBottom: 4, minHeight: 62, gap: 8 },
-  led: { paddingLeft: 14, gap: 12 },
+  led: { gap: 12 },
   titles: { flex: 1 },
   title: { fontFamily: font.title, fontSize: 21, lineHeight: 26 },
   body: { flex: 1 },

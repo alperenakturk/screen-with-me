@@ -115,11 +115,14 @@ export function Item({ title, body, lead, end, chosen, look: tone, disabled = fa
   );
 }
 
-export function PlainSwitch({ title, value, onChange }: { title: string; value: boolean; onChange(on: boolean): void }) {
+export function PlainSwitch({ title, body, value, onChange }: { title: string; body?: string; value: boolean; onChange(on: boolean): void }) {
   const look = useLook();
   return (
-    <Pressable accessibilityRole="switch" accessibilityLabel={title} accessibilityState={{ checked: value }} onPress={() => onChange(!value)} style={styles.item}>
-      <Text style={[styles.text, styles.words, { color: look.text }]}>{title}</Text>
+    <Pressable accessibilityRole="switch" accessibilityLabel={title} {...(body ? { accessibilityHint: body } : {})} accessibilityState={{ checked: value }} onPress={() => onChange(!value)} style={styles.item}>
+      <View style={styles.words}>
+        <Text style={[styles.text, { color: look.text }]}>{title}</Text>
+        {body && <Text style={[styles.small, { color: look.soft }]}>{body}</Text>}
+      </View>
       <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <Switch value={value} trackColor={{ true: look.press, false: look.line }} thumbColor="#ffffff" />
       </View>
