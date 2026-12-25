@@ -83,7 +83,8 @@ export function playerPage({ videoId, start, key, appId }: PageOptions): string 
     report();
   };
   const watch = () => {
-    if (over || warming || warm) return;
+    // Right after a load YouTube still tells of the video before, and its length is 0 until it knows the new one.
+    if (!player || over || warming || warm || old) return;
     const real = player.getPlayerState();
     const time = player.getCurrentTime() || 0;
     const length = player.getDuration() || 0;
@@ -92,7 +93,7 @@ export function playerPage({ videoId, start, key, appId }: PageOptions): string 
     const by = before ? before.time + ((now - before.now) / 1000) * (player.getPlaybackRate() || 1) : 0;
     if (before && before.wished && now - before.now < ${JUMP_MS} && time >= ${START_S} && Math.abs(time - by) > ${OLD_S}) return;
     ran = real === 1 || real === 3 ? { time, now } : null;
-    if (before && ran && now >= toStart && length <= ${SHORT_S} && time < ${START_S} && before.time >= ${START_S} && by >= length - ${END_S}) finish(length);
+    if (before && ran && now >= toStart && length > 0 && length <= ${SHORT_S} && time < ${START_S} && before.time >= ${START_S} && by >= length - ${END_S}) finish(length);
   };
   const state = () => { const real = player.getPlayerState(); return over ? 0 : warm && real !== 0 ? 5 : real; };
   // The sound is back, whatever comes next.

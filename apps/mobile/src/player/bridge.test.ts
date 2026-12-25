@@ -72,6 +72,19 @@ describe('opening', () => {
     expect(heard.shows.mock.calls).toEqual([[B], [B]]);
   });
 
+  it('a start that YouTube puts somewhere else (the room stood past the video\'s end) is nobody\'s jump', () => {
+    page.ready();
+    line = false;
+    bridge.show(B, 39, false);
+    bridge.message(state({ video: B, state: 5, time: 39, duration: 25 }));
+    heard.opened.mockReset();
+    void bridge.play();
+    for (const [now, time] of [[-1, 0], [3, 0], [1, 0.2]] as const) bridge.message(state({ video: B, state: now, time, duration: 25 }));
+    // The engine begins anew and brings it to the room.
+    expect(heard.opened).toHaveBeenCalledTimes(1);
+    expect(heard.events).toEqual([]);
+  });
+
   it('the same video once more does not begin with its old end', () => {
     page.ready();
     page.jump(600);

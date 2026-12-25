@@ -1,5 +1,5 @@
 import type { Member } from '@swm/shared/protocol';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { Pressable, StyleSheet, View, type GestureResponderEvent } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useSharedValue, withTiming } from 'react-native-reanimated';
@@ -47,6 +47,8 @@ export function Strip({ area, strip, page, at, pill, people, big, hint, next, tu
   const { pull, still } = turning;
   const most = page * PULL_MAX;
   const turn = (way: Way) => { if (!onTurn(way)) pull.value = withTiming(0, SLIDE); };
+  // Gone under the finger (a film begins, a question comes), it lets go of the page.
+  useEffect(() => () => { pull.value = 0; }, [pull]);
   const began = useSharedValue(at);
   const swipe = Gesture.Pan()
     .onBegin(() => { began.value = at; })
@@ -60,13 +62,13 @@ export function Strip({ area, strip, page, at, pill, people, big, hint, next, tu
     });
 
   // A slow phone can lose the way between putting the finger down and lifting it: what looks like a tap was a swipe then.
-  const down = useRef(0);
+  const down = useRef({ y: 0, at });
   const press = {
-    onPressIn: ({ nativeEvent }: GestureResponderEvent) => { down.current = nativeEvent.pageY; },
+    onPressIn: ({ nativeEvent }: GestureResponderEvent) => { down.current = { y: nativeEvent.pageY, at }; },
     onPress: ({ nativeEvent }: GestureResponderEvent) => {
       // A screen reader's press has no place.
-      const way = Number.isFinite(nativeEvent.pageY) ? swipeOf(nativeEvent.pageY - down.current, 0) : null;
-      if (way) turn(way); else onChat();
+      const way = Number.isFinite(nativeEvent.pageY) ? swipeOf(nativeEvent.pageY - down.current.y, 0) : null;
+      if (!way) onChat(); else if (down.current.at === at) turn(way);
     },
   };
   const words = `${pill.title}. ${pill.line}`;

@@ -310,6 +310,7 @@ export const en = {
   'row.shorts': 'new Shorts keep coming',
   'row.videos': 'new videos keep coming',
   'row.paused': 'no new ones for now',
+  'row.locked': 'waits, only the host adds here',
   'row.stop': 'Stop',
   'row.stop.say': 'Stop: no new ones come by themselves',
   'queue.locked': 'Only the host changes the queue here. You can vote.',

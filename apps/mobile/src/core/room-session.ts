@@ -86,6 +86,7 @@ const BUSY_SPREAD_MS = 1000;
 const OPEN_TRIES = 2;
 /** So long the room may take to say what comes after "next" or "back". */
 const MOVE_MS = 2500;
+/** Where there may be nothing before this one: so long after the answer should have come, nothing will. */
 const UNSURE_MS = 1000;
 /** A page that broke while nobody looked may say so only now. */
 const BACK_MS = 3000;
@@ -200,7 +201,7 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
       detach();
       bridge.pause();
     }
-    moveTimer = setTimeout(stay, sure ? MOVE_MS : UNSURE_MS);
+    moveTimer = setTimeout(stay, sure ? MOVE_MS : Math.min(MOVE_MS, UNSURE_MS + 2 * (clock.rtt ?? 0)));
     return true;
   }
   /** The room has answered, or will not. */
@@ -210,9 +211,11 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
     store.player({ moving: null });
   }
   /** It did not go along: the video here goes on where the room is. */
-  function stay() {
-    if (!store.get().player.moving) return;
-    if (!stands) store.tell('first');
+  function stay(refused = false) {
+    const { moving } = store.get().player;
+    if (!moving) return;
+    // The room says nothing where there is nothing to go back to; it remembers fewer than this phone.
+    if (moving === 'prev' && !refused) store.tell('first');
     moved();
     settle();
   }
@@ -312,7 +315,7 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
         const secret = pending.find(({ to }) => to !== null);
         const back = message.code === 'rate_limited' ? pending[0] : message.code === 'private_gone' ? secret : undefined;
         if (back) { pending = pending.filter((one) => one !== back); store.unsent(back.text, back.to); }
-        if (message.code === 'not_host' || message.code === 'rate_limited') { undo(); stay(); }
+        if (message.code === 'not_host' || message.code === 'rate_limited') { undo(); stay(true); }
         if (message.code === 'join_busy') {
           line.close();
           if (++busy > BUSY_TRIES) store.receive({ t: 'error', code: 'room_full' });

@@ -310,6 +310,7 @@ export const tr: Record<TextKey, string> = {
   'row.shorts': 'yeni Shorts kendiliğinden geliyor',
   'row.videos': 'yeni videolar kendiliğinden geliyor',
   'row.paused': 'şimdilik yenisi gelmiyor',
+  'row.locked': 'bekliyor, burada yalnızca yönetici ekliyor',
   'row.stop': 'Durdur',
   'row.stop.say': 'Durdur: kendiliğinden yenisi gelmesin',
   'queue.locked': 'Bu odada sırayı sadece yönetici değiştirir. Sen oy verebilirsin.',

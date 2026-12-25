@@ -229,6 +229,8 @@ export function createBridge({ now, onOpened, onLost, onShows, onRefused }: Brid
     const stopping = !stopped && !wants;
     if (stopping && m.state === 1 && before) report = { ...report, time: shown };
     const slid = stopping && m.state !== 1 && Math.abs(getTime() - shown) > STEP_S;
+    // Told to play from where it stood ready, it may begin somewhere else: at 0, when that place is past its end.
+    const strayed = wants && (before?.state === 5 || before?.state === -1) && Math.abs(getTime() - shown) > STEP_S && now() - touchedAt >= TOUCH_MS;
     if (changed && m.state === 1) ranAt = now();
     if (m.state === 1 || m.state === 3) begun = true; else stopped = true;
     const ours = m.state === 2 ? !begun || now() < ourPause : m.state === 1 && (!stopped || now() < ourPlay);
@@ -240,7 +242,7 @@ export function createBridge({ now, onOpened, onLost, onShows, onRefused }: Brid
     if (opening || !before) return opened();
     // The page was away or behind (a busy phone), or our jump ended somewhere else or too early. Where the video is by now is
     // for the engine a fresh start, not somebody's jump.
-    if (astray || missed || slid || (before.state === 1 && m.at - before.at > SILENT_MS) || (unheard && Math.abs(getTime() - shown) > STEP_S)) return onOpened();
+    if (astray || missed || slid || strayed || (before.state === 1 && m.at - before.at > SILENT_MS) || (unheard && Math.abs(getTime() - shown) > STEP_S)) return onOpened();
     if (changed && !ours && m.state === 1) listener?.('play');
     if (changed && !ours && m.state === 2) listener?.('pause');
     if (m.rate !== before.rate) listener?.('ratechange');
@@ -349,6 +351,8 @@ export function createBridge({ now, onOpened, onLost, onShows, onRefused }: Brid
       start = seconds;
       notPlaced();
       warm = false;
+      // It is not over any more, or a room that plays it in a loop would wait for it.
+      if (state() === 0) report = null;
       placed = setTimeout(() => { placed = null; tell((p) => p.load(video, start, false, 0)); }, 0);
     },
     setRate(rate) { tell((p) => p.rate(rate)); },

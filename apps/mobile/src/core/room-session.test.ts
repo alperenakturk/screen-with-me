@@ -425,6 +425,12 @@ describe('watching along', () => {
     page.ready();
     await later(7000);
     expect(line.sent.filter((m) => m.t === 'next')).toEqual([{ t: 'next', from: 's1', end: true }]);
+    // The room begins it again: so does this phone, from its beginning, and not after a wait.
+    line.says({ t: 'state', state: { ...session.store.get().playback!, position: 0, updatedAt: Date.now() }, action: 'next', by: { id: 'system', name: 'Moviemigo' } });
+    await later(1000);
+    expect(page.state).toBe(1);
+    expect(page.time).toBeGreaterThan(0.5);
+    expect(page.time).toBeLessThan(1.2);
   });
 
   it('a pause while the line is down is taken back when the line is there again', async () => {
@@ -584,10 +590,12 @@ describe('watching along', () => {
       await later(2500);
       expect([page.state, moving()]).toEqual([1, null]);
       expect(Math.abs(page.time - roomTime())).toBeLessThan(1);
+      // The room remembers fewer videos than this phone.
+      expect(session.store.get().notice?.code).toBe('first');
       session.next();
       await later(100);
       line.says({ t: 'error', code: 'not_host' });
-      expect(moving()).toBeNull();
+      expect([moving(), session.store.get().notice?.code]).toEqual([null, 'not_host']);
       await later(2000);
       expect([page.state, Math.abs(page.time - roomTime()) < 1]).toEqual([1, true]);
       expect(line.kinds()).toEqual(['prev', 'next']);
@@ -606,6 +614,15 @@ describe('watching along', () => {
       await later(2000);
       expect([page.video, page.state, moving()]).toEqual([B, 1, null]);
       expect(line.kinds()).toEqual(['prev', 'prev']);
+    });
+
+    it('waits longer for that answer on a slow line', async () => {
+      await watching();
+      line.options.clock.addSample(Date.now() - 1800, Date.now() - 900);
+      for (let i = 0; i < 12; i++) line.options.clock.addSample(Date.now() - 1800, Date.now() - 900);
+      session.prev(false);
+      await later(1900);
+      expect([moving(), session.store.get().notice]).toEqual(['prev', null]);
     });
 
     it('knows whether somebody moved on or the video was simply over', async () => {

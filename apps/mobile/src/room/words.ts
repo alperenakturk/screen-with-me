@@ -62,10 +62,11 @@ export function stateWords(member: Member, { waiting, hostId, blocked }: Pick<Ro
 }
 
 /** What keeps the queue filled. A topic is told in my language; words of somebody I blocked are left out. */
-export function rowWords({ feed, blocked }: Pick<RoomState, 'feed' | 'blocked'>): string | null {
+export function rowWords({ feed, blocked, settings, hostId }: Pick<RoomState, 'feed' | 'blocked' | 'settings' | 'hostId'>): string | null {
   if (!feed) return null;
   const of = feed.source.kind === 'pool' ? t(`topic.${feed.source.pool}`) : blocked.includes(feed.by) ? null : feed.label;
-  const does = t(feed.paused ? 'row.paused' : feed.kind === 'shorts' ? 'row.shorts' : 'row.videos');
+  const locked = !mayAdd({ settings, hostId, me: feed.by });
+  const does = t(locked ? 'row.locked' : feed.paused ? 'row.paused' : feed.kind === 'shorts' ? 'row.shorts' : 'row.videos');
   return of === null ? does : t('row.of', { of, does });
 }
 

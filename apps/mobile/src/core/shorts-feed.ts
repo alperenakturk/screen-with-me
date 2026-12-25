@@ -7,6 +7,7 @@ import type { RoomState } from './room-store.ts';
  * A row of videos that never ends: the room says what it follows (`RoomState.feed`), and the phone or tab of one person
  * (`by`) keeps the queue filled. The same rules as on the site (apps/web/src/ui/shorts-feed.ts), because both take turns
  * in one room: who runs it may leave, and somebody else goes on.
+ * One difference: a row started while a film plays fills the queue behind it at once, so whoever picked it sees that it works.
  */
 const LOW: Record<FeedKind, number> = { shorts: 3, videos: 2 };
 /** Added at a time; the rest of the page waits. */

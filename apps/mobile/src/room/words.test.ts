@@ -44,11 +44,15 @@ describe('the words of a room', () => {
   it('says what keeps the queue filled: a topic in my language, no words of somebody I blocked', () => {
     const row = { kind: 'shorts', label: 'Hayvanlar', source: { kind: 'pool', pool: 'animals' }, by: 'sam', paused: false, steers: 0 } as const;
     const typed = { ...row, kind: 'videos', label: 'lofi', source: { kind: 'topic', q: 'lofi' } } as const;
-    expect(rowWords({ feed: null, blocked: [] })).toBeNull();
-    expect(rowWords({ feed: row, blocked: ['sam'] })).toBe('Animals: new Shorts keep coming');
-    expect(rowWords({ feed: typed, blocked: [] })).toBe('lofi: new videos keep coming');
-    expect(rowWords({ feed: typed, blocked: ['sam'] })).toBe('new videos keep coming');
-    expect(rowWords({ feed: { ...row, paused: true }, blocked: [] })).toBe('Animals: no new ones for now');
+    const open = { settings: { waitForAll: true }, hostId: 'alex' };
+    expect(rowWords({ ...open, feed: null, blocked: [] })).toBeNull();
+    expect(rowWords({ ...open, feed: row, blocked: ['sam'] })).toBe('Animals: new Shorts keep coming');
+    expect(rowWords({ ...open, feed: typed, blocked: [] })).toBe('lofi: new videos keep coming');
+    expect(rowWords({ ...open, feed: typed, blocked: ['sam'] })).toBe('new videos keep coming');
+    expect(rowWords({ ...open, feed: { ...row, paused: true }, blocked: [] })).toBe('Animals: no new ones for now');
+    // Sam's phone fills it, and only the host may add.
+    expect(rowWords({ settings: { waitForAll: true, lockQueue: true }, hostId: 'alex', feed: row, blocked: [] })).toBe('Animals: waits, only the host adds here');
+    expect(rowWords({ settings: { waitForAll: true, lockQueue: true }, hostId: 'sam', feed: row, blocked: [] })).toBe('Animals: new Shorts keep coming');
   });
 
   it('has a sentence for every "no", and none for what the app asks again by itself', () => {

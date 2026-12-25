@@ -239,7 +239,8 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
     const sure = way === 'next' || sureBack(pages);
     if (!(way === 'next' ? session.next() : session.prev(sure))) return false;
     if (hint) { swiped.set(true); setHint(false); }
-    return sure;
+    // Only a Short's page turns by itself; anything else waits for the room where it is.
+    return sure && pages.shorts.has(pages.here);
   };
   const tablet = layout.kind === 'tablet-wide' || layout.kind === 'tablet-tall';
   /** In this order the row under the faces shows them; `Dock` says how a new one joins. */

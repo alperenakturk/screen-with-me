@@ -219,6 +219,25 @@ describe('a Short that begins again by itself (YouTube says no "ended" there)', 
       expect(page.sent.at(-1)).toMatchObject({ state: 1 });
     }
   });
+
+  it('nor a film that comes in the middle, while YouTube still tells of the Short before, or of nothing yet', () => {
+    for (const nothing of [false, true]) {
+      const page = playing(0.4);
+      page.player.getDuration = () => (nothing ? 0 : 20);
+      page.tell('load', 'M7lc1UVf-VE', 300, true);
+      if (nothing) page.player.url = 'https://www.youtube.com/watch?v=M7lc1UVf-VE';
+      page.change(3);
+      at(page, nothing ? 0 : 0.4);
+      at(page, nothing ? 0 : 0.6);
+      page.player.url = 'https://www.youtube.com/watch?v=M7lc1UVf-VE';
+      page.player.getDuration = () => 6000;
+      page.change(1);
+      at(page, 300);
+      at(page, 300.2);
+      expect(page.player.pauseVideo).not.toHaveBeenCalled();
+      expect(page.sent.at(-1)).toMatchObject({ state: 1, time: 300.2 });
+    }
+  });
 });
 
 describe('warming up', () => {
