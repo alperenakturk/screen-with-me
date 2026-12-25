@@ -80,3 +80,9 @@ export class ServerClock implements Clock {
     return Math.min(...this.samples.map((s) => s.rtt));
   }
 }
+
+/**
+ * A planned time to show: the estimate of the server's clock moves by some hundredths of a second, so a film time of
+ * 21:00 can come back as 20:59:59.9 and must still read 21:00.
+ */
+export const toMinute = (at: number): number => Math.round(at / 60_000) * 60_000;

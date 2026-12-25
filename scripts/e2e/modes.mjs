@@ -71,6 +71,36 @@ host.send({ t: 'party', on: false });
 await lights(guest, false, 'host party off');
 ok(true, 'Party lights: the host still switches them there');
 
+// The next video, with "only the host controls" on: the host's to ask for. A video that is over is told by any player.
+const playing = (id, label) => guest.wait((m) => m.t === 'state' && m.state.item?.media.id === id && !m.state.paused, label);
+host.send({ t: 'load', media: { kind: 'youtube', id: 'M7lc1UVf-VE' } });
+const one = (await playing('M7lc1UVf-VE', 'host loads')).state.item.id;
+for (const id of ['jNQXAC9IVRw', 'aqz-KE-bpKQ']) host.send({ t: 'enqueue', media: { kind: 'youtube', id } });
+await guest.wait((m) => m.t === 'queue' && m.queue.length === 2, 'two queued');
+guest.inbox.length = 0;
+guest.send({ t: 'next', from: one });
+const answer = await guest.wait((m) => m.t === 'error' || m.t === 'state', 'guest next');
+ok(answer.code === 'not_host', `Host mode: the next video is the host's to ask for (${answer.t} ${answer.code ?? answer.action})`);
+guest.send({ t: 'next', from: one, end: true });
+const two = (await playing('jNQXAC9IVRw', 'over on a guest\'s player')).state.item.id;
+ok(true, 'Host mode: a video that is over on a guest\'s player still moves the room on');
+host.send({ t: 'pause', position: 3, at: Date.now() });
+await guest.wait((m) => m.t === 'state' && m.state.paused, 'host pauses the second');
+guest.inbox.length = 0;
+guest.send({ t: 'next', from: two, end: true });
+// wait-ok: nothing may come, neither a new video nor a refusal.
+await sleep(500);
+ok(!guest.inbox.some((m) => m.t === 'state' || m.t === 'error'), 'Host mode: a video that stands still is not over, whatever a guest\'s player says');
+host.send({ t: 'next', from: two });
+await playing('aqz-KE-bpKQ', 'host next');
+ok(true, 'Host mode: the host goes to the next video');
+host.send({ t: 'load', media: { kind: 'youtube', id: 'dQw4w9WgXcQ' } });
+await playing('dQw4w9WgXcQ', 'the first one again');
+host.send({ t: 'pause', position: 10, at: Date.now() });
+await guest.wait((m) => m.t === 'state' && m.state.paused, 'and paused');
+guest.inbox.length = 0;
+host.inbox.length = 0;
+
 // Sırayı kilitle
 host.send({ t: 'settings', lockQueue: true });
 await guest.wait((m) => m.t === 'settings' && m.settings.lockQueue, 'lockQueue');

@@ -271,11 +271,13 @@ async function unnamed(page) {
   }));
   // CI (16 Nov 2026): the zoom is a 0.25 s transition; read after a fixed 400 ms on a busy runner it was still on its
   // way (scale under 1.9). Wait for the zoomed state itself.
-  const zoomedOk = (z) => z.zoomed && z.q === '0' && z.scale > 1.9 && z.whole;
+  // Fleets are shuffled: with a five-cell ship on A1–A5 the first free cell is A6, in the next quarter (CI, 25 Dec 2026).
+  const quarterOf = (cell) => String((cell >= 50 ? 2 : 0) + (cell % 10 >= 5 ? 1 : 0));
+  const zoomedOk = (z) => z.zoomed && z.q === quarterOf(other) && z.scale > 1.9 && z.whole;
   await until(async () => zoomedOk(await zoom()), 4000);
   const z1 = await zoom();
   check(aimed.cells.length === 1 && aimed.cells[0] === other && /aiming at [A-J]\d+/i.test(aimed.status) && /fire at [A-J]\d+/i.test(aimed.fire), "phone: Sam's first tap only aims (crosshair, the cell's name, a Fire button)", aimed);
-  check(z1.zoomed && z1.q === '0' && z1.scale > 1.9 && z1.whole, 'phone: the first tap zooms into that quarter (cells twice as big), "Whole sea" shows (44 px)', JSON.stringify(z1));
+  check(zoomedOk(z1), 'phone: the first tap zooms into that quarter (cells twice as big), "Whole sea" shows (44 px)', JSON.stringify({ cell: other, ...z1 }));
   // B2's find (0.9.97.118): "Whole sea" never sits over the zoomed grid (it covered H10 in the bottom-right quarter).
   const clear = await sam.page.evaluate(() => {
     const f = document.querySelector('#game-stage .sea-theirs .sea-zoom').getBoundingClientRect();
@@ -301,7 +303,7 @@ async function unnamed(page) {
   const tapped = { zoom: await zoom(), shot: (await cellsWith(alex.page, 'mine', 'miss')).includes(samMiss) };
   await until(async () => {
     const z = await zoom();
-    return z.zoomed && z.q === '3';
+    return z.zoomed && z.q === quarterOf(samMiss);
   }, 6000);
   const z3 = await zoom();
   const why = async () =>
@@ -315,7 +317,8 @@ async function unnamed(page) {
       phone: await sam.page.evaluate(() => matchMedia('(max-width: 700px), (pointer: coarse) and (max-height: 500px)').matches),
       state: (await run(sam.page, 'seaBattle.state').catch((e) => ({ text: String(e) }))).text,
     });
-  check(z3.zoomed && z3.q === '3', 'phone: a tap in another corner zooms into that quarter', z3.zoomed && z3.q === '3' ? '' : await why());
+  const there = z3.zoomed && z3.q === quarterOf(samMiss);
+  check(there, 'phone: a tap in another corner zooms into that quarter', there ? '' : await why());
   await sam.page.click(`#game-stage .sea-theirs .sea-cell[data-cell="${samMiss}"]`);
   check(!!(await until(() => turnOf())), "Sam's miss (the second tap) passes the turn back");
   check(!!(await until(async () => (await cellsWith(alex.page, 'mine', 'miss')).includes(samMiss))), 'phone: the second tap shot the cell');
