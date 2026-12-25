@@ -134,6 +134,93 @@ it('counts what it was told, and says nothing between a new video and YouTube\'s
   expect(page.sent.at(-1)).toMatchObject({ t: 'state', state: 5, done: 3 });
 });
 
+describe('a Short that begins again by itself (YouTube says no "ended" there)', () => {
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
+  const at = (page: ReturnType<typeof run>, time: number) => { page.player.time = time; vi.advanceTimersByTime(250); page.tick(); };
+  const playing = (from: number) => {
+    const page = run();
+    page.ready();
+    page.tell('play');
+    page.change(1);
+    at(page, from);
+    page.sent.length = 0;
+    return page;
+  };
+
+  it('is over for the room, and stands', () => {
+    for (const busy of [false, true]) {
+      const page = playing(busy ? 98 : 99.8);
+      // A busy phone looks late.
+      if (busy) vi.advanceTimersByTime(1600);
+      page.player.time = 0;
+      page.change(3);
+      expect(page.player.pauseVideo).toHaveBeenCalledTimes(1);
+      page.change(1);
+      at(page, 0.1);
+      page.change(2);
+      expect(page.sent.length).toBeGreaterThan(2);
+      for (const said of page.sent) expect(said).toMatchObject({ t: 'state', state: 0, time: 100 });
+      expect(page.player.pauseVideo).toHaveBeenCalledTimes(2);
+    }
+  });
+
+  it('is noticed without a word from YouTube too', () => {
+    const page = playing(99.9);
+    at(page, 0.1);
+    expect(page.sent.at(-1)).toMatchObject({ state: 0, time: 100 });
+  });
+
+  it('plays again when somebody presses play, or the room does', () => {
+    for (const press of [(page: ReturnType<typeof run>) => page.change(1), (page: ReturnType<typeof run>) => { page.tell('play'); page.change(1); }, (page: ReturnType<typeof run>) => { page.tell('seek', 0); page.change(1); }]) {
+      const page = playing(99.9);
+      at(page, 0.1);
+      page.change(2);
+      press(page);
+      at(page, 0.3);
+      expect(page.sent.at(-1)).toMatchObject({ state: 1, time: 0.3 });
+    }
+  });
+
+  it('the room is at its end, or as good as there, and this phone jumps after it', () => {
+    const past = playing(50);
+    past.tell('seek', 101);
+    expect(past.player.seekTo).not.toHaveBeenCalled();
+    expect(past.sent.at(-1)).toMatchObject({ state: 0, time: 100 });
+    const near = playing(50);
+    near.tell('seek', 99.5);
+    // Still the old time.
+    at(near, 50.2);
+    at(near, 0);
+    expect(near.sent.at(-1)).toMatchObject({ state: 0, time: 100 });
+    // A long video ends as ever, and may be a live one that has grown.
+    const long = playing(50);
+    long.player.getDuration = () => 700;
+    long.tell('seek', 701);
+    expect(long.player.seekTo).toHaveBeenLastCalledWith(701, true);
+  });
+
+  it('is none of these: our own jump to the start, a person\'s in the middle, the next video', () => {
+    const ours = playing(99.9);
+    ours.tell('seek', 0);
+    at(ours, 99.95);
+    at(ours, 0.1);
+    const persons = playing(50);
+    at(persons, 0.2);
+    const next = playing(99.9);
+    next.tell('load', 'M7lc1UVf-VE', 0, true);
+    next.player.url = 'https://www.youtube.com/watch?v=M7lc1UVf-VE';
+    next.change(-1);
+    at(next, 0);
+    next.change(1);
+    at(next, 0.2);
+    for (const page of [ours, persons, next]) {
+      expect(page.player.pauseVideo).not.toHaveBeenCalled();
+      expect(page.sent.at(-1)).toMatchObject({ state: 1 });
+    }
+  });
+});
+
 describe('warming up', () => {
   beforeEach(() => { vi.useFakeTimers(); });
   afterEach(() => { vi.useRealTimers(); });

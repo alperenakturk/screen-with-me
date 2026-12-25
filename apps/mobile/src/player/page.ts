@@ -12,6 +12,14 @@ const WARM_MS = 8000;
 const HUSH_MS = 2000;
 /** So close to the start going back is not worth it. */
 const NEAR_MS = 150;
+/** So close to its end, in seconds, a Short that is suddenly at its start again has run over. */
+const END_S = 0.7;
+const START_S = 1;
+/** YouTube takes no longer Short than three minutes. */
+const SHORT_S = 181;
+/** A jump we asked for may take this long; an old time further than this from the new one is from before. */
+const JUMP_MS = 3000;
+const OLD_S = 2;
 
 /** Our page's key is only in this script: other frames cannot read it, and a page that replaces ours does not have it. */
 export function playerPage({ videoId, start, key, appId }: PageOptions): string {
@@ -54,7 +62,39 @@ export function playerPage({ videoId, start, key, appId }: PageOptions): string 
   let cooling = false;
   let soundAt = 0;
   let silentUntil = 0;
-  const state = () => { const real = player.getPlayerState(); return warm && real !== 0 ? 5 : real; };
+  // In the look YouTube gives some Shorts a video never ends: it begins again by itself, without a word. For the room it is
+  // over all the same, so it is stopped there and counts as ended ("over" = its length) until somebody plays it.
+  let over = 0;
+  let halting = false;
+  let ran = null;
+  let toStart = 0;
+  const jumps = (seconds) => {
+    over = 0;
+    halting = false;
+    toStart = seconds < ${START_S} ? Date.now() + ${JUMP_MS} : 0;
+    ran = toStart ? null : { time: seconds, now: Date.now(), wished: true };
+  };
+  const finish = (length) => {
+    over = length;
+    halting = true;
+    plays = false;
+    quietUntil = 0;
+    player.pauseVideo();
+    report();
+  };
+  const watch = () => {
+    if (over || warming || warm) return;
+    const real = player.getPlayerState();
+    const time = player.getCurrentTime() || 0;
+    const length = player.getDuration() || 0;
+    const now = Date.now();
+    const before = ran;
+    const by = before ? before.time + ((now - before.now) / 1000) * (player.getPlaybackRate() || 1) : 0;
+    if (before && before.wished && now - before.now < ${JUMP_MS} && time >= ${START_S} && Math.abs(time - by) > ${OLD_S}) return;
+    ran = real === 1 || real === 3 ? { time, now } : null;
+    if (before && ran && now >= toStart && length <= ${SHORT_S} && time < ${START_S} && before.time >= ${START_S} && by >= length - ${END_S}) finish(length);
+  };
+  const state = () => { const real = player.getPlayerState(); return over ? 0 : warm && real !== 0 ? 5 : real; };
   // The sound is back, whatever comes next.
   const endWarming = () => {
     if (!warming) return;
@@ -93,12 +133,13 @@ export function playerPage({ videoId, start, key, appId }: PageOptions): string 
   const shows = () => { const named = /[?&]v=([\\w-]{11})(?:&|#|$)/.exec(player.getVideoUrl() || ''); return named ? named[1] : wanted; };
   const report = () => {
     if (!player || warming || Date.now() < Math.max(quietUntil, silentUntil)) return;
-    send({ t: 'state', video: shows(), state: state(), time: Math.max(0, player.getCurrentTime() || 0), duration: Math.max(0, player.getDuration() || 0), rate: player.getPlaybackRate() || 1, loaded: Math.min(1, Math.max(0, player.getVideoLoadedFraction() || 0)), at: Date.now(), done });
+    send({ t: 'state', video: shows(), state: state(), time: over || Math.max(0, player.getCurrentTime() || 0), duration: Math.max(0, player.getDuration() || 0), rate: player.getPlaybackRate() || 1, loaded: Math.min(1, Math.max(0, player.getVideoLoadedFraction() || 0)), at: Date.now(), done });
   };
   // Without "play" it only gets the video ready: the room is paused, or starts it in a moment.
   // Right after it YouTube still tells how the video before stood, so nothing is said until something changes.
   const show = ({ play, until, ...video }) => {
     endWarming();
+    jumps(video.startSeconds);
     warm = false;
     silentUntil = 0;
     plays = play;
@@ -111,6 +152,12 @@ export function playerPage({ videoId, start, key, appId }: PageOptions): string 
   const changed = ({ data }) => {
     quietUntil = 0;
     if (old && data !== 0 && data !== 2 && shows() === wanted) { old = false; send({ t: 'opens', video: wanted }); }
+    watch();
+    if (over) {
+      if (data === 2) halting = false;
+      // Stopped it was; so somebody has pressed play.
+      if (data === 1 && !halting) jumps(0); else return report();
+    }
     // The video before may still have its last word.
     if (warming) { if (data === 1 && shows() === wanted) cool(); return; }
     // The picture may move on for a moment after it was told to stop; the next time it moves somebody has pressed play.
@@ -148,11 +195,12 @@ export function playerPage({ videoId, start, key, appId }: PageOptions): string 
     // YouTube sometimes drops a play that comes right after it got ready.
     if (warming && ++warming.ticks % 3 === 0 && [-1, 5].includes(player.getPlayerState())) player.playVideo();
     // It must stand while it waits: told again until it does.
-    if (warm && cooling && player.getPlayerState() === 1) player.pauseVideo();
+    if (((warm && cooling) || halting) && player.getPlayerState() === 1) player.pauseVideo();
+    watch();
     if (state() === 1 || ++quarter % 4 === 0) report();
   }, 250);
   const commands = {
-    play: () => { if (player) { endWarming(); warm = false; plays = true; player.playVideo(); } },
+    play: () => { if (player) { endWarming(); if (over) jumps(0); warm = false; plays = true; player.playVideo(); } },
     pause: () => { plays = false; if (early) early.play = early.until = 0; if (warming) { warming.until = 0; cool(); } else if (player) player.pauseVideo(); },
     prime: () => {
       if (!player || warming || warm || ![-1, 5].includes(player.getPlayerState())) return;
@@ -161,6 +209,10 @@ export function playerPage({ videoId, start, key, appId }: PageOptions): string 
     seek: (seconds) => {
       if (!player) return;
       if (warming || warm) return show({ videoId: wanted, startSeconds: seconds, play: false });
+      const length = player.getDuration() || 0;
+      // There the same Short would begin again at once.
+      if (plays && length > 0 && length <= ${SHORT_S} && seconds > length - ${END_S} / 2) return finish(length);
+      jumps(seconds);
       // YouTube starts a video that only stands ready, or is over, when it is told to jump. Ours waits at the new place.
       if (plays || [1, 2, 3].includes(player.getPlayerState())) player.seekTo(seconds, true);
       else show({ videoId: wanted, startSeconds: seconds, play: false });
