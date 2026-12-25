@@ -156,21 +156,6 @@ budget (44 bytes free), so the next room card moves code out first. YTQ1 and the
 - Owner's pick: "important and urgent" (Planner chat, 15 Nov 2026).
 
 ## Proposed
-### GL10. Side games first-look leftovers and old game harnesses (GL9, 2 Dec 2026; Game Studio)
-- Why: empty bands below the side games at desktop and on a phone; Five Frames' cells off-centre (phone, laptop,
-  desktop); the upright tablet's free window leaves an empty band on its left; Snack Bar on the upright tablet sits at a
-  thin 0.005 margin in `snack-special`; old harnesses not in CI fail: `snack-bar` ("On the side" tab, badge wall),
-  `garden` (796 × 460 wide-low), `side-games-polish` (1920 opens at 1.25, Five Frames' first cards), `five-frames`
-  (needs Vite dev).
-- Done when: each fixed or answered with a reason; the old harnesses pass and join the games job, or are deleted with a
-  reason in the reference; first look.
-- Owner's pick: none needed (owner's rule 28 Nov: no big empty spaces).
-- Checked 18 Dec 2026 (local, built main): `garden` still fails "a wide, low window: the sill beside the pot's card" (the
-  sill goes under it at 796 × 460); `snack-bar` fails two: one stand row with an empty band under "+3 more" in the
-  smallest free window (900 × 560; GL11 lets a snug window go down to one stand, so the check or the reserve is out of
-  date), and the badge wall with decorations clipped (grid 241 × 162 in 240 × 137: 41 badges in nine columns, a fixed
-  30 px glyph in a ~26 px cell). `garden` writes its screenshots over the tracked `scripts/harness/garden/*.png`.
-
 ### EXT-SHADOW. The overlay in a closed shadow root (EXT-REVIEW P1, 2 Dec 2026; lane B)
 - Why: ad blockers' hide rules and page CSS can hide or bend the overlay iframe; a custom element in a closed shadow
   root with no inline style is out of their reach. No visible change.
