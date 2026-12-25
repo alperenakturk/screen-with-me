@@ -14,7 +14,7 @@ import { TablePlace, useCalled } from '../games/table-place.tsx';
 import { hasRow, TableRow } from '../games/table-row.tsx';
 import { say as sayGame } from '../games/texts/common.ts';
 import { goHome, shared } from '../go.ts';
-import { roomLayout, toastPlace, type LayoutInput, type Rect, type RoomLayout } from '../layout/room-layout.ts';
+import { besideWords, roomLayout, toastPlace, type LayoutInput, type Rect, type RoomLayout } from '../layout/room-layout.ts';
 import { useLanguage } from '../phone.ts';
 import { t } from '../texts/index.ts';
 import { ask } from '../ui/ask.ts';
@@ -242,7 +242,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   );
   const door = notice?.kind === 'door' ? notice : null;
   const noticeIn = (r: Rect, what: NonNullable<typeof notice>) => (
-    <View style={at(r)}><NoticeBar notice={what} me={me} session={session} wide={r.w >= 330 * Math.max(1, fontScale)} onAdd={mayAdd ? add : null} onSay={say} /></View>
+    <View style={at(r)}><NoticeBar notice={what} me={me} session={session} wide={besideWords(r.w, fontScale)} onAdd={mayAdd ? add : null} onSay={say} /></View>
   );
   /** The chat as a table shows it: whoever stands at the door can be answered there too. */
   const chatAtTable = (r: Rect) => {

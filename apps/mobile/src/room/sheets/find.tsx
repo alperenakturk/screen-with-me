@@ -6,7 +6,7 @@ import { ActivityIndicator, FlatList, Image, Pressable, StyleSheet, View } from 
 import { readLink } from '../../core/links.ts';
 import { isOff, ORIGIN, site } from '../../phone.ts';
 import { getLanguage, t, type TextKey } from '../../texts/index.ts';
-import { Button } from '../../ui/button.tsx';
+import { Button, Round } from '../../ui/button.tsx';
 import { FaceRow } from '../../ui/face.tsx';
 import { Field, type Input } from '../../ui/field.tsx';
 import { Sheet } from '../../ui/sheet.tsx';
@@ -144,7 +144,10 @@ export function Find({ session, state, place, whole, floating, safe, start, stil
         <View style={[styles.row, styles.wrap]}>
           {!linked && !links && chip(true, t('find.shorts'))}
           {!linked && !links && chip(false, t('find.videos'))}
-          <Button small look="bare" icon="paste" label={t('find.paste')} onPress={() => void paste()} style={styles.paste} />
+          {/* On a narrow phone the drawing says it, and so does the field above. */}
+          {wide < 340 && !links
+            ? <View style={styles.paste}><Round icon="paste" look="bare" label={t('find.paste')} onPress={() => void paste()} /></View>
+            : <Button small look="bare" icon="paste" label={t('find.paste')} onPress={() => void paste()} style={styles.paste} />}
         </View>
       </View>
       <FlatList

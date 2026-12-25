@@ -116,7 +116,8 @@ type Placed = Omit<RoomLayout, 'kind' | 'button' | 'apart' | 'seats'> & { seats?
 const EMPTY = { top: null, faceArea: null, tools: null, dock: null, strip: null, panel: null, chat: null, composer: null, notice: null, alone: null, sheet: null } as const;
 
 /** One line of words and a button beside it; in a narrow place the button stands under the words. */
-const lineHeight = (f: Frame, w: number) => (w >= 330 * f.scale ? f.button : f.button + 28 * f.scale);
+export const besideWords = (w: number, scale: number): boolean => w >= 300 * Math.max(1, scale);
+const lineHeight = (f: Frame, w: number) => (besideWords(w, f.scale) ? f.button : f.button + 28 * f.scale);
 /** A card: a title, two or three lines (about 640 points of words), a row of buttons. */
 const cardHeight = (f: Frame, w: number) => 45 + f.button + f.scale * (26 + LINE * Math.ceil((640 * f.scale) / (w - 40)));
 const noticeHeight = (f: Frame, w: number) => (f.notice === 'card' ? cardHeight(f, w) : lineHeight(f, w));
@@ -264,8 +265,8 @@ function phoneRoom(f: Frame): Placed {
   }
   const dock = dockAt(at + row + 10);
   const from = bottom(dock) + 16;
-  // Two lines of the chat stay under it, or the invitation's button.
-  if (until - from >= (f.alone ? f.button : 2 * f.line)) {
+  // Four lines of the chat stay under it, or the invitation's button.
+  if (until - from >= (f.alone ? f.button : 4 * f.line)) {
     const alone = aloneFor(from);
     return { ...base, ...size, faces: 'small', notice, faceArea: rect(16, at, wide, row), dock, alone, chat: alone ? null : chatFor(from) };
   }

@@ -86,7 +86,7 @@ export default function Home() {
   const low = inner < 480;
   const wide = width >= 600;
   const scale = wide && !low ? Math.min(1.93, width / 610) : 1;
-  const left = Math.max(insets.left + 196, width * 0.52);
+  const left = Math.max(insets.left + Math.min(196, width * 0.53), width * 0.52);
   const room = Math.min(width - insets.right - left - 16, 560);
   // Dark words can only be read on the light. What does not fit into it (large text, a low or narrow window) stands under it, in cream.
   const under = fontScale > 1.15 || low || room < 130;
@@ -103,7 +103,7 @@ export default function Home() {
   const clear = Math.max(open * 0.55 + 8, low ? 65 : 0, last || waiting ? 0 : open + 8);
   const name = last ? nameOf(last) : t('first.title');
   const biggest = last ? (scale > 1 ? 54 * scale : 41) : 29 * Math.max(1, scale * 0.9);
-  const face = Math.round(44 * Math.max(1, scale * 0.85));
+  const face = room < 164 ? 36 : Math.round(44 * Math.max(1, scale * 0.85));
   // Under the name: faces, who is there, the way in. The place is kept before we know who is there.
   const rest = lying ? Math.max(face, 48) + 38 : face + (wide ? 38 : 58) + 57;
   const title = titleSize(name, room, { most: Math.round(under ? Math.min(biggest, 34) : biggest), least: 15, lines: last ? (under ? 2 : 3) : 4, ...(last && !under ? { high: (lying ? 1.88 : 2.1) * reach - rest } : {}) });
@@ -121,7 +121,7 @@ export default function Home() {
     </Pressable>
   ) : words;
   const faces = (tone: 'ink' | 'cream') => !!info?.people.length && <FaceRow people={info.people} size={face} edge={tone === 'ink' ? '#ffb552' : color.night} />;
-  const back = (tone: 'ink' | 'cream') => last && <Button small label={t('home.back')} look={tone === 'ink' ? 'ink' : 'gold'} onPress={() => void goIn({ room: last.id })} style={!beside && styles.start} />;
+  const back = (tone: 'ink' | 'cream') => last && <Button small label={t('home.back')} look={tone === 'ink' ? 'ink' : 'gold'} onPress={() => void goIn({ room: last.id })} style={[!beside && styles.start, room < 164 && !under && styles.tight]} />;
   const detail = (tone: 'ink' | 'cream') => (last ? (
     <>
       {beside ? <View style={styles.beside}>{faces(tone)}{back(tone)}</View> : faces(tone)}
@@ -214,6 +214,7 @@ const styles = StyleSheet.create({
   there: { fontSize: 15, lineHeight: 20 },
   body: { fontSize: 16, lineHeight: 21 },
   start: { alignSelf: 'flex-start' },
+  tight: { paddingHorizontal: 10 },
   lower: { position: 'absolute', gap: 14, justifyContent: 'flex-end' },
   below: { gap: 10 },
   beside: { flexDirection: 'row', alignItems: 'center', gap: 16 },
