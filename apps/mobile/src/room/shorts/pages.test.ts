@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { QueueItem } from '@swm/shared/protocol';
 import type { RoomState, Way } from '../../core/room-store.ts';
-import { NO_PAGES, pictures, swipeOf, turned, type Pages } from './pages.ts';
+import { NO_PAGES, pictures, sureBack, swipeOf, turned, type Pages } from './pages.ts';
 
 const short = (n: number): QueueItem => ({ id: `i${n}`, title: null, by: 'Sam', media: { kind: 'youtube', id: `video-000${String(n).padStart(2, '0')}`, short: true } });
 const long = (n: number): QueueItem => ({ ...short(n), media: { kind: 'youtube', id: `video-000${String(n).padStart(2, '0')}` } });
@@ -49,9 +49,9 @@ describe('turning pages', () => {
   it('back to one from before I came', () => {
     const first = walk(room(short(5)));
     const asked = turned(first, room(short(5), 'prev'));
-    expect(steps(asked, first)).toEqual([-1, 0]);
-    expect(pictures(asked, [])).toEqual([]);
-    for (const answer of [[room(short(4), 'prev'), room(short(4))], [room(short(4))]]) expect(steps(answer.reduce(turned, asked), first)).toEqual([-1, -1]);
+    expect(steps(asked, first)).toEqual([0, 0]);
+    expect([sureBack(first), sureBack(walk(room(short(4)), room(short(5))))]).toEqual([false, true]);
+    for (const answer of [[room(short(4), 'prev'), room(short(4))]]) expect(steps(answer.reduce(turned, asked), first)).toEqual([-1, -1]);
   });
 
   it('a film is no page; from it to a Short the window jumps', () => {

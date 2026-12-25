@@ -404,13 +404,13 @@ describe('phones in a room', () => {
     expect(alex.room.queue).toHaveLength(2);
     for (let i = 0; i < 5; i++) {
       const before = on(kim);
-      expect(kim.session.prev()).toBe(true);
+      expect(kim.session.prev(true)).toBe(true);
       await until('one back', () => on(kim) !== before && on(alex) === on(kim));
       await sleep(300);
     }
     expect(on(alex)).toBe(first);
     // Nothing before that: the server is silent, and the video goes on where the room is.
-    expect(alex.session.prev()).toBe(true);
+    expect(alex.session.prev(true)).toBe(true);
     await until('it goes on', () => alex.room.player.moving === null && alex.page!.state === 1, 5000);
     await sleep(1500);
     expect([on(alex), alex.gap < 1, kim.gap < 1]).toEqual([first, true, true]);

@@ -83,7 +83,8 @@ export interface RoomState {
 
 export interface RoomStore {
   get(): RoomState;
-  receive(message: ServerMessage): void;
+  /** `itself`: the video was over, so whoever is named did nothing. */
+  receive(message: ServerMessage, itself?: boolean): void;
   link(link: LinkState): void;
   player(part: Partial<PlayerState>): void;
   unsent(text: string, to?: string | null): void;
@@ -188,7 +189,7 @@ export function createRoomStore(now: () => number, blocks?: RoomBlocks): RoomSto
     };
   }
 
-  function read(m: ServerMessage): Partial<RoomState> | null {
+  function read(m: ServerMessage, itself: boolean): Partial<RoomState> | null {
     switch (m.t) {
       case 'welcome': {
         hostTold = hostOf(m.members, m.hostId, false);
@@ -214,7 +215,7 @@ export function createRoomStore(now: () => number, blocks?: RoomBlocks): RoomSto
         const { item } = m.state;
         const opened = item && item.id !== state.playback?.item?.id && !isShortMedia(item.media);
         return {
-          playback: m.state, last: { action: m.action, by: person(m.by) }, finished: m.ended === true,
+          playback: m.state, last: { action: m.action, by: itself ? null : person(m.by) }, finished: m.ended === true,
           ...withLines(opened ? [{ kind: 'opened', id: `line-${++count}`, at: now(), who: m.action === 'load' ? person(m.by) : null, item: item.id, title: item.title }] : []),
         };
       }
@@ -249,9 +250,9 @@ export function createRoomStore(now: () => number, blocks?: RoomBlocks): RoomSto
 
   return {
     get: () => view,
-    receive(message) {
+    receive(message, itself = false) {
       if (state.place === 'ended') return;
-      const part = read(message);
+      const part = read(message, itself);
       if (part) change(part);
     },
     link(link) { if (link !== state.link) change({ link }); },

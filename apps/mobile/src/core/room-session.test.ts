@@ -563,13 +563,13 @@ describe('watching along', () => {
       await later(60);
       expect([page.state, moving()]).toEqual([2, 'next']);
       // Twice in a hurry is once: nobody has seen the next one yet.
-      expect([session.next(), session.prev()]).toEqual([false, false]);
+      expect([session.next(), session.prev(true)]).toEqual([false, false]);
       await later(200);
       answer(item('i2', B), 'next');
       expect(moving()).toBeNull();
       await later(2000);
       expect([page.video, page.state]).toEqual([B, 1]);
-      expect(session.prev()).toBe(true);
+      expect(session.prev(true)).toBe(true);
       answer(item('i1', A), 'load');
       await later(2000);
       expect([page.video, page.state]).toEqual([A, 1]);
@@ -578,7 +578,7 @@ describe('watching along', () => {
 
     it('goes on where the room is when the room does not go along: no answer, or a no', async () => {
       await watching();
-      session.prev();
+      session.prev(true);
       await later(2000);
       expect(page.state).toBe(2);
       await later(2500);
@@ -591,6 +591,31 @@ describe('watching along', () => {
       await later(2000);
       expect([page.state, Math.abs(page.time - roomTime()) < 1]).toEqual([1, true]);
       expect(line.kinds()).toEqual(['prev', 'next']);
+    });
+
+    it('back where there may be nothing: the video plays on until the room answers, and soon I may move again', async () => {
+      await watching();
+      session.prev(false);
+      await later(300);
+      expect([page.state, moving(), session.next()]).toEqual([1, 'prev', false]);
+      await later(800);
+      expect([page.state, moving()]).toEqual([1, null]);
+      session.prev(false);
+      answer(item('i0', B), 'load');
+      await later(2000);
+      expect([page.video, page.state, moving()]).toEqual([B, 1, null]);
+      expect(line.kinds()).toEqual(['prev', 'prev']);
+    });
+
+    it('knows whether somebody moved on or the video was simply over', async () => {
+      await watching();
+      answer(item('i2', B), 'next', sam);
+      expect(session.store.get().last).toEqual({ action: 'next', by: sam });
+      await later(2000);
+      line.says({ t: 'state', state: playing(item('i2', B), 597), action: 'seek', by: sam });
+      await later(2500);
+      answer(item('i3', A), 'next', sam);
+      expect(session.store.get().last).toEqual({ action: 'next', by: null });
     });
 
     it('somebody else was quicker: theirs counts, and the late no does no harm', async () => {

@@ -51,9 +51,10 @@ export interface RoomSession {
   touched(): void;
   /** "Play for everyone". */
   play(): void;
-  /** On or back, for everyone. The video here stops at once; without an answer from the room it soon plays on. `false`: nothing was sent. */
+  /** On, for everyone. The video here stops at once; without an answer from the room it soon plays on. `false`: nothing was sent. */
   next(): boolean;
-  prev(): boolean;
+  /** Back. The room says nothing where there is nothing to go back to: unless I am `sure`, the video plays on until it answers. */
+  prev(sure: boolean): boolean;
   /** For a video that plays somewhere else: pause for everyone, and the second it is at. */
   pause(): void;
   position(): number;
@@ -83,8 +84,9 @@ const BUSY_MS = 2000;
 const BUSY_SPREAD_MS = 1000;
 /** So often a video that does not start is asked for again before we say so. */
 const OPEN_TRIES = 2;
-/** So long the room may take to say what comes after "next" or "back". It says nothing where there is nothing to go back to. */
+/** So long the room may take to say what comes after "next" or "back". */
 const MOVE_MS = 2500;
+const UNSURE_MS = 1000;
 /** A page that broke while nobody looked may say so only now. */
 const BACK_MS = 3000;
 /** YouTube's numbers for: no such video, gone or private, and not allowed outside YouTube. */
@@ -116,6 +118,8 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
   let pending: { text: string; to: string | null; on: number }[] = [];
   /** Which line it is, counted: what I say on a new one before the room has answered is on its way, not lost. */
   let lines = 0;
+  /** I moved the room, and the video here stands until it has answered. */
+  let stands = false;
   let moveTimer: ReturnType<typeof setTimeout> | undefined;
   let busy = 0;
   let busyTimer: ReturnType<typeof setTimeout> | undefined;
@@ -157,11 +161,18 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
     return playback?.item?.media.kind === 'youtube' ? { videoId: playback.item.media.id, start: at(playback) } : null;
   }
 
+  /** Whoever's player gets there first asks for the next one; nobody did anything then. */
+  function atEnd() {
+    const { playback } = store.get();
+    const length = ready ? bridge.getDuration() : 0;
+    return playback !== null && length > 0 && at(playback) >= length - 1.5;
+  }
+
   /** Brings page and engine to where the room is. Called after everything that may have changed one of them. */
   function settle() {
     const { playback, player } = store.get();
     const video = first();
-    if (!page || hidden || gone || !video || player.problem || player.moving) return detach();
+    if (!page || hidden || gone || !video || player.problem || stands) return detach();
     if (playback!.item!.id !== shown) {
       detach();
       shown = playback!.item!.id;
@@ -178,18 +189,25 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
     }
   }
 
-  function move(way: Way): boolean {
+  function move(way: Way, sure: boolean): boolean {
     const { playback, player } = store.get();
     const from = playback?.item?.id;
     if (gone || !from || player.moving || !line.send({ t: way, from })) return false;
     store.player({ moving: way });
-    detach();
-    bridge.pause();
-    moveTimer = setTimeout(stay, MOVE_MS);
+    stands = sure;
+    if (sure) {
+      detach();
+      bridge.pause();
+    }
+    moveTimer = setTimeout(stay, sure ? MOVE_MS : UNSURE_MS);
     return true;
   }
   /** The room has answered, or will not. */
-  function moved() { clearTimeout(moveTimer); store.player({ moving: null }); }
+  function moved() {
+    clearTimeout(moveTimer);
+    stands = false;
+    store.player({ moving: null });
+  }
   /** It did not go along: the video here goes on where the room is. */
   function stay() {
     if (!store.get().player.moving) return;
@@ -255,7 +273,7 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
   function onMessage(message: ServerMessage) {
     if (gone) return;
     const seat = store.get().me;
-    store.receive(message);
+    store.receive(message, message.t === 'state' && message.action === 'next' && atEnd());
     switch (message.t) {
       case 'welcome':
         busy = 0;
@@ -353,8 +371,8 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
       const { playback } = store.get();
       if (!gone && playback?.item && !playback.paused) line.send({ t: 'pause', position: at(playback), at: clock.now() });
     },
-    next: () => move('next'),
-    prev: () => move('prev'),
+    next: () => move('next', true),
+    prev: (sure) => move('prev', sure),
     position() {
       const { playback } = store.get();
       return playback ? at(playback) : 0;

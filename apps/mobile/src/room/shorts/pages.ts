@@ -25,6 +25,9 @@ const APART = 10;
 
 const shortOf = (item: QueueItem | null | undefined): Short | null => (item?.media.kind === 'youtube' && isShortMedia(item.media) ? { id: item.id, video: item.media.id } : null);
 
+/** Does this phone know what comes when one goes back? */
+export const sureBack = ({ here, shorts }: Pick<Pages, 'here' | 'shorts'>): boolean => shorts.has(here - 1);
+
 /** After every change in the room. */
 export function turned(pages: Pages, { playback, player }: Pick<RoomState, 'playback' | 'player'>): Pages {
   const item = playback?.item ?? null;
@@ -42,7 +45,8 @@ export function turned(pages: Pages, { playback, player }: Pick<RoomState, 'play
     // Whoever goes back and then on from there takes another way: what was ahead is forgotten.
     shorts = new Map([...shorts].filter(([page]) => page < here)).set(here, short);
   }
-  const at = here + (on !== pages.on || !player.moving ? 0 : player.moving === 'next' ? 1 : -1);
+  // Back to where this phone has not been: the page turns when the room says that there is one.
+  const at = here + (on !== pages.on || !player.moving ? 0 : player.moving === 'next' ? 1 : sureBack({ here, shorts }) ? -1 : 0);
   return at === pages.at && here === pages.here && on === pages.on ? pages : { at, here, shorts, on };
 }
 
