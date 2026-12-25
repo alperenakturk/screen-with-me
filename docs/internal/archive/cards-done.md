@@ -4650,6 +4650,29 @@ leaves room; check at 1366, 1920 and a phone. Each card: Test Lab hook, harness 
 - Done: https://github.com/alperenakturk/screen-with-me/pull/1094 (E9-2 by the extension's own `frame-src`, E9-5, E9-7). E9-6 stays: the overlay is in the film page, which can always see it.
   E9-9 is its own card in `cards-proposed.md`; EXT-ID waits for the store id (`CARDS.md`).
 
+### CI14. Extension voice re-join flake and a missing push run (GL9, 2 Dec 2026; lane B)
+- Why: #934's e2e failed once on "the overlay joins again" (extension voice re-join; passed on rerun); GitHub created
+  no push run of Tests for #932's merge commit (dispatched by hand after 15 min).
+- Done when: the re-join race found and fixed (cause in `docs/internal/ci-flakes.md`, never a skip); a guard that
+  notices a main merge without a Tests run (e.g. the next run or a scheduled check dispatches it).
+- Owner's pick: none needed.
+
+- 18 Dec 2026: the guard is in: `monitor.yml` job `missing-run` starts Tests on main for a commit with none (15 min).
+  The re-join race did not happen locally (4 runs, 3 at once); film-tab now prints the room tab's answer
+  (Test Lab `ext.altLayer`) when it fails. Left: the cause, from that line on its next failure.
+
+- Seen 6 Dec 2026 (lane A, MUS3; each passed on re-run): cam-call "the drawn avatar picture loads inside the window", Sea
+  Battle "a held R … sends one place", lab-video "the drift correction jumps back in step"; shorts-rail "big 2560×1440: the
+  ♾ window stays on screen" fixed in #947 (the harness waits for the drawer's slide-in).
+- Seen 6 Dec 2026 (lane B, CAM-FILM): film-tab "the overlay joins again" fails about one run in two in a cloud
+  container, on untouched `main` too (the same race as above); offline-reload "Connection lost" failed once (#972),
+  passed on re-run; site-more phone-sideways "watching" note once (#963).
+- Flake (13 Dec, #999): `games-youtube` "in the room's fullscreen the table stays in the video's place" failed once, passed on its re-run. Fixed 18 Dec (a harness race: fullscreen asked for before the Sea Battle switch landed; `ci-flakes.md` "Fixes").
+- 25 Dec 2026: the cause. It was no race in the voice code: "Join voice" pressed within a moment of coming back in the film tab's
+  room layer did nothing, because the guard of hidden clicks (SEC8-7) still had its answer from while the button was hidden, and
+  it said "Something on the film page is covering Moviemigo". `film-tab` and `hostile` now press at that very moment.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/1104 (the guard for a missing push run: #1055).
+
 ### EXT-FIX3. One site bridge per page (24 Dec 2026; 🔨 Developer lane B)
 - Why: found while running the extension tests several at a time: with one extension on, a room sometimes said "Two Moviemigo extensions are on",
   hid "Go to the film" and asked the person to remove one. A page of ours that was loading while the extension went in got the bridge twice

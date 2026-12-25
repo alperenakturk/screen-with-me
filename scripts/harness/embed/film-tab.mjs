@@ -369,10 +369,18 @@ for (const kind of KINDS) {
   check(!!(await until(rv.deaf)), 'overlay deafen → the room tab is deafened');
   await b.evaluate(`document.getElementById('voice-deaf').click(); 1`);
   check(!!(await until(async () => !(await ov2.deaf()))), 'room tab undeafen → the overlay follows');
+  // Card CI14: this check failed now and then for weeks: "Join voice" pressed the moment it came back did nothing (the
+  // guard of hidden clicks still had its answer from while the button was hidden). Now it is pressed at that very moment.
+  await oe(`(() => {
+    const join = document.getElementById('voice-join');
+    const shown = () => !join.hidden && join.getClientRects().length > 0;
+    const watch = new MutationObserver(() => { if (!shown()) return; watch.disconnect(); window.__joinBack = true; join.click(); });
+    watch.observe(document.body, { subtree: true, attributes: true, childList: true });
+    return 1;
+  })()`);
   await b.evaluate(`document.getElementById('voice-leave').click(); 1`);
-  check(!!(await until(ov2.joinShown)), 'room tab leaves voice → the overlay offers "Join voice" again');
-  await ov2.click('voice-join');
-  // Card CI14: this check failed about one run in two in a cloud container (6 Dec 2026) and never locally. On a failure
+  check(!!(await until(() => oe(`window.__joinBack === true`))), 'room tab leaves voice → the overlay offers "Join voice" again');
+  // On a failure
   // print what the room tab did with the overlay's join (Test Lab ext.altLayer: lastCommand { cmd, ok }) and its voice.
   const rejoined = !!(await until(rv.inVoice));
   const rejoinWhy = rejoined ? '' : String(await b.evaluate(`window.__swmLab ? window.__swmLab.run('ext.altLayer').then((r) => r?.text ?? String(r), (e) => 'FAIL ' + e) : 'no lab'`)).slice(0, 400);

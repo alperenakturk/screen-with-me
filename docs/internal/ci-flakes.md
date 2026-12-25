@@ -87,6 +87,11 @@ Do not edit by hand: run `NODE_USE_ENV_PROXY=1 node scripts/ci-flakes.mjs` (clou
 <!-- Fixes: written by hand, kept by scripts/ci-flakes.mjs -->
 ## Fixes
 
+- **e2e · film-tab "the overlay joins again"** (CI14; first #934 on 2 Dec 2026, about one run in two in a cloud container on
+  6 Dec). A fault of the product, not of the test: the film tab's room layer refuses a press on a button that is not
+  really seen (SEC8-7), and right after "Join voice" came back it still went by its answer from while the button was hidden.
+  A slow computer needs longer for the next answer, so it failed there. Reproduced every time by pressing the moment the
+  button is back; the press now waits for a new answer. The harness presses at that moment on purpose.
 - **games-more · games-youtube "1366×768: in the room's fullscreen the table stays in the video's place, made big"**
   (CI14; seen once on 13 Dec in #999, then on every run of #1039 and #1041 on 17 Dec, both PRs off the games code). A
   harness race. The check opens Classics and then Sea Battle (`games.open.sea`), and it waited only for "a table
@@ -224,5 +229,11 @@ Do not edit by hand: run `NODE_USE_ENV_PROXY=1 node scripts/ci-flakes.mjs` (clou
   CPU throttling). seaPlay waits for my seat, then tries until one deadline; a failure prints every try, the table's
   state and its sockets. The corner tap's failure (the next tap "shot the cell" at once, as if this tap fired) now
   prints the zoom right after the tap and later, the aim, whether the cell was shot and the phone-layout query.
+- **e2e cancelled at 20 minutes** (#1104, 25 Dec 2026): the job had grown to 18.3–20.2 min of its 20. The players, the
+  video's start time and the muted start (≈ 3 min) went back to `site` (13 min).
+- **games-more · pwa "pausing lets the screen sleep again"** (#1104, once, 24 Dec 2026). The harness pressed pause as soon
+  as the wake lock was asked for; the lock follows the room's state, a moment before the player starts, and a pause on a
+  player that is not playing yet does nothing (reproduced: 1 of 4 with a video that loads 0.7 s late, 0 of 8 when it
+  waits). It now waits until the video plays.
 - **games-more · snackBusy ".htp-open under path"**: every failure (≈15 runs, 25 Nov) predates #744 (SB5, 20:03 UTC);
   none since, and it passes locally with CI's fonts. No further change.
