@@ -188,7 +188,8 @@ const VIMEO_ITEMS = [
     await page.press('#media-input', 'Enter');
     await page.waitForSelector('#search-results:not([hidden]) .search-row');
     await page.click('#search-results .search-row:nth-child(2) .search-queue');
-    await page.waitForTimeout(800);
+    // The button says "Added" at once, the count comes back from the server: wait for it, not for a fixed time.
+    await page.waitForFunction(() => /1/.test(document.getElementById('queue-count')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => {});
     const queued = await page.evaluate((id) => ({
       button: document.querySelector('#search-results .search-row:nth-child(2) .search-queue')?.textContent,
       open: !document.getElementById('search-results').hidden,
