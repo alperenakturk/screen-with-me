@@ -157,9 +157,11 @@ async function lightsShowIn(page, clip) {
   await alex.evaluate(() => document.activeElement?.blur());
   await dim(alex, false);
   // Space / K acts on my own player, which follows the room a moment later: press again until the room has followed.
+  // A press while the player loads can be lost to the engine's half-second look (card SYNC4). So the next one comes at
+  // another moment of that half second: 2.4 s later, not 3 s, which met the same moment every time.
   const press = async (on) => {
     for (let i = 0; i < 30 && (await alex.evaluate(() => document.querySelector('.party-lights').classList.contains('dim'))) !== on; i++) {
-      if (i % 10 === 0) await alex.keyboard.press('k');
+      if (i % 8 === 0) await alex.keyboard.press('k');
       await alex.waitForTimeout(300);
     }
     await Promise.all([dim(alex, on), dim(sam, on)]);
