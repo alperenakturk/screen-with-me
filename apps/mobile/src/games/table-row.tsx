@@ -55,6 +55,21 @@ export function TableRow({ desk, tables, members, me, width, look, onHall }: Tab
   );
 }
 
+const nothing = () => undefined;
+const never = () => nothing;
+/** What the row would say, for a place that has no room for it. */
+export function useRowWords(desk: Desk, tables: readonly RoomGame[], members: readonly Member[], me: string | null) {
+  const { table } = useSyncExternalStore(desk.subscribe, desk.get);
+  const store = table?.session.store as { subscribe(listener: () => void): () => void; get(): unknown } | undefined;
+  useSyncExternalStore(store?.subscribe ?? never, store?.get ?? nothing);
+  const newest = table ? undefined : worthSaying(tables, members, me).at(-1);
+  const now = table && myTurn(table);
+  return {
+    mine: now && { title: now.name, line: say(now.turn ? 'row.turn' : 'row.waits'), turn: now.turn },
+    opened: newest ? { line: `${tableName(newest.kind)}: ${say('open.by', { name: newest.by.name })}`, at: newest.at } : null,
+  };
+}
+
 interface Shape { night: boolean; narrow: boolean }
 
 function Mine({ table, shape, onPress }: { table: Table; shape: Shape; onPress(): void }) {

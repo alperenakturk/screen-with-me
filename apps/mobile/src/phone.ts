@@ -47,10 +47,22 @@ export const visits = createVisits({
   cid,
   session: createRoomSession,
   desk: (room, who) => createDesk({ room, sit: sitAt(ORIGIN, who) }),
+  feed: (source, kind, page) => site.feed(source, { kind, page, language: getLanguage() }),
   now: Date.now,
 });
 
-setHand(onHand);
+/** Yes or no, kept on this phone. */
+function flag(key: string) {
+  return {
+    get: (): boolean => phoneStore.get(key) === '1',
+    set(on: boolean): void { try { phoneStore.set(key, on ? '1' : '0'); } catch { /* A full phone: nothing else depends on it. */ } },
+  };
+}
+/** Whoever has moved a Short once needs no words about it. */
+export const swiped = flag('swiped');
+/** No light ticks in the hand. */
+export const unfelt = flag('unfelt');
+setHand((what) => { if (!unfelt.get()) onHand(what); });
 
 const LANGUAGE = 'language';
 setLanguage(phoneStore.get(LANGUAGE) === 'tr' ? 'tr' : 'en');

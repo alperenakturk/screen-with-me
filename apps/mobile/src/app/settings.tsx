@@ -2,7 +2,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState, useSyncExternalStore } from 'react';
 import { Linking } from 'react-native';
 import { goHome, toMe } from '../go.ts';
-import { blocks, chooseLanguage, deletion, glow, mine, ORIGIN, rooms, useGlow, useLanguage, visits } from '../phone.ts';
+import { blocks, chooseLanguage, deletion, glow, mine, ORIGIN, rooms, unfelt, useGlow, useLanguage, visits } from '../phone.ts';
 import { LANGUAGES, t } from '../texts/index.ts';
 import { ask, tell } from '../ui/ask.ts';
 import { Face } from '../ui/face.tsx';
@@ -13,6 +13,7 @@ export default function Settings() {
   const language = useLanguage();
   const glows = useGlow();
   const [me, setMe] = useState(mine.get);
+  const [ticks, setTicks] = useState(() => !unfelt.get());
   const [inRoom, setInRoom] = useState(() => visits.current() !== null);
   useFocusEffect(useCallback(() => { setMe(mine.get()); setInRoom(visits.current() !== null); }, []));
   const blocked = useSyncExternalStore(blocks.subscribe, blocks.list);
@@ -52,6 +53,7 @@ export default function Settings() {
         {LANGUAGES.map(([code, name]) => <Item key={code} title={name} chosen={code === language} onPress={() => chooseLanguage(code)} />)}
       </Group>
       <Group>
+        <PlainSwitch title={t('settings.ticks')} value={ticks} onChange={(on) => { unfelt.set(!on); setTicks(on); }} />
         <PlainSwitch title={t('settings.party')} body={t('settings.party.body')} value={glows} onChange={glow.set} />
       </Group>
       <Group>

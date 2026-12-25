@@ -28,7 +28,10 @@ export class FakePage implements PlayerView {
   /** Nobody has written down which time YouTube gives for a video that only stands ready: its start, or 0. */
   readySaysZero = false;
   /** How often each command came. */
-  asked = { play: 0, pause: 0, seek: 0, load: 0 };
+  asked = { play: 0, pause: 0, seek: 0, load: 0, prime: 0 };
+  /** It plays to its first picture without a sound, and says nothing meanwhile. */
+  private warming = false;
+  private warm = false;
   private base: number;
   private since = 0;
   private ticks = 0;
@@ -38,7 +41,7 @@ export class FakePage implements PlayerView {
   private quietUntil = 0;
   private plays = false;
   private closed = false;
-  private early: [id: string, start: number, play: boolean] | null = null;
+  private early: [id: string, start: number, play: boolean, until: number] | null = null;
   private timer: ReturnType<typeof setInterval> | undefined;
   private starting: ReturnType<typeof setTimeout> | undefined;
 
@@ -68,7 +71,7 @@ export class FakePage implements PlayerView {
   get time(): number { return Math.min(this.length, this.base + (this.state === 1 ? ((Date.now() - this.since) / 1000) * this.rateNow : 0)); }
 
   report(): void {
-    if (Date.now() < this.quietUntil) return;
+    if (this.warming || Date.now() < this.quietUntil) return;
     this.say({ t: 'state', video: this.video, state: this.state, time: this.readySaysZero && this.state === 5 ? 0 : this.time, duration: this.length, rate: this.rateNow, loaded: 1, at: Date.now(), done: this.done });
   }
   /** Something happens in the player itself: a tap on YouTube's own buttons, an advert, the end. */
@@ -96,27 +99,43 @@ export class FakePage implements PlayerView {
     if (this.state === 1) return;
     if (this.state === 0) this.base = 0;
     clearTimeout(this.starting);
-    const wait = this.delay || (this.target === null ? 0 : this.loading);
+    this.warming = false;
+    const wait = this.warm ? 0 : this.delay || (this.target === null ? 0 : this.loading);
     if (!wait) return this.become(1);
     this.become(3);
     this.starting = setTimeout(() => this.land(1), wait);
   }
-  private open(id: string, start: number, play: boolean): void {
+  private open(id: string, start: number, play: boolean, until = 0): void {
     this.quietUntil = 0;
     clearTimeout(this.starting);
+    this.warming = this.warm = false;
     this.target = null;
     this.video = id;
     this.base = start;
     this.state = 5;
     this.plays = play;
-    if (play) this.begin(); else this.report();
+    if (play) this.begin(); else if (until > Date.now()) this.warmUp(until); else this.report();
+  }
+  private warmUp(until = 0): void {
+    this.warming = true;
+    const left = Date.now() + this.delay - until;
+    // Too late to wait: it plays on by itself, and speaks from the moment it should have started.
+    if (until && left > 0) this.starting = setTimeout(() => { this.warming = false; this.plays = true; this.become(3); this.starting = setTimeout(() => this.become(1), left); }, until - Date.now());
+    else this.starting = setTimeout(() => { this.warming = false; this.warm = true; this.report(); }, this.delay);
   }
 
+  prime(): void {
+    this.asked.prime++;
+    this.then(() => {
+      if (this.state !== 5 && this.state !== -1) return;
+      this.warmUp();
+    });
+  }
   play(): void { this.asked.play++; this.then(() => { this.plays = true; if (this.drops > 0) this.drops--; else this.begin(); }); }
   pause(): void {
     this.asked.pause++;
-    if (this.early) this.early[2] = false;
-    this.then(() => { this.plays = false; clearTimeout(this.starting); if (this.state === 1 || this.state === 3) this.land(2); });
+    if (this.early) { this.early[2] = false; this.early[3] = 0; }
+    this.then(() => { this.plays = false; clearTimeout(this.starting); if (this.warming) { this.warming = false; this.warm = true; } if (this.state === 1 || this.state === 3) this.land(2); });
   }
   seek(to: number): void {
     this.asked.seek++;
@@ -131,9 +150,9 @@ export class FakePage implements PlayerView {
     });
   }
   rate(rate: number): void { this.then(() => { this.base = this.time; this.since = Date.now(); this.rateNow = rate; this.report(); }); }
-  load(id: string, start: number, play: boolean): void {
+  load(id: string, start: number, play: boolean, until = 0): void {
     this.asked.load++;
-    if (!this.up) this.early = [id, start, play];
-    this.then(() => this.open(id, start, play), true);
+    if (!this.up) this.early = [id, start, play, until];
+    this.then(() => this.open(id, start, play, until), true);
   }
 }

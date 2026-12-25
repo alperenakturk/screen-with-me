@@ -11,12 +11,14 @@ const text = (message: object, key: unknown = KEY) => JSON.stringify({ key, ...m
 beforeEach(() => { clock = 1_000_000; gate = createMessageGate({ key: KEY, origin: ORIGIN, now: () => clock }); });
 
 describe('messages from the player\'s page', () => {
-  it('lets the four kinds through, copied: nothing else in them survives', () => {
+  it('lets the five kinds through, copied: nothing else in them survives', () => {
     expect(gate.read(text({ t: 'ready' }), ORIGIN)).toEqual({ t: 'ready' });
     expect(gate.read(text({ ...state, room: 'x', key2: 1 }), `${ORIGIN}/`)).toEqual(state);
     expect(gate.read(text({ t: 'error', code: 150, done: 0 }), ORIGIN)).toEqual({ t: 'error', code: 150, done: 0 });
     expect(gate.read(text({ t: 'blocked' }), ORIGIN)).toEqual({ t: 'blocked' });
+    expect(gate.read(text({ t: 'opens', video: 'M7lc1UVf-VE', more: 1 }), ORIGIN)).toEqual({ t: 'opens', video: 'M7lc1UVf-VE' });
     expect(gate.refused).toBe(0);
+    for (const video of ['../evil', 5, undefined]) expect(gate.read(text({ t: 'opens', video }), ORIGIN)).toBeNull();
   });
 
   it('refuses every other sender, look-alikes too', () => {

@@ -9,6 +9,8 @@ export type PlayerMessage =
   | { t: 'ready' }
   /** `state` is YouTube's own number (-1 not started, 0 ended, 1 playing, 2 paused, 3 loading, 5 ready to start); `at` = `Date.now()` in the page; `loaded` = the part of the video that has arrived, 0 to 1; `video` = the one YouTube talks about, which after a change is still the old one for a moment; `done` = the number of the last of the app's commands this page has carried out. */
   | { t: 'state'; video: string; state: -1 | 0 | 1 | 2 | 3 | 5; time: number; duration: number; rate: number; loaded: number; at: number; done: number }
+  /** YouTube has let go of the video before and begins with this one. */
+  | { t: 'opens'; video: string }
   | { t: 'error'; code: number; done: number }
   /** The phone did not let the sound start without a tap. */
   | { t: 'blocked' };
@@ -48,6 +50,8 @@ export function createMessageGate({ key, origin, now }: { key: string; origin: s
         return { t: m.t };
       case 'error':
         return whole(m.code, 999) && whole(m.done, MAX_DONE) ? { t: 'error', code: m.code, done: m.done } : null;
+      case 'opens':
+        return typeof m.video === 'string' && VIDEO_ID.test(m.video) ? { t: 'opens', video: m.video } : null;
       case 'state': {
         const { video, state, time, duration, rate, loaded, at, done } = m;
         if (typeof video !== 'string' || !VIDEO_ID.test(video)) return null;

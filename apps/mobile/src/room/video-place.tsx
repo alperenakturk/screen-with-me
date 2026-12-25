@@ -58,7 +58,8 @@ export function VideoPlace({ session, state, place, docked, onAdd }: VideoPlaceP
       </View>
     </View>
   );
-  const next = queue.length > 0 && <Button small look="night" icon="next" label={t('video.next')} onPress={session.next} />;
+  const mayNext = may.steer && queue.length > 0;
+  const next = mayNext && <Button small look="night" icon="next" label={t('video.next')} onPress={session.next} />;
 
   const mayAdd = may.steer || may.queue;
 
@@ -76,7 +77,7 @@ export function VideoPlace({ session, state, place, docked, onAdd }: VideoPlaceP
       <>
         {may.steer && <Round icon={paused ? 'play' : 'pause'} look="gold" label={t(paused ? 'video.play' : 'video.pause')} onPress={paused ? session.play : session.pause} />}
         <Words kind="bold" max={1.2}>{timeWords(session.position())}</Words>
-        {queue.length > 0 && <Round icon="next" look="night" label={t('video.next')} onPress={session.next} />}
+        {mayNext && <Round icon="next" look="night" label={t('video.next')} onPress={session.next} />}
       </>
     ));
   }
@@ -84,9 +85,9 @@ export function VideoPlace({ session, state, place, docked, onAdd }: VideoPlaceP
     const { id } = item.media as { id: string };
     return card('sorry', t('video.refused'), item.title, (
       <>
-        {queue.length > 0
+        {mayNext
           ? <Button small icon="next" label={t('video.next')} onPress={session.next} style={styles.even} />
-          : mayAdd && <Button small icon="plus" label={t('room.add.video')} onPress={onAdd} style={styles.even} />}
+          : mayAdd && queue.length === 0 && <Button small icon="plus" label={t('room.add.video')} onPress={onAdd} style={styles.even} />}
         <Button small look="outline" label={t('video.refused.open')} onPress={() => void Linking.openURL(`https://www.youtube.com/watch?v=${id}`).catch(() => {})} style={styles.even} />
       </>
     ));
