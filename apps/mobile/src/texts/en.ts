@@ -357,6 +357,9 @@ export const en = {
   'no.unsent': 'Not sent: “{text}”',
   'no.unsure': 'The connection broke. Your private message may not have arrived.',
   'no.film': 'Somebody is still at a film. Everybody has to be back first.',
+  'no.row.end': 'No new Shorts are left for this. Pick another topic, or add a video.',
+  'no.row.quota': 'YouTube gives no more new Shorts today. Links still work.',
+  'no.row.off': 'New Shorts are switched off right now. Links still work.',
   'no.other': 'That did not work',
 
   'again': 'Try again',

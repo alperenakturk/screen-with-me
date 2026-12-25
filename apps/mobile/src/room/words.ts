@@ -1,5 +1,6 @@
 import type { Member } from '@swm/shared/protocol';
 import type { ChatLine, RoomState } from '../core/room-store.ts';
+import { mayAdd, mayFeed } from '../core/shorts-feed.ts';
 import { t, type TextKey } from '../texts/index.ts';
 
 type Said = NonNullable<RoomState['notice']>['code'];
@@ -9,6 +10,7 @@ const NO: Partial<Record<Said, TextKey | null>> = {
   // The session asks again by itself.
   join_busy: null, not_joined: null,
   not_host: 'no.host', rate_limited: 'no.fast', flood: 'no.fast', queue_full: 'no.queue', bad_message: 'no.link', private_gone: 'no.gone', others_watching: 'no.film', private_unsure: 'no.unsure',
+  feed_host: 'no.host', feed_end: 'no.row.end', feed_quota: 'no.row.quota', feed_off: 'no.row.off',
 };
 export function noWords(code: Said): string | null {
   const key = NO[code];
@@ -48,7 +50,8 @@ export function stateWords(member: Member, { waiting, hostId, blocked }: Pick<Ro
 export const mayRemove = (member: Member): boolean => member.owner !== true;
 
 /** Who may do what here; the server decides, this only spares people a "no". */
-export function mayOf({ settings, hostId, me }: Pick<RoomState, 'settings' | 'hostId' | 'me'>): { steer: boolean; queue: boolean; host: boolean; react: boolean } {
+export function mayOf(room: Pick<RoomState, 'settings' | 'hostId' | 'me'>): { steer: boolean; queue: boolean; feed: boolean; host: boolean; react: boolean } {
+  const { settings, hostId, me } = room;
   const host = me !== null && hostId === me;
-  return { host, steer: host || settings.hostOnly !== true, queue: host || settings.lockQueue !== true, react: settings.noReactions !== true };
+  return { host, steer: host || settings.hostOnly !== true, queue: mayAdd(room), feed: mayFeed(room), react: settings.noReactions !== true };
 }

@@ -27,7 +27,7 @@ function setup(cid: (id: string) => Promise<string> = (id) => Promise.resolve(`c
   const desks: { room: RoomSession; who: Who; closed: 'before the room' | 'after the room' | null }[] = [];
   let time = 1000;
   const visits = createVisits({
-    origin: 'https://site', rooms, blocks, evenings, cid, now: () => ++time,
+    origin: 'https://site', rooms, blocks, evenings, cid, feed: async () => ({ items: [] }), now: () => ++time,
     session(options) {
       const names: string[] = [];
       const entry = { options, left: false, names, session: { store: createRoomStore(() => 0), leave: () => { entry.left = true; }, rename: (name: string) => void names.push(name) } as unknown as RoomSession };

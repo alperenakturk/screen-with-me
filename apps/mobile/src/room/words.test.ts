@@ -34,9 +34,11 @@ describe('the words of a room', () => {
 
   it('knows who may do what', () => {
     const settings = { waitForAll: true, hostOnly: true, lockQueue: true, noReactions: true };
-    expect(mayOf({ settings, hostId: 'sam', me: 'me' })).toEqual({ host: false, steer: false, queue: false, react: false });
+    expect(mayOf({ settings, hostId: 'sam', me: 'me' })).toEqual({ host: false, steer: false, queue: false, feed: false, react: false });
     expect(mayOf({ settings, hostId: 'me', me: 'me' })).toMatchObject({ host: true, steer: true, queue: true });
-    expect(mayOf({ settings: { waitForAll: true }, hostId: null, me: null })).toEqual({ host: false, steer: true, queue: true, react: true });
+    // Adding one is not starting a row of them.
+    expect(mayOf({ settings: { waitForAll: true, feedHostOnly: true }, hostId: 'sam', me: 'me' })).toMatchObject({ queue: true, feed: false });
+    expect(mayOf({ settings: { waitForAll: true }, hostId: null, me: null })).toEqual({ host: false, steer: true, queue: true, feed: true, react: true });
   });
 
   it('has a sentence for every "no", and none for what the app asks again by itself', () => {

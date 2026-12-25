@@ -358,6 +358,9 @@ export const tr: Record<TextKey, string> = {
   'no.unsent': 'Gitmedi: “{text}”',
   'no.unsure': 'Bağlantın koptu. Özel mesajın gitmemiş olabilir.',
   'no.film': 'Biri hâlâ filmde. Önce herkes dönmeli.',
+  'no.row.end': 'Bu konuda yeni Shorts kalmadı. Başka bir konu seç ya da video ekle.',
+  'no.row.quota': 'YouTube bugün başka yeni Shorts vermiyor. Linkler yine çalışır.',
+  'no.row.off': 'Yeni Shorts şu an kapalı. Linkler yine çalışır.',
   'no.other': 'Olmadı',
 
   'again': 'Yeniden dene',

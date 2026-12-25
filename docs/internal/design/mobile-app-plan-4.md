@@ -24,7 +24,7 @@ A new Short showed its first moving picture 2.0 to 3.5 s after the move, 2.6 s i
 ## Decided here (additions to the spec)
 
 - **One player, not two** (spec §13). A second player that only stands ready would save nothing, because YouTube does not load it. Instead the one player **warms up**: it plays without sound until the first picture, goes back to the start and waits, as on the site (card VS1). Then the phone says "ready", and the room starts everybody.
-- **The page follows the finger inside the video's own window.** The player moves up with the finger and the next Short's picture comes in under it, never over it. The player comes back into place as soon as it has the new video. For somebody else's swipe the page turns by itself. "Reduce motion": nothing slides, the player changes where it stands.
+- **The page follows the finger inside the video's own window.** The player moves up with the finger and the next Short's picture comes in under it, never over it. The player comes to the new page as soon as the room has answered, before it loads anything: YouTube must not play where nobody can see it. (First it was to come only with the first moving picture, which would have looked smoother and broken that rule.) For somebody else's swipe the page turns by itself. "Reduce motion": nothing slides, the player changes where it stands.
 - **On the phone that swiped, the old Short stops at once**; if the room says no or nothing within 2.5 s, the page goes back and it plays on where the room is.
 - **Full width only while nothing else needs the screen.** Chat, sheet or keyboard: the smaller view with the chat. What the room has to say (door, line lost, paused, "tap the video") stands in the pill with a gold edge; a tap leads to the chat view, where its buttons are.
 - **"Next" becomes "Add"** when nothing is left and no feed runs.
@@ -47,16 +47,16 @@ A new Short showed its first moving picture 2.0 to 3.5 s after the move, 2.6 s i
 ### Task 1: Warming up
 **Files:** modify `src/player/page.ts`, `bridge.ts`, `youtube-view.tsx` + tests, `test/fake-page.ts`.
 **Interfaces:** `PlayerView.prime(): void`; `Bridge.prime(): Promise<void>` (the shared engine calls it by itself during a Short's lead-in and says `primed` when it is done).
-- [ ] The page: `prime` plays without sound; the first picture pauses it, brings it back to where it stood and gives the sound back. While it does so, and until somebody plays it, the page reports "ready to start" (5), so nothing looks like a person's play or pause. Given up after 3 s.
+- [ ] The page: `prime` plays without sound; the first picture pauses it, brings it back to where it stood and gives the sound back. While it does so, and until somebody plays it, the page reports "ready to start" (5), so nothing looks like a person's play or pause. Given up after 8 s, as on the site. A video the room starts in a moment is loaded this way in one step (`load` with the time of the start); if it is not there by then, it simply plays on.
 - [ ] `play` meanwhile: sound on, it just goes on. `pause`, `seek`, `load`: the warming up ends, the sound is back.
 - [ ] Tests: the page's script against a small stand-in for YouTube (order of commands, sound always back on); the engine says `primed` only after it; review focus 3.
 
 ### Task 2: On and back
-**Files:** modify `src/core/room-session.ts`, `room-store.ts` + tests; create `src/room/turn.ts` + test.
+**Files:** modify `src/core/room-session.ts`, `room-store.ts` + tests; create `src/room/shorts/pages.ts` + test.
 **Interfaces:**
 - `RoomSession.next(): boolean`, `prev(): boolean` (false = not sent). After either, the player here is quiet until the room has answered or 2.5 s are over.
-- `PlayerState.item: string | null`: the item whose video the player has.
-- `createTurns({ go, now }): Turns` = `{ get(): Turn | null; swipe(way): boolean; room(state): void; subscribe }`, `Turn = { way: 'next' | 'prev'; picture: string | null }`: which way the page is turned right now. Turned by a swipe (at once) or by the room (somebody else); flat again when the player has the video, there is a problem with it, or the room did not go along. While turned, no swipe counts.
+- `PlayerState.moving: 'next' | 'prev' | null`: what I asked for and the room has not answered.
+- `turned(pages, state): Pages`, `Pages = { at; here; shorts; on }`: Shorts lie under each other at numbers; the window looks at page `at`, the player lies on page `here`. `pictures(pages, queue)`: what the pages beside it show. `swipeOf(dy, velocity): Way | null`. While the room has yet to answer, no second swipe counts.
 - [ ] Tests first: review focus 1 and 2; prev by somebody else is told from next by what this phone has seen.
 
 ### Task 3: The feed

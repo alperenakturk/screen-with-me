@@ -44,6 +44,7 @@ export const visits = createVisits({
   cid,
   session: createRoomSession,
   desk: (room, who) => createDesk({ room, sit: sitAt(ORIGIN, who) }),
+  feed: (source, kind, page) => site.feed(source, { kind, page, language: getLanguage() }),
   now: Date.now,
 });
 

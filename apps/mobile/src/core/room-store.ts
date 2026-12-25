@@ -3,6 +3,7 @@ import {
   type BanEntry, type ChatMessage, type ChatReact, type ErrorCode, type KnockEntry, type Member, type PlaybackAction, type PlaybackState, type QueueItem,
   type RoomGame, type RoomSettings, type ServerMessage,
 } from '@swm/shared/protocol';
+import type { FeedInfo } from '@swm/shared/feed';
 import type { RoomBlocks } from './blocks.ts';
 
 /**
@@ -24,7 +25,12 @@ export interface PlayerState {
   over: boolean;
   /** Which page of YouTube's this is: a new number takes the old one away and makes another. */
   page: number;
+  /** I moved the room on or back, and it has not answered yet. */
+  moving: Way | null;
 }
+export type Way = 'next' | 'prev';
+/** What this phone found out by itself. `private_unsure`: the line died with a private word on it, nobody can tell whether it arrived. `feed_…`: why the row of Shorts stopped. */
+export type OwnNotice = 'private_unsure' | 'feed_end' | 'feed_quota' | 'feed_off';
 
 export type ChatLine =
   | { kind: 'said'; id: string; at: number; who: Member; text: string; picture: boolean; deleted: boolean; to: Member | null }
@@ -52,6 +58,8 @@ export interface RoomState {
   /** The last video ended and nothing is in the queue. */
   finished: boolean;
   queue: readonly QueueItem[];
+  /** The row that keeps the queue filled, if one runs. */
+  feed: FeedInfo | null;
   settings: RoomSettings;
   /** Whom the room waits for right now. */
   waiting: readonly string[];
@@ -67,8 +75,8 @@ export interface RoomState {
   /** The newest reactions; `key` tells two of the same kind apart. */
   reactions: readonly { key: number; by: string; emoji: string }[];
   player: PlayerState;
-  /** The server's last "no"; `key` changes each time, so the same one can be shown again. `private_unsure`: the line died with a private word on it. */
-  notice: { key: number; code: ErrorCode | 'private_unsure' } | null;
+  /** The server's last "no"; `key` changes each time, so the same one can be shown again. */
+  notice: { key: number; code: ErrorCode | OwnNotice } | null;
   /** What I wrote and the room did not take: it belongs back in the field. `to`: it was for this person only. */
   unsent: { key: number; text: string; to: string | null } | null;
 }
@@ -79,8 +87,7 @@ export interface RoomStore {
   link(link: LinkState): void;
   player(part: Partial<PlayerState>): void;
   unsent(text: string, to?: string | null): void;
-  /** Nobody can tell whether a private word arrived. */
-  unsure(): void;
+  tell(code: OwnNotice): void;
   /** What somebody said last, oldest first, also when they are blocked: for a report. */
   linesBy(who: Member, count: number): string[];
   subscribe(listener: () => void): () => void;
@@ -96,8 +103,8 @@ const ENDINGS: Partial<Record<ErrorCode, Ended>> = { kicked: 'removed', room_ful
 
 const START: RoomState = {
   link: 'connecting', place: 'joining', ended: null, hostHere: false, me: null, owner: false, hostId: null, members: [], blocked: [], playback: null, last: null,
-  finished: false, queue: [], settings: { waitForAll: true }, waiting: [], lines: [], older: null, reacts: new Map(), knocks: [], bans: [], tables: [], reactions: [], notice: null, unsent: null,
-  player: { blocked: false, problem: null, over: false, page: 0 },
+  finished: false, queue: [], feed: null, settings: { waitForAll: true }, waiting: [], lines: [], older: null, reacts: new Map(), knocks: [], bans: [], tables: [], reactions: [], notice: null, unsent: null,
+  player: { blocked: false, problem: null, over: false, page: 0, moving: null },
 };
 
 const said = (m: ChatMessage): ChatLine => ({
@@ -189,7 +196,7 @@ export function createRoomStore(now: () => number, blocks?: RoomBlocks): RoomSto
         const kept = state.lines.filter((l) => l.kind !== 'said' || l.to !== null);
         const lines = [...m.chat.map(said), ...kept].sort((a, b) => a.at - b.at).slice(-LINES_MAX);
         return {
-          place: 'in', me: m.you, owner: m.owner === true, hostId: m.hostId, members: m.members, playback: m.state, last: null, finished: false, queue: m.queue,
+          place: 'in', me: m.you, owner: m.owner === true, hostId: m.hostId, members: m.members, playback: m.state, last: null, finished: false, queue: m.queue, feed: m.feed ?? null,
           settings: m.settings ?? START.settings, waiting: m.waiting ?? [], lines, older: m.chatMore ?? null, knocks: [], bans: [], tables: m.tables ?? (m.game ? [m.game] : []),
         };
       }
@@ -213,6 +220,7 @@ export function createRoomStore(now: () => number, blocks?: RoomBlocks): RoomSto
       }
       case 'title': return titled(m.itemId, m.title);
       case 'queue': return { queue: m.queue };
+      case 'feed': return { feed: m.feed };
       case 'settings': return { settings: m.settings };
       case 'waiting': return { waiting: m.ids };
       case 'knocks': return { knocks: m.list };
@@ -249,10 +257,10 @@ export function createRoomStore(now: () => number, blocks?: RoomBlocks): RoomSto
     link(link) { if (link !== state.link) change({ link }); },
     player(part) {
       const next = { ...state.player, ...part };
-      if (next.blocked !== state.player.blocked || next.problem !== state.player.problem || next.over !== state.player.over || next.page !== state.player.page) change({ player: next });
+      if ((Object.keys(next) as (keyof PlayerState)[]).some((key) => next[key] !== state.player[key])) change({ player: next });
     },
     unsent(text, to = null) { change({ unsent: { key: ++count, text, to } }); },
-    unsure() { change({ notice: { key: ++count, code: 'private_unsure' } }); },
+    tell(code) { change({ notice: { key: ++count, code } }); },
     linesBy(who, count) {
       const theirs = state.lines.filter((l) => l.kind === 'said' && !l.deleted && (l.who.id === who.id || personOf(l.who) === personOf(who)));
       return theirs.slice(-count).map((l) => (l.kind !== 'said' ? '' : l.picture ? `${PICTURE} ${l.text}`.trim() : l.text));
