@@ -96,8 +96,8 @@ export default function Home() {
   const beside = lying || (under && !low && waiting !== null);
   // In a small lying phone the card takes the words' place; the faces say it too.
   const wordless = low && width < 800 && waiting !== null && !!info?.people.length;
-  // Tickets and more than one other room: the light makes a little place for them.
-  const full = tickets.length > 0 && more.length > 1;
+  // Tickets and more than one other room: the light makes a little place for them, where that is enough to show both.
+  const full = tickets.length > 0 && more.length > 1 && inner >= 720;
   const share = low ? 0.42 : under ? 0.32 : lying ? 0.45 : wide ? 0.4 : last ? (full ? 0.35 : 0.38) : 0.44;
   const middle = Math.round(insets.top + inner * share);
   const open = Math.min((under ? 150 : last ? (full ? 214 : 242) : 300) * (wide && !low ? 1.2 : 1), middle - insets.top - 56);

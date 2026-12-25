@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import Svg, { Circle, Defs, Ellipse, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
+import { STEP_MS, swing } from './drift.ts';
 import { color, party } from './theme.ts';
 
 /**
@@ -26,26 +27,13 @@ const GELS = [
   { tint: 'plum', x: 0.92, y: 1.02, dx: -0.5, dy: -0.03, way: 47, glow: 44, from: 0.1 },
 ] as const;
 
-/** There and back again without end, begun somewhere on the way. */
-function useSwing(seconds: number, from: number, still: boolean) {
-  const at = useSharedValue(still ? 0.6 : from);
-  useEffect(() => {
-    if (still) return;
-    const easing = Easing.inOut(Easing.sin);
-    // First the rest of the way, then the whole way again and again.
-    at.value = withSequence(withTiming(1, { duration: (1 - from) * seconds * 1000, easing }), withRepeat(withTiming(0, { duration: seconds * 1000, easing }), -1, true));
-  }, [at, seconds, from, still]);
-  return at;
-}
-
-function Gel({ gel, width, height, still }: { gel: (typeof GELS)[number]; width: number; height: number; still: boolean }) {
-  const way = useSwing(gel.way, gel.from, still);
-  const glow = useSwing(gel.glow, 1 - gel.from, still);
+function Gel({ gel, width, height, time, still }: { gel: (typeof GELS)[number]; width: number; height: number; time: SharedValue<number>; still: boolean }) {
   const scale = (0.95 * Math.max(width, height)) / DRAWN;
-  const style = useAnimatedStyle(() => ({
-    opacity: 0.45 + 0.55 * glow.value,
-    transform: [{ translateX: way.value * gel.dx * width }, { translateY: way.value * gel.dy * height }, { scale }],
-  }));
+  const style = useAnimatedStyle(() => {
+    const way = still ? 0.6 : swing(time.value, gel.way, gel.from);
+    const glow = still ? 0.6 : swing(time.value, gel.glow, 1 - gel.from);
+    return { opacity: 0.45 + 0.55 * glow, transform: [{ translateX: way * gel.dx * width }, { translateY: way * gel.dy * height }, { scale }] };
+  });
   const id = `gel-${gel.tint}`;
   return (
     <Animated.View style={[styles.gel, { left: gel.x * width - DRAWN / 2, top: gel.y * height - DRAWN / 2 }, style]}>
@@ -80,10 +68,8 @@ const SPOTS = Array.from({ length: 7 }, (_, r) => Array.from({ length: 5 + (r % 
 })).flat();
 
 /** Two windows wide with the same spots in both halves, so moving on by one half never shows a seam. */
-function Flecks({ width, height }: { width: number; height: number }) {
-  const turn = useSharedValue(0);
-  useEffect(() => { turn.value = withRepeat(withTiming(1, { duration: TURN_S * 1000, easing: Easing.linear }), -1); }, [turn]);
-  const style = useAnimatedStyle(() => ({ transform: [{ translateX: -turn.value * width }, { scale: FLECKS }] }));
+function Flecks({ width, height, time }: { width: number; height: number; time: SharedValue<number> }) {
+  const style = useAnimatedStyle(() => ({ transform: [{ translateX: -((time.value / TURN_S) % 1) * width }, { scale: FLECKS }] }));
   const [w, h] = [width / FLECKS, height / FLECKS];
   const large = 0.07 * Math.min(w, h * 0.6);
   return (
@@ -112,6 +98,13 @@ export function PartyLights({ on, dim, width, height }: { on: boolean; dim: bool
   const still = useReducedMotion();
   const [there, setThere] = useState(on);
   const light = useSharedValue(0);
+  /** Seconds the lights have moved; it stands still while the app is away, so nothing jumps on the way back. */
+  const time = useSharedValue(0);
+  useEffect(() => {
+    if (!there || still) return;
+    const step = setInterval(() => { time.value += STEP_MS / 1000; }, STEP_MS);
+    return () => clearInterval(step);
+  }, [there, still, time]);
   useEffect(() => {
     if (on) setThere(true);
     light.value = withTiming(on ? (dim ? 0.6 : 1) : 0, { duration: FADE_MS, easing: Easing.linear });
@@ -123,8 +116,8 @@ export function PartyLights({ on, dim, width, height }: { on: boolean; dim: bool
   if (!there) return null;
   return (
     <Animated.View style={[styles.all, { width, height }, style]} pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants">
-      {GELS.map((gel) => <Gel key={gel.tint} gel={gel} width={width} height={height} still={still} />)}
-      {!still && <Flecks width={width} height={height} />}
+      {GELS.map((gel) => <Gel key={gel.tint} gel={gel} width={width} height={height} time={time} still={still} />)}
+      {!still && <Flecks width={width} height={height} time={time} />}
     </Animated.View>
   );
 }
