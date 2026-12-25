@@ -151,8 +151,9 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
       detach();
       shown = playback!.item!.id;
       ready = false;
-      starts = !playback!.paused && engine.holdLeft() === 0;
-      bridge.show(video.videoId, video.start, starts);
+      const wait = playback!.paused ? 0 : engine.holdLeft();
+      starts = !playback!.paused;
+      bridge.show(video.videoId, video.start, starts && wait === 0, wait);
     } else if (!ready && starts && playback!.paused) {
       starts = false;
       bridge.pause();

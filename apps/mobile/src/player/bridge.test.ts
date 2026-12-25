@@ -295,6 +295,49 @@ describe('commands', () => {
     expect(await asked).toBe('ok');
   });
 
+  it('warmed up means the page has said so; nobody has played or paused anything', async () => {
+    page.ready();
+    page.delay = 900;
+    const done = vi.fn();
+    void bridge.prime!().then(done);
+    await later(800);
+    expect([done.mock.calls.length, bridge.isPaused(), bridge.getTime()]).toEqual([0, true, 12]);
+    await later(200);
+    expect(done).toHaveBeenCalledTimes(1);
+    void bridge.play();
+    await later(20);
+    expect([page.state, bridge.isPaused(), heard.events]).toEqual([1, false, []]);
+  });
+
+  it('a play, another video or the end of the page leaves nobody told that the old one is warm', async () => {
+    page.ready();
+    page.delay = 900;
+    const done = vi.fn();
+    void bridge.prime!().then(done);
+    void bridge.play();
+    await later(3000);
+    bridge.show(B, 0, false);
+    await later(1500);
+    void bridge.prime!().then(done);
+    bridge.show(A, 0, false);
+    await later(3000);
+    void bridge.prime!().then(done);
+    bridge.view(null);
+    await later(3000);
+    expect(done).not.toHaveBeenCalled();
+    expect(heard.events).toEqual([]);
+  });
+
+  it('what plays or is over needs no warming up', async () => {
+    page.ready();
+    void bridge.play();
+    await later(100);
+    await expect(bridge.prime!()).resolves.toBeUndefined();
+    page.become(0);
+    await expect(bridge.prime!()).resolves.toBeUndefined();
+    expect(page.asked.prime).toBe(0);
+  });
+
   it('passes on what YouTube refuses', () => {
     bridge.message({ t: 'error', code: 150, done: 99 });
     expect(heard.refused).toHaveBeenCalledWith(150);
@@ -302,8 +345,8 @@ describe('commands', () => {
 
   it('does nothing without a page', () => {
     bridge.view(null);
-    expect(() => { void bridge.play(); bridge.pause(); bridge.seek(3); bridge.setRate(2); bridge.show(B, 0, true); }).not.toThrow();
-    expect(page.asked).toEqual({ play: 0, pause: 0, seek: 0, load: 0 });
+    expect(() => { void bridge.play(); bridge.pause(); void bridge.prime!(); bridge.seek(3); bridge.setRate(2); bridge.show(B, 0, true); }).not.toThrow();
+    expect(page.asked).toEqual({ play: 0, pause: 0, seek: 0, load: 0, prime: 0 });
   });
 });
 

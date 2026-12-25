@@ -406,7 +406,7 @@ describe('watching along', () => {
     const load = vi.spyOn(page, 'load');
     line.says({ t: 'state', state: playing(item('i2', B), 20, true), action: 'load', by: sam });
     line.says({ t: 'state', state: { ...playing(item('i3', A)), updatedAt: Date.now() + 3000 }, action: 'load', by: sam });
-    expect(load.mock.calls).toEqual([[B, 20, false], [A, 0, false]]);
+    expect(load.mock.calls).toEqual([[B, 20, false, 0], [A, 0, false, Date.now() + 3000]]);
   });
 
   it('says so when the room\'s place is long past the end', async () => {
@@ -524,6 +524,32 @@ describe('watching along', () => {
     await later(3000);
     expect(page.state).toBe(1);
     expect(page.time).toBeLessThan(1.5);
+  });
+
+  it('says it is ready only when YouTube has loaded, and then starts at once', async () => {
+    await watching({}, { delay: 700 });
+    const at = Date.now();
+    line.says({ t: 'state', state: { ...playing(item('i2', B)), updatedAt: at + 1500 }, action: 'next', by: sam });
+    const primed = () => line.sent.some((m) => m.t === 'ready' && m.primed === 'i2');
+    await later(600);
+    expect(primed()).toBe(false);
+    await later(300);
+    expect(primed()).toBe(true);
+    line.says({ t: 'state', state: { ...playing(item('i2', B)), updatedAt: Date.now() + 250 }, action: 'play', by: { id: 'system', name: 'Moviemigo' } });
+    await later(500);
+    expect(page.state).toBe(1);
+    expect(Math.abs(page.time - roomTime())).toBeLessThan(0.4);
+    expect(line.kinds()).toEqual([]);
+  });
+
+  it('a start that comes before it is loaded is not missed, and nobody counts as having done something', async () => {
+    await watching({}, { delay: 2500, there: 40, back: 40 });
+    line.says({ t: 'state', state: { ...playing(item('i2', B)), updatedAt: Date.now() + 1500 }, action: 'next', by: sam });
+    await later(8000);
+    expect([page.video, page.state]).toEqual([B, 1]);
+    expect(Math.abs(page.time - roomTime())).toBeLessThan(1);
+    expect(line.kinds()).toEqual([]);
+    expect(line.sent.some((m) => m.t === 'ready' && m.primed === 'i2')).toBe(false);
   });
 
   it('a page that comes up late shows what is on now', async () => {

@@ -7,7 +7,10 @@ export interface PlayerView {
   pause(): void;
   seek(seconds: number): void;
   rate(rate: number): void;
-  load(videoId: string, start: number, play: boolean): void;
+  /** `until` (`Date.now()`, 0 = nobody knows): the room starts it then. The page loads it meanwhile and is silent until it can start. */
+  load(videoId: string, start: number, play: boolean, until: number): void;
+  /** Load it as far as its first picture, without a sound, and stay at the start. */
+  prime(): void;
 }
 
 export interface BridgeOptions {
@@ -30,7 +33,8 @@ export interface Bridge extends PlayerAdapter {
   /** The page is on the screen, showing this video at this second (`null`: it is gone). */
   view(view: PlayerView, videoId: string, start: number): void;
   view(view: null): void;
-  show(videoId: string, start: number, play: boolean): void;
+  /** `inMs`: the room starts it that much later. */
+  show(videoId: string, start: number, play: boolean, inMs?: number): void;
   message(message: PlayerMessage): void;
   /** A finger went down on the player. */
   touched(): void;
@@ -112,6 +116,11 @@ export function createBridge({ now, onOpened, onLost, onRefused }: BridgeOptions
   /** A new place for a video that stands ready: given to the page together with the play that may follow at once. */
   let placed: ReturnType<typeof setTimeout> | null = null;
   let touchedAt = -Infinity;
+  /** Somebody waits for the video to be warmed up: the page is silent until it is. */
+  let warming: { nr: number; done: () => void } | null = null;
+  /** It was loaded for a start to come: its first word says whether it stands there or is already on its way. */
+  let warms = false;
+  let warm = false;
   let listener: ((event: PlayerEvent) => void) | null = null;
   let answer: ((result: 'ok' | 'blocked') => void) | null = null;
 
@@ -140,6 +149,8 @@ export function createBridge({ now, onOpened, onLost, onRefused }: BridgeOptions
     answer?.('ok');
     stopWaiting();
     notPlaced();
+    warming = null;
+    warms = warm = false;
     askPlay(play);
     again = id === video;
     video = id;
@@ -174,6 +185,13 @@ export function createBridge({ now, onOpened, onLost, onRefused }: BridgeOptions
 
   function heard(m: Report) {
     if (Math.abs(now() - m.at) > OLD_MS || older(m.done)) { skipped = true; reached(m.done); return; }
+    if (warming && m.done >= warming.nr) { const { done } = warming; warming = null; done(); }
+    if (warms && m.video === video) {
+      warms = false;
+      warm = m.state === 5;
+      // Late, it did not wait but plays: that was us.
+      if (!warm) askPlay(true);
+    }
     const unheard = skipped;
     skipped = false;
     count(m.done);
@@ -244,13 +262,14 @@ export function createBridge({ now, onOpened, onLost, onRefused }: BridgeOptions
       ourPlay = ourPause = -Infinity;
       // YouTube takes only whole seconds for the first video (page.ts).
       if (next) expect(videoId, Math.floor(at), false);
-      else { answer?.('ok'); stopWaiting(); notPlaced(); report = null; aim = null; wants = false; }
+      else { answer?.('ok'); stopWaiting(); notPlaced(); warming = null; report = null; aim = null; wants = false; }
     },
-    show(id, at, play) {
+    show(id, at, play, inMs = 0) {
       if (!page) return;
       const stops = !play && (wants || ourPlay > now());
       expect(id, at, play);
-      tell((p) => p.load(id, at, play));
+      warms = !play && inMs > 0;
+      tell((p) => p.load(id, at, play, warms ? now() + inMs : 0));
       if (stops) { stopped = false; pauseNr = given; ourPause = now() + OURS_MS; }
       aimAt(at);
     },
@@ -271,8 +290,16 @@ export function createBridge({ now, onOpened, onLost, onRefused }: BridgeOptions
     isEnded: () => state() === 0,
     // What is loaded is still from the old place while a jump is on its way.
     canPlayThrough: () => !aim && (state() === 1 || (report !== null && report.loaded * report.duration - report.time > 2)),
+    prime: () => new Promise((done) => {
+      // One that has played, or was asked to, is loaded or on its way.
+      if (!page || warm || !standing() || state() === 0) return done();
+      tell((p) => p.prime());
+      warming = { nr: given, done };
+    }),
     play() {
       answer?.('ok');
+      warming = null;
+      warm = false;
       const onItsWay = wants && !begun && counted < askedNr && now() - askedAt < SLOW_MS;
       wants = true;
       begun = false;
@@ -287,7 +314,7 @@ export function createBridge({ now, onOpened, onLost, onRefused }: BridgeOptions
           if (!repeated && wants && now() - began > PLAY_AGAIN_MS && (state() === -1 || state() === 5 || (state() === 2 && !begun && counted === given))) { repeated = true; tell((p) => p.play()); }
         }, 200);
         answer = finish;
-        if (placed) { notPlaced(); tell((p) => p.load(video, start, true)); }
+        if (placed) { notPlaced(); tell((p) => p.load(video, start, true, 0)); }
         // One that is still on its way is not sent again: a busy page would only get further behind.
         else if (!onItsWay) tell((p) => p.play());
         if (!onItsWay) { askedNr = given; askedAt = began; }
@@ -317,11 +344,12 @@ export function createBridge({ now, onOpened, onLost, onRefused }: BridgeOptions
       }
       start = seconds;
       notPlaced();
-      placed = setTimeout(() => { placed = null; tell((p) => p.load(video, start, false)); }, 0);
+      warm = false;
+      placed = setTimeout(() => { placed = null; tell((p) => p.load(video, start, false, 0)); }, 0);
     },
     setRate(rate) { tell((p) => p.rate(rate)); },
     // One engine at a time: it asks again each time it takes the player.
     onEvent(next) { listener = next; },
-    destroy() { answer?.('ok'); stopWaiting(); notPlaced(); page = null; listener = null; },
+    destroy() { answer?.('ok'); stopWaiting(); notPlaced(); warming = null; page = null; listener = null; },
   };
 }

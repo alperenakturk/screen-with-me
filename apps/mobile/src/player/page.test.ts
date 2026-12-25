@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { playerPage } from './page.ts';
 
 const good = { videoId: 'aqz-KE-bpKQ', start: 12.4, key: '0123456789abcdef0123456789abcdef', appId: 'com.moviemigo.devclient' };
@@ -41,6 +41,7 @@ function run(options = good) {
     next: null as null | { videoId: string; startSeconds: number },
     cueVideoById: vi.fn(), setPlaybackRate: vi.fn(), getVideoLoadedFraction: () => 0.4,
     playVideo: vi.fn(), pauseVideo: vi.fn(), seekTo: vi.fn(),
+    muted: false, mute: vi.fn(() => { player.muted = true; }), unMute: vi.fn(() => { player.muted = false; }), isMuted: () => player.muted,
     getVideoUrl: () => player.url, getCurrentTime: () => player.time, getDuration: () => 100, getPlaybackRate: () => 1, getPlayerState: () => player.state,
   };
   let tick = () => {};
@@ -51,7 +52,7 @@ function run(options = good) {
   window.onYouTubeIframeAPIReady();
   let nr = 0;
   const tell = (name: string, ...given: unknown[]) => window.app[name](++nr, ...given);
-  return { tell, player, sent, ready: () => events.onReady!(), change: (data = player.state) => { player.state = data; events.onStateChange!({ data }); }, tick: () => tick() };
+  return { tell, player, sent, ready: () => events.onReady!(), change: (data = player.state) => { player.state = data; events.onStateChange!({ data }); }, tick: () => tick(), fail: (code: number) => events.onError!({ data: code }), block: () => events.onAutoplayBlocked!() };
 }
 
 it('a video asked for before YouTube is ready is not lost', () => {
@@ -131,6 +132,166 @@ it('counts what it was told, and says nothing between a new video and YouTube\'s
   expect(page.sent).toHaveLength(before);
   page.change(5);
   expect(page.sent.at(-1)).toMatchObject({ t: 'state', state: 5, done: 3 });
+});
+
+describe('warming up', () => {
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
+  const standing = () => {
+    const page = run();
+    page.ready();
+    page.tell('load', 'M7lc1UVf-VE', 0, false);
+    page.change(5);
+    page.player.url = 'https://www.youtube.com/watch?v=M7lc1UVf-VE';
+    page.sent.length = 0;
+    page.tell('prime');
+    return page;
+  };
+
+  it('plays without sound up to the first picture, goes back, waits, and only then says a word: ready to start', () => {
+    const page = standing();
+    expect(page.player.muted).toBe(true);
+    expect(page.player.playVideo).toHaveBeenCalledTimes(1);
+    page.change(3);
+    page.tick();
+    expect(page.sent).toEqual([]);
+    page.change(1);
+    expect(page.player.pauseVideo).toHaveBeenCalledTimes(1);
+    expect(page.player.seekTo).toHaveBeenCalledWith(0, true);
+    expect(page.player.muted).toBe(false);
+    expect(page.sent.at(-1)).toMatchObject({ t: 'state', state: 5, done: 2 });
+    for (const after of [1, 2, 3, 2]) page.change(after);
+    expect(page.sent.every((m) => (m as { state?: number }).state === 5)).toBe(true);
+  });
+
+  const coming = (inMs: number) => {
+    const page = run();
+    page.ready();
+    page.sent.length = 0;
+    page.tell('load', 'M7lc1UVf-VE', 3, false, Date.now() + inMs);
+    return page;
+  };
+  it('a video the room starts in a moment is loaded at once, without sound, and waits at its place', () => {
+    const page = coming(1500);
+    expect(page.player.loadVideoById).toHaveBeenCalledWith({ videoId: 'M7lc1UVf-VE', startSeconds: 3 });
+    expect(page.player.muted).toBe(true);
+    // The last word of the video before.
+    page.change(1);
+    expect(page.player.pauseVideo).not.toHaveBeenCalled();
+    page.player.url = 'https://www.youtube.com/watch?v=M7lc1UVf-VE';
+    page.change(-1);
+    vi.advanceTimersByTime(900);
+    page.change(1);
+    expect(page.player.seekTo).toHaveBeenCalledWith(3, true);
+    expect(page.player.muted).toBe(false);
+    expect(page.sent).toHaveLength(1);
+    expect(page.sent[0]).toMatchObject({ t: 'state', video: 'M7lc1UVf-VE', state: 5 });
+    vi.advanceTimersByTime(1000);
+    expect(page.player.playVideo).not.toHaveBeenCalled();
+  });
+
+  it('is it not loaded by then, or only just, it plays on by itself, with sound', () => {
+    for (const first of [2000, 1450]) {
+      const page = coming(1500);
+      page.player.url = 'https://www.youtube.com/watch?v=M7lc1UVf-VE';
+      page.player.state = 3;
+      vi.advanceTimersByTime(first);
+      if (first === 2000) expect(page.sent.at(-1)).toMatchObject({ t: 'state', state: 3 });
+      page.change(1);
+      expect(page.player.muted).toBe(false);
+      expect(page.player.pauseVideo).not.toHaveBeenCalled();
+      // Before the start the app would stop it again.
+      if (first === 1450) expect(page.sent).toEqual([]);
+      vi.advanceTimersByTime(60);
+      expect(page.sent.at(-1)).toMatchObject({ t: 'state', state: 1 });
+    }
+  });
+
+  it('the room pauses meanwhile: it stays where it is, however long ago the start was', () => {
+    const page = coming(1500);
+    page.player.url = 'https://www.youtube.com/watch?v=M7lc1UVf-VE';
+    page.tell('pause');
+    page.change(2);
+    vi.advanceTimersByTime(3000);
+    expect(page.player.playVideo).not.toHaveBeenCalled();
+    expect(page.sent.at(-1)).toMatchObject({ t: 'state', state: 5 });
+    const early = run();
+    early.tell('load', 'M7lc1UVf-VE', 0, false, Date.now() + 1500);
+    early.tell('pause');
+    early.ready();
+    expect(early.player.loadVideoById).not.toHaveBeenCalled();
+    expect(early.player.cueVideoById).toHaveBeenCalled();
+  });
+
+  it('a start in the middle of it: sound on, and it just goes on', () => {
+    const page = standing();
+    page.change(3);
+    page.tell('play');
+    expect(page.player.muted).toBe(false);
+    page.change(1);
+    expect(page.player.pauseVideo).not.toHaveBeenCalled();
+    expect(page.sent.at(-1)).toMatchObject({ t: 'state', state: 1, done: 3 });
+  });
+
+  it('once it waits, a play is a play, whoever asked for it', () => {
+    const page = standing();
+    page.change(1);
+    page.change(2);
+    page.change(1);
+    expect(page.sent.at(-1)).toMatchObject({ t: 'state', state: 1 });
+    page.change(2);
+    expect(page.sent.at(-1)).toMatchObject({ t: 'state', state: 2 });
+  });
+
+  it('is told to stand until it does, and to play until it loads', () => {
+    const page = standing();
+    for (let i = 0; i < 6; i++) page.tick();
+    expect(page.player.playVideo).toHaveBeenCalledTimes(3);
+    page.change(1);
+    page.tick();
+    expect(page.player.pauseVideo).toHaveBeenCalledTimes(2);
+    page.change(2);
+    page.tick();
+    expect(page.player.pauseVideo).toHaveBeenCalledTimes(2);
+  });
+
+  it('the sound comes back whatever happens: too slow, a pause, another video, an error, a phone that says no', () => {
+    const ends: ((page: ReturnType<typeof standing>) => void)[] = [
+      () => vi.advanceTimersByTime(8000), (p) => p.tell('pause'), (p) => p.tell('load', 'aqz-KE-bpKQ', 0, false), (p) => p.tell('seek', 20), (p) => p.fail(150), (p) => p.block(),
+    ];
+    for (const end of ends) {
+      const page = standing();
+      page.player.state = 3;
+      end(page);
+      expect(page.player.muted).toBe(false);
+      expect(page.sent.some((m) => m.t === 'blocked')).toBe(false);
+    }
+  });
+
+  it('leaves a sound alone that a person switched off, but not one it switched off itself a moment ago', () => {
+    const page = standing();
+    page.change(1);
+    // YouTube still tells how it was.
+    page.player.muted = true;
+    const next = (id: string) => { page.tell('load', id, 0, false); page.player.url = `https://www.youtube.com/watch?v=${id}`; page.change(5); page.tell('prime'); page.change(1); };
+    next('aqz-KE-bpKQ');
+    expect(page.player.muted).toBe(false);
+    vi.advanceTimersByTime(3000);
+    page.player.muted = true;
+    next('M7lc1UVf-VE');
+    expect(page.player.muted).toBe(true);
+  });
+
+  it('a video that plays, or has played, is not touched', () => {
+    for (const state of [0, 1, 2, 3]) {
+      const page = run();
+      page.ready();
+      page.change(state);
+      page.tell('prime');
+      expect(page.player.playVideo).not.toHaveBeenCalled();
+      expect(page.player.muted).toBe(false);
+    }
+  });
 });
 
 it('reports four times a second while it plays, once a second otherwise', () => {
