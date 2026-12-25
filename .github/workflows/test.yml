@@ -508,11 +508,12 @@ jobs:
 
   # Card CI12: the second half of the site's harnesses (`site` alone reached its 20-minute limit on 1 Dec 2026). Same
   # condition and preparation as `site`; the two halves are kept about equal (each ~10 min of steps).
+  # 25 Dec 2026: 17 to 18 min on a usual runner, and a slow one was cut off at 20 with everything green.
   site-more:
     needs: changes
     if: needs.changes.outputs.code == 'true' && (github.event_name != 'push' || needs.changes.outputs.proven != 'true') && needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
