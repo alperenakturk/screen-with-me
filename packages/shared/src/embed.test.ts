@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleanPttCode, isForwardedKey, isRelayable, isShortcutKey } from './embed.ts';
+import { cleanPttCode, fromFilm, isForwardedKey, isRelayable, isShortcutKey } from './embed.ts';
 
 describe('embed relay rules', () => {
   it('only lets playback messages through from the frame', () => {
@@ -8,6 +8,11 @@ describe('embed relay rules', () => {
     expect(isRelayable({ t: 'chat', text: 'hi' })).toBe(false);
     expect(isRelayable({ t: 'kick', id: 'x' })).toBe(false);
     expect(isRelayable({ t: 'load', media: { kind: 'page', url: 'https://a.example' } })).toBe(false);
+  });
+
+  it('hears a film page\'s "next" as "the film is over", also from an extension that does not say so', () => {
+    expect(fromFilm({ t: 'next', from: 'abc' })).toEqual({ t: 'next', from: 'abc', end: true });
+    expect(fromFilm({ t: 'pause', position: 1, at: 2 })).toEqual({ t: 'pause', position: 1, at: 2 });
   });
 
   it('forwards only our shortcut keys', () => {

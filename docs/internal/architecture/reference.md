@@ -405,7 +405,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   rendering, no transition after 0.6 s). ↑/↓, PageUp/Down, ▲▼ and the mouse wheel (outside the video, once per 0.9 s):
   ↓ = `next` (not sent when the queue is empty, a note appears), ↑ = `{t:'prev', from}`: the server keeps recently
   played items in `played` (30, in storage), opens the previous one, puts the current one at the head of the queue
-  (only the host when `hostOnly`). Short to Short: the new video slides in from below (going back: from above). Loop
+  (both only the host when `hostOnly`; a guest gets the `hostLock` hint). Short to Short: the new video slides in from below (going back: from above). Loop
   is `settings.loop` (everyone's unless the host turned `loopHostOnly` on, card ROOM2): when the video ends the client sends `{t:'next', end: true}`; if loop is on and the video
   is a Short the server applies `restart` (seeks to start; not again if position < 2 s, simultaneous "ended" messages
   count once). A manual "Next" skips even in loop. **0.9.90.1 (owner: "working is not enough, make it great"):**
@@ -1764,7 +1764,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   protocol bump); tables close as before. Any play / pause / seek / item (`apply`, a `stateAction`) drops `idle`, and
   so does every pause or play the room makes itself (`noIdle`: the scheduled start, the "everyone ready" wait, a
   recap show). `next` with `past` counts only when the room's place is ≥ `PAST_MIN_S` (60 s) into the item and, in a
-  host-only room, from the host (`pastAllowed`; otherwise a plain `next`); with "auto next" off the server adds `hold`
+  host-only room, from the host (`pastAllowed`; otherwise the video is simply over); with "auto next" off the server adds `hold`
   (never read from a client) and the room empties keeping its queue.
   Client: the room's engine has `pastEnd` on (`SyncEngine` option; never in the extension, where an ad or a preview may
   be the video for a while): with the server's clock known, my player never having played this item (a natural end,
@@ -4487,8 +4487,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
     e2e `shorts.mjs` (guest loop, mixed message refused whole, `loopHostOnly`, host mode) and `wait.mjs`, harness
     `room2` (CI `site-more`). Test Lab `shorts.state` adds `loop` (may I switch it).
 - **Host modes (`settings.hostOnly` / `lockQueue`):** the server answers `not_host` to a non-host's play/pause/seek/
-  rate/load/jump (hostOnly) or enqueue/dequeue/move (lockQueue); `next` is open to everyone (auto-advance when the
-  video ends). On `not_host` the client returns the player to the room state (site `engine.receive(roomState)`; in the
+  rate/load/jump/prev/next (hostOnly) or enqueue/dequeue/move (lockQueue). A `next` with `end` (a player says the video is over)
+  counts from everybody, so the room moves on whoever's player ends first; from a guest only while the room plays (HOST2).
+  The site adds `end` to a film page's `next` (`fromFilm`, `embed.ts`): the extension asks only when its film is over. On `not_host` the client returns the player to the room state (site `engine.receive(roomState)`; in the
   extension the background re-sends state + a note). The `settings` message is partial: only present fields change.
   One that changes nothing (`sameSettings`, S9-4) writes nothing, leaves the alarm alone and is answered to its sender
   only. "Never set" is not "off": `autoNext` and `countdown` are on until someone turns them off.
@@ -5682,7 +5683,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
 - **Queue:** `settings.autoNext` (on by default); when off, the next item does not start when the video ends and the
   end card shows "Sıradaki: <title>" and "▶ Başlat" (EN "Up next:", "▶ Play next") (in the extension `RoomInfo.autoNext`). Voting note in the queue panel.
 - **"Video ended" card (card EC1):** `ui/end-card.ts` `showNextCard` (from the engine's `onEnded` and the film page's
-  `next`, only when autoNext is off and the queue has more). Outside the Shorts view it is a centered page dialog: a
+  `next`, only when autoNext is off and the queue has more; in host mode only on the host's screen). Outside the Shorts view it is a centered page dialog: a
   shared `.dialog-backdrop.end-backdrop` on `body` (`fs-layer.ts` lifts it into fullscreen; on the film page it closes
   the hole like every dialog) with `.end-dialog` ("Video ended" small, then "Up next:" (`endUpNext`, muted) + the **next** item's title (`queue.first`, card QA27b; it used to show the ended one) as plain text clamped to 2 lines, the
   link only as a 24 px ↗ `.end-link`, Close + ▶ Play next side by side; on a phone a 1fr 1fr grid of 44 px buttons).

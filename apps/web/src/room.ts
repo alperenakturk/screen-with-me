@@ -6,7 +6,7 @@ import { friendlyRoomName } from '@swm/shared/room-id';
 import { createRoomMoreMenu, roomMoreItems, type MoreItem } from './ui/room-more.ts';
 import { ServerClock } from '@swm/shared/clock';
 import { LEFT_CLOSE_CODE, RoomConnection, type ConnectionStatus } from '@swm/shared/connection';
-import { isForwardedKey, isRelayable } from '@swm/shared/embed';
+import { isForwardedKey, fromFilm, isRelayable } from '@swm/shared/embed';
 import { pttLayoutCode } from './ui/ptt-key.ts';
 import { isKickPage, isTikTokShortLink, parseMediaInput, parseMediaList, parsePlaylist, samePage, musicList } from '@swm/shared/media';
 import { ALT_VOICE_COMMANDS, cleanAltVoice, EXT_COMPAT, holePath, mergeRects, type AltVoice, type AltVoiceCommand, type FilmBlocked, type Rect, type ShellLayout } from '@swm/shared/shell';
@@ -1716,7 +1716,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       // RC2 (owner): the recap never offers itself; the end-of-queue nudge is gone.
       // QA6 (1): with nothing queued the room is told too (it stops on the last frame and everyone gets "Video ended").
       if (roomSettings.autoNext !== false || loop || !queue.first) send({ t: 'next', from: itemId, end: true });
-      else if (item && item.id === itemId) {
+      // Host mode: a guest cannot start it, so only the host is asked.
+      else if (item && item.id === itemId && queueCan.play()) {
         showNextCard($('.player-wrap'), itemTitle(queue.first), mediaUrl(queue.first.media), () => send({ t: 'next', from: itemId }));
       }
     },
@@ -2931,10 +2932,10 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         // the end, and a saved room reopened the finished film there).
         if (message.t === 'next' && roomSettings.autoNext === false && queue.first) {
           const upNext = queue.first;
-          showNextCard($('.player-wrap'), itemTitle(upNext), mediaUrl(upNext.media), () => send(message));
+          if (queueCan.play()) showNextCard($('.player-wrap'), itemTitle(upNext), mediaUrl(upNext.media), () => send(message));
           return;
         }
-        send(message);
+        send(fromFilm(message));
       },
       // Film sayfasında basılan kısayol: sitedeki kısayol dinleyicileri (emoji, Enter, P) aynen işlesin.
       onKey: (key, up, code) => document.dispatchEvent(new KeyboardEvent(up ? 'keyup' : 'keydown', { key, ...(code ? { code } : {}), bubbles: true, cancelable: true })),
@@ -3906,6 +3907,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   function shortsNext(anchor: HTMLElement): void {
     const id = roomState?.item?.id;
     if (!id) return;
+    if (!queueCan.play()) return flashHint(anchor, t('hostLock'));
     // Sıra boşken "sıradaki" videoyu durdururdu: geçilecek bir şey yok, kısa not.
     if (queue.length === 0) return flashHint(anchor, t('shorts.noNext'));
     startTiming?.linkSent();
@@ -3915,7 +3917,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   function shortsPrev(anchor: HTMLElement): void {
     const id = roomState?.item?.id;
     if (!id) return;
-    if (roomSettings.hostOnly && !amHost()) return flashHint(anchor, t('hostLock'));
+    if (!queueCan.play()) return flashHint(anchor, t('hostLock'));
     startTiming?.linkSent();
     send({ t: 'prev', from: id });
     // Sunucu bir önceki videoyu hatırlamıyorsa hiçbir şey olmaz: kısa not.

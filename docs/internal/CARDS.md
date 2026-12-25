@@ -37,6 +37,13 @@ Two sessions never edit the same lines; the Planner splits work by files.
 
 (each session's state: `STATUS.md` "Task queue")
 
+### HOST2. Host mode covers the next video (owner, 25 Dec 2026; 🔨 Developer lane A)
+- Do: with "Only the host controls playback" on, "next" is the host's, like play, pause, seek and "previous". A video that ends moves the room on
+  whoever's player says so first. The Shorts bar tells a guest why; "▶ Play next" (auto next off) comes up on the host's screen only.
+- Done when: it works as above on the site and with a film in the extension (no new extension version needed); the phone app's buttons follow once
+  #1111 and its Shorts are in main.
+- Tests: e2e `modes`, `embed.test.ts`, harness `shorts-slide` (host mode) and `qa6` (2). Test Lab: `shorts.slide`, `endcard.show` (unchanged).
+
 ### PARTY1. Party lights for the room (owner, 25 Dec 2026; 🔨 Developer lane A)
 - Why: the owner asked for new "modes" with a night-party feel, stylish and sweet, never cluttered.
 - Do: anybody switches the room's party lights on or off (`RoomSettings.party`, message `party`); everybody sees soft coloured light drift behind

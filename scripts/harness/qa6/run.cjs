@@ -106,6 +106,30 @@ const pausedLines = (page) => page.evaluate(() => (document.body.innerText || ''
     await sam.page.close();
   }
 
+  // ---- (2) host mode, "auto next" off, something queued: only the host is asked to start it ----
+  {
+    const room = roomId('qa6h');
+    const alex = await open(alexCtx, room, 'Alex');
+    const sam = await open(samCtx, room, 'Sam');
+    await startNow(alex.page, VIDEO);
+    check((await playing(alex.page)) && (await playing(sam.page)), '(2) the video plays for both');
+    await alex.page.fill('#media-input', `${VIDEO}?two`);
+    await alex.page.click('#media-form button[value="enqueue"]');
+    await sam.page.waitForFunction(() => /1/.test(document.getElementById('queue-count')?.textContent ?? ''), null, { timeout: 8000 });
+    await alex.page.evaluate(() => { document.getElementById('opt-hostonly').click(); document.getElementById('opt-autonext').click(); });
+    await sam.page.waitForFunction(() => { const o = document.getElementById('opt-autonext'); return o.disabled && !o.checked; }, null, { timeout: 5000 });
+    await seek(alex.page, 114);
+    const asked = await alex.page.waitForSelector('.end-backdrop .end-next', { timeout: 20000 }).then(() => true).catch(() => false);
+    await sam.page.waitForFunction(() => document.querySelector('#player video')?.ended, null, { timeout: 8000 }).catch(() => {});
+    await sam.page.waitForTimeout(1200); // wait-ok: the guest's card would be up by now
+    const guest = await sam.page.evaluate(() => document.querySelector('.end-next')?.textContent ?? null);
+    check(asked && guest === null, '(2) host mode: only the host gets "▶ Play next"', { asked, guest });
+    await alex.page.click('.end-next');
+    check((await playing(alex.page, '?two')) && (await playing(sam.page, '?two')), '(2) host mode: the host starts the next one for both');
+    await alex.page.close();
+    await sam.page.close();
+  }
+
   // ---- (3) a saved room: a finished video opens from the start ----
   {
     const room = roomId('qa6s');

@@ -11,6 +11,11 @@ export function isRelayable(message: ClientMessage): boolean {
   return RELAYABLE.has(message.t);
 }
 
+/** A film page asks for the next video only when its film is over; extensions already out there do not say so (`end`). */
+export function fromFilm(message: ClientMessage): ClientMessage {
+  return message.t === 'next' ? { ...message, end: true } : message;
+}
+
 /** Sitenin film videosuna verdiği komutlar (tam ekran kontrolleri, pin şeridi, hız menüsü). */
 export type EmbedControl =
   | { action: 'play' }
