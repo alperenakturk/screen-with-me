@@ -68,7 +68,7 @@ const LYING_HEIGHT = 480;
 /** Below this, between the phone's own edges, large buttons, the smallest player and the message field no longer fit under each other. */
 const USABLE_HEIGHT = 392;
 /** One line at normal text size. The chat is left out rather than shown as a line nobody can read. */
-const LINE = 24;
+export const LINE = 24;
 /** Three people have room for big faces; from four on, the chat matters more. */
 export const BIG_FACES_MAX = 3;
 /** A cinema seat around a face, in face widths: how wide it is, how high with a name on its cushion, how high without. */

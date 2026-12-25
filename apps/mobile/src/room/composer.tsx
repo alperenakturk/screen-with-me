@@ -1,6 +1,6 @@
 import { CHAT_MAX_LENGTH, REACTION_PAGES, type Reaction } from '@swm/shared/protocol';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import type { RoomState } from '../core/room-store.ts';
 import type { Draft } from './draft.ts';
 import { t } from '../texts/index.ts';
@@ -9,6 +9,7 @@ import { Field, type Input } from '../ui/field.tsx';
 import { Icon } from '../ui/icon.tsx';
 import { color } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
+import { FOR_LINES } from './react-tray.tsx';
 
 export interface ComposerProps {
   /** On a raised sheet the field is dark, else raised itself. */
@@ -29,18 +30,22 @@ export interface ComposerProps {
   /** `false`: it did not go, so the words stay. */
   onSay(text: string): boolean;
   onReact(emoji: Reaction): void;
+  /** Somebody looks for a reaction. `above`: the tray over the field has them, else they stand here in the field's place. */
+  choosing: boolean;
+  above: boolean;
+  onChoosing(on: boolean): void;
   /** Whose line in the chat a reaction is being chosen for; `null`: none, a reaction jumps beside my face. */
   line: string | null;
   onLine(emoji: Reaction | null): void;
 }
 
-/** For a line of the chat, the heart first; every one of them stands in the site's list too. */
-const FOR_LINES: readonly Reaction[] = ['❤️', '😂', '😮', '😍', '👏', '🔥', '😢', '💀'];
+/** A reaction in the field's place is at least this wide; the row is pulled sideways where they do not all fit. */
+const LEAST = 46;
 
 const FOCUS_MS = 150;
 
 /** The message field, one for each reader (`key`), and in its place the reactions while somebody chooses one. */
-export function Composer({ look, size, width, typing, off, mayReact, draft, unsent, onLost, to, onAll, onSay, onReact, line, onLine }: ComposerProps) {
+export function Composer({ look, size, width, typing, off, mayReact, draft, unsent, onLost, to, onAll, onSay, onReact, choosing, above, onChoosing, line, onLine }: ComposerProps) {
   const [text, setText] = useState(draft.text);
   const write = (next: string) => { draft.write(next); setText(next); };
   useEffect(() => {
@@ -49,7 +54,6 @@ export function Composer({ look, size, width, typing, off, mayReact, draft, unse
     if (what === 'back') setText(unsent.text);
     if (what === 'taken') onLost(unsent.text);
   }, [unsent, draft, onLost]);
-  const [choosing, setChoosing] = useState(false);
   const field = useRef<Input>(null);
   const alone = to?.id;
   useEffect(() => {
@@ -60,20 +64,21 @@ export function Composer({ look, size, width, typing, off, mayReact, draft, unse
   }, [alone]);
   if (off) return <View style={styles.off}><Words tone="soft" max={1.4} lines={1}>{t('chat.off')}</Words></View>;
   const say = () => { if (!to?.gone && text.trim() && onSay(text.trim())) write(''); };
-  if ((line !== null || (choosing && !to)) && mayReact) {
+  const looking = (line !== null || (choosing && !to)) && mayReact;
+  const stop = () => { if (line !== null) onLine(null); else onChoosing(false); };
+  if (looking && !above) {
     const row = line !== null ? FOR_LINES : REACTION_PAGES[0];
-    // On the smallest phones the drawings become smaller instead of lying over each other.
-    const letter = Math.min(25, Math.floor((width - size - 21) / row.length) - 5);
+    const one = Math.max(LEAST, Math.floor((width - size - 21) / row.length));
     return (
       <View style={styles.row}>
-        <View style={[styles.reactions, { backgroundColor: color[look], borderRadius: size / 2 }]}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={[styles.reactions, { backgroundColor: color[look], borderRadius: size / 2 }]} contentContainerStyle={styles.pull}>
           {row.map((emoji) => (
-            <Pressable key={emoji} accessibilityRole="button" accessibilityLabel={line !== null ? t('chat.react.to', { emoji, name: line }) : emoji} onPress={() => (line !== null ? onLine(emoji) : onReact(emoji))} style={({ pressed }) => [styles.emoji, pressed && styles.pressed]}>
-              <Words max={1} style={{ fontSize: letter, lineHeight: 34 }}>{emoji}</Words>
+            <Pressable key={emoji} accessibilityRole="button" accessibilityLabel={line !== null ? t('chat.react.to', { emoji, name: line }) : emoji} onPress={() => (line !== null ? onLine(emoji) : onReact(emoji))} style={({ pressed }) => [styles.emoji, { width: one }, pressed && styles.pressed]}>
+              <Words max={1} style={styles.letter}>{emoji}</Words>
             </Pressable>
           ))}
-        </View>
-        <Round icon="x" size={size} look={look} label={t('chat.react.close')} onPress={() => { if (line !== null) onLine(null); else setChoosing(false); }} />
+        </ScrollView>
+        <Round icon="x" size={size} look={look} label={t('chat.react.close')} onPress={stop} />
       </View>
     );
   }
@@ -94,15 +99,16 @@ export function Composer({ look, size, width, typing, off, mayReact, draft, unse
         look={look}
         value={text}
         onChangeText={write}
+        onFocus={() => { if (looking) stop(); }}
         onSubmitEditing={say}
         submitBehavior="submit"
         returnKeyType="send"
         maxLength={CHAT_MAX_LENGTH}
         style={[styles.field, { minHeight: size, maxHeight: size, borderRadius: size / 2 }]}
       />}
-      {to?.gone ? null : send
+      {to?.gone ? null : looking ? <Round icon="x" size={size} look={look} label={t('chat.react.close')} onPress={stop} /> : send
         ? <Round icon="send" size={size} look="gold" label={t('chat.send')} disabled={!text.trim()} onPress={say} />
-        : <Round icon="smile" size={size} look={look} label={t('chat.react')} onPress={() => setChoosing(true)} />}
+        : <Round icon="smile" size={size} look={look} label={t('chat.react')} onPress={() => onChoosing(true)} />}
     </View>
   );
 }
@@ -115,7 +121,9 @@ const styles = StyleSheet.create({
   gone: { flex: 1, justifyContent: 'center' },
   dim: { opacity: 0.7 },
   off: { flex: 1, borderRadius: 26, borderWidth: 2, borderStyle: 'dashed', borderColor: color.line, justifyContent: 'center', paddingHorizontal: 20 },
-  reactions: { flex: 1, flexDirection: 'row', paddingHorizontal: 6 },
-  emoji: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  reactions: { flex: 1 },
+  pull: { paddingHorizontal: 6 },
+  emoji: { alignItems: 'center', justifyContent: 'center' },
+  letter: { fontSize: 27, lineHeight: 36 },
   pressed: { transform: [{ scale: 1.25 }] },
 });

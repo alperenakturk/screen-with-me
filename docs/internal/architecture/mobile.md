@@ -11,11 +11,11 @@ emulator could not play and the room waited for it). **Never tried:** a real pho
 ## Where things are
 | Part | File | Notes |
 |---|---|---|
-| Pages | `src/app/` | `index.tsx` first screen, `join.tsx`, `ticket.tsx`, `me.tsx` (name, face, language), `room.tsx`, `settings.tsx`, `blocked.tsx`, `help.tsx`; `dev.tsx` diagnostics; `+native-intent.ts`: an address that opens the app always leads to the first screen, never into a room |
+| Pages | `src/app/` | `index.tsx` first screen, `join.tsx`, `ticket.tsx`, `me.tsx` (name, face, language), `room.tsx`, `evening.tsx` (the ticket after an evening), `settings.tsx`, `blocked.tsx`, `help.tsx`; `dev.tsx` diagnostics; `+native-intent.ts`: an address that opens the app always leads to the first screen, never into a room |
 | Ways | `src/go.ts`, `src/phone.ts`, `src/core/visits.ts` | See "The screens" |
 | Room's screen | `src/room/`, `src/room/sheets/` | See "The screens" |
 | Our part inside the phone | `modules/phone/`, `src/native.ts` | Android: takes what another app shares. iPhone: keeps the store out of backups (**never compiled**) |
-| Pieces | `src/ui/` | `plain.tsx` the settings' plain rows, `ask.ts` the phone's own question. Buttons, faces, fields, sheets, the ticket, the light, the mascot. `fit.ts` knows the real widths of the title font: a name breaks between words only |
+| Pieces | `src/ui/` | `plain.tsx` the settings' plain rows, `ask.ts` + `ask-card.tsx` the app's questions. Buttons, faces, fields, sheets, the ticket, the light, the mascot. `fit.ts` knows the real widths of the title font: a name breaks between words only |
 | Look | `src/ui/theme.ts` | The only place for colours, fonts, sizes; `theme.test.ts` holds text to 4.5:1 |
 | Texts | `src/texts/` | `en.ts` (keys), `tr.ts`; the test compares keys and `{placeholders}` |
 | Places | `src/layout/room-layout.ts` | One function gives every rectangle of a room for any window; the test runs it over thousands of windows: nothing touches the video, the player is never under 200 × 200. Typing in a low window: first faces and buttons go, then `apart` says that the message field opens on a page of its own. Smallest window looked at: 260 × 320 |
@@ -23,6 +23,7 @@ emulator could not play and the room waited for it). **Never tried:** a real pho
 | Off switches | `src/core/app-config.ts` | Reads `/app-config.json` of the site: `min` = oldest build that may be used, one for `android` and one for `ios` (CI refuses a number above `app.config.ts`), `off` = parts switched off. No answer or a strange one = the last good one |
 | Links | `src/core/links.ts` | What somebody typed or pasted: our room (only our own address, other sites have `/r/…` too), a YouTube video, another page, or words to search for |
 | Remembered | `src/core/saved-rooms.ts`, `profile.ts`, `blocks.ts` | The last 20 rooms with who I was there and whether the room is mine; behind them only rooms of mine, 40 in all (deleting has to know them); name and face; at most 200 blocked people. Never sent anywhere |
+| Evenings | `src/core/evenings.ts`, `evening-words.ts` | See "The ticket after an evening" |
 | Questions to our server | `src/core/site-api.ts` | Who is in a room (`/info`), YouTube search. Answers are checked and copied, 8 seconds at most. `send`: a report or a message to us, 20 seconds |
 | Room | `src/core/room-store.ts`, `room-session.ts` | See "The room" |
 | Player | `src/player/` | `page.ts` our page around YouTube's player; `messages.ts` what it may tell the app; `bridge.ts` makes it look like a player to the shared engine; `addresses.ts` where it may go; `youtube-view.tsx` the only file that opens web pages |
@@ -83,6 +84,15 @@ bridge to the player. Screens read `session.store` and call the session; no scre
   room page with a second player. Two quick taps open or make a room once (`go.ts`, 700 ms).
 - **One thing is said at a time** (`notice.ts`, the bar under the video): line lost, somebody at the door, "tap the video for
   sound", paused, over. A lost line is said after two seconds.
+- **People sit in cinema seats** (`faces.tsx`, `ui/seat.tsx`): up to three in large ones with names, four and five in a row of small ones, from six on faces that
+  overlap. `RoomLayout.seats` says how many stand beside each other. **Everybody keeps their seat while they are here** (`people.ts` `seatsOf`, mine is the second), so the light moves, not the
+  people. Empty seats have a plus: the invitation.
+- **The dock** (`dock.tsx`) is the row under the faces: Add, Queue, Invite, each with its word. `room-screen.tsx` lists the buttons in the order they are shown, and microphone and camera
+  will be two more. **Anything new that is not used all evening goes into a sheet or the tray, never into this row.** Too low a window: drawings only, in one row with the faces.
+- **Add** (`sheets/find.tsx`, `sheets/games.tsx`, `add-tabs.tsx`) has two pages, "Video" and "Games" (owner, 25 Dec 2026); where only the host chooses videos the dock shows "Games" alone.
+  Nothing typed yet: six chips to start from. They only fill in a search.
+- **Reactions** stand in a tray on the message field (`react-tray.tsx`, place and size in `layout/tray.ts`): eight to a page, every page the site has. The chat gives the room for it and keeps
+  at least two lines; where it cannot, one row takes the field's place. A line held for a moment opens the same tray with the heart first, and the chat scrolls so that line stays in sight.
 - **The light** goes to whoever acted last (`people.ts` `whoActed`) for six seconds; a reaction jumps out of their face, once,
   and never over the video. Where the faces under the light would not fit they stand in rows without it.
 - **Sheets** (`ui/sheet.tsx`) stand below the video, beside it on a tablet. Only Find with nothing on takes the whole page.
@@ -111,8 +121,18 @@ Nothing here needed a change of the server.
   (`unsent.to`). When the line died with one on it, that is said (`private_unsure`), not sent twice.
 - **The host:** rules in `sheets/about.tsx`, "Removed people" in `sheets/removed.tsx` (the server sends the list only to the host). Name, "Keep this
   room" and "Make host" only for the real host, not for who stands in.
-- **What cannot be taken back asks first**, with the phone's own dialog (`ask.ts`; Android writes its buttons in capitals by the phone's language, so
-  we do it by the app's: "SİL", not "SIL").
+- **What cannot be taken back asks first**, on a card of our own at the lower edge, never over the video (`ask` in `ask.ts`; `tell` has one button). One question at a time; a second tap already on its
+  way does not answer the next one. Beside the card, or Back, is "no". `AskCard` in `_layout.tsx` shows it over any page.
+
+## The ticket after an evening
+The owner's pick of 23 Dec 2026: a ticket with the date, the people and what was watched, on this phone only.
+- `evenings.ts` writes it while the room is open (`visits.ts` feeds it; saved once a minute, so a phone that ends the app loses at most that). Ten minutes together with somebody who is awake make an evening; time asleep in
+  the background does not count. The same room again within three hours goes on with the same ticket. People this phone has blocked are not on it. At most 60 are kept.
+- Leaving by oneself (`goHome(true)`) opens `/evening` when there is a new ticket, or when the old one has grown by half an hour; being removed or losing the line never does.
+- The first screen shows the last twelve in a row (`evening-stub.tsx`), not in a low window. A tap opens the ticket: Share, "Throw it away" (asks first), Done.
+- **Share** sends words, never the room's address (`evening-words.ts` `toSend`, held by a test). Sharing it as a picture needs a native part and is open.
+- **What YouTube's page told us (a video's title and id) is dropped after 30 days** (YouTube's developer policies, III.E.4.d); the ticket then says how many videos it was. "Delete my Moviemigo data" clears the tickets too.
+- Diagnostics → "Write three tickets" makes some to look at.
 
 ## Settings and "Delete my Moviemigo data"
 - Plain rows in the phone's own colours and font, light or dark (`plain` in `theme.ts`); the rest of the app is always dark. From the first screen

@@ -14,7 +14,8 @@ import { TablePlace, useCalled } from '../games/table-place.tsx';
 import { hasRow, TableRow } from '../games/table-row.tsx';
 import { say as sayGame } from '../games/texts/common.ts';
 import { goHome, shared } from '../go.ts';
-import { besideWords, roomLayout, toastPlace, type LayoutInput, type Rect, type RoomLayout } from '../layout/room-layout.ts';
+import { besideWords, LINE, roomLayout, toastPlace, type LayoutInput, type Rect, type RoomLayout } from '../layout/room-layout.ts';
+import { trayPlace } from '../layout/tray.ts';
 import { useLanguage } from '../phone.ts';
 import { t } from '../texts/index.ts';
 import { ask } from '../ui/ask.ts';
@@ -25,6 +26,7 @@ import { color } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
 import { Chat } from './chat.tsx';
 import { Composer } from './composer.tsx';
+import { ReactTray } from './react-tray.tsx';
 import { Dock, type DockItem } from './dock.tsx';
 import { Faces } from './faces.tsx';
 import { createDraft } from './draft.ts';
@@ -85,6 +87,8 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   const [to, setTo] = useState<Member | null>(null);
   /** The line of the chat somebody chooses a reaction for. */
   const [held, setHeld] = useState<{ id: string; name: string } | null>(null);
+  /** Somebody looks for a reaction for the room. */
+  const [choosing, setChoosing] = useState(false);
   const seating = useRef<(string | null)[]>([]);
   /** No other page of the app lies on it. */
   const onTop = useIsFocused();
@@ -116,8 +120,8 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
     say(sayGame(`news.${news.what}`));
   }, [news, say]);
   const people = useMemo(() => everyone(members, me), [members, me]);
-  const show = useCallback((name: SheetName, about?: Member, still = false) => { Keyboard.dismiss(); setHeld(null); setStart(undefined); setWho(about); setStill(still); setOpen(name); }, []);
-  const hold = useCallback((line: Extract<ChatLine, { kind: 'said' }>) => { Keyboard.dismiss(); setHeld({ id: line.id, name: line.who.name }); }, []);
+  const show = useCallback((name: SheetName, about?: Member, still = false) => { Keyboard.dismiss(); setHeld(null); setChoosing(false); setStart(undefined); setWho(about); setStill(still); setOpen(name); }, []);
+  const hold = useCallback((line: Extract<ChatLine, { kind: 'said' }>) => { Keyboard.dismiss(); setChoosing(false); setHeld({ id: line.id, name: line.who.name }); }, []);
   const reactTo = useCallback((id: string, emoji: Reaction) => { session.send({ t: 'chat-react', id, emoji }); }, [session]);
   const person = useCallback((about: Member) => show('person', about), [show]);
   const code = no?.code;
@@ -149,7 +153,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
 
   const mayLeave = () => ask(t('room.leave.ask'), undefined, { text: t('room.leave'), onPress: () => goHome(true) }, { text: t('room.stay') });
   const back = useRef(() => {});
-  useEffect(() => { back.current = () => { if (place !== 'in') goHome(); else if (game) desk.back(); else if (open) setOpen(null); else mayLeave(); }; });
+  useEffect(() => { back.current = () => { if (place !== 'in') goHome(); else if (game) desk.back(); else if (open) setOpen(null); else if (held) setHeld(null); else if (choosing) setChoosing(false); else mayLeave(); }; });
   useEffect(() => {
     if (!onTop) return;
     const watching = BackHandler.addEventListener('hardwareBackPress', () => { back.current(); return true; });
@@ -187,10 +191,11 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   const composer = apart ? { x: page.x + 16, y: floor, w: page.w - 32, h: 52 } : layout.composer;
   const chat = apart ? { x: page.x + 24, y: page.y + 8, w: page.w - 48, h: floor - page.y - 18 } : places.chat;
   const bare = apart || whole || game !== null;
+  const tray = (held || (choosing && !to)) && may.react && !lost && !bare && !open && keyboard === 0 ? trayPlace(places.chat, layout.composer, LINE * Math.max(1, fontScale)) : null;
   // YouTube's player never plays where nobody can see it: behind another page there is none.
   const player = !onTop ? null : game ? (videoAt === undefined ? layout.video : videoAt) : bare ? null : layout.video;
   // Under a sheet the chat stays where it is, unseen, so whoever reads older lines finds them again.
-  const seen = whole || game ? null : chat;
+  const seen = whole || game ? null : tray?.chat ?? chat;
   const chatAt = seen ?? (open ? withRow(roomLayout({ ...input, sheet: false, keyboard: 0 })).chat : null);
 
   const reader = to && presentOf(members, to);
@@ -217,6 +222,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   const toastAt = near && toastPlace(player, near, page.y, end);
   const lift = over ? end - Math.min(end, over.y + over.h) + 96 : near ? end - near.y + 10 : 0;
 
+  const pickForLine = (emoji: Reaction | null) => { if (held && emoji) reactTo(held.id, emoji); setHeld(null); };
   const chatIn = ({ w, h }: Rect, ground: string) => (
     <Chat {...(game ? {} : { onPerson: person })} {...(may.react && !lost ? { onChoose: hold, onReact: reactTo, chosen: held?.id ?? null } : {})} state={state} dim={lost} width={w} height={h} scale={fontScale} ground={ground} onOlder={(number) => session.send({ t: 'chat-older', page: number })} />
   );
@@ -236,8 +242,11 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
       onAll={() => write(null)}
       onSay={(text) => session.send({ t: 'chat', text, ...(secret ? { to: secret.id } : {}) })}
       onReact={(emoji) => session.send({ t: 'react', emoji })}
+      choosing={choosing}
+      above={tray !== null}
+      onChoosing={setChoosing}
       line={held?.name ?? null}
-      onLine={(emoji) => { if (held && emoji) reactTo(held.id, emoji); setHeld(null); }}
+      onLine={pickForLine}
     />
   );
   const door = notice?.kind === 'door' ? notice : null;
@@ -326,6 +335,18 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
         </View>
       )}
       {!whole && !game && composer && <View key="composer" style={at(composer)}>{fieldIn(composer, layout.panel && !apart ? 'night' : 'raise')}</View>}
+      {tray && (
+        <View style={at(tray.place)}>
+          <ReactTray
+            key={held?.id ?? 'room'}
+            columns={tray.columns}
+            width={tray.place.w}
+            look={layout.panel ? 'night' : 'raise'}
+            line={held?.name ?? null}
+            onPick={(emoji) => { if (held) pickForLine(emoji); else session.send({ t: 'react', emoji }); }}
+          />
+        </View>
+      )}
       {Open && over && (
         <Open
           key={open + (start?.key ?? '') + (who?.id ?? '')}

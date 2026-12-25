@@ -1,4 +1,4 @@
-import { memo, useMemo } from 'react';
+import { memo, useEffect, useMemo, useRef } from 'react';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { personOf, type ChatReact, type Member, type Reaction } from '@swm/shared/protocol';
@@ -127,11 +127,21 @@ export function Chat({ state, dim, ground, width, height, scale, onOlder, onPers
   // A line and a half, so no sliced letters are seen; less where there are only a few lines.
   const fade = Math.round(Math.min(38 * Math.max(1, scale), height * 0.3));
   const newest = useMemo(() => [...lines].reverse(), [lines]);
+  const list = useRef<FlatList<ChatLine>>(null);
+  // The reactions take the lower part of the chat: the line they are for must not go out of sight.
+  const now = useRef(newest);
+  useEffect(() => { now.current = newest; });
+  useEffect(() => {
+    const index = chosen ? now.current.findIndex((line) => line.id === chosen) : -1;
+    if (index >= 0) list.current?.scrollToIndex({ index, viewPosition: 0.5, animated: true });
+  }, [chosen, height]);
   const face = Math.round(28 * Math.min(1.4, Math.max(1, scale)));
   return (
     <View style={styles.list}>
       <FlatList
+        ref={list}
         inverted
+        onScrollToIndexFailed={() => {}}
         data={newest}
         keyExtractor={(line) => line.id}
         renderItem={({ item, index }) => <Line line={item} me={me} mine={mine(item)} first={begins(item, newest[index + 1])} face={face} reacts={reacts.get(item.id) ?? NONE} chosen={chosen === item.id} onPerson={onPerson} onChoose={onChoose} onReact={onReact} />}

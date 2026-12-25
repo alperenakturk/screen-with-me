@@ -260,7 +260,7 @@ export const tr: Record<TextKey, string> = {
   'delete.title': 'Moviemigo verilerimi sil',
   'delete.busy': 'Siliniyor…',
   'delete.ask': 'Moviemigo verilerin silinsin mi?',
-  'delete.body': 'Adın, seçtiğin yüz, oda listen ve engellediklerin bu telefondan silinir. Geri getiremezsin.',
+  'delete.body': 'Adın, seçtiğin yüz, oda listen, biletlerin ve engellediklerin bu telefondan silinir. Geri getiremezsin.',
   'delete.rooms': 'Bu odaların {n} tanesinde yönetici sensin. O odalar, herkes çıktıktan bir gün sonra silinir.',
   'delete.rooms.one': 'Bu odaların birinde yönetici sensin. O oda, herkes çıktıktan bir gün sonra silinir.',
   'delete.stays': 'Başkalarının odalarında yazdıkların, o oda silinene kadar orada kalır.',
