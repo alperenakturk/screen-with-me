@@ -34,6 +34,11 @@ const shortOf = (item: QueueItem | null | undefined): Short | null => (item?.med
 /** Does this phone know what comes when one goes back? */
 export const sureBack = ({ here, shorts }: Pick<Pages, 'here' | 'shorts'>): boolean => shorts.has(here - 1);
 
+/** Nobody answers a new Short faster than this. */
+const BLINK_MS = 400;
+/** Two people swipe at the same moment: the second move was meant for the Short that has just gone, and would skip one nobody has seen. */
+export const meantBefore = ({ brought }: Pick<Pages, 'brought'>, me: string | null, since: number): boolean => since < BLINK_MS && brought?.by.id !== me;
+
 /** After every change in the room. */
 export function turned(pages: Pages, { playback, player, last, queue }: Pick<RoomState, 'playback' | 'player' | 'last' | 'queue'>): Pages {
   const item = playback?.item ?? null;

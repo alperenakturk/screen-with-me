@@ -1,7 +1,7 @@
 import type { Member } from '@swm/shared/protocol';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import { withTiming } from 'react-native-reanimated';
+import { useSharedValue, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import type { Way } from '../../core/room-store.ts';
 import type { Rect } from '../../layout/room-layout.ts';
@@ -24,6 +24,8 @@ export interface StripProps {
   strip: Rect;
   /** The height of a page. */
   page: number;
+  /** The page in the window. */
+  at: number;
   pill: Pill;
   people: readonly Member[];
   /** Large letters: faces and a chat button, the words are one tap away. */
@@ -40,15 +42,18 @@ export interface StripProps {
 }
 
 /** Under a Short that fills the window: who is here, what goes on, "Next". A swipe that begins here moves the Shorts. */
-export function Strip({ area, strip, page, pill, people, big, hint, next, turning, onTurn, onAdd, onChat }: StripProps) {
+export function Strip({ area, strip, page, at, pill, people, big, hint, next, turning, onTurn, onAdd, onChat }: StripProps) {
   const { pull, still } = turning;
   const most = page * PULL_MAX;
   const turn = (way: Way) => { if (!onTurn(way)) pull.value = withTiming(0, SLIDE); };
+  const began = useSharedValue(at);
   const swipe = Gesture.Pan()
+    .onBegin(() => { began.value = at; })
     .activeOffsetY([-5, 5])
     .onChange((event) => { if (!still) pull.value = Math.max(-most, Math.min(most, event.translationY)); })
     .onEnd((event, done) => {
-      const way = done ? swipeOf(event.translationY, event.velocityY) : null;
+      // Somebody else has turned the page under the finger: this swipe was for the Short before.
+      const way = done && began.value === at ? swipeOf(event.translationY, event.velocityY) : null;
       if (way) scheduleOnRN(turn, way);
       else pull.value = withTiming(0, SLIDE);
     });

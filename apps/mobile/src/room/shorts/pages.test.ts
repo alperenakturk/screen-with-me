@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { QueueItem } from '@swm/shared/protocol';
 import type { RoomState, Way } from '../../core/room-store.ts';
-import { NO_PAGES, pictures, sureBack, swipeOf, turned, type Pages } from './pages.ts';
+import { meantBefore, NO_PAGES, pictures, sureBack, swipeOf, turned, type Pages } from './pages.ts';
 
 const short = (n: number): QueueItem => ({ id: `i${n}`, title: null, by: 'Sam', media: { kind: 'youtube', id: `video-000${String(n).padStart(2, '0')}`, short: true } });
 const long = (n: number): QueueItem => ({ ...short(n), media: { kind: 'youtube', id: `video-000${String(n).padStart(2, '0')}` } });
@@ -84,6 +84,12 @@ describe('turning pages', () => {
     expect([film.lies, film.at]).toEqual([film.here, film.here]);
     const back = turned(film, showing(room(short(4)), 3));
     expect([back.lies, back.at]).toEqual([film.here, back.here]);
+  });
+
+  it('a move right after somebody else\'s, or after the end of a Short, was meant for the one before; my own quick ones count', () => {
+    const brought = { by: sam, how: 'next' } as const;
+    expect([meantBefore({ brought }, 'me', 100), meantBefore({ brought: null }, 'me', 100)]).toEqual([true, true]);
+    expect([meantBefore({ brought }, 'me', 500), meantBefore({ brought }, 'sam', 100)]).toEqual([false, false]);
   });
 
   it('says who brought the room here, and how', () => {

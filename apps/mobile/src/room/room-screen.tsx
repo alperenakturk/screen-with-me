@@ -20,7 +20,7 @@ import { trayPlace } from '../layout/tray.ts';
 import type { Way } from '../core/room-store.ts';
 import { swiped, useLanguage } from '../phone.ts';
 import { t } from '../texts/index.ts';
-import { ask } from '../ui/ask.ts';
+import { ask, onQuestion, question } from '../ui/ask.ts';
 import { Button, Round } from '../ui/button.tsx';
 import { Ground, groundAt } from '../ui/ground.tsx';
 import { useKeyboard } from '../ui/keyboard.ts';
@@ -48,7 +48,7 @@ import { Report } from './sheets/report.tsx';
 import type { SheetName, SheetPart } from './sheets/types.ts';
 import { Grip } from './shorts/grip.tsx';
 import { Leaf, Still, useTurning } from './shorts/pager.tsx';
-import { NO_PAGES, pictures, sureBack, turned } from './shorts/pages.ts';
+import { meantBefore, NO_PAGES, pictures, sureBack, turned } from './shorts/pages.ts';
 import { broughtWords, pillOf } from './shorts/pill.ts';
 import { Strip } from './shorts/strip.tsx';
 import { Tools } from './shorts/tools.tsx';
@@ -116,15 +116,19 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   const open = game ? null : opened;
   /** On a phone a Short fills the window until somebody opens the chat. */
   const [chatting, setChatting] = useState(false);
+  /** A question's card lies at the lower edge, where a Short that fills the window would be under it. */
+  const asking = useSyncExternalStore(onQuestion, question) !== null;
   const [hint, setHint] = useState(() => !swiped.get());
   const [before, setPages] = useState(NO_PAGES);
   const pages = turned(before, state);
   if (pages !== before) setPages(pages);
   const turning = useTurning(pages.at);
   const looked = useRef(pages.at);
+  const since = useRef(0);
   useEffect(() => {
     if (looked.current === pages.at) return;
     looked.current = pages.at;
+    since.current = Date.now();
     if (here) feel('tick');
   }, [pages.at, here]);
   const rowWords = useRowWords(desk, state.tables, members, me);
@@ -196,7 +200,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   const reactions = new Map([...reacted.values()].map((r) => [inList(people, members, r.by) ?? r.by, r]));
   const input: LayoutInput = {
     width, height, insets, keyboard, textScale: fontScale, people: people.length, voice: 0,
-    view: !short ? 'room' : chatting || open || game || keyboard > 0 ? 'short-chat' : 'short',
+    view: !short ? 'room' : chatting || open || game || asking || keyboard > 0 ? 'short-chat' : 'short',
     notice: notice ? (notice.kind === 'lost' ? 'card' : 'line') : 'none', alone, sheet: open !== null,
   };
   // The games' row takes its place from the chat; while somebody writes, every point is the chat's.
@@ -231,6 +235,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   const turn = (way: Way): boolean => {
     if (!may.steer) { say(t('no.host')); return false; }
     if (way === 'next' && state.queue.length === 0) { say(t('queue.empty')); return false; }
+    if (meantBefore(pages, me, Date.now() - since.current)) return false;
     const sure = way === 'next' || sureBack(pages);
     if (!(way === 'next' ? session.next() : session.prev(sure))) return false;
     if (hint) { swiped.set(true); setHint(false); }
@@ -323,6 +328,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
           area={{ x: page.x, y: layout.video.y + layout.video.h, w: page.w, h: height - layout.video.y - layout.video.h }}
           strip={layout.strip}
           page={layout.video.h}
+          at={pages.at}
           pill={pillOf(state, { notice, brought: pages.brought, people, reaction: [...reacted.values()].at(-1) ?? null, ...rowWords })}
           people={people}
           big={fontScale >= 1.3}
