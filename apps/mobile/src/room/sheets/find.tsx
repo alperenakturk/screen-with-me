@@ -90,6 +90,9 @@ export function Find({ session, state, place, whole, floating, safe, start, stil
     setChoice(null);
   };
 
+  // Under a Short on a small phone the field scrolls with the rest, or there would be no room for anything else. Decided
+  // once: the keyboard makes the place lower too, and a field that moves elsewhere loses it.
+  const [low] = useState(!whole && place.h < 480);
   const columns = place.w >= 560 ? 4 : 2;
   const gap = 14;
   const wide = Math.min(place.w, 860) - 44;
@@ -99,6 +102,34 @@ export function Find({ session, state, place, whole, floating, safe, start, stil
   const linked = choice !== null && results === null;
   const big = Math.min(wide, 480);
   const chip = (shorts: boolean, label: string) => <Button key={label} small look={short === shorts ? 'cream' : 'outline'} label={label} selected={short === shorts} onPress={() => kind(shorts)} />;
+  const top = (
+    <View style={[styles.top, { width: wide }]}>
+      <Field
+        ref={field}
+        icon="search"
+        outline
+        label={t(links ? 'find.field.links' : 'find.field')}
+        placeholder={t(links ? 'find.field.links' : 'find.field')}
+        look={whole ? 'raise' : 'night'}
+        value={text}
+        onChangeText={(next) => { setText(next); if (linked) setChoice(null); }}
+        onSubmitEditing={() => look(text)}
+        returnKeyType="search"
+        autoCorrect={false}
+        autoCapitalize="none"
+        maxLength={2000}
+        autoFocus={whole && !start && !still}
+      />
+      <View style={[styles.row, styles.wrap]}>
+        {!linked && !links && chip(true, t('find.shorts'))}
+        {!linked && !links && chip(false, t('find.videos'))}
+        {/* On a narrow phone the drawing says it, and so does the field above. */}
+        {wide < 340 && !links
+          ? <View style={styles.paste}><Round icon="paste" look="bare" label={t('find.paste')} onPress={() => void paste()} /></View>
+          : <Button small look="bare" icon="paste" label={t('find.paste')} onPress={() => void paste()} style={styles.paste} />}
+      </View>
+    </View>
+  );
   return (
     <Sheet
       title={t('find.title')}
@@ -125,32 +156,7 @@ export function Find({ session, state, place, whole, floating, safe, start, stil
       )}
     >
       <AddTabs now="find" whole={whole} onOpen={onOpen} />
-      <View style={[styles.top, { width: wide }]}>
-        <Field
-          ref={field}
-          icon="search"
-          outline
-          label={t(links ? 'find.field.links' : 'find.field')}
-          placeholder={t(links ? 'find.field.links' : 'find.field')}
-          look={whole ? 'raise' : 'night'}
-          value={text}
-          onChangeText={(next) => { setText(next); if (linked) setChoice(null); }}
-          onSubmitEditing={() => look(text)}
-          returnKeyType="search"
-          autoCorrect={false}
-          autoCapitalize="none"
-          maxLength={2000}
-          autoFocus={whole && !start && !still}
-        />
-        <View style={[styles.row, styles.wrap]}>
-          {!linked && !links && chip(true, t('find.shorts'))}
-          {!linked && !links && chip(false, t('find.videos'))}
-          {/* On a narrow phone the drawing says it, and so does the field above. */}
-          {wide < 340 && !links
-            ? <View style={styles.paste}><Round icon="paste" look="bare" label={t('find.paste')} onPress={() => void paste()} /></View>
-            : <Button small look="bare" icon="paste" label={t('find.paste')} onPress={() => void paste()} style={styles.paste} />}
-        </View>
-      </View>
+      {!low && top}
       <FlatList
         key={columns}
         data={results?.items ?? []}
@@ -172,9 +178,14 @@ export function Find({ session, state, place, whole, floating, safe, start, stil
             </View>
           </View>
         )}
-        ListHeaderComponent={why
-          ? <Words tone="soft" live>{t(why)}</Words>
-          : linked ? <Image source={{ uri: thumbnail(choice.id) }} style={[styles.picture, styles.linked, { width: big, height: Math.round((big * 9) / 16) }]} fadeDuration={0} /> : undefined}
+        ListHeaderComponent={low || why || linked ? (
+          <>
+            {low && top}
+            {why
+              ? <Words tone="soft" live>{t(why)}</Words>
+              : linked && <Image source={{ uri: thumbnail(choice.id) }} style={[styles.picture, styles.linked, { width: big, height: Math.round((big * 9) / 16) }]} fadeDuration={0} />}
+          </>
+        ) : undefined}
         ListFooterComponent={busy
           ? <ActivityIndicator color={color.gold} size="large" style={styles.busy} />
           : results?.next ? <Button small look="bare" label={t('find.more')} onPress={() => void search(results.words, results.short, results)} /> : undefined}
