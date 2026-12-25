@@ -9,8 +9,10 @@ rules stay in `CLAUDE.md`, cards in `CARDS.md` / `cards-games.md` / `cards-propo
   settings in its own database, behind its background), #1103 wrangler 4.177.0 (`npm audit`: 0), #1104 CI14 (the "Join voice"
   press right after the film page comes back; the `e2e` job was at its 20 min limit, three site checks moved to `site`),
   #1105 GL10 (side games). Merged in this order, #1101 first (25 Dec); this file's PR (#1106) goes last.
-- After #1104 is in: delete the finished card GL10 in `CARDS.md` (it touches #1104's lines; already in `archive/cards-done.md`).
-- The phone app's step 2, Safety (APP6), is on main (#1100, the app's own session); the next step is his pick (Shorts or voice).
+- The phone app's step 2, Safety (APP6), is on main (#1100). 25 Dec, the owner: "get approved what needs approval, have it go on":
+  the app's session goes on with step 4, Shorts (the approved spec's order while his phones are not connected). Asked him again:
+  app id, the first screen's Turkish sentence, the three undrawn screens, the games button, MobSF. The study's session is
+  archived at his wish (its notes are in its private repo).
 - Two checks that failed now and then have no found cause (ROOM2's hang, the Classics switch): a time limit and evidence lines.
 - In the owner's main checkout `scripts/harness/garden/garden-*.png` show as modified (a harness wrote over them); #1105
   takes them out of git, so `git pull` stops there until they are restored (`git checkout -- scripts/harness/garden`).
