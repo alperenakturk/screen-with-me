@@ -46,7 +46,7 @@ const MINUTE = 60_000;
 const LEAST_MS = 10 * MINUTE;
 /** Whoever comes back to the same room within this time goes on with the same evening. */
 const SAME_MS = 3 * 60 * MINUTE;
-/** Such an evening is shown again only when it has grown by so much. */
+/** An evening whose ticket was seen is shown again only when it has grown by so much. */
 const GROWN_MS = 30 * MINUTE;
 const BEAT_MS = 15_000;
 /** Nothing was heard for longer: the phone was asleep, and we were not together. */
@@ -96,9 +96,16 @@ function company(state: RoomState): Member[] {
   return others.some((m) => !m.away) ? others : [];
 }
 
+/** What a ticket shows. `null`: it was only a quick look, which is kept no longer than somebody may come back to it. */
+function finished(e: Evening): Evening | null {
+  const people = e.people.filter((p) => p.ms >= PERSON_MS);
+  return e.ms >= LEAST_MS && people.length > 0 ? { ...e, people } : null;
+}
+
 export function createEvenings(plain: PlainStore, now: () => number): Evenings {
   let all: readonly Evening[] = read(plain);
-  const keep = (next: readonly Evening[]) => {
+  const keep = (every: readonly Evening[]) => {
+    const next = every.filter((e) => now() - e.end < SAME_MS || finished(e)).sort((a, b) => b.at - a.at).slice(0, MOST);
     all = next;
     // A full phone: they count until the app is closed.
     try { plain.set(KEY, JSON.stringify(next)); } catch { /* see above */ }
@@ -156,12 +163,12 @@ export function createEvenings(plain: PlainStore, now: () => number): Evenings {
       if (seat) tables.set(seat, (tables.get(seat) ?? 0) + spent);
     }
 
-    /** The ticket as it would be now. */
+    /** The evening as it is now. */
     function print(): Evening | null {
       const state = room.get();
       for (const m of state.members) { const one = state.blocked.includes(m.id) && people.get(m.id); if (one) one.blocked = true; }
-      const who = [...new Set(people.values())].filter((p) => p.ms >= PERSON_MS && !p.blocked).sort((a, b) => b.ms - a.ms).slice(0, PEOPLE_MAX);
-      if (ms < LEAST_MS || !who.length) return null;
+      const who = [...new Set(people.values())].filter((p) => p.ms > 0 && !p.blocked).sort((a, b) => b.ms - a.ms).slice(0, PEOPLE_MAX);
+      if (!ms || !who.length) return null;
       const watched = [...items].filter(([id, i]) => id !== before?.last && i.ms >= SEEN_MS[i.short ? 'short' : 'video']);
       const best = [...items.values()].flatMap(({ title, video, ms, heard }) => (title ? [{ title, ms, heard, ...(video ? { video } : {}) }] : []))
         .concat(before?.best ?? []).sort((a, b) => b.ms - a.ms)[0];
@@ -175,10 +182,10 @@ export function createEvenings(plain: PlainStore, now: () => number): Evenings {
       };
     }
     function save(): Evening | null {
-      const ticket = print();
+      const evening = print();
       saved = now();
-      if (ticket) keep([ticket, ...all.filter((e) => e.id !== ticket.id)].sort((a, b) => b.at - a.at).slice(0, MOST));
-      return ticket;
+      if (evening) keep([evening, ...all.filter((e) => e.id !== evening.id)]);
+      return evening;
     }
 
     const unwatch = room.subscribe(look);
@@ -189,15 +196,16 @@ export function createEvenings(plain: PlainStore, now: () => number): Evenings {
       unwatch();
       look();
       if (ms === (before?.ms ?? 0)) return null;
-      const ticket = save();
-      return ticket && (!before || ticket.ms - before.ms >= GROWN_MS) ? ticket : null;
+      const evening = save();
+      const ticket = evening && finished(evening);
+      return ticket && (!before || !finished(before) || ticket.ms - before.ms >= GROWN_MS) ? ticket : null;
     };
   }
 
   return {
     list() {
       if (all.some(old)) keep(all.map((e) => { if (!old(e)) return e; const { best: _, ...rest } = e; return rest; }));
-      return all;
+      return all.flatMap((e) => finished(e) ?? []);
     },
     watch,
     forget: (id) => keep(all.filter((e) => e.id !== id)),

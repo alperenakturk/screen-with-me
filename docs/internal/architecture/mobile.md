@@ -127,7 +127,8 @@ Nothing here needed a change of the server.
 ## The ticket after an evening
 The owner's pick of 23 Dec 2026: a ticket with the date, the people and what was watched, on this phone only.
 - `evenings.ts` writes it while the room is open (`visits.ts` feeds it; saved once a minute, so a phone that ends the app loses at most that). Ten minutes together with somebody who is awake make an evening; time asleep in
-  the background does not count. The same room again within three hours goes on with the same ticket. People this phone has blocked are not on it. At most 60 are kept.
+  the background does not count. The same room again within three hours goes on with the same evening, also when the ten minutes were not full yet
+  (such a quick look is kept, unseen, for just those three hours). People this phone has blocked are not on it. At most 60 are kept.
 - Leaving by oneself (`goHome(true)`) opens `/evening` when there is a new ticket, or when the old one has grown by half an hour; being removed or losing the line never does.
 - The first screen shows the last twelve in a row (`evening-stub.tsx`), not in a low window. A tap opens the ticket: Share, "Throw it away" (asks first), Done.
 - **Share** sends words, never the room's address (`evening-words.ts` `toSend`, held by a test). Sharing it as a picture needs a native part and is open.

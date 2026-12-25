@@ -62,6 +62,40 @@ describe('evenings', () => {
     expect(evenings.list()).toEqual([ticket]);
   });
 
+  it('six minutes, out and back, seven minutes: one evening, and the app may be closed in between', () => {
+    const { plain, evenings, enter } = setup();
+    const first = enter();
+    first.people(sam);
+    first.play(video('1', 'Six scoops, one cone'));
+    minutes(6);
+    expect(first.leave()).toBeNull();
+    expect(evenings.list()).toEqual([]);
+    minutes(1);
+    const again = createEvenings(plain, Date.now);
+    const second = enter(again);
+    second.people(sam);
+    minutes(7);
+    const ticket = second.leave()!;
+    expect(Math.round(ticket.ms / 60_000)).toBe(13);
+    expect(ticket.best?.title).toBe('Six scoops, one cone');
+    expect(again.list()).toEqual([ticket]);
+  });
+
+  it('a quick look is forgotten: the next evening starts from nothing', () => {
+    const { kept, enter } = setup();
+    const look = enter();
+    look.people(sam);
+    minutes(6);
+    look.leave();
+    minutes(4 * 60);
+    const next = enter();
+    next.people(alex);
+    minutes(9);
+    expect(next.leave()).toBeNull();
+    expect(kept.get('evenings')).toContain('Alex');
+    expect(kept.get('evenings')).not.toContain('Sam');
+  });
+
   it('needs somebody else, ten minutes, and people who are awake', () => {
     const { evenings, enter } = setup();
     const alone = enter();
@@ -72,6 +106,7 @@ describe('evenings', () => {
     short.people(sam);
     minutes(9);
     expect(short.leave()).toBeNull();
+    minutes(4 * 60);
     const asleep = enter();
     asleep.people({ ...sam, away: true }, { ...me, id: 'm2', tv: true } as Member);
     minutes(60);
