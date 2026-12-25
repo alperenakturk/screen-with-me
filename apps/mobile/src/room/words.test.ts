@@ -1,6 +1,6 @@
 import type { Member } from '@swm/shared/protocol';
 import { describe, expect, it } from 'vitest';
-import { lineWords, mayOf, mayRemove, noWords, stateWords, timeWords } from './words.ts';
+import { lineWords, mayOf, mayRemove, noWords, rowWords, stateWords, timeWords } from './words.ts';
 
 const sam: Member = { id: 'sam', name: 'Sam' };
 
@@ -45,9 +45,25 @@ describe('the words of a room', () => {
 
   it('knows who may do what', () => {
     const settings = { waitForAll: true, hostOnly: true, lockQueue: true, noReactions: true };
-    expect(mayOf({ settings, hostId: 'sam', me: 'me' })).toEqual({ host: false, steer: false, queue: false, react: false });
+    expect(mayOf({ settings, hostId: 'sam', me: 'me' })).toEqual({ host: false, steer: false, queue: false, feed: false, react: false });
     expect(mayOf({ settings, hostId: 'me', me: 'me' })).toMatchObject({ host: true, steer: true, queue: true });
-    expect(mayOf({ settings: { waitForAll: true }, hostId: null, me: null })).toEqual({ host: false, steer: true, queue: true, react: true });
+    // Adding one is not starting a row of them.
+    expect(mayOf({ settings: { waitForAll: true, feedHostOnly: true }, hostId: 'sam', me: 'me' })).toMatchObject({ queue: true, feed: false });
+    expect(mayOf({ settings: { waitForAll: true }, hostId: null, me: null })).toEqual({ host: false, steer: true, queue: true, feed: true, react: true });
+  });
+
+  it('says what keeps the queue filled: a topic in my language, no words of somebody I blocked', () => {
+    const row = { kind: 'shorts', label: 'Hayvanlar', source: { kind: 'pool', pool: 'animals' }, by: 'sam', paused: false, steers: 0 } as const;
+    const typed = { ...row, kind: 'videos', label: 'lofi', source: { kind: 'topic', q: 'lofi' } } as const;
+    const open = { settings: { waitForAll: true }, hostId: 'alex' };
+    expect(rowWords({ ...open, feed: null, blocked: [] })).toBeNull();
+    expect(rowWords({ ...open, feed: row, blocked: ['sam'] })).toBe('Animals: new Shorts keep coming');
+    expect(rowWords({ ...open, feed: typed, blocked: [] })).toBe('lofi: new videos keep coming');
+    expect(rowWords({ ...open, feed: typed, blocked: ['sam'] })).toBe('new videos keep coming');
+    expect(rowWords({ ...open, feed: { ...row, paused: true }, blocked: [] })).toBe('Animals: no new ones for now');
+    // Sam's phone fills it, and only the host may add.
+    expect(rowWords({ settings: { waitForAll: true, lockQueue: true }, hostId: 'alex', feed: row, blocked: [] })).toBe('Animals: waits, only the host adds here');
+    expect(rowWords({ settings: { waitForAll: true, lockQueue: true }, hostId: 'sam', feed: row, blocked: [] })).toBe('Animals: new Shorts keep coming');
   });
 
   it('has a sentence for every "no", and none for what the app asks again by itself', () => {

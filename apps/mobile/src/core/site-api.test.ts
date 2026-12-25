@@ -70,6 +70,30 @@ describe('search', () => {
   });
 });
 
+describe('the next videos of a row', () => {
+  const asked = async (source: Parameters<ReturnType<typeof createSiteApi>['feed']>[0], kind: 'shorts' | 'videos', page: string | null = null) => {
+    const fetch = vi.fn(answer({ items: [], next: 'CDIQ' }));
+    await createSiteApi(ORIGIN, fetch).feed(source, { kind, language: 'tr', page });
+    const [address, init] = fetch.mock.calls[0] as unknown as [string, { method: string; body: string } | undefined];
+    return [address.replace(`${ORIGIN}/api/youtube/`, ''), init?.body];
+  };
+  it('asks where the site asks, for every kind of row a friend may have started', async () => {
+    expect(await asked({ kind: 'pool', pool: 'animals' }, 'shorts')).toEqual(['pool?kind=animals&region=auto&hl=tr', undefined]);
+    expect(await asked({ kind: 'pool', pool: 'music', region: 'JP' }, 'videos', 'CDIQ')).toEqual(['chart?kind=music&region=JP&hl=tr&page=CDIQ', undefined]);
+    expect(await asked({ kind: 'like', id: 'dQw4w9WgXcQ' }, 'videos')).toEqual(['like?id=dQw4w9WgXcQ&videos=1&hl=tr', undefined]);
+    expect(await asked({ kind: 'channel', c: '@lab&x', order: 'popular' }, 'shorts')).toEqual(['channel?c=%40lab%26x&order=popular&hl=tr', undefined]);
+    expect(await asked({ kind: 'chanOf', id: 'dQw4w9WgXcQ', order: 'random' }, 'shorts')).toEqual(['channel?of=dQw4w9WgXcQ&hl=tr', undefined]);
+  });
+  it('words stay out of the address', async () => {
+    expect(await asked({ kind: 'topic', q: 'ice & snow', region: 'JP', pool: 'music' }, 'shorts')).toEqual(['search?short=1&region=JP&cat=music&hl=tr', 'q=ice%20%26%20snow']);
+    expect(await asked({ kind: 'topic', q: 'ice', region: 'world' }, 'videos')).toEqual(['search?long=1&hl=tr', 'q=ice']);
+  });
+  it('says why there is nothing', async () => {
+    expect(await createSiteApi(ORIGIN, answer({ error: 'quota' })).feed({ kind: 'pool', pool: 'animals' }, { kind: 'shorts', language: 'en', page: null })).toEqual({ error: 'quota' });
+    expect(await createSiteApi(ORIGIN, answer('<html>', false)).feed({ kind: 'pool', pool: 'animals' }, { kind: 'shorts', language: 'en', page: null })).toEqual({ error: 'failed' });
+  });
+});
+
 it('leaves Shorts out of a search for videos', async () => {
   const item = { title: 'Ice', channel: 'Lab', duration: 30, live: false };
   const answer = async () => ({ ok: true, text: async () => JSON.stringify({ items: [{ ...item, id: 'aaaaaaaaaaa', short: true }, { ...item, id: 'bbbbbbbbbbb' }] }) });

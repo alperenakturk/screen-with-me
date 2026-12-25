@@ -406,7 +406,7 @@ describe('watching along', () => {
     const load = vi.spyOn(page, 'load');
     line.says({ t: 'state', state: playing(item('i2', B), 20, true), action: 'load', by: sam });
     line.says({ t: 'state', state: { ...playing(item('i3', A)), updatedAt: Date.now() + 3000 }, action: 'load', by: sam });
-    expect(load.mock.calls).toEqual([[B, 20, false], [A, 0, false]]);
+    expect(load.mock.calls).toEqual([[B, 20, false, 0], [A, 0, false, Date.now() + 3000]]);
   });
 
   it('says so when the room\'s place is long past the end', async () => {
@@ -425,6 +425,12 @@ describe('watching along', () => {
     page.ready();
     await later(7000);
     expect(line.sent.filter((m) => m.t === 'next')).toEqual([{ t: 'next', from: 's1', end: true }]);
+    // The room begins it again: so does this phone, from its beginning, and not after a wait.
+    line.says({ t: 'state', state: { ...session.store.get().playback!, position: 0, updatedAt: Date.now() }, action: 'next', by: { id: 'system', name: 'Moviemigo' } });
+    await later(1000);
+    expect(page.state).toBe(1);
+    expect(page.time).toBeGreaterThan(0.5);
+    expect(page.time).toBeLessThan(1.2);
   });
 
   it('a pause while the line is down is taken back when the line is there again', async () => {
@@ -524,6 +530,148 @@ describe('watching along', () => {
     await later(3000);
     expect(page.state).toBe(1);
     expect(page.time).toBeLessThan(1.5);
+  });
+
+  it('says it is ready only when YouTube has loaded, and then starts at once', async () => {
+    await watching({}, { delay: 700 });
+    const at = Date.now();
+    line.says({ t: 'state', state: { ...playing(item('i2', B)), updatedAt: at + 1500 }, action: 'next', by: sam });
+    const primed = () => line.sent.some((m) => m.t === 'ready' && m.primed === 'i2');
+    await later(600);
+    expect(primed()).toBe(false);
+    await later(300);
+    expect(primed()).toBe(true);
+    line.says({ t: 'state', state: { ...playing(item('i2', B)), updatedAt: Date.now() + 250 }, action: 'play', by: { id: 'system', name: 'Moviemigo' } });
+    await later(500);
+    expect(page.state).toBe(1);
+    expect(Math.abs(page.time - roomTime())).toBeLessThan(0.4);
+    expect(line.kinds()).toEqual([]);
+  });
+
+  it('a start that comes before it is loaded is not missed, and nobody counts as having done something', async () => {
+    await watching({}, { delay: 2500, there: 40, back: 40 });
+    line.says({ t: 'state', state: { ...playing(item('i2', B)), updatedAt: Date.now() + 1500 }, action: 'next', by: sam });
+    await later(8000);
+    expect([page.video, page.state]).toEqual([B, 1]);
+    expect(Math.abs(page.time - roomTime())).toBeLessThan(1);
+    expect(line.kinds()).toEqual([]);
+    expect(line.sent.some((m) => m.t === 'ready' && m.primed === 'i2')).toBe(false);
+  });
+
+  describe('my "next" and "back"', () => {
+    const answer = (it: QueueItem, action: 'next' | 'load', by = alex) => line.says({ t: 'state', state: playing(it), action, by });
+    const moving = () => session.store.get().player.moving;
+
+    it('stops the video here at once, and shows the next one when the room says so', async () => {
+      await watching();
+      expect(session.next()).toBe(true);
+      expect(line.sent.at(-1)).toEqual({ t: 'next', from: 'i1' });
+      await later(60);
+      expect([page.state, moving()]).toEqual([2, 'next']);
+      // Twice in a hurry is once: nobody has seen the next one yet.
+      expect([session.next(), session.prev(true)]).toEqual([false, false]);
+      await later(200);
+      answer(item('i2', B), 'next');
+      expect(moving()).toBeNull();
+      await later(2000);
+      expect([page.video, page.state]).toEqual([B, 1]);
+      expect(session.prev(true)).toBe(true);
+      answer(item('i1', A), 'load');
+      await later(2000);
+      expect([page.video, page.state]).toEqual([A, 1]);
+      expect(line.kinds()).toEqual(['next', 'prev']);
+    });
+
+    it('goes on where the room is when the room does not go along: no answer, or a no', async () => {
+      await watching();
+      session.prev(true);
+      await later(2000);
+      expect(page.state).toBe(2);
+      await later(2500);
+      expect([page.state, moving()]).toEqual([1, null]);
+      expect(Math.abs(page.time - roomTime())).toBeLessThan(1);
+      // The room remembers fewer videos than this phone.
+      expect(session.store.get().notice?.code).toBe('first');
+      session.next();
+      await later(100);
+      line.says({ t: 'error', code: 'not_host' });
+      expect([moving(), session.store.get().notice?.code]).toEqual([null, 'not_host']);
+      await later(2000);
+      expect([page.state, Math.abs(page.time - roomTime()) < 1]).toEqual([1, true]);
+      expect(line.kinds()).toEqual(['prev', 'next']);
+    });
+
+    it('back where there may be nothing: the video plays on until the room answers, and soon I may move again', async () => {
+      await watching();
+      session.prev(false);
+      await later(300);
+      expect([page.state, moving(), session.next()]).toEqual([1, 'prev', false]);
+      expect(session.store.get().notice).toBeNull();
+      await later(800);
+      expect([page.state, moving(), session.store.get().notice?.code]).toEqual([1, null, 'first']);
+      session.prev(false);
+      answer(item('i0', B), 'load');
+      await later(2000);
+      expect([page.video, page.state, moving()]).toEqual([B, 1, null]);
+      expect(line.kinds()).toEqual(['prev', 'prev']);
+    });
+
+    it('waits longer for that answer on a slow line', async () => {
+      await watching();
+      line.options.clock.addSample(Date.now() - 1800, Date.now() - 900);
+      for (let i = 0; i < 12; i++) line.options.clock.addSample(Date.now() - 1800, Date.now() - 900);
+      session.prev(false);
+      await later(1900);
+      expect([moving(), session.store.get().notice]).toEqual(['prev', null]);
+    });
+
+    it('knows whether somebody moved on or the video was simply over', async () => {
+      await watching();
+      answer(item('i2', B), 'next', sam);
+      expect(session.store.get().last).toEqual({ action: 'next', by: sam });
+      await later(2000);
+      line.says({ t: 'state', state: playing(item('i2', B), 597), action: 'seek', by: sam });
+      await later(2500);
+      answer(item('i3', A), 'next', sam);
+      expect(session.store.get().last).toEqual({ action: 'next', by: null });
+    });
+
+    it('somebody else was quicker: theirs counts, and the late no does no harm', async () => {
+      await watching();
+      session.next();
+      answer(item('i2', B), 'next', sam);
+      await later(3000);
+      expect([page.video, page.state, moving()]).toEqual([B, 1, null]);
+      expect(line.kinds()).toEqual(['next']);
+    });
+
+    it('a pause of the room meanwhile stays a pause', async () => {
+      await watching();
+      session.next();
+      line.says({ t: 'state', state: playing(item('i1'), 45, true), action: 'pause', by: sam });
+      await later(4000);
+      expect([page.state, Math.round(page.time), moving()]).toEqual([2, 45, null]);
+      expect(line.kinds()).toEqual(['next']);
+    });
+
+    it('nothing is sent without a line or a video, and leaving or locking the phone ends it', async () => {
+      start();
+      line.says(welcome(playing(null)));
+      expect(session.next()).toBe(false);
+      await watching();
+      session.next();
+      session.away(true);
+      expect(moving()).toBeNull();
+      session.away(false);
+      line.says(welcome(playing(item('i1'), 60)));
+      await later(3000);
+      expect(page.state).toBe(1);
+      line.open = false;
+      expect(session.next()).toBe(false);
+      expect(moving()).toBeNull();
+      await later(1000);
+      expect(page.state).toBe(1);
+    });
   });
 
   it('a page that comes up late shows what is on now', async () => {

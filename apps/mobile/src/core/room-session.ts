@@ -8,7 +8,8 @@ import { SyncEngine } from '@swm/shared/sync-engine';
 import { createBridge, type Bridge, type PlayerView } from '../player/bridge.ts';
 import type { PlayerMessage } from '../player/messages.ts';
 import type { RoomBlocks } from './blocks.ts';
-import { createRoomStore, type RoomStore } from './room-store.ts';
+import { createRoomStore, type RoomStore, type Way } from './room-store.ts';
+import { createFeedRunner, type Feed, type FeedOptions } from './shorts-feed.ts';
 
 /** The part of `RoomConnection` the session uses, so a test can play the server. */
 export type Line = Pick<RoomConnection, 'connect' | 'close' | 'reconnect' | 'send' | 'setAway' | 'setIdentity'>;
@@ -28,6 +29,8 @@ export interface RoomSessionOptions {
   blocks?: RoomBlocks;
   /** Who I am in the room now, to be kept for the next start. */
   onSeat(memberId: string): void;
+  /** Asks for more videos of the row that keeps the queue filled. */
+  feed?: FeedOptions['ask'];
   /** In voice the line stays open while the phone is locked. */
   inVoice?(): boolean;
   connect?(options: RoomConnectionOptions): Line;
@@ -48,9 +51,12 @@ export interface RoomSession {
   touched(): void;
   /** "Play for everyone". */
   play(): void;
-  /** For a video that plays somewhere else: pause for everyone, the next one, and the second it is at. */
+  /** On, for everyone. The video here stops at once; without an answer from the room it soon plays on. `false`: nothing was sent. */
+  next(): boolean;
+  /** Back. The room says nothing where there is nothing to go back to: unless I am `sure`, the video plays on until it answers. */
+  prev(sure: boolean): boolean;
+  /** For a video that plays somewhere else: pause for everyone, and the second it is at. */
   pause(): void;
-  next(): void;
   position(): number;
   /** To this second, for everybody. */
   jump(second: number): void;
@@ -58,6 +64,8 @@ export interface RoomSession {
   facts(): { offset: number; rtt: number | null; player: number | null; report: Bridge['last'] };
   /** The videos I voted for since I came in: the server tells how many votes there are, never whose. */
   voted(): ReadonlySet<string>;
+  /** The row that keeps the queue filled with Shorts. */
+  feed: Feed;
   /** Votes, or takes my vote back; what I voted for then. */
   vote(id: string): ReadonlySet<string>;
   /** YouTube's page did not come up, or broke: `player.problem` says so and the page goes. */
@@ -78,6 +86,10 @@ const BUSY_MS = 2000;
 const BUSY_SPREAD_MS = 1000;
 /** So often a video that does not start is asked for again before we say so. */
 const OPEN_TRIES = 2;
+/** So long the room may take to say what comes after "next" or "back". */
+const MOVE_MS = 2500;
+/** Where there may be nothing before this one: so long after the answer should have come, nothing will. */
+const UNSURE_MS = 1000;
 /** A page that broke while nobody looked may say so only now. */
 const BACK_MS = 3000;
 /** YouTube's numbers for: no such video, gone or private, and not allowed outside YouTube. */
@@ -109,6 +121,9 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
   let pending: { text: string; to: string | null; on: number }[] = [];
   /** Which line it is, counted: what I say on a new one before the room has answered is on its way, not lost. */
   let lines = 0;
+  /** I moved the room, and the video here stands until it has answered. */
+  let stands = false;
+  let moveTimer: ReturnType<typeof setTimeout> | undefined;
   let busy = 0;
   let busyTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -132,7 +147,13 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
     now: () => Date.now(),
     onOpened() { ready = true; detach(); settle(); },
     onLost: () => openAgain(),
+    onShows: (shows) => { if (store.get().player.shows !== shows) store.player({ shows }); },
     onRefused: (code) => problem(REFUSED.includes(code) ? 'refused' : 'stuck'),
+  });
+
+  const feed = createFeedRunner({
+    room: () => store.get(), asleep: () => gone || hidden, send: (message) => line.send(message),
+    ask: options.feed ?? (() => Promise.resolve({ error: 'off' })), ended: (why) => store.tell(why),
   });
 
   function detach() { attached = false; engine.detach(); }
@@ -144,17 +165,25 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
     return playback?.item?.media.kind === 'youtube' ? { videoId: playback.item.media.id, start: at(playback) } : null;
   }
 
+  /** Whoever's player gets there first asks for the next one; nobody did anything then. */
+  function atEnd() {
+    const { playback } = store.get();
+    const length = ready ? bridge.getDuration() : 0;
+    return playback !== null && length > 0 && at(playback) >= length - 1.5;
+  }
+
   /** Brings page and engine to where the room is. Called after everything that may have changed one of them. */
   function settle() {
     const { playback, player } = store.get();
     const video = first();
-    if (!page || hidden || gone || !video || player.problem) return detach();
+    if (!page || hidden || gone || !video || player.problem || stands) return detach();
     if (playback!.item!.id !== shown) {
       detach();
       shown = playback!.item!.id;
       ready = false;
-      starts = !playback!.paused && engine.holdLeft() === 0;
-      bridge.show(video.videoId, video.start, starts);
+      const wait = playback!.paused ? 0 : engine.holdLeft();
+      starts = !playback!.paused;
+      bridge.show(video.videoId, video.start, starts && wait === 0, wait);
     } else if (!ready && starts && playback!.paused) {
       starts = false;
       bridge.pause();
@@ -162,6 +191,35 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
       attached = true;
       engine.attach(bridge);
     }
+  }
+
+  function move(way: Way, sure: boolean): boolean {
+    const { playback, player } = store.get();
+    const from = playback?.item?.id;
+    if (gone || !from || player.moving || !line.send({ t: way, from })) return false;
+    store.player({ moving: way });
+    stands = sure;
+    if (sure) {
+      detach();
+      bridge.pause();
+    }
+    moveTimer = setTimeout(stay, sure ? MOVE_MS : Math.min(MOVE_MS, UNSURE_MS + 2 * (clock.rtt ?? 0)));
+    return true;
+  }
+  /** The room has answered, or will not. */
+  function moved() {
+    clearTimeout(moveTimer);
+    stands = false;
+    store.player({ moving: null });
+  }
+  /** It did not go along: the video here goes on where the room is. */
+  function stay(refused = false) {
+    const { moving } = store.get().player;
+    if (!moving) return;
+    // The room says nothing where there is nothing to go back to; it remembers fewer than this phone.
+    if (moving === 'prev' && !refused) store.tell('first');
+    moved();
+    settle();
   }
 
   function openAgain() {
@@ -194,6 +252,7 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
       detach();
       tries = 0;
       store.player({ blocked: false, problem: null, over: false });
+      moved();
     }
     // The same state once more (the line was away) starts nothing.
     if (!state.paused && state.updatedAt !== followed) store.player({ over: false });
@@ -212,6 +271,8 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
 
   function stop() {
     clearTimeout(busyTimer);
+    feed.rest();
+    moved();
     detach();
     bridge.pause();
   }
@@ -219,10 +280,11 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
   function onMessage(message: ServerMessage) {
     if (gone) return;
     const seat = store.get().me;
-    store.receive(message);
+    store.receive(message, message.t === 'state' && message.action === 'next' && !store.get().player.moving && atEnd());
     switch (message.t) {
       case 'welcome':
         busy = 0;
+        feed.rest();
         options.onSeat(message.you);
         if (create !== undefined && message.owner && !message.settings?.saved) line.send({ t: 'settings', saved: true, name: create });
         create = undefined;
@@ -237,7 +299,7 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
           // Whether a private word arrived nobody can tell; it is not sent twice.
           const old = pending.filter(({ on }) => on !== lines);
           const lost = old.filter(({ text, to }) => to === null && !message.chat.some((m) => (m.by.id === message.you || m.by.id === seat) && m.text === cleanChatText(text)));
-          if (old.some(({ to }) => to !== null)) store.unsure();
+          if (old.some(({ to }) => to !== null)) store.tell('private_unsure');
           pending = pending.filter(({ on }) => on === lines);
           if (lost.length) store.unsent(lost.map(({ text }) => text).join(' '));
         }
@@ -248,11 +310,14 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
       case 'state':
         follow(message.state);
         break;
+      case 'feed-played':
+        feed.played(message.ids);
+        break;
       case 'error': {
         const secret = pending.find(({ to }) => to !== null);
         const back = message.code === 'rate_limited' ? pending[0] : message.code === 'private_gone' ? secret : undefined;
         if (back) { pending = pending.filter((one) => one !== back); store.unsent(back.text, back.to); }
-        if (message.code === 'not_host' || message.code === 'rate_limited') undo();
+        if (message.code === 'not_host' || message.code === 'rate_limited') { undo(); stay(true); }
         if (message.code === 'join_busy') {
           line.close();
           if (++busy > BUSY_TRIES) store.receive({ t: 'error', code: 'room_full' });
@@ -262,6 +327,7 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
         break;
       }
     }
+    feed.look();
   }
 
   const line = (options.connect ?? ((o) => new RoomConnection(o)))({
@@ -283,6 +349,7 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
       page = next !== null;
       ready = false;
       detach();
+      store.player({ shows: null });
       if (!next) {
         shown = null;
         bridge.view(null);
@@ -312,10 +379,8 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
       const { playback } = store.get();
       if (!gone && playback?.item && !playback.paused) line.send({ t: 'pause', position: at(playback), at: clock.now() });
     },
-    next() {
-      const from = store.get().playback?.item?.id;
-      if (!gone && from) line.send({ t: 'next', from });
-    },
+    next: () => move('next', true),
+    prev: (sure) => move('prev', sure),
     position() {
       const { playback } = store.get();
       return playback ? at(playback) : 0;
@@ -324,6 +389,7 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
       if (!gone && store.get().playback?.item) line.send({ t: 'seek', position: second, at: clock.now() });
     },
     facts: () => ({ offset: clock.offsetMs, rtt: clock.rtt, player: page ? bridge.getTime() : null, report: bridge.last }),
+    feed,
     voted: () => voted,
     vote(id) {
       const up = !voted.has(id);

@@ -402,6 +402,74 @@ describe('phones in a room', () => {
     expect(sam.saw()).toEqual(['load by Sam', 'seek by Sam', 'pause by Sam']);
   }, 45_000);
 
+  it('Shorts: everybody swipes, somebody goes back, nobody is lost', async () => {
+    const id = `app${random()}`;
+    const alex = phone(id, 'Alex', { create: 'Friday crew', delay: 500 });
+    await inside(alex);
+    const kim = phone(id, 'Kim', { delay: 900, there: 80, back: 80 });
+    await inside(kim);
+    const sam = site(id, 'Sam');
+    await until('Sam is in', () => alex.room.members.length === 3);
+    const short = (n: number) => ({ kind: 'youtube' as const, id: `short-${String(n).padStart(5, '0')}`, short: true as const });
+    for (let n = 0; n < 8; n++) { sam.send({ t: 'enqueue', media: short(n) }); await sleep(300); }
+    const on = (p: Phone) => p.room.playback?.item?.id;
+    await until('the first one plays', () => alex.page?.state === 1 && kim.page?.state === 1);
+    const first = on(alex);
+    for (const who of ['alex', 'kim', 'sam', 'both', 'alex'] as const) {
+      const before = on(alex)!;
+      if (who === 'alex' || who === 'both') expect(alex.session.next()).toBe(true);
+      if (who === 'kim' || who === 'both') expect(kim.session.next()).toBe(true);
+      if (who === 'sam') sam.send({ t: 'next', from: before });
+      await until(`${who} went on`, () => on(alex) !== before && on(kim) === on(alex));
+      await until('it plays', () => alex.page!.state === 1 && kim.page!.state === 1, 4000);
+      await sleep(1500);
+      expect(Math.max(alex.gap, kim.gap), who).toBeLessThan(1);
+      expect([alex.page!.video, kim.page!.video]).toEqual(Array(2).fill((alex.room.playback!.item!.media as { id: string }).id));
+    }
+    // Two at once were one step: five moves, five further.
+    expect(alex.room.queue).toHaveLength(2);
+    for (let i = 0; i < 5; i++) {
+      const before = on(kim);
+      expect(kim.session.prev(true)).toBe(true);
+      await until('one back', () => on(kim) !== before && on(alex) === on(kim));
+      await sleep(300);
+    }
+    expect(on(alex)).toBe(first);
+    // Nothing before that: the server is silent, and the video goes on where the room is.
+    expect(alex.session.prev(true)).toBe(true);
+    await until('it goes on', () => alex.room.player.moving === null && alex.page!.state === 1, 5000);
+    await sleep(1500);
+    expect([on(alex), alex.gap < 1, kim.gap < 1]).toEqual([first, true, true]);
+  }, 60_000);
+
+  it('a row of Shorts: a phone starts it, a friend goes on with it, and it stops', async () => {
+    const id = `app${random()}`;
+    const page = (from: number) => ({ items: Array.from({ length: 12 }, (_, i) => ({ id: `row-${String(from + i).padStart(7, '0')}`, title: 'A Short', channel: 'Lab', duration: 20, live: false, short: true })), next: String(from + 12) });
+    const asks: string[] = [];
+    const feed = (name: string) => async (_source: unknown, _kind: unknown, at: string | null) => { asks.push(name); return page(Number(at ?? 0)); };
+    const alex = phone(id, 'Alex', { feed: feed('Alex') });
+    await inside(alex);
+    const kim = phone(id, 'Kim', { feed: feed('Kim') });
+    await inside(kim);
+    expect(alex.session.feed.start('Animals', { kind: 'pool', pool: 'animals' })).toBe(true);
+    await until('the first one plays and more wait', () => kim.room.playback?.item && kim.room.queue.length === 7, 15_000);
+    expect([kim.room.feed?.label, kim.room.feed?.by, asks]).toEqual(['Animals', alex.seat, ['Alex']]);
+    const seen = new Set([alex.room.playback!.item!, ...alex.room.queue].map((i) => (i.media as { id: string }).id));
+    alex.session.leave();
+    await until('Kim runs it', () => kim.room.feed?.by === kim.seat, 6000);
+    for (let i = 0; i < 5; i++) { const before = kim.room.playback!.item!.id; kim.session.next(); await until('on', () => kim.room.playback!.item!.id !== before); await sleep(400); }
+    await until('filled up again', () => kim.room.queue.length > 5, 15_000);
+    expect(asks).toContain('Kim');
+    const waiting = kim.room.queue.map((i) => (i.media as { id: string }).id);
+    expect(new Set(waiting).size).toBe(waiting.length);
+    expect(waiting.filter((v) => seen.has(v)).length).toBeLessThanOrEqual(2);
+    expect(kim.session.feed.stop()).toBe(true);
+    await until('stopped', () => kim.room.feed === null);
+    const left = kim.room.queue.length;
+    await sleep(3000);
+    expect(kim.room.queue.length).toBe(left);
+  }, 60_000);
+
   it('an app that was closed and opened again gets its seat and its room back', async () => {
     const id = `app${random()}`;
     const alex = phone(id, 'Alex', { create: 'Friday crew' });

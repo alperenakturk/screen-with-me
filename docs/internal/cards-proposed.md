@@ -263,3 +263,12 @@ fix for tonight.
   nosniff`, `Cache-Control`; every JSON answer uses it.
 - Done when: no `new Response(JSON.stringify(` left in `apps/server/src`; Test Lab: none (server headers only).
 - Tests: e2e `links`, `search`, `feedback`, `quota`; an e2e header check on one `/api/*` answer.
+
+### SNACK-DAY. Snack Bar on a small phone on some days, and the receipt check (date sweep, 25 Dec 2026; 🎮 Game Studio, low)
+- Why: the nightly sweep (its pages on 1 Feb 2027) found two things. (1) On a 360 × 640 phone with a busy counter the game is 635 px tall in
+  584 px, so the foot row and the cinema line are cut off, in English and Turkish; one stand's row is 85 px instead of 72, most likely the
+  day's "⭐ ×2 today" line. (2) `snack-bar/run.cjs`: "the film's receipt waits" finds no receipt on that day; not known whether the check's
+  dates or the game are at fault.
+- Do: keep the row's height with the day's line (or count it when the rows are chosen); find out about the receipt first.
+- Done when: both pass with `SWM_TEST_DATE=2027-02-01` and today; Test Lab `games.phoneSweep` passes on that day.
+- Tests: the phone sweep harness of `games-more` (`small/*/snackBusy`) and `snack-bar`, each with that date.
