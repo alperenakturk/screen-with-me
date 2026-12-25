@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import { color } from './theme.ts';
 
@@ -26,6 +26,26 @@ function Half({ width, height, whole, from, lower }: { width: number; height: nu
     </Svg>
   );
 }
+
+/** A whole ticket as high as what stands on it, however large the phone's letters are. */
+export function PaperTicket({ width, top, foot }: { width: number; top: ReactNode; foot: ReactNode }) {
+  const [high, setHigh] = useState({ top: 0, foot: 0 });
+  const measure = (part: 'top' | 'foot') => ({ nativeEvent: { layout } }: LayoutChangeEvent) => {
+    const now = Math.round(layout.height);
+    setHigh((before) => (before[part] === now ? before : { ...before, [part]: now }));
+  };
+  const whole = high.top + high.foot;
+  const ready = high.top > 2 * ROUND && high.foot > 2 * ROUND;
+  return (
+    <View style={{ width, opacity: ready ? 1 : 0 }}>
+      <View onLayout={measure('top')}>{ready && <Half width={width} height={high.top} whole={whole} from={0} />}{top}</View>
+      {/* One point over the upper half, so no line of the dark ground shows between them. */}
+      <View onLayout={measure('foot')} style={styles.foot}>{ready && <Half lower width={width} height={high.foot} whole={whole} from={high.top} />}{foot}</View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({ foot: { marginTop: -1 } });
 
 /** The paper behind the upper and the lower part; what stands on it are the children. */
 export const TicketTop = ({ width, height, whole, children }: { width: number; height: number; whole: number; children: ReactNode }) => (

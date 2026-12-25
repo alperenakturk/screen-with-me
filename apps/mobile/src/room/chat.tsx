@@ -1,33 +1,99 @@
-import { memo, useMemo } from 'react';
-import { FlatList, StyleSheet, View } from 'react-native';
+import { memo, useEffect, useMemo, useRef } from 'react';
+import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
-import { personOf, type ChatReact, type Member } from '@swm/shared/protocol';
+import { personOf, type ChatReact, type Member, type Reaction } from '@swm/shared/protocol';
 import type { ChatLine, RoomState } from '../core/room-store.ts';
 import { t } from '../texts/index.ts';
 import { Button } from '../ui/button.tsx';
-import { font } from '../ui/theme.ts';
+import { Face } from '../ui/face.tsx';
+import { color } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
+import { begins, onlyEmoji } from './chat-lines.ts';
 import { lineWords } from './words.ts';
 
+/** Free on both sides of a line, so the ground of a held one has room; the list is wider by as much. */
+const SIDE = 10;
 const NONE: readonly ChatReact[] = [];
+type Said = Extract<ChatLine, { kind: 'said' }>;
+
+interface LineProps {
+  line: ChatLine;
+  me: string | null;
+  mine: boolean;
+  /** Face and name stand with it. */
+  first: boolean;
+  face: number;
+  reacts: readonly ChatReact[];
+  /** Somebody chooses a reaction for it. */
+  chosen: boolean;
+  onPerson: ((who: Member) => void) | undefined;
+  onChoose: ((line: Said) => void) | undefined;
+  onReact: ((id: string, emoji: Reaction) => void) | undefined;
+}
 
 /** One line. The name and what was said are one text, so a screen reader reads them as one. */
-const Line = memo(function Line({ line, me, mine, reacts, onPerson }: { line: ChatLine; me: string | null; mine: boolean; reacts: readonly ChatReact[]; onPerson: ((who: Member) => void) | undefined }) {
-  if (line.kind !== 'said') return <Words kind="small" tone="soft">{lineWords(line, me)}</Words>;
+const Line = memo(function Line({ line, me, mine, first, face, reacts, chosen, onPerson, onChoose, onReact }: LineProps) {
+  const indent = { paddingLeft: SIDE + face + 10 };
+  if (line.kind !== 'said') return <View style={[styles.quiet, indent]}><Words kind="small" tone="soft">{lineWords(line, me)}</Words></View>;
   const { who } = line;
+  const name = mine ? t('room.you') : who.name;
+  const secret = line.to && (mine ? t('chat.private.mine', { name: line.to.name }) : t('chat.private'));
   // A room's own picture emoji (`s:…`) cannot be shown yet.
   const shown = reacts.filter((r) => !r.k.startsWith('s:'));
+  const big = !line.deleted && !line.picture && onlyEmoji(line.text);
+  const words = (
+    <>
+      {line.deleted ? t('chat.deleted') : line.text}
+      {line.picture && <Words tone="soft">{`${line.text ? ' ' : ''}${t('chat.picture')}`}</Words>}
+    </>
+  );
+  const may = onChoose && !line.deleted && !line.to;
   return (
-    <View>
-      <Words tone={line.deleted ? 'soft' : 'cream'}>
-        <Words kind="bold" tone="gold" {...(mine || !onPerson ? {} : { onPress: () => onPerson(who) })}>{mine ? t('room.you') : who.name}</Words>
-        {line.to && <Words kind="small" tone="soft">{`  (${mine ? t('chat.private.mine', { name: line.to.name }) : t('chat.private')})`}</Words>}
-        {'  '}
-        {line.deleted ? t('chat.deleted') : line.text}
-        {line.picture && <Words tone="soft">{`${line.text ? ' ' : ''}${t('chat.picture')}`}</Words>}
-      </Words>
-      {shown.length > 0 && <Words kind="smallStrong" tone="soft" style={styles.reacts}>{shown.map((r) => (r.n > 1 ? `${r.k} ${r.n}` : r.k)).join('   ')}</Words>}
-    </View>
+    <Pressable
+      accessible={false}
+      onLongPress={may ? () => onChoose(line) : undefined}
+      delayLongPress={280}
+      style={({ pressed }) => [styles.line, first && styles.first, !first && indent, (chosen || (pressed && may)) && styles.chosen]}
+    >
+      {first && (
+        <Pressable accessible={false} onPress={mine || !onPerson ? undefined : () => onPerson(who)} hitSlop={8} style={styles.face}>
+          <Face avatar={who.avatar} name={who.name} size={face} />
+        </Pressable>
+      )}
+      <View style={styles.words} accessibilityActions={may ? [{ name: 'react', label: t('chat.react.line') }] : undefined} onAccessibilityAction={may ? () => onChoose(line) : undefined}>
+        {first && !big && (
+          <Words tone={line.deleted ? 'soft' : 'cream'}>
+            <Words kind="bold" tone="gold" {...(mine || !onPerson ? {} : { onPress: () => onPerson(who) })}>{name}</Words>
+            {secret && <Words kind="small" tone="soft">{`  (${secret})`}</Words>}
+            {'  '}
+            {words}
+          </Words>
+        )}
+        {(!first || big) && (
+          <View accessible accessibilityLabel={`${name}${secret ? ` (${secret})` : ''}: ${line.deleted ? t('chat.deleted') : line.text}${line.picture ? ` ${t('chat.picture')}` : ''}`}>
+            <Words tone={line.deleted ? 'soft' : 'cream'} {...(big ? { style: styles.big } : {})}>{words}</Words>
+          </View>
+        )}
+        {shown.length > 0 && (
+          <View style={styles.reacts}>
+            {shown.map((r) => (
+              <Pressable
+                key={r.k}
+                accessibilityRole="button"
+                accessibilityLabel={`${r.k} ${r.n}`}
+                accessibilityState={{ selected: r.me === true }}
+                disabled={!onReact}
+                hitSlop={6}
+                onPress={() => onReact?.(line.id, r.k as Reaction)}
+                style={({ pressed }) => [styles.react, r.me && styles.mine, pressed && styles.pressed]}
+              >
+                <Words kind="smallStrong" max={1.4}>{r.n > 1 ? `${r.k} ${r.n}` : r.k}</Words>
+              </Pressable>
+            ))}
+          </View>
+        )}
+      </View>
+    </Pressable>
   );
 });
 
@@ -44,10 +110,16 @@ export interface ChatProps {
   onOlder(page: number): void;
   /** A tap on somebody's name; also on that of somebody who has left. */
   onPerson?(who: Member): void;
+  /** A line held for a moment: a reaction for it is chosen where the message field stands. */
+  onChoose?(line: Extract<ChatLine, { kind: 'said' }>): void;
+  /** The line a reaction is being chosen for. */
+  chosen?: string | null;
+  /** A tap on a reaction under a line: mine too, or not any more. */
+  onReact?(id: string, emoji: Reaction): void;
 }
 
 /** The newest line stands at the lower edge; who reads older ones is not pulled away when a new one comes. */
-export function Chat({ state, dim, ground, width, height, scale, onOlder, onPerson }: ChatProps) {
+export function Chat({ state, dim, ground, width, height, scale, onOlder, onPerson, onChoose, chosen, onReact }: ChatProps) {
   const { lines, me, members, reacts, older } = state;
   // What I wrote before I left and came back has an older id of mine.
   const self = members.find((m) => m.id === me);
@@ -55,19 +127,29 @@ export function Chat({ state, dim, ground, width, height, scale, onOlder, onPers
   // A line and a half, so no sliced letters are seen; less where there are only a few lines.
   const fade = Math.round(Math.min(38 * Math.max(1, scale), height * 0.3));
   const newest = useMemo(() => [...lines].reverse(), [lines]);
+  const list = useRef<FlatList<ChatLine>>(null);
+  // The reactions take the lower part of the chat: the line they are for must not go out of sight.
+  const now = useRef(newest);
+  useEffect(() => { now.current = newest; });
+  useEffect(() => {
+    const index = chosen ? now.current.findIndex((line) => line.id === chosen) : -1;
+    if (index >= 0) list.current?.scrollToIndex({ index, viewPosition: 0.5, animated: true });
+  }, [chosen, height]);
+  const face = Math.round(28 * Math.min(1.4, Math.max(1, scale)));
   return (
     <View style={styles.list}>
       <FlatList
+        ref={list}
         inverted
+        onScrollToIndexFailed={() => {}}
         data={newest}
         keyExtractor={(line) => line.id}
-        renderItem={({ item }) => <Line line={item} me={me} mine={mine(item)} reacts={reacts.get(item.id) ?? NONE} onPerson={onPerson} />}
-        ItemSeparatorComponent={Gap}
+        renderItem={({ item, index }) => <Line line={item} me={me} mine={mine(item)} first={begins(item, newest[index + 1])} face={face} reacts={reacts.get(item.id) ?? NONE} chosen={chosen === item.id} onPerson={onPerson} onChoose={onChoose} onReact={onReact} />}
         ListFooterComponent={older === null ? undefined : <Button small look="bare" label={t('chat.older')} onPress={() => onOlder(older)} />}
         maintainVisibleContentPosition={{ minIndexForVisible: 0, autoscrollToTopThreshold: 60 }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
-        style={[styles.list, dim && styles.dim]}
+        style={[styles.list, styles.wider, dim && styles.dim]}
         contentContainerStyle={[styles.content, { paddingBottom: Math.round(fade * 0.7) }]}
         initialNumToRender={20}
       />
@@ -79,14 +161,22 @@ export function Chat({ state, dim, ground, width, height, scale, onOlder, onPers
   );
 }
 
-const Gap = () => <View style={styles.gap} />;
-
 const styles = StyleSheet.create({
   list: { flex: 1 },
+  wider: { marginHorizontal: -SIDE },
   // Upside down: what comes first stands at the lower edge, also when there is little of it.
   content: { flexGrow: 1, justifyContent: 'flex-start' },
   fade: { position: 'absolute', left: 0, top: 0 },
   dim: { opacity: 0.68 },
-  gap: { height: 10 },
-  reacts: { marginTop: 3, fontFamily: font.strong },
+  line: { flexDirection: 'row', paddingTop: 2, paddingBottom: 2, paddingHorizontal: SIDE, borderRadius: 14 },
+  first: { marginTop: 8 },
+  chosen: { backgroundColor: color.raise },
+  face: { marginRight: 10, marginTop: -1 },
+  words: { flex: 1 },
+  quiet: { marginTop: 8, marginBottom: 2, paddingRight: SIDE },
+  big: { fontSize: 34, lineHeight: 44 },
+  reacts: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4, marginBottom: 4 },
+  react: { minHeight: 32, borderRadius: 16, paddingHorizontal: 10, justifyContent: 'center', backgroundColor: color.raise, borderWidth: 1.5, borderColor: color.raise },
+  mine: { borderColor: color.gold },
+  pressed: { opacity: 0.7 },
 });

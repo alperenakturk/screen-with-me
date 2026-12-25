@@ -192,21 +192,18 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
   bar; `?measure=1` switch times with a friend (then decide on a hidden preload player); TikTok links play and loop;
   a fresh invite opens on one screen; the extension's install card turns into "Go to the film" by itself.
 
+## Owner's decisions (25 Dec 2026)
+- **The phone app:** its id will be `com.moviemigo.client` (set after he has bought `moviemigo.com`); the first screen's Turkish sentence is "Arkadaşının yanına otur."; the three undrawn screens stay as built; the games
+  open from "Add". Wanted feel: beautiful, its own style, as sweet as the site; no tiny menus, nothing squeezed, room for the next feature (`design/mobile-app.md` §9).
+- **New moods for the room** ("night parties"): party lights (card PARTY1).
+
 ## Owner's decisions (20 Dec 2026)
 - **No move to React for now** (asked whether React is better long-term): the site stays plain TypeScript; the
   framework-free `packages/shared` is what a phone app reuses; React Native is a candidate for that app after 1.0.
 
 ## Owner's decisions (18 Dec 2026)
-- **Name: Moviemigo**, final (closes the finalist vote below). Kept on purpose as before: the live address, the repo
+- **Name: Moviemigo**, final (closed the finalist vote, `archive/status-history.md`). Kept on purpose as before: the live address, the repo
   name, storage keys, `swm` prefixes, the extension id, the font id `sidelit`.
-
-## Owner's decisions (16 Dec 2026)
-- **Name finalists (closed 18 Dec: Moviemigo, above):** Movimigo / Moviemigo, Seatlit, Screen Tonight, Screen Hang; every other name is out (Lumisofa
-  and Moviemates removed 17 Dec). Finalist votes so far (two friend groups + 5 more, 17 Dec): Movimigo / Moviemigo 9,
-  Seatlit 7, Screen Tonight 6, Screen Hang 1. All four checked one by one:
-  `research/name-finalists.md` (17 Dec; Seatlit cleanest, Movimigo / Moviemigo usable, Screen Tonight risky). Screen Tonight stays the working name until he closes the poll. Buy no domain or handle
-  (planned Fri 18 Dec) before that; if Movimigo / Moviemigo wins, a NAME5-style check comes first (known:
-  Instagram "movimigo" taken, a "Cinemigos" app, no trademark search yet; `research/name-ideas-migo.md`).
 
 ## Owner's to-dos (settings and accounts; tell the Planner when done)
 > **The Planner reminds the owner of these in the Planner chat** (owner, 3 Dec: "remind me as always", reminders live

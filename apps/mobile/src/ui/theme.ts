@@ -15,6 +15,12 @@ export const color = {
   /** Text on the dark ground. */
   cream: '#fff3d6',
   soft: '#c3b9e4',
+  /** The cinema seats under the video: their back at the upper edge, their lower part, the seam between; `warm` is a seat in the light. */
+  seat: '#40317f',
+  seatLow: '#2d2160',
+  seam: '#5a4a9c',
+  warm: '#5c2a68',
+  warmLow: '#3f1c55',
   /** The light, from its source to its edge: cream, gold, amber. */
   gold: '#ffc65a',
   amber: '#ff9b45',
@@ -54,5 +60,6 @@ export const pairs: readonly (readonly [keyof typeof color, keyof typeof color])
   ['cream', 'top'], ['cream', 'night'], ['cream', 'raise'],
   ['soft', 'top'], ['soft', 'night'], ['soft', 'raise'],
   ['gold', 'top'], ['gold', 'night'], ['gold', 'raise'],
+  ['cream', 'seat'], ['cream', 'seatLow'], ['cream', 'warm'], ['cream', 'warmLow'], ['soft', 'seatLow'],
   ['ink', 'cream'], ['ink', 'gold'], ['ink', 'amber'],
 ];

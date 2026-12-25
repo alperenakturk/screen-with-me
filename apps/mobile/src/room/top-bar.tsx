@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { t } from '../texts/index.ts';
 import { titleSize } from '../ui/fit.ts';
+import { Round } from '../ui/button.tsx';
 import { Icon, type IconName } from '../ui/icon.tsx';
 import { font } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
@@ -23,8 +24,8 @@ export interface TopBarProps {
   wide: boolean;
   /** A small phone: the arrow alone leaves, so the room's name has room. */
   narrow: boolean;
-  /** Large letters: queue and invite stand in a row of their own. */
-  short: boolean;
+  /** Queue and invite have their own row under the faces, so the room's name has this one. */
+  docked: boolean;
   /** Without a line to the room nothing of it can be changed. */
   off: boolean;
   mayAdd: boolean;
@@ -37,20 +38,21 @@ export interface TopBarProps {
 
 export const queueLabel = (n: number) => (n > 0 ? t('room.queue.n', { n }) : t('room.queue'));
 
-export function TopBar({ name, queue, wide, narrow, short, off, mayAdd, onLeave, onAbout, onAdd, onQueue, onInvite }: TopBarProps) {
+export function TopBar({ name, queue, wide, narrow, docked, off, mayAdd, onLeave, onAbout, onAdd, onQueue, onInvite }: TopBarProps) {
   const { fontScale } = useWindowDimensions();
   const [room, setRoom] = useState(Infinity);
   // Measured here: Android would make a long name as small as it takes (`least` of words.tsx).
-  const fontSize = titleSize(name, room / Math.min(fontScale, NAME_MAX), { most: wide ? 22 : narrow ? 17 : 19, least: 14, lines: 1 });
+  const fontSize = titleSize(name, room / Math.min(fontScale, NAME_MAX), { most: wide || docked ? 22 : narrow ? 17 : 19, least: docked ? 16 : 14, lines: 1 });
   return (
     <View style={styles.bar}>
       <Word label={t('room.leave')} icon="back" bare={narrow} onPress={onLeave} />
-      <Pressable accessibilityRole="button" accessibilityLabel={`${name}. ${t('room.settings')}`} onPress={onAbout} onLayout={(event) => setRoom(event.nativeEvent.layout.width - NAME_GAP - NAME_END - (wide ? BIG_GAP : 0))} style={({ pressed }) => [styles.name, pressed && styles.faint]}>
-        <Words header max={NAME_MAX} lines={1} style={[styles.title, { fontSize }, wide && styles.big, short && styles.right]}>{name}</Words>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${name}. ${t('room.settings')}`} onPress={onAbout} onLayout={(event) => setRoom(event.nativeEvent.layout.width - NAME_GAP - NAME_END - (wide || docked ? BIG_GAP : 0))} style={({ pressed }) => [styles.name, pressed && styles.faint]}>
+        <Words header max={NAME_MAX} lines={1} style={[styles.title, { fontSize }, (wide || docked) && styles.big]}>{name}</Words>
       </Pressable>
       {wide && mayAdd && <Word label={t('room.add')} icon="plus" onPress={onAdd} disabled={off} />}
-      {!short && <Word label={queueLabel(queue)} onPress={onQueue} disabled={off} />}
-      {!short && <Word label={t('room.invite')} onPress={onInvite} disabled={off} />}
+      {!docked && <Word label={queueLabel(queue)} onPress={onQueue} disabled={off} />}
+      {!docked && <Word label={t('room.invite')} onPress={onInvite} disabled={off} />}
+      {docked && <Round icon="gear" look="bare" label={t('room.settings')} onPress={onAbout} />}
     </View>
   );
 }
@@ -68,6 +70,5 @@ const styles = StyleSheet.create({
   name: { flex: 1, height: '100%', justifyContent: 'center', paddingLeft: NAME_GAP, paddingRight: NAME_END },
   title: { fontFamily: font.title, lineHeight: 26 },
   big: { lineHeight: 30, paddingLeft: BIG_GAP },
-  right: { textAlign: 'right' },
   faint: { opacity: 0.45 },
 });

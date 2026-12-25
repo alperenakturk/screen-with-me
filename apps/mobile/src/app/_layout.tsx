@@ -9,6 +9,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { loadAppConfig, mustUpdate, storedAppConfig } from '../core/app-config.ts';
 import { phoneStore } from '../core/phone-stores.ts';
 import { BUILD, ORIGIN, SYSTEM, visits } from '../phone.ts';
+import { AskCard } from '../ui/ask-card.tsx';
 import { color } from '../ui/theme.ts';
 import { UpdatePage } from '../ui/update-page.tsx';
 
@@ -38,6 +39,7 @@ export default function Layout() {
             <Stack.Screen name="room" options={{ gestureEnabled: false }} />
           </Stack>
         )}
+        <AskCard />
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

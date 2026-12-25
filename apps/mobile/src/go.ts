@@ -53,8 +53,18 @@ export async function goIn(to: Goal): Promise<void> {
   }
 }
 
-export function goHome(): void {
-  visits.leave();
+/** `farewell`: I have closed the door myself, so the evening's ticket may be shown. Not after a report, or when I was taken out. */
+export function goHome(farewell = false): void {
+  const ticket = visits.leave();
   goal = null;
   router.dismissTo('/');
+  if (ticket && farewell) toEvening(ticket.id);
+}
+
+/** Which evening's ticket is looked at. */
+let evening: string | null = null;
+export const getEvening = (): string | null => evening;
+export function toEvening(id: string): void {
+  evening = id;
+  router.push('/evening');
 }

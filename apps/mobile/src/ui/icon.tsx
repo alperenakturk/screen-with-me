@@ -6,6 +6,11 @@ const circle = (x: number, y: number, r: number) => `M${x - r} ${y}a${r} ${r} 0 
 /** One hand, one pen: lines of 2 in a field of 24 (docs/internal/design/mobile-app/screens.html). */
 const icons = {
   back: 'M15 5l-7 7 7 7',
+  /** What waits, one under the other, and the first of it plays. */
+  queue: 'M4 7h16M4 12h8M4 17h8M16 12.5l4.5 2.7-4.5 2.8z',
+  dice: 'M7 4h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3zM8.5 8.5v.1M15.5 8.5v.1M12 12v.1M8.5 15.5v.1M15.5 15.5v.1',
+  /** The ticket a friend gets. */
+  ticket: 'M3 6h18v3.700a2.3 2.3 0 0 0 0 4.600V18H3v-3.700a2.3 2.3 0 0 0 0-4.600zM14.5 6.500v1.200M14.5 11.400v1.200M14.5 16.300v1.2',
   plus: 'M12 5v14M5 12h14',
   smile: `${circle(12, 12, 9)}M8.5 14.5q3.5 3.5 7 0M9 9.5v.1M15 9.5v.1`,
   paste: 'M9 5H7a1.5 1.5 0 0 0-1.5 1.5v12A1.5 1.5 0 0 0 7 20h10a1.5 1.5 0 0 0 1.5-1.5v-12A1.5 1.5 0 0 0 17 5h-2M9 3.5h6v3H9z',
@@ -24,10 +29,10 @@ const icons = {
   x: 'M6 6l12 12M18 6L6 18',
   more: 'M9 5l7 7-7 7',
   lock: 'M7 11h10a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2zM8 11V8a4 4 0 0 1 8 0v3',
-  hide: 'M3 12s3.500-6 9-6 9 6 9 6-3.500 6-9 6-9-6-9-6zM4 4l16 16',
+  hide: 'M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6zM4 4l16 16',
   flag: 'M6 21V4h11l-2 4 2 4H6',
   out: 'M10 5H5v14h5M14 8l4 4-4 4M18 12H9',
-  crown: 'M4 18V8l4.500 4L12 6l3.500 6L20 8v10z',
+  crown: 'M4 18V8l4.5 4L12 6l3.5 6L20 8v10z',
   gear: `${circle(12, 12, 6.3)}${circle(12, 12, 2.3)}`,
 } as const;
 /** The gear's teeth are drawn with a thicker pen. */

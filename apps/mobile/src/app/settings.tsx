@@ -1,10 +1,10 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState, useSyncExternalStore } from 'react';
-import { Alert, Linking } from 'react-native';
+import { Linking } from 'react-native';
 import { goHome, toMe } from '../go.ts';
 import { blocks, chooseLanguage, deletion, mine, ORIGIN, rooms, useLanguage, visits } from '../phone.ts';
 import { LANGUAGES, t } from '../texts/index.ts';
-import { ask } from '../ui/ask.ts';
+import { ask, tell } from '../ui/ask.ts';
 import { Face } from '../ui/face.tsx';
 import { Group, Item, PlainPage } from '../ui/plain.tsx';
 
@@ -26,15 +26,15 @@ export default function Settings() {
     const end = await deletion.start((failed) => new Promise((resolve) => ask(
       t(failed === 1 ? 'delete.left.one' : 'delete.left', { n: failed }),
       [t(failed === 1 ? 'delete.left.one.body' : 'delete.left.body'), kept > failed && t('delete.left.rest')].filter(Boolean).join('\n\n'),
-      { text: t('delete.anyway'), style: 'destructive', onPress: () => resolve(true) }, { text: t('delete.later'), onPress: () => resolve(false) },
+      { text: t('delete.anyway'), onPress: () => resolve(true) }, { text: t('delete.later'), onPress: () => resolve(false) },
     )));
-    if (end === 'done') { goHome(); Alert.alert(t('delete.done')); }
-    if (end === 'kept') Alert.alert(t('delete.not'), t('delete.not.body'));
+    if (end === 'done') { goHome(); tell(t('delete.done'), undefined, t('ok')); }
+    if (end === 'kept') tell(t('delete.not'), t('delete.not.body'), t('ok'));
   };
   const mayDelete = () => {
     const kept = rooms.list().filter((room) => room.mine).length;
     const body = [t('delete.body'), kept > 0 && t(kept === 1 ? 'delete.rooms.one' : 'delete.rooms', { n: kept }), t('delete.stays'), inRoom && t('delete.leave')].filter(Boolean).join('\n\n');
-    ask(t('delete.ask'), body, { text: t('delete.yes'), style: 'destructive', onPress: () => void start(kept) });
+    ask(t('delete.ask'), body, { text: t('delete.yes'), onPress: () => void start(kept) });
   };
 
   return (

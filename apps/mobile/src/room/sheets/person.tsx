@@ -24,7 +24,7 @@ function onNow(session: SheetPart['session'], who: Member, act: (id: string) => 
 /** Asks once more, then takes this person out. */
 export function askRemove(session: SheetPart['session'], who: Member, after: () => void, say: Say): void {
   ask(t('person.remove.ask', { name: who.name }), t('person.remove.body'), {
-    text: t('person.remove.yes'), style: 'destructive', onPress: () => { onNow(session, who, (id) => { session.send({ t: 'kick', id }); }, say, true); after(); },
+    text: t('person.remove.yes'), onPress: () => { onNow(session, who, (id) => { session.send({ t: 'kick', id }); }, say, true); after(); },
   });
 }
 

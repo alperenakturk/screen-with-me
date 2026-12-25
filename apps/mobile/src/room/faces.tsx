@@ -1,14 +1,16 @@
-import type { Member } from '@swm/shared/protocol';
-import { useEffect } from 'react';
+import { personOf, type Member } from '@swm/shared/protocol';
+import { useEffect, type ReactNode, type RefObject } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
-import type { RoomLayout } from '../layout/room-layout.ts';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import { SEAT, type RoomLayout } from '../layout/room-layout.ts';
 import { t } from '../texts/index.ts';
 import { Beam } from '../ui/beam.tsx';
 import { Face } from '../ui/face.tsx';
+import { Icon } from '../ui/icon.tsx';
+import { FACE_TOP, NAME_TOP, Seat } from '../ui/seat.tsx';
 import { color } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
-import { aroundLight, rowOf } from './people.ts';
+import { rowOf, seatsOf } from './people.ts';
 import { REACTION_MS, type Reaction } from './use-room.ts';
 
 /** A reaction jumps beside the face of whoever sent it, over its right edge. Never higher than the face: the video is there. */
@@ -42,6 +44,15 @@ function Person({ member, size, lit, dim, edge, waiting, reaction }: PersonProps
   );
 }
 
+/** The light on one seat. It goes over to the next instead of jumping there. */
+function SeatLight({ center, top, width, height }: { center: number; top: number; width: number; height: number }) {
+  const still = useReducedMotion();
+  const x = useSharedValue(center);
+  useEffect(() => { x.value = still ? center : withTiming(center, { duration: 320, easing: Easing.out(Easing.cubic) }); }, [x, center, still]);
+  const style = useAnimatedStyle(() => ({ transform: [{ translateX: x.value - width / 2 }] }));
+  return <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top }, style]}><Beam top={Math.round(width * 0.24)} bottom={width} height={height} /></Animated.View>;
+}
+
 export interface FacesProps {
   layout: RoomLayout;
   people: readonly Member[];
@@ -50,12 +61,22 @@ export interface FacesProps {
   lit: string | null;
   waiting: readonly string[];
   reactions: ReadonlyMap<string, Reaction>;
+  /** Who sat where, kept by the room: a sheet over the seats does not mix them up. */
+  seating: RefObject<(string | null)[]>;
   onPress(): void;
+  /** An empty seat asks for a friend. `null`: not now. */
+  onInvite: (() => void) | null;
 }
 
 /** Everybody in the room, under the video that throws its light on whoever did something last. A tap shows the whole list. */
-export function Faces({ layout, people, me, lit, waiting, reactions, onPress }: FacesProps) {
-  const { faces, faceSize, faceArea, video } = layout;
+export function Faces({ layout, people, me, lit, waiting, reactions, seating, onPress, onInvite }: FacesProps) {
+  const { faces, faceSize, faceArea, video, seats: least } = layout;
+  const seatW = Math.round(faceSize * SEAT.w);
+  // A wide tablet has room for more than the row's least.
+  const row = faceArea && least > 0 ? rowOf(people, me, lit, Math.max(least, Math.min(7, Math.floor(faceArea.w / (seatW * 1.06))))) : null;
+  const mine = people.find((m) => m.id === me);
+  const seated = row && seatsOf(seating.current, row.shown.map(personOf), mine ? personOf(mine) : null, least);
+  useEffect(() => { if (seated) seating.current = seated; });
   if (!faceArea || faces === 'none') return null;
   const nameOf = (m: Member) => (m.id === me ? t('room.you') : m.name);
   const props = (m: Member, size: number) => ({ member: m, me, size, waiting: waiting.includes(m.id), reaction: reactions.get(m.id) });
@@ -67,37 +88,46 @@ export function Faces({ layout, people, me, lit, waiting, reactions, onPress }: 
   const beam = (size: number, center: number) => light(center, size * 0.5, size * 2.15, Math.min(faceArea.h + gap - 2, size * 1.86));
 
   let content;
-  if (faces === 'big' && faceArea.w > faceArea.h) {
-    const small = Math.round(faceSize * (faceSize > 100 ? 0.743 : 0.773));
-    const bright = faceArea.h >= faceSize * 1.7;
-    const places = Math.max(1, Math.min(7, Math.floor(faceArea.w / (faceSize * 1.32))));
-    const { shown, more } = rowOf(people, me, lit, places);
-    const order = aroundLight(shown, me, bright ? lit : null);
-    const alone = people.length === 1;
-    const slots = alone ? 3 : order.length + (more > 0 ? 0.6 : 0);
-    // On a wide place they sit together in the middle, not one in each corner.
-    const step = Math.min(faceArea.w / slots, faceSize * 2.1);
+  /** Empty seats: buttons of their own beside the big one. */
+  let empty: ReactNode = null;
+  if (row && seated) {
+    // Big seats carry the names; small ones only the faces, the list behind them has the names.
+    const named = faces === 'big';
+    const seatH = Math.round(faceSize * (named ? SEAT.h : SEAT.low));
+    const { shown, more } = row;
+    const seats = seated.map((who) => shown.find((m) => personOf(m) === who) ?? null);
+    const slots = seats.length + (more > 0 ? 0.6 : 0);
+    // On a wide place they stand together in the middle, not one in each corner.
+    const step = Math.min(faceArea.w / slots, seatW * (named ? 1.12 : 1.2));
     const start = (faceArea.w - step * slots) / 2;
-    const center = (i: number) => start + step * (i + 0.5);
-    const top = (size: number) => (bright ? Math.round(faceSize * 0.33) + (size === faceSize ? 0 : Math.round((faceSize - small) * 1.3)) : 8);
+    const left = (i: number) => Math.round(start + step * (i + 0.5) - seatW / 2);
+    const top = Math.round(faceArea.h - seatH - 4);
+    const inLight = seats.findIndex((m) => m !== null && m.id === lit);
+    // With something said between the video and the seats the light has no way down; the seat alone is warm then.
+    const bright = gap < 24 && top + gap >= faceSize * 0.2;
     content = (
       <>
-        {bright && order.map((m, i) => (m.id === lit ? <View key="beam" style={StyleSheet.absoluteFill}>{beam(faceSize, center(alone ? 1 : i))}</View> : null))}
-        {alone && [0, 2].map((i) => <View key={i} style={[styles.seat, { width: small, height: small, borderRadius: small / 2, left: center(i) - small / 2, top: top(small) }]} />)}
-        {order.map((m, i) => {
-          const inLight = bright && m.id === lit;
-          const size = inLight ? faceSize : small;
-          const width = Math.min(step - 4, faceSize * 1.9);
+        {bright && inLight >= 0 && <SeatLight center={left(inLight) + seatW / 2} top={-gap} width={Math.round(seatW * 1.5)} height={gap + top + Math.round(seatH * 0.93)} />}
+        {seats.map((m, i) => {
+          const place = { position: 'absolute', left: left(i), top, width: seatW, height: seatH } as const;
+          if (!m) return null;
           return (
-            <View key={m.id} style={{ position: 'absolute', alignItems: 'center', width, left: center(alone ? 1 : i) - width / 2, top: top(size) }}>
-              <Person {...props(m, size)} lit={inLight} dim={bright && lit !== null && !inLight} />
-              <Words kind={inLight ? 'bold' : 'smallStrong'} tone={inLight ? 'ink' : 'cream'} lines={1} max={1.3} style={[styles.name, bright && lit !== null && !inLight && styles.dim]}>{nameOf(m)}</Words>
+            <View key={m.id} style={place}>
+              <Seat size={faceSize} named={named} lit={i === inLight} />
+              <View style={[styles.sits, { top: faceSize * FACE_TOP }]}><Person {...props(m, faceSize)} lit={i === inLight} /></View>
+              {named && <Words kind={faceSize > 100 ? 'bold' : 'smallStrong'} center lines={1} max={1.25} style={[styles.name, { top: Math.round(faceSize * NAME_TOP), left: seatW * 0.13, right: seatW * 0.13 }]}>{nameOf(m)}</Words>}
             </View>
           );
         })}
-        {more > 0 && <Words kind="bold" max={1.2} style={{ position: 'absolute', left: start + step * order.length + 2, top: top(small) + small / 2 - 12 }}>{t('room.more', { n: more })}</Words>}
+        {more > 0 && <Words kind="bold" max={1.2} style={{ position: 'absolute', left: start + step * seats.length + 2, top: top + seatH / 2 - 12 }}>{t('room.more', { n: more })}</Words>}
       </>
     );
+    empty = seats.map((m, i) => (m ? null : (
+      <Pressable key={i} accessibilityRole="button" accessibilityLabel={t('room.invite')} disabled={!onInvite} onPress={onInvite ?? undefined} style={({ pressed }) => [{ position: 'absolute', left: left(i), top, width: seatW, height: seatH }, pressed && styles.pressed]}>
+        <Seat size={faceSize} named={named} empty />
+        <View style={[styles.sits, { top: faceSize * 0.3 }]}><Icon name="plus" size={Math.round(faceSize * 0.36)} tint={color.soft} /></View>
+      </Pressable>
+    )));
   } else if (faces === 'big' || (faces === 'column' && faceArea.w >= 180)) {
     // A tall place: the one in the light on top, the others under each other with their names beside them.
     // Where not everybody would fit under the light, they stand in rows, smaller and without it.
@@ -114,7 +144,7 @@ export function Faces({ layout, people, me, lit, waiting, reactions, onPress }: 
         {inLight && (
           <View style={[styles.center, { top: 14 }]}>
             <Person {...props(inLight, faceSize)} lit />
-            <Words kind="bold" tone="ink" lines={1} max={1.3} style={styles.name}>{nameOf(inLight)}</Words>
+            <Words kind="bold" tone="ink" lines={1} max={1.3} style={styles.under}>{nameOf(inLight)}</Words>
           </View>
         )}
         <View style={[styles.rows, { top: from }]}>
@@ -159,14 +189,19 @@ export function Faces({ layout, people, me, lit, waiting, reactions, onPress }: 
     );
   }
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={t(people.length === 1 ? 'room.people.one' : 'room.people', { n: people.length })} onPress={onPress} style={StyleSheet.absoluteFill}>{content}</Pressable>
+    <>
+      <Pressable accessibilityRole="button" accessibilityLabel={t(people.length === 1 ? 'room.people.one' : 'room.people', { n: people.length })} onPress={onPress} style={StyleSheet.absoluteFill}>{content}</Pressable>
+      {empty}
+    </>
   );
 }
 
 const styles = StyleSheet.create({
   jump: { position: 'absolute' },
-  seat: { position: 'absolute', borderWidth: 2.5, borderStyle: 'dashed', borderColor: color.line },
-  name: { marginTop: 7, textAlign: 'center' },
+  sits: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
+  name: { position: 'absolute' },
+  under: { marginTop: 7, textAlign: 'center' },
+  pressed: { opacity: 0.7 },
   dim: { opacity: 0.68 },
   center: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   rows: { position: 'absolute', left: 16, right: 0, gap: 14 },

@@ -6,7 +6,7 @@ import { ActivityIndicator, FlatList, Image, Pressable, StyleSheet, View } from 
 import { readLink } from '../../core/links.ts';
 import { isOff, ORIGIN, site } from '../../phone.ts';
 import { getLanguage, t, type TextKey } from '../../texts/index.ts';
-import { Button } from '../../ui/button.tsx';
+import { Button, Round } from '../../ui/button.tsx';
 import { FaceRow } from '../../ui/face.tsx';
 import { Field, type Input } from '../../ui/field.tsx';
 import { Sheet } from '../../ui/sheet.tsx';
@@ -15,16 +15,19 @@ import { Words } from '../../ui/words.tsx';
 import { everyone } from '../people.ts';
 import { thumbnail } from '../pictures.ts';
 import { mayOf, timeWords } from '../words.ts';
+import { AddTabs } from './add-tabs.tsx';
 import type { SheetPart } from './types.ts';
 
 interface Choice { id: string; short: boolean; title: string | null }
 interface Results { words: string; short: boolean; items: readonly SearchResult[]; next: string | null }
 
 const WHY: Record<SearchError, TextKey> = { quota: 'find.quota', off: 'find.failed', busy: 'find.busy', failed: 'find.failed' };
+/** For whoever does not know what to watch. The same words for everybody: the site remembers their answers, so they cost its search next to nothing. */
+const IDEAS = ['find.idea.party', 'find.idea.karaoke', 'find.idea.standup', 'find.idea.animals', 'find.idea.shortfilm', 'find.idea.calm'] as const satisfies readonly TextKey[];
 const forWords = (n: number) => (n <= 1 ? t('find.for.one') : n === 2 ? t('find.for.two') : t('find.for.many', { n }));
 
 /** One field for words and links. Searching costs the site a part of its day, so it starts only when somebody asks for it. */
-export function Find({ session, state, place, whole, floating, safe, start, onClose, onSay }: SheetPart) {
+export function Find({ session, state, place, whole, floating, safe, start, still, onClose, onOpen, onSay }: SheetPart) {
   const may = mayOf(state);
   const people = everyone(state.members, state.me);
   const [links] = useState(() => isOff('search'));
@@ -102,6 +105,7 @@ export function Find({ session, state, place, whole, floating, safe, start, onCl
       whole={whole}
       floating={floating}
       safe={safe}
+      still={still}
       onClose={onClose}
       foot={choice && (
         <>
@@ -119,6 +123,7 @@ export function Find({ session, state, place, whole, floating, safe, start, onCl
         </>
       )}
     >
+      <AddTabs now="find" whole={whole} onOpen={onOpen} />
       <View style={[styles.top, { width: wide }]}>
         <Field
           ref={field}
@@ -134,12 +139,15 @@ export function Find({ session, state, place, whole, floating, safe, start, onCl
           autoCorrect={false}
           autoCapitalize="none"
           maxLength={2000}
-          autoFocus={whole && !start}
+          autoFocus={whole && !start && !still}
         />
         <View style={[styles.row, styles.wrap]}>
           {!linked && !links && chip(true, t('find.shorts'))}
           {!linked && !links && chip(false, t('find.videos'))}
-          <Button small look="bare" icon="paste" label={t('find.paste')} onPress={() => void paste()} style={styles.paste} />
+          {/* On a narrow phone the drawing says it, and so does the field above. */}
+          {wide < 340 && !links
+            ? <View style={styles.paste}><Round icon="paste" look="bare" label={t('find.paste')} onPress={() => void paste()} /></View>
+            : <Button small look="bare" icon="paste" label={t('find.paste')} onPress={() => void paste()} style={styles.paste} />}
         </View>
       </View>
       <FlatList
@@ -153,6 +161,14 @@ export function Find({ session, state, place, whole, floating, safe, start, onCl
         contentContainerStyle={[styles.tiles, { width: wide, paddingBottom: (choice ? 0 : safe) + 16 }]}
         columnWrapperStyle={{ gap }}
         extraData={choice?.id}
+        ListEmptyComponent={busy || why || linked || links ? undefined : (
+          <View style={styles.ideas}>
+            <Words kind="small" tone="soft">{t('find.ideas')}</Words>
+            <View style={[styles.row, styles.wrap]}>
+              {IDEAS.map((key) => <Button key={key} small look={whole ? 'raise' : 'night'} label={t(key)} onPress={() => { setText(t(key)); look(t(key)); }} />)}
+            </View>
+          </View>
+        )}
         ListHeaderComponent={why
           ? <Words tone="soft" live>{t(why)}</Words>
           : linked ? <Image source={{ uri: thumbnail(choice.id) }} style={[styles.picture, styles.linked, { width: big, height: Math.round((big * 9) / 16) }]} fadeDuration={0} /> : undefined}
@@ -196,6 +212,7 @@ const styles = StyleSheet.create({
   busy: { marginTop: 24 },
   picture: { borderRadius: 16, overflow: 'hidden', backgroundColor: color.night },
   linked: { alignSelf: 'center' },
+  ideas: { gap: 12, paddingTop: 6 },
   ring: { ...StyleSheet.absoluteFill, borderWidth: 4, borderColor: color.gold, borderRadius: 16 },
   time: { position: 'absolute', right: 6, bottom: 6, backgroundColor: color.night, borderRadius: 8, paddingHorizontal: 6 },
   title: { marginTop: 6 },

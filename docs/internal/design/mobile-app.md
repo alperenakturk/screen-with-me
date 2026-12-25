@@ -218,6 +218,18 @@ Show him the same three phone screens per direction (home, Short, Short with cha
 | The room: big faces or long chat? | **It changes by itself:** big faces and the light normally; small faces and a long chat while you type or when more than three people are in |
 | Faces and cameras during a Short | On a phone the Short **stays full width** and never shrinks for faces. He would like round faces that float and can be moved; if that is a problem, at the bottom, only the people talking at that moment, at most three. More settings are fine, and a tablet may do it differently. **Shown the drawing of §10 (`phone-5`, `tablet-6`): "Let it be like this"** |
 
+**Added on 25 Dec 2026** ("I approve your suggestions"):
+
+| Question | Pick |
+|---|---|
+| The app's id in the stores | `com.moviemigo.client`, set after he has bought `moviemigo.com` (it can never change) |
+| First screen, Turkish sentence | "Arkadaşının yanına otur." |
+| The three screens nobody drew (a video that does not open, taken out of the room, an empty room) | Stay as built |
+| The button to the games | Inside "Add", as its second page; no new button on the room's screen |
+| How the app should feel | Beautiful, with a style of its own, and as sweet as the site. No tiny menus, nothing squeezed together, nothing that bursts when a feature is added |
+
+What the last line became (card APP8, `architecture/mobile.md` "The screens"): seats that stay, a dock with words, a tray of large reactions, questions on our own card, the ticket after an evening.
+
 **What other apps do with chat** (their App Store pictures, 23 Dec 2026, looked at one by one): Hearo, Wever, Teleparty, Turtle, Watch Together, Sync Player and Twitch all put the
 video on top and the chat right under it; Hearo and Watch Together show it with the keyboard open too. Instagram's comments come up from below and cover the lower half of the reel. We take Instagram's movement and the
 others' place: the panel comes up from below, the video moves up and shrinks, nothing covers it. Most rivals are black or purple with service logos on the first screen. Night blue with warm gold and tickets
