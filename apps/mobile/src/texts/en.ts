@@ -18,6 +18,7 @@ export const en = {
   'home.forget.body': 'It leaves this list. The room itself stays, and its link still opens it.',
   'home.forget.yes': 'Forget',
   'cancel': 'Cancel',
+  'ok': 'OK',
   'back': 'Back',
   'close': 'Close',
 

@@ -19,6 +19,7 @@ export const tr: Record<TextKey, string> = {
   'home.forget.body': 'Bu listeden çıkar. Oda durur, linki yine açar.',
   'home.forget.yes': 'Unut',
   'cancel': 'Vazgeç',
+  'ok': 'Tamam',
   'back': 'Geri',
   'close': 'Kapat',
 

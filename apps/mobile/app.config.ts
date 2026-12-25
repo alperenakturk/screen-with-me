@@ -45,7 +45,7 @@ const config: ExpoConfig = {
   },
   plugins: [
     'expo-router',
-    ['expo-splash-screen', { image: './assets/icon-foreground.png', imageWidth: 240, backgroundColor: '#08061a' }],
+    ['expo-splash-screen', { image: './assets/splash.png', imageWidth: 240, backgroundColor: '#08061a' }],
     [
       'expo-font',
       {

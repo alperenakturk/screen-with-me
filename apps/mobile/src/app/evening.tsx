@@ -38,7 +38,7 @@ export default function EveningPage() {
   const { best, people } = evening;
   const more = people.length - FACES;
   const done = () => { if (router.canGoBack()) router.back(); else router.replace('/'); };
-  const away = () => ask(t('evening.away.ask'), t('evening.away.body'), { text: t('evening.away'), style: 'destructive', onPress: () => { evenings.forget(evening.id); done(); } });
+  const away = () => ask(t('evening.away.ask'), t('evening.away.body'), { text: t('evening.away'), onPress: () => { evenings.forget(evening.id); done(); } });
   const share = () => void Share.share({ message: toSend(evening, language, t) }).catch(() => {});
   const size = titleSize(room, width - 60, { most: 27, least: 19, lines: 2 });
 

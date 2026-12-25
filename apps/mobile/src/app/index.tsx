@@ -53,7 +53,7 @@ function useHome() {
     return () => { here = false; clearInterval(again); back.remove(); };
   }, [deleting]));
   const forget = (room: SavedRoom) => ask(t('home.forget', { room: nameOf(room) }), t('home.forget.body'), {
-    text: t('home.forget.yes'), style: 'destructive', onPress: () => { rooms.forget(room.id); setList(rooms.list()); },
+    text: t('home.forget.yes'), onPress: () => { rooms.forget(room.id); setList(rooms.list()); },
   });
   // What was said of another room is not said of this one.
   const info = answer && answer.id === list[0]?.id ? answer.info : undefined;

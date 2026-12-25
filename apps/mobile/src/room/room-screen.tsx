@@ -147,7 +147,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
     setOpen('find');
   }, [sent, place, session, desk, say]);
 
-  const mayLeave = () => ask(t('room.leave.ask'), undefined, { text: t('room.leave'), style: 'destructive', onPress: () => goHome(true) }, { text: t('room.stay') });
+  const mayLeave = () => ask(t('room.leave.ask'), undefined, { text: t('room.leave'), onPress: () => goHome(true) }, { text: t('room.stay') });
   const back = useRef(() => {});
   useEffect(() => { back.current = () => { if (place !== 'in') goHome(); else if (game) desk.back(); else if (open) setOpen(null); else mayLeave(); }; });
   useEffect(() => {
