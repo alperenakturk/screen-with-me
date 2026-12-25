@@ -207,6 +207,15 @@ html.party-on.ph-room .room {
   background: transparent;
 }
 
+/* An activity line's faint time and, on the light theme, the line itself lie right on the light here. */
+html.party-on.ph-room .chat-system time {
+  opacity: 1;
+}
+
+:root[data-theme='matinee'].ph-room .party-lights {
+  --gel: 0.28;
+}
+
 html.party-on.ph-room .ph-panel {
   background: var(--bg);
 }
