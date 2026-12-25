@@ -1,5 +1,6 @@
 import type { Member } from '@swm/shared/protocol';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useRef } from 'react';
+import { Pressable, StyleSheet, View, type GestureResponderEvent } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useSharedValue, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -58,6 +59,16 @@ export function Strip({ area, strip, page, at, pill, people, big, hint, next, tu
       else pull.value = withTiming(0, SLIDE);
     });
 
+  // A slow phone can lose the way between putting the finger down and lifting it: what looks like a tap was a swipe then.
+  const down = useRef(0);
+  const press = {
+    onPressIn: ({ nativeEvent }: GestureResponderEvent) => { down.current = nativeEvent.pageY; },
+    onPress: ({ nativeEvent }: GestureResponderEvent) => {
+      // A screen reader's press has no place.
+      const way = Number.isFinite(nativeEvent.pageY) ? swipeOf(nativeEvent.pageY - down.current, 0) : null;
+      if (way) turn(way); else onChat();
+    },
+  };
   const words = `${pill.title}. ${pill.line}`;
   const faces = strip.w >= 340 ? 3 : strip.w >= 310 ? 2 : 1;
   let who;
@@ -70,7 +81,7 @@ export function Strip({ area, strip, page, at, pill, people, big, hint, next, tu
     );
   } else if (hint && !pill.urgent) {
     who = (
-      <Pressable accessibilityRole="button" accessibilityLabel={`${t('shorts.hint')}. ${words}`} accessibilityHint={t('shorts.chat')} onPress={onChat} style={[styles.pill, styles.hint]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${t('shorts.hint')}. ${words}`} accessibilityHint={t('shorts.chat')} {...press} style={[styles.pill, styles.hint]}>
         <Icon name="swipe" size={34} tint={color.gold} />
         <Words kind="smallStrong" lines={2} max={1.2} style={styles.fill}>{t('shorts.hint')}</Words>
       </Pressable>
@@ -81,7 +92,7 @@ export function Strip({ area, strip, page, at, pill, people, big, hint, next, tu
         accessibilityRole="button"
         accessibilityLabel={words}
         accessibilityHint={t('shorts.chat')}
-        onPress={onChat}
+        {...press}
         style={({ pressed }) => [styles.pill, { borderRadius: strip.h / 2 }, styles.raised, pill.urgent && styles.urgent, pressed && styles.pressed]}
       >
         <FaceRow people={people.slice(0, faces)} size={34} edge={color.raise} />
