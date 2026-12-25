@@ -7,6 +7,7 @@ import { createBlocks } from './core/blocks.ts';
 import { createDeletion } from './core/deletion.ts';
 import { createEvenings } from './core/evenings.ts';
 import { forgetRooms, letGo } from './core/forget.ts';
+import { createGlow } from './core/glow.ts';
 import { forgetPhone, loadIdentity } from './core/identity.ts';
 import { phoneSecret, phoneStore } from './core/phone-stores.ts';
 import { profile } from './core/profile.ts';
@@ -30,6 +31,8 @@ export const rooms = savedRooms(phoneStore);
 export const mine = profile(phoneStore);
 export const blocks = createBlocks(phoneStore);
 export const evenings = createEvenings(phoneStore, Date.now);
+/** Does this phone show party lights? */
+export const glow = createGlow(phoneStore);
 export const site = createSiteApi(ORIGIN, (address, init) => fetch(address, init));
 const identity = () => loadIdentity(phoneSecret, phoneStore, getRandomBytes);
 /** This phone's id for a room. */
@@ -68,12 +71,13 @@ async function forgetPhoneData(): Promise<void> {
   try {
     // The slow part first, so nobody can write something new between the rest and the end.
     await clearTraces();
-    await forgetPhone(phoneSecret, phoneStore, [rooms, blocks, evenings]);
+    await forgetPhone(phoneSecret, phoneStore, [rooms, blocks, evenings, glow]);
   } finally {
     chooseLanguage(getLanguage());
   }
 }
 export const deletion = createDeletion({ leave: () => visits.leave(), reach: letGoOfMyRooms, wipe: forgetPhoneData });
 
+export const useGlow = (): boolean => useSyncExternalStore(glow.subscribe, glow.get);
 /** Every screen that shows words calls it, so all of them change at once. */
 export const useLanguage = (): Language => useSyncExternalStore(onLanguage, getLanguage);

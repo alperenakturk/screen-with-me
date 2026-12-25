@@ -4,8 +4,25 @@ The Planner's working memory, so a fresh Planner session can continue without th
 "keep contexts small, everything needed must be in the repo"). The Planner rewrites this file at every handoff;
 rules stay in `CLAUDE.md`, cards in `CARDS.md` / `cards-games.md` / `cards-proposed.md`, the owner's lists in `STATUS.md`.
 
-## State on 25 Dec 2026 (local main session, night)
-- **Five pull requests from the owner's "yes, fix them" and "go on with all the work" (24 Dec), each green, tried together.** #1101 EC2 + CI17 ("Video ended" over Settings, the shaky checks), #1102 E9-9 (the extension keeps the site's
+## State on 25 Dec 2026, morning (local main session)
+- **The owner approved the four proposals for the app** (they are in `STATUS.md` and `design/mobile-app.md` §9: app id
+  `com.moviemigo.client` once the domain is his, "Arkadaşının yanına otur.", the undrawn screens stay, games inside "Add") and
+  asked for a night of design work on the app and for new things on top of what the site has, until 07:50.
+- **In main:** #1108 (dock-fix check, tests only), #1109 (the app's design pass: seats, dock, reaction tray, question card, the ticket after an
+  evening, APP8), #1110 (party lights on the site and server, PARTY1). **Open, in the order they go in:** #1112 (the site's film time
+  shows the picked minute; a Sea Battle check follows the shuffled fleet), #1111 (party lights, pinned moments and the film time in the app, APP8 /
+  APP9 / APP10, and what a fresh look at the pictures found). Both hold main as of #1110.
+- 📱 **Shorts in the app (APP7) is finished on the emulator**, no pull request yet: `claude/app-shorts-next` = Shorts joined with #1111 (its state `dd9d8ed9`).
+  Once #1111 is in main: a new branch from main with only `git diff dd9d8ed9 claude/app-shorts-next`, tests, PR. A room rule on the server that this
+  work turned up was told to the owner in the chat (25 Dec); the session's own handover note has it.
+- #1111 also makes the sources check wait for the queue's count (it failed once in CI after a fixed 0.8 s; whether the count was late or lost is
+  not known: if it fails again after 5 s, it was lost, look at the site). Film time was seen starting the video by itself on the emulator.
+- **Not tried yet:** the lights' smoothness on a real phone (measured only on the emulator: eight small steps a second), an iPhone.
+- **Open with the owner:** the MobSF download (yes / no), and everything under 24 Dec.
+- **Next step:** merge the two and watch the deploys of #1110 and #1112; then Shorts; then the owner's phone by USB.
+
+## State on 25 Dec 2026, night (local main session)
+- **Five pull requests from the owner's "yes, fix them" and "go on with all the work" (24 Dec), each green, tried together; all live (0.9.97.346).** #1101 EC2 + CI17 ("Video ended" over Settings, the shaky checks), #1102 E9-9 (the extension keeps the site's
   settings in its own database, behind its background), #1103 wrangler 4.177.0 (`npm audit`: 0), #1104 CI14 (the "Join voice"
   press right after the film page comes back; the `e2e` job was at its 20 min limit, three site checks moved to `site`),
   #1105 GL10 (side games). Merged in this order, #1101 first (25 Dec); this file's PR (#1106) goes last.

@@ -52,7 +52,7 @@ export function TopBar({ name, queue, wide, narrow, docked, off, mayAdd, onLeave
       {wide && mayAdd && <Word label={t('room.add')} icon="plus" onPress={onAdd} disabled={off} />}
       {!docked && <Word label={queueLabel(queue)} onPress={onQueue} disabled={off} />}
       {!docked && <Word label={t('room.invite')} onPress={onInvite} disabled={off} />}
-      {docked && <Round icon="gear" look="bare" label={t('room.settings')} onPress={onAbout} />}
+      {docked && <Round icon="tune" look="bare" label={t('room.settings')} onPress={onAbout} />}
     </View>
   );
 }

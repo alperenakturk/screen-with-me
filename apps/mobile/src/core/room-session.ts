@@ -52,6 +52,8 @@ export interface RoomSession {
   pause(): void;
   next(): void;
   position(): number;
+  /** To this second, for everybody. */
+  jump(second: number): void;
   /** For the diagnostics page: the room's clock against this phone's (ms), and what YouTube's page said last. */
   facts(): { offset: number; rtt: number | null; player: number | null; report: Bridge['last'] };
   /** The videos I voted for since I came in: the server tells how many votes there are, never whose. */
@@ -317,6 +319,9 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
     position() {
       const { playback } = store.get();
       return playback ? at(playback) : 0;
+    },
+    jump(second) {
+      if (!gone && store.get().playback?.item) line.send({ t: 'seek', position: second, at: clock.now() });
     },
     facts: () => ({ offset: clock.offsetMs, rtt: clock.rtt, player: page ? bridge.getTime() : null, report: bridge.last }),
     voted: () => voted,

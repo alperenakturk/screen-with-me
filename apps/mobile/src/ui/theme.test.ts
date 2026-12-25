@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { color, font, pairs, plain } from './theme.ts';
+import { color, font, pairs, party, plain } from './theme.ts';
 
 const light = (hex: string) => {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
@@ -36,6 +36,14 @@ function readFont(file: string): { has(char: string): boolean; name: string } {
 describe('theme', () => {
   it('keeps every text readable on its ground (4.5:1)', () => {
     for (const [text, ground] of pairs) expect(contrast(color[text], color[ground]), `${text} on ${ground}`).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('keeps the room readable while the party lights are at their brightest', () => {
+    const over = (top: string, ground: string, share: number) => `#${[1, 3, 5].map((i) => Math.round(parseInt(top.slice(i, i + 2), 16) * share + parseInt(ground.slice(i, i + 2), 16) * (1 - share)).toString(16).padStart(2, '0')).join('')}`;
+    for (const gel of ['gold', 'rose', 'teal', 'plum'] as const) for (const fleck of ['lamp', 'amber', 'blush'] as const) for (const text of ['cream', 'soft', 'gold'] as const) {
+      const ground = over(party[fleck], over(party[gel], color.glow, party.light[gel]), party.fleck);
+      expect(contrast(color[text], ground), `${text} on ${gel} and ${fleck}`).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
   it('keeps the settings readable too, light and dark', () => {

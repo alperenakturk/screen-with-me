@@ -5,7 +5,7 @@ import { expectedPosition, type ClientMessage, type ServerMessage } from '@swm/s
 import { createBlocks } from '../src/core/blocks.ts';
 import { letGo } from '../src/core/forget.ts';
 import { createRoomSession, type RoomSession, type RoomSessionOptions } from '../src/core/room-session.ts';
-import type { RoomState } from '../src/core/room-store.ts';
+import { pinsNow, type RoomState } from '../src/core/room-store.ts';
 import { FakePage } from './fake-page.ts';
 
 /**
@@ -57,7 +57,7 @@ function phone(roomId: string, name: string, { up = 500, ...how }: { up?: number
   p.session = session;
   Object.defineProperty(p, 'room', { get: () => session.store.get() });
   Object.defineProperty(p, 'gap', { get: () => Math.abs((p.page?.time ?? NaN) - expectedPosition(session.store.get().playback!, clock.now())) });
-  p.lines = () => p.room.lines.map((l) => (l.kind === 'said' ? `${l.who.name}: ${l.text}` : `${l.kind} ${l.who?.name ?? ''}`.trim()));
+  p.lines = () => p.room.lines.map((l) => (l.kind === 'said' ? `${l.who.name}: ${l.text}` : `${l.kind} ${('who' in l && l.who?.name) || ''}`.trim()));
   // The screen: YouTube's page stands as long as a YouTube video is on. It needs half a second to load, or `up`.
   const look = () => {
     const first = session.store.get().place === 'in' && !resting ? session.first() : null;
@@ -114,6 +114,32 @@ describe('phones in a room', () => {
     kim.session.leave();
     await until('Kim is gone at once', () => alex.room.members.length === 2, 2000);
     expect(alex.lines().at(-1)).toBe('left Kim');
+  });
+
+  it('a pinned moment is one for everybody, and at film time the room starts by itself', async () => {
+    const id = `app${random()}`;
+    const alex = phone(id, 'Alex');
+    await inside(alex);
+    const sam = site(id, 'Sam');
+    await until('Sam is in', () => alex.room.members.length === 2);
+    alex.session.send({ t: 'load', media: youtube('aqz-KE-bpKQ'), title: 'Big Buck Bunny' });
+    await until('it plays', () => alex.room.playback?.item && !alex.room.playback.paused);
+    alex.session.jump(100);
+    await until('everybody is at 1:40', () => sam.saw().includes('seek by Alex'));
+    sam.send({ t: 'pin', note: 'the squirrel' });
+    await until('the pin', () => pinsNow(alex.room).length === 1);
+    const [pin] = pinsNow(alex.room);
+    expect([pin!.note, pin!.at >= 98 && pin!.at < 110, alex.lines().at(-1)]).toEqual(['the squirrel', true, 'pin Sam']);
+    alex.session.pause();
+    await until('the pause', () => alex.room.playback!.paused);
+    alex.session.jump(pin!.at);
+    await until('back at the pin', () => Math.abs(alex.room.playback!.position - pin!.at) < 0.01);
+    alex.session.send({ t: 'settings', startsAt: Math.round(Date.now() + alex.session.facts().offset + 2500) });
+    await until('the film time', () => alex.room.settings.startsAt !== undefined && sam.last('settings')?.settings.startsAt !== undefined);
+    expect(alex.room.playback!.paused).toBe(true);
+    await until('the room starts', () => !alex.room.playback!.paused, 6000);
+    expect(sam.saw().at(-1)).toMatch(/^play by /);
+    expect([alex.room.settings.startsAt, alex.room.lines.filter((l) => l.kind === 'film').map((l) => l.kind === 'film' && l.begun)]).toEqual([undefined, [false, true]]);
   });
 
   it('a private word reaches one person, a block hides everything, whoever is removed stays out', async () => {

@@ -9,7 +9,7 @@ describe('who is there', () => {
   it('says names as far as there are some, else how many', () => {
     const say = (count: number, ...names: string[]) => thereWords(info(count, ...names), t);
     expect([say(0), say(1, 'Sam'), say(2, 'Sam', 'Alex'), say(5, 'Sam', 'Alex', 'Max')])
-      .toEqual(['Nobody is there right now', 'Sam is there', 'Sam and Alex are there', 'Sam, Alex and 3 more are there']);
+      .toEqual(['Nobody is there now', 'Sam is there', 'Sam and Alex are there', 'Sam, Alex and 3 more are there']);
     expect([say(1), say(4), say(3, 'Sam')]).toEqual(['1 person is there', '4 people are there', '3 people are there']);
   });
 

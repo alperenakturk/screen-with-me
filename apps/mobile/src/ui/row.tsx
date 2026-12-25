@@ -11,7 +11,6 @@ export interface RowProps {
   lead?: ReactNode;
   /** What happens on a tap, under the title. */
   body?: string | false;
-  strong?: boolean;
   /** Quiet words at the end. */
   end?: string;
   /** A button of its own at the end; then the line itself is not one. */
@@ -24,13 +23,13 @@ export interface RowProps {
 }
 
 /** One line of a list in a sheet: what can be done, or who is here. */
-export function Row({ title, icon, lead, body, strong, end, action, more, say, onPress }: RowProps) {
+export function Row({ title, icon, lead, body, end, action, more, say, onPress }: RowProps) {
   const inside = (
     <>
       {icon && <Icon name={icon} />}
       {lead}
       <View style={styles.words}>
-        <Words kind={strong || body ? 'bold' : lead ? 'strong' : 'text'} lines={2} max={1.6}>{title}</Words>
+        <Words kind={lead ? 'strong' : 'bold'} lines={2} max={1.6}>{title}</Words>
         {body && <Words kind="small" tone="soft">{body}</Words>}
       </View>
       {!!end && <Words kind="small" tone="soft" max={1.4} style={styles.end}>{end}</Words>}

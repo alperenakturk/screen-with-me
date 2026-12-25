@@ -42,6 +42,15 @@ describe('what is said above the chat', () => {
     expect(noticeOf(room({ finished: true }), false)).toEqual({ kind: 'over', next: false });
   });
 
+  it('says the film time until the room plays: also with no video, and never over the end of one', () => {
+    const settings = { waitForAll: true, startsAt: 90 };
+    expect(noticeOf(room({ settings, last: { action: 'pause', by: sam } }), false)).toEqual({ kind: 'film', at: 90, mine: true });
+    expect(noticeOf(room({ settings: { ...settings, hostOnly: true } }), false)).toMatchObject({ kind: 'film', mine: false });
+    expect(noticeOf(room({ settings, playback: playback({ item: null }) }), false)).toEqual({ kind: 'film', at: 90, mine: false });
+    expect(noticeOf(room({ settings, playback: playback({ paused: false }) }), false)).toBeNull();
+    expect(noticeOf(room({ settings, finished: true }), false)).toMatchObject({ kind: 'over' });
+  });
+
   it('a lost line comes before everything, somebody at the door before the video', () => {
     const knocks = [{ id: 'k', name: 'Max' }];
     expect(noticeOf(room({ knocks }), true)).toEqual({ kind: 'lost' });

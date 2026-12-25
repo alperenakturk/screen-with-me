@@ -32,6 +32,23 @@ export const color = {
   white: '#ffffff',
 } as const;
 
+/**
+ * The party lights: four gels before a warm lamp and the flecks of a mirror ball, after the website's (`ui/party.css`
+ * there), clearer because the ground here is bluer. `light` and `fleck`: how strong they get at most (gold is bright by
+ * itself); theme.test.ts holds the room's words on them to 4.5:1.
+ */
+export const party = {
+  gold: '#ff8a2b',
+  rose: '#f0407f',
+  teal: '#0aa89e',
+  plum: '#a03ce0',
+  lamp: '#ffdc98',
+  amber: '#ffb648',
+  blush: '#ff8f8a',
+  light: { gold: 0.25, rose: 0.34, teal: 0.3, plum: 0.42 },
+  fleck: 0.1,
+} as const;
+
 /** The settings look like the phone's own, light and dark (`phone-12`). `press`: what can be tapped inside a text. */
 export interface PlainColors { ground: string; card: string; line: string; text: string; soft: string; press: string; danger: string }
 export const plain: Readonly<Record<'ios' | 'android', Readonly<Record<'light' | 'dark', PlainColors>>>> = {
