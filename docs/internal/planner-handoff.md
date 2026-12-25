@@ -11,6 +11,7 @@ rules stay in `CLAUDE.md`, cards in `CARDS.md` / `cards-games.md` / `cards-propo
 - **#1114, tests only:** `game-windows` failed on main and on #1112 with the same three Snack Bar checks; the harness pressed the button of
   "Video ended" instead of the game's own question. `site-more` may take 25 min now (a slow runner was cut off at 20).
 - **Next step:** see that these and #1111, #1112 are in main and that the last deploy is green; then the owner's phone by USB, then step 3 "Voice".
+- **Found on the way, for the owner's go:** SYNC4 (`CARDS.md` Proposed): in a paused room a press on our play button can be lost while YouTube loads.
 - The open questions to the owner are unchanged: under "morning" and 24 Dec.
 
 ## State on 25 Dec 2026, morning (local main session)

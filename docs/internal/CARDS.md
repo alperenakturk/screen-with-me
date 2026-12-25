@@ -198,6 +198,17 @@ budget (44 bytes free), so the next room card moves code out first. YTQ1 and the
 - Owner's pick: "important and urgent" (Planner chat, 15 Nov 2026).
 
 ## Proposed
+### SYNC4. Our play button counts while YouTube still loads (found 25 Dec 2026; 🔨 Developer lane A; owner's go pending)
+- Why: in a paused room a press on our play button, K or Space can be lost on YouTube. `togglePlay` (`ui/fullscreen.ts`) only tells the player;
+  while YouTube loads (BUFFERING) it says "not paused" but sends no play event yet, and the engine's next `tick` (every 500 ms) finds a player
+  that plays in a paused room and pauses it again. The slower the line, the surer the loss. YouTube's own button is not affected.
+- Measured (stand-in player, local): 80 ms of loading: 3 of 24 presses lost; 300 ms: 3 of 6; 700 ms: every one. It also made the `party` harness
+  fail once in CI (#1111). Not tried with the real YouTube yet.
+- Do: the press goes through the engine, as the arrow keys do (`requestSeek`): a `requestPlay` that commands the player and tells the room at once.
+- Done when: a press starts the room at any loading time, one press = one message, host mode still refuses a guest, a refused start (autoplay) still
+  shows "Start watching".
+- Tests: scenarios in `sync-engine.test.ts` (first red), the `party` harness with `bufferMs: 700`, a press on the real YouTube on a slowed line.
+
 ### EXT-SHADOW. The overlay in a closed shadow root (EXT-REVIEW P1, 2 Dec 2026; lane B)
 - Why: ad blockers' hide rules and page CSS can hide or bend the overlay iframe; a custom element in a closed shadow
   root with no inline style is out of their reach. No visible change.
