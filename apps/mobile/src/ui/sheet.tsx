@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import Svg, { Defs, LinearGradient, Rect as Line, Stop } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 import type { Rect } from '../layout/room-layout.ts';
 import { t } from '../texts/index.ts';
@@ -26,6 +27,8 @@ export interface SheetProps {
   whole?: boolean;
   /** It stands free inside the window (a tablet), so its lower corners are round too. */
   floating?: boolean;
+  /** It takes the place of another sheet that is open already, so it stands there at once. */
+  still?: boolean | undefined;
   /** At work: it cannot be closed for a moment, or what it is doing would end without a word. */
   held?: boolean;
   /** Free at the lower edge for the phone's own bar. */
@@ -36,11 +39,27 @@ export interface SheetProps {
   children: ReactNode;
 }
 
+/** The light of the video catches the sheet's upper edge. */
+function Edge({ width }: { width: number }) {
+  return (
+    <Svg width={width} height={2} style={styles.edge} accessible={false}>
+      <Defs>
+        <LinearGradient id="edge" x1="0" y1="0" x2="1" y2="0">
+          <Stop offset="0.08" stopColor={color.gold} stopOpacity="0" />
+          <Stop offset="0.5" stopColor={color.cream} stopOpacity="0.85" />
+          <Stop offset="0.92" stopColor={color.gold} stopOpacity="0" />
+        </LinearGradient>
+      </Defs>
+      <Line width={width} height={2} fill="url(#edge)" />
+    </Svg>
+  );
+}
+
 /** Opens under the video (on a tablet beside it), so the film can still be seen. A swipe on its head or the X closes it. */
-export function Sheet({ title, note, lead, action, place, whole, floating, held = false, safe, onClose, foot, children }: SheetProps) {
-  const still = useReducedMotion();
+export function Sheet({ title, note, lead, action, place, whole, floating, still = false, held = false, safe, onClose, foot, children }: SheetProps) {
+  const calm = useReducedMotion();
   const [from] = useState(Math.min(place.h, 360));
-  const down = useSharedValue(still ? 0 : from);
+  const down = useSharedValue(calm || still ? 0 : from);
   useEffect(() => { down.value = withTiming(0, { duration: 220 }); }, [down]);
   const pull = Gesture.Pan()
     .enabled(!whole && !held)
@@ -56,6 +75,7 @@ export function Sheet({ title, note, lead, action, place, whole, floating, held 
       <Animated.View style={[styles.sheet, whole ? styles.whole : styles.round, floating && !whole && styles.floating, style]}>
         <GestureDetector gesture={pull}>
           <View>
+            {!whole && <Edge width={place.w} />}
             {!whole && <View style={styles.handle} />}
             <View style={[styles.head, lead !== undefined && styles.led]}>
               {lead}
@@ -82,6 +102,7 @@ const styles = StyleSheet.create({
   round: { backgroundColor: color.raise, borderTopLeftRadius: 28, borderTopRightRadius: 28 },
   floating: { borderBottomLeftRadius: 28, borderBottomRightRadius: 28 },
   whole: { backgroundColor: color.night },
+  edge: { position: 'absolute', left: 0, top: 0 },
   handle: { position: 'absolute', top: 8, alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: color.line },
   head: { flexDirection: 'row', alignItems: 'center', paddingLeft: 22, paddingRight: 10, paddingTop: 16, paddingBottom: 4, minHeight: 62, gap: 8 },
   led: { paddingLeft: 14, gap: 12 },

@@ -29,12 +29,18 @@ export interface ComposerProps {
   /** `false`: it did not go, so the words stay. */
   onSay(text: string): boolean;
   onReact(emoji: Reaction): void;
+  /** Whose line in the chat a reaction is being chosen for; `null`: none, a reaction jumps beside my face. */
+  line: string | null;
+  onLine(emoji: Reaction | null): void;
 }
+
+/** For a line of the chat, the heart first; every one of them stands in the site's list too. */
+const FOR_LINES: readonly Reaction[] = ['❤️', '😂', '😮', '😍', '👏', '🔥', '😢', '💀'];
 
 const FOCUS_MS = 150;
 
 /** The message field, one for each reader (`key`), and in its place the reactions while somebody chooses one. */
-export function Composer({ look, size, width, typing, off, mayReact, draft, unsent, onLost, to, onAll, onSay, onReact }: ComposerProps) {
+export function Composer({ look, size, width, typing, off, mayReact, draft, unsent, onLost, to, onAll, onSay, onReact, line, onLine }: ComposerProps) {
   const [text, setText] = useState(draft.text);
   const write = (next: string) => { draft.write(next); setText(next); };
   useEffect(() => {
@@ -54,20 +60,20 @@ export function Composer({ look, size, width, typing, off, mayReact, draft, unse
   }, [alone]);
   if (off) return <View style={styles.off}><Words tone="soft" max={1.4} lines={1}>{t('chat.off')}</Words></View>;
   const say = () => { if (!to?.gone && text.trim() && onSay(text.trim())) write(''); };
-  if (choosing && mayReact && !to) {
-    const row = REACTION_PAGES[0];
+  if ((line !== null || (choosing && !to)) && mayReact) {
+    const row = line !== null ? FOR_LINES : REACTION_PAGES[0];
     // On the smallest phones the drawings become smaller instead of lying over each other.
     const letter = Math.min(25, Math.floor((width - size - 21) / row.length) - 5);
     return (
       <View style={styles.row}>
         <View style={[styles.reactions, { backgroundColor: color[look], borderRadius: size / 2 }]}>
           {row.map((emoji) => (
-            <Pressable key={emoji} accessibilityRole="button" accessibilityLabel={emoji} onPress={() => onReact(emoji)} style={({ pressed }) => [styles.emoji, pressed && styles.pressed]}>
+            <Pressable key={emoji} accessibilityRole="button" accessibilityLabel={line !== null ? t('chat.react.to', { emoji, name: line }) : emoji} onPress={() => (line !== null ? onLine(emoji) : onReact(emoji))} style={({ pressed }) => [styles.emoji, pressed && styles.pressed]}>
               <Words max={1} style={{ fontSize: letter, lineHeight: 34 }}>{emoji}</Words>
             </Pressable>
           ))}
         </View>
-        <Round icon="x" size={size} look={look} label={t('chat.react.close')} onPress={() => setChoosing(false)} />
+        <Round icon="x" size={size} look={look} label={t('chat.react.close')} onPress={() => { if (line !== null) onLine(null); else setChoosing(false); }} />
       </View>
     );
   }

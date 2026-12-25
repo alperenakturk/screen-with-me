@@ -23,12 +23,16 @@ export function rowOf(people: readonly Member[], me: string | null, lit: string 
   return { shown, more: sorted.length - shown.length };
 }
 
-/** Big faces: the one in the light in the middle, the others around, always in the same order. */
-export function aroundLight(people: readonly Member[], me: string | null, lit: string | null): Member[] {
-  const inLight = people.find((m) => m.id === lit);
-  const rest = [...people.filter((m) => m.id !== lit && m.id !== me), ...people.filter((m) => m.id !== lit && m.id === me)];
-  if (!inLight) return rest;
-  return rest.length < 2 ? [inLight, ...rest] : [rest[0]!, inLight, ...rest.slice(1)];
+/**
+ * Who sits in which seat, from the left; `null` = an empty seat, so there are never fewer than `least`. I have the second
+ * seat and keep it: whoever comes takes a free one, and the light goes from seat to seat, never a person.
+ */
+export function seatsOf(people: readonly Member[], me: string | null, least: number): (Member | null)[] {
+  const others = people.filter((m) => m.id !== me);
+  const mine = people.find((m) => m.id === me);
+  const seats: (Member | null)[] = mine ? [others[0] ?? null, mine, ...others.slice(1)] : [...others];
+  while (seats.length < least) seats.push(null);
+  return seats;
 }
 
 /** Where somebody is in the room now, whatever place or tab they were met in; `null` = they have left. */
