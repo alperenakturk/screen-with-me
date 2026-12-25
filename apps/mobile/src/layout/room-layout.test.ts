@@ -117,6 +117,17 @@ describe('the drawn screens (mobile-app/screens.html)', () => {
     expect(short.chat).not.toBeNull();
   });
 
+  it('tablet upright: back and on stand under the Short, large and with words, wherever there is room for them', () => {
+    const l = roomLayout(upright({ view: 'short' }));
+    expect(l.tools!.y).toBeGreaterThanOrEqual(l.video.y + l.video.h + 16);
+    expect(l.tools!.w).toBeGreaterThanOrEqual(400);
+    expect(l.tools!.x + l.tools!.w / 2).toBeCloseTo(l.video.x + l.video.w / 2, 0);
+    expect(l.tools!.x + l.tools!.w).toBeLessThan(l.panel!.x);
+    // With the keyboard up there is none: they go to the faces.
+    const typing = roomLayout(upright({ view: 'short', keyboard: 430 }));
+    expect(typing.tools!.x).toBeGreaterThan(typing.panel!.x);
+  });
+
   it('tablet upright: video over the whole width, faces and chat below it', () => {
     const l = roomLayout(upright());
     expect(l.kind).toBe('tablet-tall');

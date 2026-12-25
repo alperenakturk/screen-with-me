@@ -18,12 +18,12 @@ export interface ToolsProps {
 }
 
 /** Back and on beside a Short that does not fill the window: on a tablet side by side, on a phone under each other. */
-export function Tools({ layout: { tools, faces, button, kind }, next, words, onTurn, onAdd }: ToolsProps) {
+export function Tools({ layout: { tools, panel, button, kind }, next, words, onTurn, onAdd }: ToolsProps) {
   const { fontScale } = useWindowDimensions();
   if (!tools) return null;
   const go = (way: Way) => () => onTurn(way);
   if (kind === 'tablet-wide' || kind === 'tablet-tall') {
-    const look = faces === 'small' ? 'night' : 'raise';
+    const look = panel && tools.x >= panel.x ? 'night' : 'raise';
     const roomy = tools.w >= 270 * Math.min(1.6, Math.max(1, fontScale));
     return (
       <View style={[at(tools), styles.low]}>

@@ -408,6 +408,10 @@ function tabletShort(f: Frame): Placed {
   const video = rect(20, y, width, between((width * 16) / 9, VIDEO_MIN, room));
   const panel = rect(right(video) + 20, y, f.width - right(video) - 40, room);
   const faceArea = rect(panel.x + 16, y + 10, panel.w - 32, f.button);
+  const small = { ...EMPTY, faces: 'small' as const, faceSize: 48, top, video, faceArea };
+  // Under the Short there is room for large buttons and who brought the room here; else they stand small under the faces.
+  const under = rect(video.x + (video.w - Math.min(video.w, 420)) / 2, bottom(video) + 18, Math.min(video.w, 420), f.button + 36);
+  if (bottom(under) <= f.floor) return { ...small, tools: under, ...chatPanel(panel, f, bottom(faceArea) + 10) };
   const tools = rect(panel.x + 16, bottom(faceArea) + 8, panel.w - 32, f.button);
-  return { ...EMPTY, faces: 'small', faceSize: 48, top, video, faceArea, tools, ...chatPanel(panel, f, bottom(tools) + 10) };
+  return { ...small, tools, ...chatPanel(panel, f, bottom(tools) + 10) };
 }
