@@ -4,6 +4,15 @@ The Planner's working memory, so a fresh Planner session can continue without th
 "keep contexts small, everything needed must be in the repo"). The Planner rewrites this file at every handoff;
 rules stay in `CLAUDE.md`, cards in `CARDS.md` / `cards-games.md` / `cards-proposed.md`, the owner's lists in `STATUS.md`.
 
+## State on 25 Dec 2026, noon (local main session; the owner's computer goes off after it)
+- **Shorts in the app (APP7) has its pull request** (this file came with it): Shorts joined with #1111, plus "Next" only for whoever may
+  steer the room. App tests and `npm run room` pass against a server with HOST2.
+- **HOST2 (#1113):** host mode covers the next video too (site, server; card in `CARDS.md`).
+- **#1114, tests only:** `game-windows` failed on main and on #1112 with the same three Snack Bar checks; the harness pressed the button of
+  "Video ended" instead of the game's own question. `site-more` may take 25 min now (a slow runner was cut off at 20).
+- **Next step:** see that these and #1111, #1112 are in main and that the last deploy is green; then the owner's phone by USB, then step 3 "Voice".
+- The open questions to the owner are unchanged: under "morning" and 24 Dec.
+
 ## State on 25 Dec 2026, morning (local main session)
 - **The owner approved the four proposals for the app** (they are in `STATUS.md` and `design/mobile-app.md` §9: app id
   `com.moviemigo.client` once the domain is his, "Arkadaşının yanına otur.", the undrawn screens stay, games inside "Add") and

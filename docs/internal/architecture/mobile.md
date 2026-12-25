@@ -110,7 +110,8 @@ bridge to the player. Screens read `session.store` and call the session; no scre
   empty message field (`unsent` in the store), or is said ("Not sent: …") when something new stands there. After a reconnect the session looks for its
   texts in the history; what I say on the new line before its `welcome` is on its way, not lost.
 - **Notices of the room** ("Alex came in") stand where `toastPlace` says: never on the video, never on the message field.
-- **What a person may not do is not offered** (`words.ts` `mayOf`); the server decides anyway.
+- **What a person may not do is not offered** (`words.ts` `mayOf`); the server decides anyway. In host mode that is also "Next"
+  (the line at a video's end, the cards for a video that plays elsewhere or will not open); a video that ends still says so (`end`).
 - **Votes:** the server tells how many, never whose. Mine are remembered for the visit (`session.vote`).
 - An old build (`app-config.ts` `mustUpdate`) sees only "please update".
 
