@@ -1,8 +1,11 @@
 # Stream card (card STREAM-CARD, 6 Dec 2026)
 
+**Owner's pick (6 Dec 2026): option A** (stream row under the voice bar) + the phone line + the stream's own sound, as
+specified below. B and C stay here only as the options he was shown.
+
 The owner: the stream card in the voice panel ("● Sam is live · 👁 1/4 · Stop watching · ■ Stop stream") looks odd and
 unpolished. This note says why, proposes three layouts and specs the new control for the stream's own sound. The owner
-picks in the Planner's chat; lane B builds it.
+picked **A** (6 Dec 2026, in the Planner's chat); lane B builds it.
 
 Mockups: `stream-card/mockups.html` (rendered: `stream-card/options.png`; shared look `mock-kit.css`). Today's card was
 captured from a local room (3 people in voice, Sam shares a screen, the host Alex watches).
@@ -44,7 +47,7 @@ captured from a local room (3 people in voice, Sam shares a screen, the host Ale
 
 ![The three options at 300 px, A at 410 px, and the phone line](stream-card/options.png)
 
-### A · Stream row under the voice bar (recommended)
+### A · Stream row under the voice bar (recommended; **owner's pick, 6 Dec 2026**)
 
 A full-width section under the voice bar, separated by a 1 px `--border` line, 12 px padding above. Two lines:
 1. line one (above);

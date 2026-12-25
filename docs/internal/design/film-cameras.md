@@ -1,5 +1,8 @@
 # Cameras on the film page (card CAM-FILM, 6 Dec 2026)
 
+**Owner's picks (6 Dec 2026): (a) A1** (cameras in the side panel; the column beside the rail in full screen) and
+**(b) B1** (a smaller call window with three buttons on hover). A2, A3 and B2 stay here only as the options he was shown.
+
 The owner and a friend: on the film tab the cameras open in the browser's picture-in-picture call window (CAM12,
 `cam-pip-meet.md`): the site's address on top, big tiles, a 56 px bar of seven buttons. "It takes so much room."
 
@@ -29,7 +32,7 @@ room view: the film in the hole on the left, the side panel on the right (refere
 
 ## (a) Options
 
-### A1 · Cameras in the side panel (recommended)
+### A1 · Cameras in the side panel (recommended; **owner's pick**)
 
 - The Together card's faces turn into camera tiles while at least one camera is on: a 2-column grid of 4:3 tiles,
   full card width (≈ 280 px → tiles ≈ 137 × 103). 1–2 cameras: one row; 3–4: two; 5–6: three. People without a camera
@@ -66,7 +69,7 @@ room view: the film in the hole on the left, the side panel on the right (refere
 Today: 480 × 400 (4 people) / 360 × 320, the bar has mic, camera, | frame, free window, full screen, ↩ Room. Frame,
 free window and full screen all jump back to the room tab first, so they duplicate "back".
 
-### B1 · Small, three buttons on hover (recommended)
+### B1 · Small, three buttons on hover (recommended; **owner's pick**)
 
 - **Size:** cameras on: 320 wide; tiles in the room's grid rules (`camFill`), 4 px gaps, no bar strip: with 4 people
   320 × 240 of tiles. Nobody's camera on: one row of faces, 320 × 80 (avatars 52 px with the speaking glow). Chrome may
