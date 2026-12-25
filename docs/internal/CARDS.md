@@ -106,7 +106,7 @@ Two sessions never edit the same lines; the Planner splits work by files.
 - What: a page behind "About this room", the notice under the video with what is left, a ticket that says the time. No new button in the room, no server change.
 - Done when: a time set in the app starts the video for everybody, and one set on the site shows in the app.
 - Tests: `core/film-time.test.ts`, `room/film-words.test.ts`, `room/notice.test.ts`, `core/room-store.test.ts`; tried on the emulator with two friends on a local server (instead of a Test Lab hook).
-- Open: a reminder by the phone itself (needs notifications, a decision of the owner).
+- Open: the first screen and an invitation's ticket could say the time too (`/info` would have to carry `startsAt`, never behind a door); a reminder by the phone itself (needs notifications, a decision of the owner).
 
 ### APP4. The table games in the phone and tablet app (owner, 24 Dec 2026; 🎮 Game Studio, own session)
 - Why: the owner wants our games inside the app, as screens made for a phone and a tablet, with solutions of their own instead of the site's page.
