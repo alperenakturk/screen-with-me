@@ -358,7 +358,7 @@ export const tr: Record<TextKey, string> = {
   'film.not': 'Yok',
   'film.none': 'Saat seçilmedi. Bunu oda yöneticisi yapabilir.',
   'film.set': 'Saati ayarla',
-  'film.other': 'Başka saat',
+  'film.other': 'Saati değiştir',
   'film.off': 'Saati kaldır',
   'film.send': 'Saatli bilet yolla',
   'film.empty': 'Henüz video yok. Saati gelmeden bir video ekle, yoksa başlayacak bir şey olmaz.',

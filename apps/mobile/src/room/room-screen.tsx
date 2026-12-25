@@ -30,6 +30,7 @@ import { ReactTray } from './react-tray.tsx';
 import { Dock, type DockItem } from './dock.tsx';
 import { Faces } from './faces.tsx';
 import { createDraft } from './draft.ts';
+import { onPhone } from './film-words.ts';
 import { doorWords, NoticeBar } from './notice-bar.tsx';
 import { noticeOf } from './notice.ts';
 import { everyone, inList, presentOf } from './people.ts';
@@ -54,7 +55,7 @@ import { mayOf, noWords } from './words.ts';
 const SHEETS: Record<SheetName, (part: SheetPart) => React.ReactNode> = { queue: Queue, find: Find, invite: Invite, about: About, people: People, person: Person, report: Report, removed: Removed, games: Games, film: Film };
 
 /** Nobody else is here: the way to change that stands where the chat would be. */
-function Alone({ place, scale, saved, roomId }: { place: Rect; scale: number; saved: boolean; roomId: string }) {
+function Alone({ place, scale, saved, onSend }: { place: Rect; scale: number; saved: boolean; onSend(): void }) {
   const words = 26 * scale;
   const [title, body] = [place.h >= 58 + words, place.h >= 64 + 3 * words];
   return (
@@ -62,7 +63,7 @@ function Alone({ place, scale, saved, roomId }: { place: Rect; scale: number; sa
       {title && <Words kind="bold" center max={1.6}>{t('room.alone')}</Words>}
       {body && <Words kind="small" tone="soft" center max={1.6}>{t(saved ? 'room.alone.body' : 'room.alone.short')}</Words>}
       <View style={styles.buttons}>
-        <Button label={t('room.send')} onPress={() => shareTicket(roomId)} />
+        <Button label={t('room.send')} onPress={onSend} />
       </View>
     </View>
   );
@@ -331,7 +332,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
           <TableRow desk={desk} tables={state.tables} members={members} me={me} width={places.row.w} look={layout.panel ? 'night' : 'raise'} onHall={() => show('games')} />
         </View>
       )}
-      {!bare && places.alone && <View style={at(places.alone)}><Alone place={places.alone} scale={fontScale} saved={settings.saved === true} roomId={roomId} /></View>}
+      {!bare && places.alone && <View style={at(places.alone)}><Alone place={places.alone} scale={fontScale} saved={settings.saved === true} onSend={() => shareTicket(roomId, settings.startsAt === undefined ? null : onPhone(session, settings.startsAt))} /></View>}
       {chatAt && (
         <View key="chat" style={[at(chatAt), !seen && styles.unseen]} pointerEvents={seen ? 'auto' : 'none'} accessibilityElementsHidden={!seen} importantForAccessibility={seen ? 'auto' : 'no-hide-descendants'}>
           {chatIn(chatAt, layout.panel && !apart ? color.raise : glows ? null : groundAt(chatAt.y / height))}
