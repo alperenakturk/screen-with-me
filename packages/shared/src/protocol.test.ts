@@ -127,6 +127,12 @@ describe('parseClientMessage', () => {
     expect(parse({ t: 'away', on: false })).toEqual({ t: 'away', on: false });
     expect(parse({ t: 'away', on: 1 })).toBeNull();
     expect(parse({ t: 'away' })).toBeNull();
+    // PARTY1: the party lights are on or off, nothing else gets through; not a room rule, so never in `settings`.
+    expect(parse({ t: 'party', on: true, by: 'Alex', color: 'red' })).toEqual({ t: 'party', on: true });
+    expect(parse({ t: 'party', on: false })).toEqual({ t: 'party', on: false });
+    expect(parse({ t: 'party', on: 'yes' })).toBeNull();
+    expect(parse({ t: 'party' })).toBeNull();
+    expect(parse({ t: 'settings', party: true })).toBeNull();
     expect(parse({ t: 'lab', op: 'away-fast' })).toEqual({ t: 'lab', op: 'away-fast' });
     expect(parse({ t: 'rename', name: ' Veli ', avatar: 'dwarf' })).toEqual({ t: 'rename', name: 'Veli', avatar: 'dwarf' });
     expect(parse({ t: 'rename', name: '' })).toBeNull();

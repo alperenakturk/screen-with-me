@@ -495,6 +495,11 @@ export interface RoomSettings {
   knock?: boolean;
   /** Card FD1: only the host starts, steers or stops the room's feed (pausing stays open to everyone; default off). */
   feedHostOnly?: boolean;
+  /**
+   * Card PARTY1: the room's party lights are on (absent = off). Switched with the `party` message, never with
+   * `settings`: a mood of the evening, not a room rule. The server turns it off once everyone has left.
+   */
+  party?: boolean;
 }
 
 /** R12: someone waiting at the door (to the host only). `id` is their connection's member id. */
@@ -600,6 +605,8 @@ export type ClientMessage =
   /** (Sadece oda yöneticisi) oda ayarlarını değiştir. */
   /** Yalnızca gelen alanlar değişir; startsAt: null planı kaldırır. */
   | { t: 'settings'; waitForAll?: boolean; hostOnly?: boolean; lockQueue?: boolean; autoNext?: boolean; loop?: boolean; loopHostOnly?: boolean; saved?: boolean; noReactions?: boolean; liveHostOnly?: boolean; feedHostOnly?: boolean; countdown?: boolean; knock?: boolean; reactionGap?: ReactionGap; name?: string; startsAt?: number | null }
+  /** Card PARTY1: party lights on / off for the whole room (anyone; in a host-only room only the host). */
+  | { t: 'party'; on: boolean }
   /** Sıradaki bir videoya oy ver (up) ya da oyunu geri al. */
   | { t: 'vote'; id: string; up: boolean }
   | { t: 'ping'; c: number }
@@ -839,7 +846,8 @@ export type ServerMessage =
   | { t: 'knocks'; list: KnockEntry[] }
   /** Oda takılan birini bekliyor (boş liste: bekleme bitti). */
   | { t: 'waiting'; ids: string[] }
-  | { t: 'settings'; settings: RoomSettings }
+  /** `by` (card PARTY1): who switched the party lights, only on that change ("Alex turned the party lights on"). */
+  | { t: 'settings'; settings: RoomSettings; by?: Member }
   /** emoji ya da sticker (odadaki özel emojinin kimliği) gelir. */
   | { t: 'reaction'; emoji?: Reaction; sticker?: string; by: Member }
   /** Biri film sayfasından odaya döndü (gönderen hariç herkese). */
@@ -1289,7 +1297,8 @@ export function parseClientMessage(raw: string): ClientMessage | null {
       return hello;
     }
     case 'away':
-      return typeof m.on === 'boolean' ? { t: 'away', on: m.on } : null;
+    case 'party':
+      return typeof m.on === 'boolean' ? { t: m.t, on: m.on } : null;
     case 'tv-link':
       return typeof m.code === 'string' && TV_CODE.test(m.code) ? { t: 'tv-link', code: m.code } : null;
     case 'tv': {

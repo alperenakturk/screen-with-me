@@ -779,6 +779,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
               <label class="set-row"><span class="set-text"><b data-i18n="invite.auto"></b><span data-i18n="invite.auto.d"></span></span><input type="checkbox" role="switch" class="switch" id="opt-autoinvite" /></label>
               <label class="set-row desk-only"><span class="set-text"><b data-i18n="settings.railPin"></b><span data-i18n="settings.railPin.d"></span></span><input type="checkbox" role="switch" class="switch" id="opt-railpin" /></label>
               <label class="set-row"><span class="set-text"><b data-i18n="settings.actionNotice"></b><span data-i18n="settings.actionNotice.d"></span></span><input type="checkbox" role="switch" class="switch" id="opt-actionnotice" /></label>
+              <label class="set-row" id="party-row"><span class="set-text"><b data-i18n="party"></b><span data-i18n="party.d"></span></span><input type="checkbox" role="switch" class="switch" id="opt-party" /></label>
               <label class="set-row touch-only rotate-row"><span class="set-text"><b data-i18n="settings.rotateFs"></b><span data-i18n="settings.rotateFs.d"></span></span><input type="checkbox" role="switch" class="switch" id="opt-rotatefs" /></label>
               <label class="set-row"><span class="set-text"><b data-i18n="settings.seatSize"></b><span data-i18n="settings.seatSize.d"></span></span><select id="opt-seatsize" class="set-select"><option value="s" data-i18n="settings.seatSize.s"></option><option value="m" data-i18n="settings.seatSize.m"></option><option value="l" data-i18n="settings.seatSize.l"></option></select></label>
               <label class="set-row"><span class="set-text"><b data-i18n="settings.font"></b><span data-i18n="settings.font.d"></span></span><select id="opt-font" class="set-select" data-i18n-title="settings.font"></select></label>
@@ -1392,8 +1393,22 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   // Test Lab (card SIMP1): open Settings at each category, so a test can check what moved where in two clicks (their
   // titles live in ui/lab-texts.ts, the lab's lazy chunk).
   lazyLabHooks('settings', labHooksFrom('settings'));
+  /** Card PARTY1: the room's party lights switch (the computer's ⋯ More, a phone's 😀 sheet). */
+  const party = {
+    on: () => roomSettings.party === true,
+    locked: () => (queueCan.play() ? null : t('hostLock')),
+    flip: () => send({ t: 'party', on: !roomSettings.party }),
+  };
+  /** The lights themselves are the lazy ui/party.ts, loaded when they first go on; `swm-party` redraws the switch. */
+  let partyLoaded = false;
+  function drawParty(by?: Member): void {
+    dispatchEvent(new Event('swm-party'));
+    if (!(partyLoaded ||= party.on())) return;
+    void loadChunk(() => import('./ui/party.ts')).then((m) => m?.drawParty(party.on(), !!roomState?.item && roomState.paused, by && { by, mine: by.id === myId, log: (text) => addActivity(() => text(displayName(by))) }));
+  }
   const moreItems = (desktop: boolean) =>
     roomMoreItems({
+      party: isShell ? undefined : party,
       openSettings: (section) => settingsDialog.open(section),
       press: (selector) => requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(selector)?.click()),
       games: () => requestAnimationFrame(() => (desktop ? pressMoreGame() : document.querySelector<HTMLButtonElement>('#game-btn')?.click())),
@@ -1467,7 +1482,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     // Card CAM11: "Mirror my video" (my own front camera / webcam picture as a mirror) and card CAM12: "Open the call
     // window when I switch tabs" (Chrome / Edge, the room tab only): on unless turned off in this browser.
     $('#settings-callpip-row').hidden = isShell || !('documentPictureInPicture' in window);
-    for (const [id, key] of [['cammirror', 'camMirror'], ['callpip', 'callPip']]) {
+    // Card PARTY1: "Party lights" (off = never on this device) is the same kind of switch.
+    for (const [id, key] of [['cammirror', 'camMirror'], ['callpip', 'callPip'], ['party', 'party']]) {
       const box = $<HTMLInputElement>(`#opt-${id}`);
       box.checked = load(`opt:${key}`) !== '0';
       box.addEventListener('change', () => {
@@ -1507,6 +1523,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
           return head;
         },
         gamesButton: phoneGamesButton,
+        party,
       });
       phoneRoom = room;
       settingsDialog.setRedirect((section) => room.openMe(section));
@@ -2104,7 +2121,9 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         // "Film time" reached: the server clears the plan when the time comes (a host clearing it early is quiet).
         const planned = roomSettings.startsAt;
         if (planned !== undefined && message.settings.startsAt === undefined && clock.now() >= planned - 2000) playSound('filmTime');
+        const lit = roomSettings.party;
         roomSettings = message.settings;
+        if (lit !== roomSettings.party) drawParty(message.by);
         renderWaiting();
         break;
       }
@@ -2580,6 +2599,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     // PWA1: the screen stays on while the room's video plays (not on the film page: the film site's own tab plays).
     if (!isShell) wakeLock.set(!away && !!state.item && !state.paused);
     showRates(state.rate);
+    drawParty();
     idleCard();
     $('#speed-label').textContent = `${state.rate}×`;
     fullscreen.setRate(state.rate);

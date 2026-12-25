@@ -87,7 +87,9 @@ const assets = join(dist, 'assets');
 // 148 → 149. JS1's way (cold paths into lazy chunks) is the way back down.
 // Card SYNC2 (24 Dec 2026): the 5 % steps that keep YouTube together live in the sync engine, which runs from the first
 // frame and cannot load later: +0.6 kB on a main that was full (149.0 kB), 149.6 kB; 149 → 150.
-const BUDGET = { js: 150, css: 38, entryCss: 12 };
+// Card PARTY1 (25 Dec 2026): the party lights are a lazy chunk (ui/party.ts + party.css); the room keeps their switch (⋯ More
+// row, Settings row, two texts) and the hook that loads them: +0.4 kB on a full main (149.6 kB), 150.0 kB; 150 → 151.
+const BUDGET = { js: 151, css: 38, entryCss: 12 };
 
 const gz = (file) => gzipSync(readFileSync(join(assets, file))).length / 1024;
 const html = readFileSync(join(dist, 'index.html'), 'utf8');
