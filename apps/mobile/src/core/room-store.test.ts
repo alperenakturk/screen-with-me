@@ -15,7 +15,7 @@ const said = (id: string, by: Member, text: string, when = 1) => ({ id, by, text
 let store: RoomStore;
 let time: number;
 beforeEach(() => { time = 1000; store = createRoomStore(() => time++); });
-const kinds = () => store.get().lines.map((l) => (l.kind === 'said' ? l.text : `${l.kind}:${l.who?.name ?? ''}`));
+const kinds = () => store.get().lines.map((l) => (l.kind === 'said' ? l.text : `${l.kind}:${('who' in l ? l.who : null)?.name ?? ''}`));
 
 describe('coming in', () => {
   it('starts outside and is in with the welcome', () => {
@@ -330,5 +330,17 @@ describe('people I blocked', () => {
     expect([store.get().lines.length, pinsNow(store.get()).length]).toEqual([1, 1]);
     store.receive({ t: 'state', state: at(item('i2')), action: 'next', by: system });
     expect(pinsNow(store.get())).toEqual([]);
+  });
+
+  it('says when a film time is set or taken away, and once it is that time', () => {
+    store.receive(welcome({ settings: { waitForAll: true, startsAt: Date.now() + 60_000 } }));
+    expect(store.get().lines).toEqual([]);
+    const settings = (startsAt?: number) => store.receive({ t: 'settings', settings: { waitForAll: true, ...(startsAt === undefined ? {} : { startsAt }) } });
+    settings(9e12);
+    settings(9e12);
+    settings();
+    settings(1);
+    settings();
+    expect(store.get().lines.map((l) => l.kind === 'film' && [l.start !== null, l.begun])).toEqual([[true, false], [false, false], [true, false], [false, true]]);
   });
 });

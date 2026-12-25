@@ -37,6 +37,7 @@ import { at } from './place.ts';
 import { About } from './sheets/about.tsx';
 import { Find } from './sheets/find.tsx';
 import { Games } from './sheets/games.tsx';
+import { Film } from './sheets/film.tsx';
 import { Invite, shareTicket } from './sheets/invite.tsx';
 import { People } from './sheets/people.tsx';
 import { Person } from './sheets/person.tsx';
@@ -50,7 +51,7 @@ import { VideoPlace } from './video-place.tsx';
 import { Waiting } from './waiting.tsx';
 import { mayOf, noWords } from './words.ts';
 
-const SHEETS: Record<SheetName, (part: SheetPart) => React.ReactNode> = { queue: Queue, find: Find, invite: Invite, about: About, people: People, person: Person, report: Report, removed: Removed, games: Games };
+const SHEETS: Record<SheetName, (part: SheetPart) => React.ReactNode> = { queue: Queue, find: Find, invite: Invite, about: About, people: People, person: Person, report: Report, removed: Removed, games: Games, film: Film };
 
 /** Nobody else is here: the way to change that stands where the chat would be. */
 function Alone({ place, scale, saved, roomId }: { place: Rect; scale: number; saved: boolean; roomId: string }) {
@@ -170,7 +171,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   const short = item != null && isShortMedia(item.media);
   const notice = noticeOf(state, lost);
   const alone = people.length === 1 && !state.lines.some((line) => line.kind === 'said');
-  const lit = alone ? me : notice?.kind === 'paused' ? null : inList(people, members, acted);
+  const lit = alone ? me : notice?.kind === 'paused' || notice?.kind === 'film' ? null : inList(people, members, acted);
   const reactions = new Map([...reacted.values()].map((r) => [inList(people, members, r.by) ?? r.by, r]));
   const input: LayoutInput = {
     width, height, insets, keyboard, textScale: fontScale, people: people.length, view: short ? 'short-chat' : 'room', voice: 0,

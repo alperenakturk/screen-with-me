@@ -99,6 +99,9 @@ bridge to the player. Screens read `session.store` and call the session; no scre
   it is on the chat stands on a dark pane of its own, because there is no one colour to fade into. `theme.test.ts` holds the words at 4.5:1 on every gel at its brightest.
 - **Pinned moments** (the site's 📌; `room-store.ts` `pinned`, `pinsNow`): "On now" at the top of the queue (`sheets/on-now.tsx`) has the video, "Pin this moment" and the pins to go back to; a new pin is also a line in the
   chat, and a tap on it takes everybody there (`session.jump`; only where I may steer, only while its video is on). A video that comes back brings its old pins without lines. No pins on a Short. Writing a note to a pin is the site's only.
+- **Film time** (the site's ⏰, `settings.startsAt`; `core/film-time.ts` the choosing, `room/film-words.ts` the words, `sheets/film.tsx` the page): a row in "About this room" opens it; the host picks an hour in
+  quarters (held down it runs) and one of seven days. While nothing plays, the notice under the video says the time and what is left (`notice.ts` `film`, in the place of "paused"), a line in the chat says a change, and the ticket somebody sends says
+  day and hour. The server starts the video. Times are shown rounded to their minute: the room's clock is known to hundredths, so 21:00 can come back as 20:59:59.9.
 - **The light** goes to whoever acted last (`people.ts` `whoActed`) for six seconds; a reaction jumps out of their face, once,
   and never over the video. Where the faces under the light would not fit they stand in rows without it.
 - **Sheets** (`ui/sheet.tsx`) stand below the video, beside it on a tablet. Only Find with nothing on takes the whole page.

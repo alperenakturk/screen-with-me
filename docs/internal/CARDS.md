@@ -101,6 +101,13 @@ Two sessions never edit the same lines; the Planner splits work by files.
 - Tests: `core/room-store.test.ts`, `room/words.test.ts`; tried on the emulator with two friends on a local server (instead of a Test Lab hook).
 - Open: a note to one's own pin.
 
+### APP10. Film time in the phone app (owner, 25 Dec 2026: "add on top of what the site has"; 🔨 Developer, main session)
+- Why: a film time set on the site was invisible in the app, and the app could not set one.
+- What: a page behind "About this room", the notice under the video with what is left, a ticket that says the time. No new button in the room, no server change.
+- Done when: a time set in the app starts the video for everybody, and one set on the site shows in the app.
+- Tests: `core/film-time.test.ts`, `room/film-words.test.ts`, `room/notice.test.ts`, `core/room-store.test.ts`; tried on the emulator with two friends on a local server (instead of a Test Lab hook).
+- Open: a reminder by the phone itself (needs notifications, a decision of the owner).
+
 ### APP4. The table games in the phone and tablet app (owner, 24 Dec 2026; 🎮 Game Studio, own session)
 - Why: the owner wants our games inside the app, as screens made for a phone and a tablet, with solutions of their own instead of the site's page.
 - What: `design/mobile-app-games.md`: a shared base (connection, layout, touch, hall, ticket above the chat), then Draw & Guess, Quiz, tic-tac-toe, Four in a Row, reversi,

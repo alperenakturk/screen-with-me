@@ -33,6 +33,8 @@ export type ChatLine =
   | { kind: 'party'; id: string; at: number; who: Member; on: boolean }
   /** `second` of the video `item`; a tap goes there. */
   | { kind: 'pin'; id: string; at: number; who: Member; item: string; second: number; note: string | null }
+  /** When the room will start by itself, on this phone's clock; `null`: not any more. `begun`: it is that time now. */
+  | { kind: 'film'; id: string; at: number; start: number | null; begun: boolean }
   | { kind: 'opened'; id: string; at: number; who: Member | null; item: string; title: string | null };
 
 export interface RoomState {
@@ -108,6 +110,8 @@ const START: RoomState = {
 const said = (m: ChatMessage): ChatLine => ({
   kind: 'said', id: m.id, at: m.at, who: m.by, text: m.text, picture: m.image !== undefined && !m.deleted, deleted: m.deleted !== undefined, to: m.to ?? null,
 });
+/** The room's clock is a guess: so many ms before its hour the film may already begin. */
+const EARLY = 2000;
 /** So many seconds may lie between the pin and the news of it. */
 const PIN_NEAR = 15;
 /** The pins of the video that is on. */
@@ -202,6 +206,14 @@ export function createRoomStore(now: () => number, blocks?: RoomBlocks): RoomSto
     };
   }
 
+  /** The film time is set, moved, taken away, or it is that time. */
+  function film({ startsAt }: RoomSettings): ChatLine[] {
+    const before = state.settings.startsAt;
+    if (startsAt === before) return [];
+    const begun = startsAt === undefined && now() >= before! - EARLY;
+    return [{ kind: 'film', id: `line-${++count}`, at: now(), start: startsAt === undefined ? null : startsAt - (now() - Date.now()), begun }];
+  }
+
   function read(m: ServerMessage): Partial<RoomState> | null {
     switch (m.t) {
       case 'welcome': {
@@ -236,7 +248,7 @@ export function createRoomStore(now: () => number, blocks?: RoomBlocks): RoomSto
       case 'queue': return { queue: m.queue };
       case 'pins': return pinned(m.pins);
       // Only the party lights say who it was.
-      case 'settings': return { settings: m.settings, ...withLines(m.by && !hides(m.by) ? [{ kind: 'party', id: `line-${++count}`, at: now(), who: m.by, on: m.settings.party === true }] : []) };
+      case 'settings': return { settings: m.settings, ...withLines([...film(m.settings), ...(m.by && !hides(m.by) ? [{ kind: 'party' as const, id: `line-${++count}`, at: now(), who: m.by, on: m.settings.party === true }] : [])]) };
       case 'waiting': return { waiting: m.ids };
       case 'knocks': return { knocks: m.list };
       case 'bans': return { bans: m.bans };

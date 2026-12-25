@@ -10,12 +10,13 @@ import { Button } from '../../ui/button.tsx';
 import { Sheet } from '../../ui/sheet.tsx';
 import { color } from '../../ui/theme.ts';
 import { Words } from '../../ui/words.tsx';
+import { onPhone, ticketWords, whenWords } from '../film-words.ts';
 import type { SheetPart } from './types.ts';
 
-/** Opens the phone's own "share" with the ticket's words and the room's link. */
-export function shareTicket(roomId: string): void {
+/** Opens the phone's own "share" with the ticket's words and the room's link. `film`: when it starts, on this phone's clock. */
+export function shareTicket(roomId: string, film: number | null = null): void {
   const link = inviteLink(ORIGIN, roomId);
-  const words = t('ticket.seat');
+  const words = film === null ? t('ticket.seat') : `${t('ticket.seat')}\n${ticketWords(film)}`;
   // The iPhone takes the link by itself and shows a preview; Android knows only one text.
   void Share.share(Platform.OS === 'ios' ? { message: words, url: link } : { message: `${words}\n${link}` }).catch(() => {});
 }
@@ -39,14 +40,15 @@ function Code({ text, size }: { text: string; size: number }) {
   );
 }
 
-export function Invite({ roomId, place, whole, floating, safe, onClose, onSay }: SheetPart) {
+export function Invite({ session, state, roomId, place, whole, floating, safe, onClose, onSay }: SheetPart) {
   const link = inviteLink(ORIGIN, roomId);
+  const film = state.settings.startsAt === undefined ? null : onPhone(session, state.settings.startsAt);
   return (
     <Sheet title={t('invite.title')} place={place} whole={whole} floating={floating} safe={0} onClose={onClose}>
       <ScrollView contentContainerStyle={[styles.body, { paddingBottom: safe + 18 }]}>
-        <Words tone="soft" style={styles.words}>{t('invite.body')}</Words>
+        <Words tone="soft" style={styles.words}>{t('invite.body')}{film !== null && ` ${t('invite.film', { when: whenWords(film, Date.now()) })}`}</Words>
         <View style={styles.buttons}>
-          <Button label={t('room.send')} onPress={() => shareTicket(roomId)} />
+          <Button label={t('room.send')} onPress={() => shareTicket(roomId, film)} />
           <Button label={t('room.copy')} look="outline" onPress={() => { copyLink(roomId); onSay(t('room.copied')); }} />
         </View>
         <Code text={link} size={Math.round(Math.min(220, Math.max(148, place.h - 290)))} />

@@ -1,6 +1,7 @@
 import type { Member } from '@swm/shared/protocol';
 import type { ChatLine, RoomState } from '../core/room-store.ts';
 import { t, type TextKey } from '../texts/index.ts';
+import { whenWords } from './film-words.ts';
 
 type Said = NonNullable<RoomState['notice']>['code'];
 
@@ -31,6 +32,7 @@ export function lineWords(line: Exclude<ChatLine, { kind: 'said' }>, me: string 
     return line.title ? t(key, { name, title: line.title }) : t(`${key}.some`, { name });
   }
   if (line.kind === 'pin') return t(`chat.pin${line.note ? '.note' : ''}${line.who.id === me ? '.you' : ''}`, { name: line.who.name, time: timeWords(line.second), note: line.note ?? '' });
+  if (line.kind === 'film') return line.start !== null ? t('say.film', { when: whenWords(line.start, Date.now()) }) : t(line.begun ? 'chat.film.now' : 'chat.film.off');
   if (line.kind === 'party') return t(`chat.party.${line.on ? 'on' : 'off'}${line.who.id === me ? '.you' : ''}`, { name: line.who.name });
   if (line.kind === 'host' && line.who.id === me) return t('chat.host.you');
   return t(`chat.${line.kind}`, { name: line.who.name });

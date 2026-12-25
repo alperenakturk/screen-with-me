@@ -9,6 +9,7 @@ import { Row, Rows } from '../../ui/row.tsx';
 import { Sheet } from '../../ui/sheet.tsx';
 import { Toggle } from '../../ui/toggle.tsx';
 import { Words } from '../../ui/words.tsx';
+import { onPhone, whenWords } from '../film-words.ts';
 import { mayOf } from '../words.ts';
 import type { SheetPart } from './types.ts';
 
@@ -19,6 +20,7 @@ const START = { start: 0, end: 0 };
 export function About({ session, state, roomId, place, whole, floating, safe, onClose, onOpen, onSay }: SheetPart) {
   const { settings, owner, bans } = state;
   const { host } = mayOf(state);
+  const film = settings.startsAt === undefined ? null : onPhone(session, settings.startsAt);
   const now = settings.name ?? friendlyRoomName(roomId, getLanguage());
   const [name, setName] = useState(now);
   const [writing, setWriting] = useState(false);
@@ -41,6 +43,7 @@ export function About({ session, state, roomId, place, whole, floating, safe, on
         ) : <Words kind="strong">{now}</Words>}
         <Rows>
           <Toggle title={t('about.party')} body={t('about.party.body')} value={settings.party === true} disabled={!mayOf(state).steer} onChange={(on) => { session.send({ t: 'party', on }); }} />
+          {(host || film !== null) && <Row title={t('film.title')} more end={film === null ? t('film.not') : whenWords(film, Date.now(), true)} onPress={() => onOpen('film')} />}
           <Toggle title={t('about.keep')} body={t('about.keep.body')} value={settings.saved === true} disabled={!owner} onChange={(saved) => set({ saved })} />
           <Toggle title={t('about.only')} body={t('about.only.body')} value={settings.hostOnly === true} disabled={!host} onChange={(hostOnly) => set({ hostOnly })} />
           <Toggle title={t('about.knock')} body={t('about.knock.body')} value={settings.knock === true} disabled={!host} onChange={(knock) => set({ knock })} />

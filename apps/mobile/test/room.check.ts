@@ -57,7 +57,7 @@ function phone(roomId: string, name: string, { up = 500, ...how }: { up?: number
   p.session = session;
   Object.defineProperty(p, 'room', { get: () => session.store.get() });
   Object.defineProperty(p, 'gap', { get: () => Math.abs((p.page?.time ?? NaN) - expectedPosition(session.store.get().playback!, clock.now())) });
-  p.lines = () => p.room.lines.map((l) => (l.kind === 'said' ? `${l.who.name}: ${l.text}` : `${l.kind} ${l.who?.name ?? ''}`.trim()));
+  p.lines = () => p.room.lines.map((l) => (l.kind === 'said' ? `${l.who.name}: ${l.text}` : `${l.kind} ${('who' in l && l.who?.name) || ''}`.trim()));
   // The screen: YouTube's page stands as long as a YouTube video is on. It needs half a second to load, or `up`.
   const look = () => {
     const first = session.store.get().place === 'in' && !resting ? session.first() : null;
