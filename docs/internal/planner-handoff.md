@@ -9,13 +9,14 @@ rules stay in `CLAUDE.md`, cards in `CARDS.md` / `cards-games.md` / `cards-propo
   `com.moviemigo.client` once the domain is his, "Arkadaşının yanına otur.", the undrawn screens stay, games inside "Add") and
   asked for a night of design work on the app and for new things on top of what the site has, until 07:50.
 - **Open pull requests, in the order they go in:** #1108 (dock-fix check, tests only), #1109 (the app's design pass: seats, dock,
-  reaction tray, question card, the ticket after an evening, APP8), #1110 (party lights on the site and server, PARTY1), #1111 (party lights and pinned
-  moments in the app, APP8 / APP9, and what a fresh look at the pictures found). #1111 holds the commits of #1109 and #1110: rebase it onto main once
-  both are in. The app of #1111 needs #1110 live for the lights; the pins work with the server of today.
+  reaction tray, question card, the ticket after an evening, APP8), #1110 (party lights on the site and server, PARTY1), #1112 (the site's film time
+  shows the picked minute; a Sea Battle check follows the shuffled fleet), #1111 (party lights, pinned moments and the film time in the app, APP8 /
+  APP9 / APP10, and what a fresh look at the pictures found). #1111 holds the commits of #1109 and #1110: rebase it onto main once
+  both are in. The app of #1111 needs #1110 live for the lights; pins and film time work with the server of today.
 - 📱 The app's session is on Shorts (APP7, `claude/app-shorts`); it rebases onto main after #1109 and uses `ask` / `tell` instead of `Alert`.
 - **Not tried yet:** the lights' smoothness on a real phone (measured only on the emulator: eight small steps a second), an iPhone.
 - **Open with the owner:** the MobSF download (yes / no), and everything under 24 Dec.
-- **Next step:** merge the four in order and watch the deploy of #1110; then the owner's phone by USB.
+- **Next step:** merge the five in order and watch the deploys of #1110 and #1112; then the owner's phone by USB.
 
 ## State on 25 Dec 2026, night (local main session)
 - **Five pull requests from the owner's "yes, fix them" and "go on with all the work" (24 Dec), each green, tried together; all live (0.9.97.346).** #1101 EC2 + CI17 ("Video ended" over Settings, the shaky checks), #1102 E9-9 (the extension keeps the site's

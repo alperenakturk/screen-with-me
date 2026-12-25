@@ -360,7 +360,7 @@ export const en = {
   'film.other': 'Change the time',
   'film.off': 'Remove the time',
   'film.send': 'Send a ticket with the time',
-  'film.empty': 'No video yet. Add one before it is time, or nothing will start.',
+  'film.empty': 'No video yet: add one before it is time.',
   'film.earlier': '15 minutes earlier',
   'film.later': '15 minutes later',
   'film.today': 'Today',
