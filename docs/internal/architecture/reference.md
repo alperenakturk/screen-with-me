@@ -4783,6 +4783,29 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   ≥ 24 px targets, 1024×600, the Test Lab hook agrees), `help/run.cjs` (the card fits at 1366 and 1024×640 in EN and
   TR), Test Lab `film.noext` (shown, installable, text key, button, link, host) and 🧪 scenario `filmNoext`; shots
   `film-dialog`, `film-noext`.
+- **Party lights (card PARTY1, owner 25 Dec 2026):** soft coloured light behind the room, for everyone, switched by anyone.
+  - *Truth:* `RoomSettings.party` (`true` or absent). Message `{t:'party', on}` → server `case 'party'`: with `hostOnly` on, only the
+    (acting) host, others get `not_host`; no change → the settings go to the sender only; else `setParty` stores it and everyone gets
+    `{t:'settings', settings, by}` (`by`: who pressed, sent only with this change, optional; no protocol bump). It is a mood, not a rule:
+    `freezeIfLongEmpty` switches it off once the room has been empty for the idle grace (2 min; the alarm runs for it even with nothing
+    playing), so a reload keeps it. It is not part of the `settings` message.
+  - *Switch:* `roomMoreItems({party})` = the first row of ⋯ More (computer, tablet and the Shorts rail's ⋯ More; `menuitemcheckbox`, On /
+    Off at its end, a drawn mirror ball `.party-ball` in `room.css`); on a phone the row `.ph-tray-party` in the 😀 sheet
+    (`phone-room.ts`). Locked with the `hostLock` reason for guests of a host-only room. `swm-party` (window event) redraws both.
+  - *Lights:* `ui/party.ts` + `party.css`, a lazy chunk loaded when they first go on (`drawParty` in `room.ts`, called from `applyState` and
+    the `settings` message). `.party-lights` hangs on `<body>` (`position: fixed; z-index: -1`, no pointer events, `aria-hidden`): over the
+    theme's scene, under everything else. Four gels (gold, rose, teal, plum) and the ball's flecks, one SVG two screens wide. The
+    layer's own ground dims the scene; while `html.party-on`, `.theater`, the top bar and the side cards go a little sheer (the player
+    stays opaque). Nothing in full screen, on a TV, in the phone's Shorts view or on the film page; in the film page's room
+    view it is cut by `--hole-cut`.
+  - *Calm:* drifts 47–61 s, colours 34–44 s, a fleck takes over 6 s to brighten a point, on / off / dim (`.dim`: the video is paused) fade over
+    `--party-fade` 6 s; only `transform` and `opacity` move; a hidden tab pauses them (`.held`); reduced motion: a still glow, no flecks.
+  - *Said once:* the others get `#party-note` (the "Alex paused" pill, same setting `opt:actionNotice`) in the widest gap of the top bar,
+    beside a Short, or over the bottom edge, never over a video or a button; everyone gets a room activity line (a phone only
+    that). Texts: the chunk's `TEXT`; the switch's in `i18n.ts` (`party`, `party.d`).
+  - *For me only:* Settings → My screen `#opt-party` (`opt:party`, '0' = off; on a phone in the Me tab).
+  - *Tests:* `protocol.test.ts`; e2e `modes` (anyone, `not_host`, no browser id) and `idle` (reload keeps, empty room resets); harness
+    `party`; contrast page `party` (every gel at full, three places of the drift, all themes); Test Lab `party.lights [on|off]`.
 - **Simpler room (0.9.93.13, card 6, owner's picks C + D):** `ui/room-more.ts` `roomMoreItems` = the room's "⋯ More"
   list (games (phones), film time (host), save, recap, shortcuts (computer), sync test (dimmed while something plays),
   rules; R9, 0.9.97.16: nothing else, Help · Feedback · Privacy are one small line at the foot of the profile menu,

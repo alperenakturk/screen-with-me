@@ -14,9 +14,11 @@ const svg = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(logoSvg({ id:
 const dir = mkdtempSync(join(tmpdir(), 'icons-'));
 // The phone cuts its own shape. Android shows only the middle 72 of 108 parts of the foreground: the drawing fills 78 %
 // of it, so its edge stays outside every shape and the triangle well inside.
-for (const [name, share, ground] of [['icon.png', 1, '#08061a'], ['icon-foreground.png', 0.78, 'transparent']]) {
+// The start picture is a circle of its own: Android's circle is a little wider than the drawing and would show its straight
+// edges, an iPhone cuts nothing at all.
+for (const [name, share, ground, round] of [['icon.png', 1, '#08061a', false], ['icon-foreground.png', 0.78, 'transparent', false], ['splash.png', 0.78, 'transparent', true]]) {
   const page = join(dir, `${name}.html`);
-  writeFileSync(page, `<body style="margin:0;background:${ground}"><div style="width:1024px;height:1024px;display:grid;place-items:center"><img style="width:${share * 100}%;display:block" src="${svg}"></div>`);
+  writeFileSync(page, `<body style="margin:0;background:${ground}"><div style="width:1024px;height:1024px;display:grid;place-items:center"><img style="width:${share * 100}%;display:block;border-radius:${round ? '50%' : 0}" src="${svg}"></div>`);
   execFileSync(chromium, ['--headless', '--hide-scrollbars', '--force-device-scale-factor=1', '--window-size=1024,1024', '--default-background-color=00000000', `--screenshot=${join(dir, name)}`, pathToFileURL(page).href], { stdio: 'ignore' });
   writeFileSync(fileURLToPath(new URL(`../assets/${name}`, import.meta.url)), squeezePng(readFileSync(join(dir, name))));
   console.log(`✓ assets/${name}`);

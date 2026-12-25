@@ -1439,6 +1439,14 @@ export class Room extends DurableObject<Env> {
         await this.scheduleAlarm();
         return;
       }
+      case 'party': {
+        // Card PARTY1: anyone's, unless the host keeps playback to themselves (a mood goes with who runs the evening).
+        if (this.settings.hostOnly && !this.isHost(ws)) return this.sendTo(ws, { t: 'error', code: 'not_host' });
+        if (message.on === (this.settings.party === true)) return this.sendTo(ws, { t: 'settings', settings: this.settings });
+        await this.setParty(message.on);
+        this.broadcast({ t: 'settings', settings: this.settings, by: me });
+        return;
+      }
       case 'next': {
         // Döngü açıkken biten Shorts sıradakine geçmez, başa sarar ("Sonraki"ye basmak yine geçer).
         const item = this.room.state.item;
@@ -1876,7 +1884,7 @@ export class Room extends DurableObject<Env> {
     // Card APP3: a room with only away people counts as empty here (`idleSince`), and goes on checking for dead phones
     // once it is paused (an away phone in voice whose network died would keep the room from ever being deleted).
     const idle = this.idleSince();
-    if (idle !== null && (this.playing() || this.tables.length)) times.push(idle + this.idleMs());
+    if (idle !== null && (this.playing() || this.tables.length || this.settings.party)) times.push(idle + this.idleMs());
     if (this.awaySince !== null || (idle === null && this.playing())) {
       const stale = this.firstStaleAt();
       if (stale !== null) times.push(stale);
@@ -2087,6 +2095,13 @@ export class Room extends DurableObject<Env> {
     return this.settings.saved ? SAVED_ROOM_TTL_MS : EMPTY_ROOM_TTL_MS;
   }
 
+  /** Card PARTY1: writes the party lights into the room's settings (off = no field), for the hibernating object too. */
+  private async setParty(on: boolean): Promise<void> {
+    const { party: _, ...rest } = this.settings;
+    this.settings = on ? { ...rest, party: true } : rest;
+    await this.ctx.storage.put('settings', this.settings);
+  }
+
   /**
    * Oda oynarken herkes çıktıysa saat ilerlemeye devam eder; dönen kişi videoyu çok ileride
    * bulurdu. Card ROOM-IDLE: after IDLE_PAUSE_MS empty (from the alarm, or at the next join at the latest) the video
@@ -2103,6 +2118,11 @@ export class Room extends DurableObject<Env> {
       await this.ctx.storage.put('tables', this.tables);
       this.broadcast({ t: 'tables', tables: [] }, joining);
       this.broadcast({ t: 'game', game: null }, joining);
+    }
+    // Card PARTY1: the party is over once everyone has been gone for the grace (a reload keeps the lights on).
+    if (this.settings.party) {
+      await this.setParty(false);
+      this.broadcast({ t: 'settings', settings: this.settings }, joining);
     }
     const state = this.room.state;
     if (state.paused || !state.item) return;
@@ -3660,7 +3680,7 @@ export class Room extends DurableObject<Env> {
 // ClientMessage'ın tüm türlerinin yukarıda ele alındığını derleyiciye kontrol ettirir.
 type _Handled = Exclude<
   ClientMessage['t'],
-  'ping' | 'hello' | 'away' | 'tv-link' | 'tv' | 'vote' | 'feed' | 'feed-played' | 'recap' | 'recap-save' | 'recaps' | 'recap-show' | 'recap-end' | 'recap-ask' | 'recap-pose' | 'recap-photo-again' | 'rate-start' | 'rate-answer' | 'rate-end' | 'hand' | 'chat-older' | 'chat-delete' | 'chat-react' | 'home' | 'tip' | 'lab' | 'gift' | 'voice' | 'rtc' | 'signal' | 'live' | 'live-watch' | 'live-stop' | 'live-signal' | 'game' | 'table' | 'at' | 'react' | 'sticker-add' | 'sticker-remove' | 'sticker-clear' | 'pin' | 'unpin' | 'chat' | 'rename' | 'kick' | 'knock-answer' | 'make-host' | 'unban' | 'ready' | 'settings' | 'load' | 'enqueue' | 'song' | RoomAction['t']
+  'ping' | 'hello' | 'away' | 'tv-link' | 'tv' | 'vote' | 'feed' | 'feed-played' | 'recap' | 'recap-save' | 'recaps' | 'recap-show' | 'recap-end' | 'recap-ask' | 'recap-pose' | 'recap-photo-again' | 'rate-start' | 'rate-answer' | 'rate-end' | 'hand' | 'chat-older' | 'chat-delete' | 'chat-react' | 'home' | 'tip' | 'lab' | 'gift' | 'voice' | 'rtc' | 'signal' | 'live' | 'live-watch' | 'live-stop' | 'live-signal' | 'game' | 'table' | 'at' | 'react' | 'sticker-add' | 'sticker-remove' | 'sticker-clear' | 'pin' | 'unpin' | 'chat' | 'rename' | 'kick' | 'knock-answer' | 'make-host' | 'unban' | 'ready' | 'settings' | 'party' | 'load' | 'enqueue' | 'song' | RoomAction['t']
 >;
 const _exhaustive: [_Handled] extends [never] ? true : never = true;
 void _exhaustive;

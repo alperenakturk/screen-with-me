@@ -2518,3 +2518,11 @@ says so in the chat; the other waits or works on a different file).
 leftovers in `STATUS.md` (7 and 13 Dec first looks). The board Artifact: https://claude.ai/artifact/NWZG7GLH4JzAnZt1rNgrJo
 (newest group "🆕 Önce bunlar: 12 Aralık işleri"); if a local session can't edit it, add hand tests to `STATUS.md`
 "Owner's hand tests" and tell the owner.
+
+## Owner's decisions (16 Dec 2026; moved here 25 Dec 2026)
+- **Name finalists (closed 18 Dec: Moviemigo, above):** Movimigo / Moviemigo, Seatlit, Screen Tonight, Screen Hang; every other name is out (Lumisofa
+  and Moviemates removed 17 Dec). Finalist votes so far (two friend groups + 5 more, 17 Dec): Movimigo / Moviemigo 9,
+  Seatlit 7, Screen Tonight 6, Screen Hang 1. All four checked one by one:
+  `research/name-finalists.md` (17 Dec; Seatlit cleanest, Movimigo / Moviemigo usable, Screen Tonight risky). Screen Tonight stays the working name until he closes the poll. Buy no domain or handle
+  (planned Fri 18 Dec) before that; if Movimigo / Moviemigo wins, a NAME5-style check comes first (known:
+  Instagram "movimigo" taken, a "Cinemigos" app, no trademark search yet; `research/name-ideas-migo.md`).

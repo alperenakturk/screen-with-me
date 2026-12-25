@@ -8,6 +8,7 @@
 //     mark goes.
 //   - `next` with `past` (a player found the room's place past the video's end): with nothing queued the room empties;
 //     with something queued it plays the next one.
+//   - The party lights (card PARTY1) are the evening's mood: a reload keeps them, a room left empty comes back without.
 //   - Not a lab server (live): the lab's idle ops are refused.
 const base = process.argv[2] ?? 'ws://localhost:8787';
 const lab = process.env.LAB_SERVER === '1' && /^ws:\/\/(localhost|127\.0\.0\.1)/.test(base);
@@ -47,6 +48,9 @@ alex.send({ t: 'seek', position: 30, at: Date.now() });
 alex.send({ t: 'play', position: 30, at: Date.now() });
 await alex.wait((m) => m.t === 'state' && !m.state.paused && Math.round(m.state.position) === 30, 'playing at 30');
 
+alex.send({ t: 'party', on: true });
+await alex.wait((m) => m.t === 'settings' && m.settings.party === true, 'party lights on');
+
 // 1. A reload: gone for a second, back again: the room plays on, unmarked.
 await alex.close();
 // wait-ok: a reload's gap (the page gone for a second), well inside the 2-minute grace.
@@ -54,6 +58,7 @@ await sleep(1000);
 const again = client('Alex');
 const w1 = await again.wait((m) => m.t === 'welcome', 'welcome after a reload');
 ok(!w1.state.paused && !w1.state.idle && at(w1.state) > 30, `a reload inside the grace changes nothing (still playing at ${at(w1.state).toFixed(1)} s, no idle mark)`);
+ok(w1.settings.party === true, 'a reload keeps the party lights on');
 
 if (lab) {
   // 2. Everyone leaves; past the grace the room pauses itself where it was, from its alarm.
@@ -67,6 +72,7 @@ if (lab) {
   const w2 = await sam.wait((m) => m.t === 'welcome', 'welcome after the grace');
   const expected = leftAt;
   ok(w2.state.paused && w2.state.idle === true && w2.state.item?.media.id === 'dQw4w9WgXcQ', 'past the grace the room paused itself, marked idle, the same video kept');
+  ok(!w2.settings.party, 'everyone had left: the party lights are off again');
   ok(Math.abs(w2.state.position - expected) < 3, `it paused where it was when the last person left (${w2.state.position.toFixed(1)} s, left at ≈ ${expected.toFixed(1)} s), not where its clock ran on to`);
   // "▶ Continue": a play plays it for everyone and the mark goes.
   sam.send({ t: 'play', position: w2.state.position, at: Date.now() });

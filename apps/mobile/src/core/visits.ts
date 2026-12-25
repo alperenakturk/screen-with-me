@@ -1,5 +1,6 @@
 import type { Desk, Who } from '../games/desk.ts';
 import type { Blocks } from './blocks.ts';
+import type { Evening, Evenings } from './evenings.ts';
 import type { SavedRooms } from './saved-rooms.ts';
 import type { Profile } from './profile.ts';
 import type { RoomSession, RoomSessionOptions } from './room-session.ts';
@@ -12,7 +13,8 @@ export interface Visits {
   current(): Visit | null;
   /** Goes in; another room is left first. `create`: I have just made this room, with this name. `null`: something else was tapped meanwhile. */
   enter(roomId: string, who: Profile, create?: string): Promise<Visit | null>;
-  leave(): void;
+  /** Out of the room; what comes back is the ticket of the evening that has just ended, if there is one to show. */
+  leave(): Evening | null;
   /** My name or face changed: the room I am in hears of it, and so does every later table. */
   rename(who: Profile): void;
 }
@@ -21,6 +23,7 @@ export interface VisitsOptions {
   origin: string;
   rooms: SavedRooms;
   blocks: Blocks;
+  evenings: Pick<Evenings, 'watch'>;
   /** This phone's id for a room (identity.ts). */
   cid(roomId: string): Promise<string>;
   session(options: RoomSessionOptions): RoomSession;
@@ -35,10 +38,11 @@ export function noteOf(state: RoomState): { name: string | null; face?: NonNulla
   return { name: state.settings.name ?? null, ...(friend?.avatar ? { face: friend.avatar } : {}) };
 }
 
-export function createVisits({ origin, rooms, blocks, cid, session, desk, now }: VisitsOptions): Visits {
+export function createVisits({ origin, rooms, blocks, evenings, cid, session, desk, now }: VisitsOptions): Visits {
   let visit: Visit | null = null;
   let seat: Who | null = null;
   let unwatch = () => {};
+  let finish: () => Evening | null = () => null;
   /** Moves on with every `enter` and `leave`: a slower one before it must not win. */
   let turn = 0;
   let going: { roomId: string; arrived: Promise<Visit | null> } | null = null;
@@ -65,15 +69,17 @@ export function createVisits({ origin, rooms, blocks, cid, session, desk, now }:
   function leave() {
     turn++;
     going = null;
-    if (!visit) return;
+    if (!visit) return null;
     const { roomId } = visit;
     unwatch();
+    const ticket = finish();
     visit.desk.close();
     visit.session.leave();
     visit = null;
     // Who leaves gives the seat back, so there is nobody to be again.
     const room = saved(roomId);
     if (room) { const { me: _, ...rest } = room; rooms.seen({ ...rest, at: now() }); }
+    return ticket;
   }
 
   return {
@@ -94,6 +100,8 @@ export function createVisits({ origin, rooms, blocks, cid, session, desk, now }:
         seat = { name: who.name, avatar: who.avatar, cid: id };
         visit = { roomId, session: made, desk: desk(made, seat) };
         unwatch = watch(roomId, made);
+        const { desk: at } = visit;
+        finish = evenings.watch(roomId, made.store, () => at.get().table?.id ?? null);
         return visit;
       });
       going = { roomId, arrived };

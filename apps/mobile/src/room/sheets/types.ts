@@ -17,13 +17,15 @@ export interface SheetPart {
   whole: boolean;
   floating: boolean;
   safe: number;
+  /** It came in the place of another sheet, so it does not slide in once more. */
+  still: boolean;
   /** A link or words another app shared: Find begins with it. */
   start?: Shared;
   /** Whom "person" and "report" are about. */
   who?: Member;
   onClose(): void;
-  /** From one sheet to another. */
-  onOpen(name: SheetName, who?: Member): void;
+  /** From one sheet to another. `still`: the other half of the same one. */
+  onOpen(name: SheetName, who?: Member, still?: boolean): void;
   /** The message field writes to this person only. */
   onWrite(who: Member): void;
   /** One short sentence that goes by itself. */

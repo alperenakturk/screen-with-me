@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { roomLayout, toastPlace, type LayoutInput, type Rect, type RoomLayout } from './room-layout.ts';
+import { DOCK_GAP, roomLayout, SEAT, toastPlace, type LayoutInput, type Rect, type RoomLayout } from './room-layout.ts';
 
 const NONE = { top: 0, right: 0, bottom: 0, left: 0 };
 /** The phone the pictures are drawn on. */
@@ -11,7 +11,7 @@ const wide = (over: Partial<LayoutInput> = {}) => drawn({ width: 1180, height: 8
 const upright = (over: Partial<LayoutInput> = {}) => drawn({ width: 820, height: 1180, insets: { ...NONE, top: 10 }, ...over });
 
 /** The sheet lies behind chat and message field, so it is looked at on its own below. */
-const parts = (l: RoomLayout) => (['top', 'video', 'faceArea', 'tools', 'links', 'strip', 'notice', 'alone', 'chat', 'composer'] as const).flatMap((name) => (l[name] ? [[name, l[name]] as [string, Rect]] : []));
+const parts = (l: RoomLayout) => (['top', 'video', 'faceArea', 'tools', 'dock', 'strip', 'notice', 'alone', 'chat', 'composer'] as const).flatMap((name) => (l[name] ? [[name, l[name]] as [string, Rect]] : []));
 const touch = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
 describe('the drawn screens (mobile-app/screens.html)', () => {
@@ -22,7 +22,9 @@ describe('the drawn screens (mobile-app/screens.html)', () => {
     expect(l.top).toEqual({ x: 0, y: 54, w: 390, h: 48 });
     expect(l.faces).toBe('big');
     expect(l.faceArea!.y).toBeGreaterThanOrEqual(321);
-    expect(l.chat!.y).toBeGreaterThan(l.tools!.y);
+    expect(l.dock!.y).toBeGreaterThanOrEqual(l.faceArea!.y + l.faceArea!.h);
+    expect(l.chat!.y).toBeGreaterThan(l.dock!.y + l.dock!.h);
+    expect(l.tools).toBeNull();
     expect(l.composer!.y + l.composer!.h).toBeLessThanOrEqual(844 - 34);
   });
 
@@ -40,16 +42,43 @@ describe('the drawn screens (mobile-app/screens.html)', () => {
 
   it('the most common tablet has big faces: the video gives a few points for them', () => {
     const l = roomLayout(wide({ width: 1280, height: 800, insets: { ...NONE, top: 24, bottom: 24 }, voice: 0 }));
-    expect([l.faces, l.video.w > 830, l.faceSize]).toEqual(['big', true, 111]);
+    expect([l.faces, l.video.w > 830, l.faceSize]).toEqual(['big', true, 109]);
     // What the video leaves free goes to the chat: the video begins where "Leave" does.
     expect([l.video.x, l.panel!.x - l.video.x - l.video.w]).toEqual([20, 20]);
   });
 
-  it('phone with large letters: queue and invite get a row of their own under the faces', () => {
-    const l = roomLayout(drawn({ textScale: 1.5 }));
-    expect([l.faces, l.links!.h, l.links!.y > l.faceArea!.y + l.faceArea!.h, l.chat!.y > l.links!.y + l.links!.h]).toEqual(['small', 56, true, true]);
-    expect(roomLayout(drawn()).links).toBeNull();
-    expect(roomLayout(drawn({ textScale: 1.5, keyboard: 300 })).links).toBeNull();
+  it('phone: one row of buttons under the faces, at the full width, whatever is going on; it goes while somebody types', () => {
+    for (const [over, high] of [[{}, 64], [{ people: 7 }, 64], [{ people: 1, alone: true }, 64], [{ notice: 'line' }, 64], [{ textScale: 1.5 }, 74], [{ textScale: 2, people: 6 }, 74]] as const) {
+      const l = roomLayout(drawn(over));
+      expect([l.dock!.x, l.dock!.w, l.dock!.h, l.dock!.y >= l.faceArea!.y + l.faceArea!.h]).toEqual([16, 358, high, true]);
+    }
+    expect(roomLayout(drawn({ keyboard: 336 })).dock).toBeNull();
+    expect(roomLayout(drawn({ view: 'short-chat' })).dock).toBeNull();
+    expect([roomLayout(wide()).dock, roomLayout(upright()).dock]).toEqual([null, null]);
+  });
+
+  it('three seats stand beside each other wherever faces are big', () => {
+    for (const l of [roomLayout(drawn()), roomLayout(drawn({ width: 360, height: 780 })), roomLayout(drawn({ notice: 'line' })), roomLayout(wide()), roomLayout(wide({ width: 1280, height: 800, voice: 0 }))]) {
+      expect(l.faces).toBe('big');
+      expect(3 * l.faceSize * SEAT.w).toBeLessThanOrEqual(l.faceArea!.w);
+      expect(l.faceSize * SEAT.h).toBeLessThanOrEqual(l.faceArea!.h);
+    }
+  });
+
+  it('four or five people have smaller seats, from six on their faces stand over each other', () => {
+    const at = (people: number, over: Partial<LayoutInput> = {}) => roomLayout(drawn({ people, voice: 0, ...over }));
+    expect([3, 4, 5, 6].map((n) => [at(n).faces, at(n).seats])).toEqual([['big', 3], ['small', 5], ['small', 5], ['small', 0]]);
+    for (const l of [at(4), at(5), at(2, { width: 375, height: 667, insets: { ...NONE, top: 20 } }), at(4, { width: 360, height: 740 })]) {
+      expect(l.seats * l.faceSize * SEAT.w).toBeLessThanOrEqual(l.faceArea!.w);
+      expect(l.faceSize * SEAT.low).toBeLessThanOrEqual(l.faceArea!.h);
+      expect(l.chat!.h).toBeGreaterThanOrEqual(96);
+    }
+    expect(at(4, { textScale: 1.5 }).seats).toBe(0);
+  });
+
+  it('a low window: faces and buttons share one row', () => {
+    const l = roomLayout(drawn({ width: 360, height: 500, insets: { ...NONE, top: 24, bottom: 24 }, voice: 0 }));
+    expect([l.faces, l.dock!.h, l.dock!.w, l.dock!.x > l.faceArea!.x + l.faceArea!.w]).toEqual(['small', 48, 156, true]);
   });
 
   it('phone: a Short at full width with one strip under it', () => {
@@ -100,7 +129,7 @@ describe('the drawn screens (mobile-app/screens.html)', () => {
     const l = roomLayout(drawn({ notice: 'line' }));
     expect(l.video).toEqual(roomLayout(drawn()).video);
     expect(l.notice).toEqual({ x: 16, y: 333, w: 358, h: 48 });
-    expect([l.faces, l.faceSize, l.tools!.y]).toEqual(['big', 68, 509]);
+    expect([l.faces, l.faceSize, l.dock!.y]).toEqual(['big', 66, 511]);
     expect(roomLayout(drawn({ notice: 'line', people: 6 })).faces).toBe('small');
     expect(roomLayout(drawn({ notice: 'line', keyboard: 336 })).notice).toBeNull();
   });
@@ -112,11 +141,12 @@ describe('the drawn screens (mobile-app/screens.html)', () => {
     expect(l.chat).not.toBeNull();
   });
 
-  it('phone: alone, the invitation stands where buttons and chat would be', () => {
+  it('phone: alone, the invitation stands where the chat would be', () => {
     const l = roomLayout(drawn({ people: 1, alone: true }));
     expect(l.faces).toBe('big');
-    expect([l.tools, l.chat]).toEqual([null, null]);
-    expect(l.alone!.h).toBeGreaterThan(200);
+    expect(l.chat).toBeNull();
+    expect(l.alone!.y).toBeGreaterThan(l.dock!.y + l.dock!.h);
+    expect(l.alone!.h).toBeGreaterThan(150);
     expect(roomLayout(small({ people: 1, alone: true })).alone).not.toBeNull();
     expect(roomLayout(wide({ people: 1, alone: true })).alone!.x).toBeGreaterThan(820);
   });
@@ -134,12 +164,8 @@ describe('the drawn screens (mobile-app/screens.html)', () => {
     expect(roomLayout(drawn({ width: 360, height: 520, sheet: true, keyboard: 300 })).apart).toBe(true);
   });
 
-  it('without voice there are no buttons for it', () => {
-    expect(roomLayout(drawn({ voice: 0, people: 5 })).tools!.w).toBe(48);
-    // With room for it, "Add" is written beside the "+".
-    expect(roomLayout(small({ voice: 0, people: 3 })).tools!.w).toBe(96);
-    expect(roomLayout(small({ width: 320, height: 568, voice: 0, people: 3 })).tools!.w).toBe(96);
-    expect(roomLayout(small({ voice: 2, people: 3 })).tools!.w).toBe(156);
+  it('while somebody types only the microphone stays; without voice there are no buttons for it', () => {
+    expect(roomLayout(drawn({ keyboard: 336 })).tools!.w).toBe(48);
     expect(roomLayout(drawn({ voice: 0, keyboard: 336 })).tools).toBeNull();
     for (const view of [wide, upright]) expect(roomLayout(view({ voice: 0 })).tools).toBeNull();
   });
@@ -214,6 +240,8 @@ describe('every window', () => {
                   seen++;
                   if (l.video.w < 200 || l.video.h < 200) say('video too small');
                   if (l.button < 48 || l.faceSize < 44 || (l.tools && (l.tools.w < l.button || l.tools.h < l.button))) say('too small to touch');
+                  // With microphone and camera five buttons share the row; in a low window only as many as fit.
+                  if (l.dock && (l.dock.h < l.button || (l.dock.h > l.button ? (l.dock.w - (2 + look.voice) * DOCK_GAP) / (3 + look.voice) < 39 : l.dock.w < 2 * l.button))) say('a button of the dock too small to touch');
                   for (const [name, r] of [...all, ...(l.sheet ? [['sheet', l.sheet] as [string, Rect]] : [])]) {
                     if (r.w <= 0 || r.h <= 0 || !Object.values(r).every(Number.isInteger)) say(`${name} is not a place`);
                     if (r.x < insets.left || r.y < 0 || r.x + r.w > width || r.y + r.h > height) say(`${name} leaves the window`);
@@ -237,6 +265,7 @@ describe('every window', () => {
                   if (l.strip && l.strip.y + l.strip.h > height - insets.bottom) say('strip on the home bar');
                   if (look.sheet || l.kind === 'phone-side') continue;
                   if (!l.faceArea && !l.strip && !l.notice && (!keyboard || usable >= 400)) say('no faces');
+                  if (l.kind === 'phone' && view === 'room' && !keyboard && look.notice === 'none' && !l.dock) say('no buttons');
                   if (look.notice !== 'none' && !keyboard && view === 'room' && !l.notice) say('nothing said');
                   if (l.notice && l.notice.h < l.button) say('notice too low');
                   if (look.alone && !keyboard && view === 'room' && textScale === 1 && height > 1.4 * width && !l.alone && usable >= 640) say('no invitation');

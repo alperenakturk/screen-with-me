@@ -42,7 +42,7 @@ export function Face({ avatar, name, size, lit, dim, badge, edge }: FaceProps) {
 export function FaceRow({ people, size, edge }: { people: readonly { name: string; avatar?: Avatar | null }[]; size: number; edge: string }) {
   return (
     <View style={styles.row}>
-      {people.map((p, i) => <View key={i} style={i > 0 && { marginLeft: -size * 0.2 }}><Face {...p} avatar={p.avatar} size={size} edge={edge} /></View>)}
+      {people.map((p, i) => <View key={i} style={i > 0 && { marginLeft: -size * 0.2 }}><Face name={p.name} avatar={p.avatar} size={size} edge={edge} /></View>)}
     </View>
   );
 }

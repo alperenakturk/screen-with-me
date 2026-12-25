@@ -1,6 +1,7 @@
 import { ScrollView, StyleSheet } from 'react-native';
 import { toSettings } from '../../go.ts';
 import { t } from '../../texts/index.ts';
+import { Button } from '../../ui/button.tsx';
 import { Face } from '../../ui/face.tsx';
 import { Row, Rows } from '../../ui/row.tsx';
 import { Sheet } from '../../ui/sheet.tsx';
@@ -13,13 +14,13 @@ export function People({ state, place, whole, floating, safe, onClose, onOpen }:
   const { members, me, waiting, blocked } = state;
   const people = everyone(members, me);
   return (
-    <Sheet title={t(people.length === 1 ? 'people.count.one' : 'people.count', { n: people.length })} place={place} whole={whole} floating={floating} safe={0} onClose={onClose}>
-      <ScrollView contentContainerStyle={[styles.list, { paddingBottom: safe + 16 }]}>
+    <Sheet title={t(people.length === 1 ? 'people.count.one' : 'people.count', { n: people.length })} place={place} whole={whole} floating={floating} safe={safe} onClose={onClose} foot={<Button icon="ticket" label={t('people.invite')} onPress={() => onOpen('invite')} />}>
+      <ScrollView contentContainerStyle={styles.list}>
         <Rows>
           {people.map((m) => (
             <Row
               key={m.id}
-              lead={<Face avatar={m.avatar} name={m.name} size={44} badge={m.away ? 'moon' : waiting.includes(m.id) || m.ad ? 'hourglass' : null} dim={m.away === true || blocked.includes(m.id)} />}
+              lead={<Face avatar={m.avatar} name={m.name} size={52} badge={m.away ? 'moon' : waiting.includes(m.id) || m.ad ? 'hourglass' : null} dim={m.away === true || blocked.includes(m.id)} />}
               title={m.id === me ? t('people.you', { name: m.name }) : m.name}
               end={stateWords(m, state)}
               more

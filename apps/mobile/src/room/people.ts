@@ -23,12 +23,23 @@ export function rowOf(people: readonly Member[], me: string | null, lit: string 
   return { shown, more: sorted.length - shown.length };
 }
 
-/** Big faces: the one in the light in the middle, the others around, always in the same order. */
-export function aroundLight(people: readonly Member[], me: string | null, lit: string | null): Member[] {
-  const inLight = people.find((m) => m.id === lit);
-  const rest = [...people.filter((m) => m.id !== lit && m.id !== me), ...people.filter((m) => m.id !== lit && m.id === me)];
-  if (!inLight) return rest;
-  return rest.length < 2 ? [inLight, ...rest] : [rest[0]!, inLight, ...rest.slice(1)];
+/**
+ * Who sits in which seat, from the left; `null` = a free seat, and there are never fewer than `least`. Mine is the second
+ * and stays mine. Everybody keeps the seat they had (`before`), whoever is new takes the first free one: the light goes from
+ * seat to seat, never a person. People are told apart by `personOf`, so who comes back after a short break sits down again.
+ */
+export function seatsOf(before: readonly (string | null)[], people: readonly string[], me: string | null, least: number): (string | null)[] {
+  const seats: (string | null)[] = Array.from({ length: Math.max(least, people.length) }, () => null);
+  if (me !== null && people.includes(me)) seats[Math.min(1, seats.length - 1)] = me;
+  const standing: string[] = [];
+  for (const who of people) {
+    if (who === me) continue;
+    const seat = before.indexOf(who);
+    if (seat >= 0 && seats[seat] === null) seats[seat] = who;
+    else standing.push(who);
+  }
+  for (const who of standing) seats[seats.indexOf(null)] = who;
+  return seats;
 }
 
 /** Where somebody is in the room now, whatever place or tab they were met in; `null` = they have left. */

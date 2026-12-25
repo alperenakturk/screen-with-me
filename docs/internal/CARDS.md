@@ -37,6 +37,15 @@ Two sessions never edit the same lines; the Planner splits work by files.
 
 (each session's state: `STATUS.md` "Task queue")
 
+### PARTY1. Party lights for the room (owner, 25 Dec 2026; 🔨 Developer lane A)
+- Why: the owner asked for new "modes" with a night-party feel, stylish and sweet, never cluttered.
+- Do: anybody switches the room's party lights on or off (`RoomSettings.party`, message `party`); everybody sees soft coloured light drift behind
+  the room's panels, never over a video, a face or a text. Switch: ⋯ More on a computer and tablet, the 😀 sheet on a phone; Settings → My
+  screen "Party lights" switches them off for me only.
+- Done when: it works as above, calm (no flashing, still with reduced motion), off again when everybody has left; Test Lab `party.lights`.
+- Tests: `protocol.test.ts`, e2e `modes` + `idle`, harness `party`, contrast page `party` (all themes).
+- Owner's pick: none needed. The phone app draws the same field in its own card.
+
 ### APP1. A real phone and tablet app: research, design direction, first designs (owner, 23 Dec 2026; 🔎 Research + 🎨 Design)
 - Why: the owner wants a real app for the App Store and Google Play ("not the web in an app version"), phone and tablet, Shorts full
   screen like Reels; hoped for during his mid-year break. It comes before 1.0 now, next to the store work.
@@ -74,6 +83,14 @@ Two sessions never edit the same lines; the Planner splits work by files.
 - Tests: unit tests, `npm run room` against a real server, the emulator, pictures looked at by a fresh reviewer (the diagnostics page instead of a Test Lab hook).
 - State (24 Dec 2026): all of it built and tried on an Android emulator. **Missing for "done":** the app's id and keys (owner), a look into the file with MobSF (a download, owner's yes), a real phone, an iPhone.
 - Owner's pick: none open for this step.
+
+### APP8. The app's design pass and the ticket after an evening (owner, 25 Dec 2026; 🎨 Design + 🔨 Developer, main session)
+- Why: the owner wants the app to look beautiful, with a style of its own and as sweet as the site: no tiny menus, nothing squeezed together, nothing that bursts when a feature is added.
+- What: seats for up to five that everybody keeps; a dock with words; games inside "Add"; ideas to start from; a tray of large reactions for the room and for a line of the chat; questions on our own card; a ticket after an
+  evening together (his pick of 23 Dec); the first screen and the room on 360-point phones, tablets, in Turkish and with large text. No server change.
+- Done when: the screens are looked at on a small phone, a phone and a tablet in both languages, a fresh reviewer has seen the pictures, and his page of choices has not been answered for him.
+- Tests: `layout/room-layout.test.ts`, `layout/tray.test.ts`, `core/evenings.test.ts`, `evening-words.test.ts`, `room/people.test.ts`, `ui/ask.test.ts`; Diagnostics "Write three tickets" instead of a Test Lab hook.
+- Open: sharing the ticket as a picture (a native part), a real phone, an iPhone.
 
 ### APP4. The table games in the phone and tablet app (owner, 24 Dec 2026; 🎮 Game Studio, own session)
 - Why: the owner wants our games inside the app, as screens made for a phone and a tablet, with solutions of their own instead of the site's page.

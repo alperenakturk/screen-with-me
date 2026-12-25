@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { writeEvenings } from '../dev/evenings.ts';
 import { greedyPage, hostilePage } from '../dev/hostile-page.ts';
 import { factsOn, showFacts } from '../dev/room-facts.tsx';
 import { createMessageGate, type PlayerMessage } from '../player/messages.ts';
@@ -44,6 +45,7 @@ export default function Diagnostics() {
         {button('Hostile page', () => { setFailure('none'); setShow('hostile'); })}
         {button('Greedy page', () => { setFailure('none'); setShow('greedy'); })}
         {show === 'nothing' && button(`Facts over the room: ${facts ? 'on' : 'off'}`, () => { showFacts(!facts); setFacts(!facts); })}
+        {show === 'nothing' && button('Write three tickets', () => { writeEvenings(); setFailure('start the app again'); })}
         {show === 'nothing' && (['tr', 'en'] as const).map((language) => button(`First screen, ${language}`, () => { setLanguage(language); router.replace('/'); }))}
         {show === 'video' && [
           button('Play', () => player.current?.play()),

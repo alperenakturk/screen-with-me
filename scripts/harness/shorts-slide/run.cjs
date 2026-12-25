@@ -50,6 +50,52 @@ async function settle(tabs, want, ms = 6000) {
   return at;
 }
 
+/** Steps further apart than this may be two gestures for the page (GESTURE_GAP_MS, 220 ms, in ui/shorts-motion.ts). */
+const UNBROKEN_MS = 200;
+/**
+ * One trackpad flick over Alex's video: `deltas` one after the other, then wait until its steps have stopped arriving and
+ * the slide is over. The page's own clock says whether it was one flick: a busy runner that stops in the middle (CI,
+ * 25 Dec 2026: Short 2 → 0) sends two gestures, and two Shorts are then right. Such a flick proves nothing: back to the
+ * Short it started from, and again. An unbroken flick has to move exactly one, whatever the runner's speed. `slid`: the
+ * first try's slide (a Short already seen comes in from above, so a repeat slides the other way).
+ */
+async function flick(tabs, deltas, want) {
+  const { page } = tabs[0];
+  const from = (await where(tabs))[0];
+  const video = await page.locator('.player-wrap').boundingBox();
+  let slid = null;
+  for (let n = 1; ; n++) {
+    await page.evaluate(() => {
+      window.__steps = [];
+      if (window.__stepsHeard) return;
+      window.__stepsHeard = true;
+      // Before the page's own listener, which puts the catcher back to its middle at once.
+      document.addEventListener('scroll', (e) => {
+        const p = e.target;
+        if (p.id === 'player' && p.scrollTop !== Math.round((p.scrollHeight - p.clientHeight) / 2)) window.__steps.push(performance.now());
+      }, { capture: true, passive: true });
+    });
+    const moves = (await lab(page)).moves;
+    await page.mouse.move(video.x + video.width / 2, video.y + video.height / 2);
+    for (const d of deltas) {
+      await page.mouse.wheel(0, d);
+      await page.waitForTimeout(16);
+    }
+    await page.waitForFunction(() => window.__steps.length > 0 && performance.now() - window.__steps.at(-1) > 600 && !document.querySelector('.short-ghost, .swipe-up, .swipe-down'), null, { timeout: 15000 });
+    const pause = Math.round(await page.evaluate(() => Math.max(0, ...window.__steps.slice(1).map((t, i) => t - window.__steps[i]))));
+    const at = await settle(tabs, want);
+    const slide = await lab(page);
+    slid ??= slide.last;
+    if (pause <= UNBROKEN_MS || n === 5) return { at, moved: slide.moves - moves, slide, slid, pause };
+    console.log(`     flick ${n} stopped for ${pause} ms in the middle (a busy computer), so it was two gestures: again`);
+    await page.mouse.click(5, 300);
+    for (let i = at[0]; i !== from; i = (await where(tabs))[0]) {
+      await page.keyboard.press(i < from ? 'ArrowDown' : 'ArrowUp');
+      await settle(tabs, i < from ? i + 1 : i - 1);
+    }
+  }
+}
+
 async function scenario(browser, reduced) {
   const room = `ss${Math.random().toString(36).slice(2, 8)}`;
   const tabs = [await person(browser, room, 'Alex', reduced), await person(browser, room, 'Sam', reduced)];
@@ -62,20 +108,13 @@ async function scenario(browser, reduced) {
   const label = reduced ? 'reduce motion: ' : '';
 
   // 1) A trackpad flick over the video: 30 steps 16 ms apart, big then a long small tail.
-  const video = await alex.page.locator('.player-wrap').boundingBox();
-  await alex.page.mouse.move(video.x + video.width / 2, video.y + video.height / 2);
-  for (let i = 0; i < 30; i++) {
-    await alex.page.mouse.wheel(0, i < 6 ? 40 : 6);
-    await alex.page.waitForTimeout(16);
-  }
-  let at = await settle(tabs, 1);
-  await alex.page.waitForTimeout(1200);
-  at = await where(tabs);
-  check(at.every((i) => i === 1), `${label}one wheel gesture over the video = exactly one Short, for both`, JSON.stringify(at));
-  const slide = await lab(alex.page);
-  check(slide.moves === 1 && slide.gestures >= 1, `${label}shorts.slide counts one move for that gesture`, JSON.stringify(slide));
-  if (!reduced) check(slide.last?.dir === 'up' && slide.last.ghost === true, 'the old Short slid out at the top while the new one came in', JSON.stringify(slide.last));
-  else check(slide.last?.ghost === false, 'reduce motion: no slide', JSON.stringify(slide.last));
+  const down = await flick(tabs, Array.from({ length: 30 }, (_, i) => (i < 6 ? 40 : 6)), 1);
+  let at = down.at;
+  check(at.every((i) => i === 1), `${label}one wheel gesture over the video = exactly one Short, for both`, `${JSON.stringify(at)}, longest pause ${down.pause} ms`);
+  const { slide, slid } = down;
+  check(down.moved === 1 && slide.gestures >= 1, `${label}shorts.slide counts one move for that gesture`, JSON.stringify(slide));
+  if (!reduced) check(slid?.dir === 'up' && slid.ghost === true, 'the old Short slid out at the top while the new one came in', JSON.stringify(slid));
+  else check(slid?.ghost === false, 'reduce motion: no slide', JSON.stringify(slid));
   const catcher = await alex.page.evaluate(() => {
     const p = document.getElementById('player');
     const slot = p.querySelector('.slot').getBoundingClientRect();
@@ -106,13 +145,9 @@ async function scenario(browser, reduced) {
 
   // 4) An upward flick over the video goes back one.
   await alex.page.waitForTimeout(600);
-  await alex.page.mouse.move(video.x + video.width / 2, video.y + video.height / 2);
-  for (let i = 0; i < 12; i++) {
-    await alex.page.mouse.wheel(0, -30);
-    await alex.page.waitForTimeout(16);
-  }
-  at = await settle(tabs, 1);
-  check(at.every((i) => i === 1), `${label}an upward wheel gesture over the video = back one, for both`, JSON.stringify(at));
+  const up = await flick(tabs, Array(12).fill(-30), 1);
+  at = up.at;
+  check(at.every((i) => i === 1) && up.moved === 1, `${label}an upward wheel gesture over the video = back one, for both`, `${JSON.stringify(at)}, longest pause ${up.pause} ms`);
   for (const t of tabs) await t.ctx.close();
 }
 

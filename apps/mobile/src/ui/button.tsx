@@ -87,6 +87,6 @@ const styles = StyleSheet.create({
   bright: { borderWidth: 2, borderColor: color.cream },
   outline: { borderWidth: 2, borderColor: color.line },
   bare: {},
-  pressed: { opacity: 0.7 },
+  pressed: { opacity: 0.82, transform: [{ scale: 0.97 }] },
   off: { opacity: 0.45 },
 });

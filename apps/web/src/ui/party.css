@@ -1,0 +1,247 @@
+/* Card PARTY1: party lights (ui/party.ts, a lazy chunk loaded when they first go on in this page). A fixed layer behind the
+   room (like the themes' scene, over it): coloured gels in front of a warm cinema lamp, and a mirror ball's slow flecks. Only
+   `transform` and `opacity` move. Every colour stays dim enough for the theme's soft text on it (4.5:1, harness `party`). */
+:root {
+  --party-fade: 6s;
+  --gel-gold: 240 176 72;
+  --gel-rose: 214 84 112;
+  --gel-teal: 38 150 146;
+  --gel-plum: 138 72 168;
+  --gel: 0.42;
+  --fleck: 2.3vw;
+  --fleck-light: 0.25;
+  --party-turn: 420s;
+}
+
+.party-lights {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  /* The house lights go down: a theme's scene steps back behind the colour. */
+  background: color-mix(in srgb, var(--bg) 84%, transparent);
+  opacity: 0;
+  transition: opacity var(--party-fade) linear;
+}
+
+.party-lights.lit {
+  opacity: 1;
+}
+
+/* The video is paused: the lamp goes down a little, and comes back with the video. */
+.party-beams {
+  position: absolute;
+  inset: 0;
+  transition: opacity var(--party-fade) linear;
+}
+
+.party-lights.dim > .party-beams {
+  opacity: 0.55;
+}
+
+.party-gel {
+  position: absolute;
+  width: 96vmax;
+  height: 96vmax;
+  margin: -48vmax 0 0 -48vmax;
+  background: radial-gradient(closest-side, rgb(var(--c) / var(--gel)), rgb(var(--c) / calc(var(--gel) * 0.72)) 28%, rgb(var(--c) / calc(var(--gel) * 0.3)) 60%, transparent);
+}
+
+.party-gold {
+  --c: var(--gel-gold);
+  left: 14%;
+  top: 0%;
+  animation: party-drift-a 52s ease-in-out infinite alternate, party-glow 34s ease-in-out -6s infinite alternate;
+}
+
+.party-rose {
+  --c: var(--gel-rose);
+  left: 92%;
+  top: 12%;
+  animation: party-drift-b 61s ease-in-out infinite alternate, party-glow 41s ease-in-out -30s infinite alternate;
+}
+
+.party-teal {
+  --c: var(--gel-teal);
+  left: 4%;
+  top: 96%;
+  animation: party-drift-c 58s ease-in-out infinite alternate, party-glow 37s ease-in-out -22s infinite alternate;
+}
+
+.party-plum {
+  --c: var(--gel-plum);
+  left: 84%;
+  top: 100%;
+  animation: party-drift-d 47s ease-in-out infinite alternate, party-glow 44s ease-in-out -12s infinite alternate;
+}
+
+/* Two screens wide, two equal halves: sliding by one half never shows a seam. */
+.party-flecks {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 200%;
+  height: 100%;
+  opacity: var(--fleck-light);
+  animation: party-turn var(--party-turn) linear infinite;
+}
+
+/* The ball stands in the same gels: its flecks are lamp gold, amber and blush. */
+.party-lamp {
+  stop-color: #ffdc98;
+}
+
+.party-amber {
+  stop-color: #ffb648;
+}
+
+.party-blush {
+  stop-color: #ff8f8a;
+}
+
+.party-flecks ellipse {
+  rx: calc(var(--fleck) * var(--s));
+  ry: calc(var(--fleck) * var(--s) * 0.72);
+}
+
+.party-lights.held .party-beams > * {
+  animation-play-state: paused;
+}
+
+/* Each gel wanders along its own side of the room, all the same way round, like the light of one slow ball: they never meet
+   in the middle, where the text is. */
+@keyframes party-drift-a {
+  to {
+    transform: translate(46vw, 5vh) scale(1.12);
+  }
+}
+
+@keyframes party-drift-b {
+  to {
+    transform: translate(5vw, 50vh) scale(0.9);
+  }
+}
+
+@keyframes party-drift-c {
+  to {
+    transform: translate(2vw, -56vh) scale(1.08);
+  }
+}
+
+@keyframes party-drift-d {
+  to {
+    transform: translate(-48vw, -3vh) scale(1.1);
+  }
+}
+
+@keyframes party-glow {
+  from {
+    opacity: 0.45;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes party-turn {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* A still coloured glow: nothing drifts, no flecks. */
+@media (prefers-reduced-motion: reduce) {
+  .party-gel {
+    animation: none;
+    opacity: 0.8;
+  }
+
+  .party-flecks {
+    display: none;
+  }
+}
+
+/* ---- The room's panels go a little sheer, so the light behind them shows in them (never the video, never a bubble) ---- */
+.room :is(.together-card, .tabs-card, .theater),
+.topbar {
+  transition: background-color var(--party-fade) linear;
+}
+
+html.party-on:not(.shell, .phone) .room .side :is(.together-card, .tabs-card) {
+  background: color-mix(in srgb, var(--surface) 68%, transparent);
+}
+
+html.party-on:not(.shell, .phone) .room .theater:not(:fullscreen, .fake-fs) {
+  background-color: color-mix(in srgb, var(--bg) 66%, transparent);
+}
+
+/* The glass blur would be worked out again for every step of the light. */
+html.party-on:not(.shell, .phone) .topbar {
+  background-color: color-mix(in srgb, var(--bg) 66%, transparent);
+  backdrop-filter: none;
+}
+
+/* ---- Where there is no ground of ours ---- */
+html:has(.theater:is(:fullscreen, .fake-fs)) .party-lights,
+html.ph-shorts .party-lights,
+html.shell:not(.shell-film) .party-lights {
+  display: none;
+}
+
+/* The film page's room view: our own ground around the film; the hole the film shows through stays clear. */
+html.shell-film .party-lights {
+  clip-path: var(--hole-cut);
+}
+
+/* ---- A phone: the chat sits on the page's own ground, so the light is right behind the bubbles ---- */
+html.ph-room .party-lights {
+  --gel: 0.36;
+  --fleck: 7vw;
+  --fleck-light: 0.17;
+  --party-turn: 170s;
+  background: var(--bg);
+}
+
+html.party-on.ph-room .room {
+  background: transparent;
+}
+
+/* An activity line's faint time and, on the light theme, the line itself lie right on the light here. */
+html.party-on.ph-room .chat-system time {
+  opacity: 1;
+}
+
+:root[data-theme='matinee'].ph-room .party-lights {
+  --gel: 0.28;
+}
+
+html.party-on.ph-room .ph-panel {
+  background: var(--bg);
+}
+
+/* ---- "Alex turned the party lights on" ---- */
+.party-note {
+  position: fixed;
+  top: 14px;
+  z-index: 70;
+  width: max-content;
+  translate: -50% 0;
+}
+
+.party-note.low {
+  top: auto;
+  bottom: calc(4px + env(safe-area-inset-bottom));
+}
+
+.party-note > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Where the video fills the screen the note would lie on it: the room's activity in the chat still says it. */
+html:has(.theater:is(:fullscreen, .fake-fs)) .party-note,
+html.cinema-on:has(.room.cinema:not(.shorts)) .party-note {
+  display: none;
+}

@@ -12,6 +12,8 @@
 // with the Test Lab in a room of its own) on a computer.
 // Card THEME10 added the tables' end card (`endcard`: `quiz.result` over a Quiz table's lobby): the
 // card is night-gold in every theme and must carry its own ink (the podium was dark on dark in the light theme).
+// Card PARTY1 added the room with its party lights on (`party`): every gel at its brightest, at the start, the middle and
+// the end of its drift.
 const { chromium, devices } = require('playwright');
 const fs = require('fs');
 const path = require('path');
@@ -25,7 +27,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const ALL_THEMES = ['gece', 'matinee', 'okyanus', 'gunbatimi', 'neon', 'lokum', 'binbirgece', 'sinema', 'acikhava', 'tren'];
 const PLAIN = ['gece', 'matinee', 'okyanus', 'gunbatimi', 'neon'];
 const THEMES = pick('THEMES', ALL_THEMES);
-const PAGES = pick('PAGES', ['home', 'help', 'join', 'room', 'queue', 'people', 'invite', 'settings', 'games', 'table', 'endcard']);
+const PAGES = pick('PAGES', ['home', 'help', 'join', 'room', 'party', 'queue', 'people', 'invite', 'settings', 'games', 'table', 'endcard']);
 const DEVICES = {
   laptop: { viewport: { width: 1366, height: 768 } },
   // The scene is cover-scaled from the bottom centre, so a wide screen puts other parts of it behind the home text.
@@ -33,7 +35,7 @@ const DEVICES = {
   phone: devices['Pixel 7'],
 };
 /** Pages per device: the 1920 run is for the home page's scene and the room (card NP1). */
-const DEVICE_PAGES = { desktop: ['home', 'room', 'endcard'], phone: ['home', 'help', 'join', 'room', 'settings', 'games', 'endcard'] };
+const DEVICE_PAGES = { desktop: ['home', 'room', 'endcard'], phone: ['home', 'help', 'join', 'room', 'party', 'settings', 'games', 'endcard'] };
 
 /** Visible text runs in the viewport: one entry per element with its own text. */
 function collect() {
@@ -84,15 +86,24 @@ function collect() {
     if (!color) continue;
     const size = parseFloat(s.fontSize);
     const bold = Number(s.fontWeight) >= 700;
-    for (const r of lines) {
+    for (const line of lines) {
+      let r = line;
       if (r.right < 0 || r.bottom < 0 || r.left > vw || r.top > vh) continue;
       // Clipped away by an overflow ancestor?
       let clipped = false;
       for (let e = el.parentElement; e && e !== document.body; e = e.parentElement) {
         const cs = getComputedStyle(e);
+        // PARTY1: a box that is only its contents clips nothing (a phone's chat sits in such a card, 0 × 0, and all of its
+        // text was skipped here).
+        if (cs.display === 'contents') continue;
         if (/(hidden|auto|scroll|clip)/.test(cs.overflow + cs.overflowX + cs.overflowY)) {
           const b = e.getBoundingClientRect();
           if (r.bottom <= b.top + 1 || r.top >= b.bottom - 1 || r.right <= b.left + 1 || r.left >= b.right - 1) clipped = true;
+          // Half scrolled out: rate the part that shows (what lies above the list is not behind the text).
+          const top = Math.max(r.top, b.top);
+          const bottom = Math.min(r.bottom, b.bottom);
+          if (bottom - top < line.height / 2) clipped = true;
+          r = { left: r.left, right: r.right, top, bottom };
         }
       }
       if (clipped) continue;
@@ -242,6 +253,37 @@ const STILL = `*, *::before, *::after { animation-play-state: paused !important;
             });
             await wait(800);
             await audit('room');
+          } else if (name === 'party') {
+            if (!(await page.$('.room'))) continue;
+            // The switch as a person presses it: ⋯ More on a computer, the 😀 sheet on a phone.
+            const flip = () => page.evaluate(() => {
+              const row = document.querySelector('html.ph-room .ph-tray-party');
+              if (row) return row.click();
+              document.querySelector('#room-more').click();
+              document.querySelector('[role="menuitemcheckbox"] .party-ball').closest('button').click();
+            });
+            // A chat that fills the panel: names and times lie right on the light on a phone, all the way down.
+            for (let i = 1; i <= 8; i++) {
+              await page.evaluate((n) => {
+                document.querySelector('#chat-input').value = `Line ${n} of the evening`;
+                document.querySelector('#chat-form').requestSubmit();
+              }, i);
+              await page.waitForFunction((n) => document.body.textContent.includes(`Line ${n} of the evening`), i, { timeout: 10000 });
+            }
+            await flip();
+            await page.waitForSelector('.party-lights.lit', { state: 'attached', timeout: 10000 });
+            const full = await page.addStyleTag({ content: '.party-gel { opacity: 1 !important; }' });
+            // A phone's 😀 sheet opened with the press closes again.
+            await page.evaluate(() => document.querySelector('.toolbar .react-open[aria-expanded="true"]')?.click());
+            for (const part of [0, 0.5, 1]) {
+              await page.evaluate((p) => {
+                for (const a of document.querySelector('.party-lights').getAnimations({ subtree: true })) a.currentTime = p * a.effect.getTiming().duration - 1;
+              }, part);
+              await audit(`party-${part * 100}`);
+            }
+            await full.evaluate((n) => n.remove());
+            await flip();
+            await page.waitForSelector('.party-lights', { state: 'detached', timeout: 10000 });
           } else if (name === 'queue' || name === 'people') {
             if (!(await page.$('.room'))) continue;
             await page.evaluate((tab) => document.querySelector(`.tab[data-tab="${tab}"]`)?.click(), name);

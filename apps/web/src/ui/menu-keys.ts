@@ -3,7 +3,7 @@
  * ↑ / ↓ move (wrapping), Home / End jump, Esc closes and gives the focus back to the button, Tab closes and moves on.
  */
 export function menuKeys(menu: HTMLElement, button: HTMLElement, close: () => void): { focusFirst: () => void } {
-  const items = () => [...menu.querySelectorAll<HTMLElement>('[role="menuitem"]')].filter((e) => e.getClientRects().length > 0);
+  const items = () => [...menu.querySelectorAll<HTMLElement>('[role^="menuitem"]')].filter((e) => e.getClientRects().length > 0);
   menu.addEventListener('keydown', (event) => {
     const list = items();
     if (!list.length) return;

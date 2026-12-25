@@ -53,7 +53,7 @@ export function Report({ who, session, state, roomId, place, whole, floating, sa
     const here = presentOf(state.members, who);
     const out = here && mayOf(state).host && mayRemove(here)
       ? <Button label={t('report.remove', { name: here.name })} onPress={() => askRemove(session, here, onClose, onSay)} />
-      : <Button label={t('report.leave')} onPress={goHome} />;
+      : <Button label={t('report.leave')} onPress={() => goHome()} />;
     return (
       <Sheet {...part} title={t('report.sent')} safe={safe} foot={<>{out}<Button label={t('report.stay')} look="outline" onPress={onClose} /></>}>
         <ScrollView contentContainerStyle={styles.body}>

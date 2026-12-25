@@ -2,6 +2,7 @@ import type { Member, ServerMessage } from '@swm/shared/protocol';
 import { describe, expect, it } from 'vitest';
 import type { Desk, Who } from '../games/desk.ts';
 import { createBlocks } from './blocks.ts';
+import type { Evening } from './evenings.ts';
 import type { RoomSession, RoomSessionOptions } from './room-session.ts';
 import { createRoomStore } from './room-store.ts';
 import { savedRooms } from './saved-rooms.ts';
@@ -20,11 +21,13 @@ function setup(cid: (id: string) => Promise<string> = (id) => Promise.resolve(`c
   const plain = { get: (k: string) => kept.get(k) ?? null, set: (k: string, v: string) => void kept.set(k, v), clear: () => kept.clear() };
   const rooms = savedRooms(plain);
   const blocks = createBlocks(plain);
+  const ticket = { id: 'the evening' } as Evening;
+  const evenings = { watch: () => () => ticket };
   const made: { options: RoomSessionOptions; session: RoomSession; left: boolean; names: string[] }[] = [];
   const desks: { room: RoomSession; who: Who; closed: 'before the room' | 'after the room' | null }[] = [];
   let time = 1000;
   const visits = createVisits({
-    origin: 'https://site', rooms, blocks, cid, now: () => ++time,
+    origin: 'https://site', rooms, blocks, evenings, cid, now: () => ++time,
     session(options) {
       const names: string[] = [];
       const entry = { options, left: false, names, session: { store: createRoomStore(() => 0), leave: () => { entry.left = true; }, rename: (name: string) => void names.push(name) } as unknown as RoomSession };
@@ -37,7 +40,7 @@ function setup(cid: (id: string) => Promise<string> = (id) => Promise.resolve(`c
       return { close: () => { entry.closed = made.find((m) => m.session === room)!.left ? 'after the room' : 'before the room'; } } as Desk;
     },
   });
-  return { rooms, blocks, made, desks, visits };
+  return { rooms, blocks, made, desks, visits, ticket };
 }
 
 describe('visits', () => {
@@ -65,6 +68,14 @@ describe('visits', () => {
     expect(rooms.list()[0]!.me).toBeUndefined();
     await visits.enter('friday123', kim);
     expect(made[1]!.options.prev).toBeUndefined();
+  });
+
+  it('hands over the ticket of the evening once, to whoever closes the door', async () => {
+    const { visits, ticket } = setup();
+    expect(visits.leave()).toBeNull();
+    await visits.enter('friday123', kim);
+    expect(visits.leave()).toBe(ticket);
+    expect(visits.leave()).toBeNull();
   });
 
   it('brings along whom I blocked in this room', async () => {

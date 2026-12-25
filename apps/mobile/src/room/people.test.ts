@@ -1,7 +1,7 @@
 import type { Member } from '@swm/shared/protocol';
 import { describe, expect, it } from 'vitest';
 import { createRoomStore, type RoomState } from '../core/room-store.ts';
-import { aroundLight, everyone, inList, presentOf, rowOf, whoActed } from './people.ts';
+import { everyone, inList, presentOf, rowOf, seatsOf, whoActed } from './people.ts';
 
 const m = (id: string, over: Partial<Member> = {}): Member => ({ id, name: id.toUpperCase(), avatar: 'robot', ...over });
 const names = (list: readonly Member[]) => list.map((x) => x.id).join('');
@@ -39,12 +39,20 @@ describe('people', () => {
     expect(['a', 'tab', 'tv', 'gone', null].map((id) => inList(people, members, id))).toEqual(['a', 'a', 'b', null, null]);
   });
 
-  it('big faces: the light in the middle, me on the right', () => {
-    const people = [m('me'), m('a'), m('b')];
-    expect(names(aroundLight(people, 'me', 'b'))).toBe('abme');
-    expect(names(aroundLight(people, 'me', 'me'))).toBe('ameb');
-    expect(names(aroundLight(people, 'me', null))).toBe('abme');
-    expect(names(aroundLight([m('me'), m('a')], 'me', 'me'))).toBe('mea');
+  it('seats: mine is the second and stays mine; everybody keeps theirs, whoever is new takes a free one', () => {
+    let row: (string | null)[] = [];
+    const now = (people: string, least = 3) => { row = seatsOf(row, people.split(' '), 'me', least); return row.map((x) => x ?? '-').join(' '); };
+    expect(now('me')).toBe('- me -');
+    expect(now('me a')).toBe('a me -');
+    expect(now('b me a')).toBe('a me b');
+    // a leaves: b does not move up.
+    expect(now('b me')).toBe('- me b');
+    expect(now('c b me')).toBe('c me b');
+    // One more person: a longer row of smaller seats, and back again.
+    expect(now('c b me d', 5)).toBe('c me b d -');
+    expect(now('me d')).toBe('d me -');
+    // Before the room has told me who I am.
+    expect(seatsOf([], ['a'], null, 3)).toEqual(['a', null, null]);
   });
 });
 

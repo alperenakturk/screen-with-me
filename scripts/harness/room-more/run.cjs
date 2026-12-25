@@ -107,7 +107,7 @@ const shown = (page, selector) =>
     return page.evaluate(() => [...document.querySelectorAll('.room-more-pop:not([hidden]) .room-more-item')].map((b) => b.textContent.trim()));
   };
   const list = await items();
-  check(JSON.stringify(list) === JSON.stringify(['⏰Film time', '💾Save the room', "✨Today's recap", '⌨️Keyboard shortcuts', '🧪Sync test', '👑Room rules']), '⋯ More lists the room\'s things only: film time, save, recap, shortcuts, sync test, rules (R9); no Games on a computer (card 6g.2: the rail\'s 🎮)', JSON.stringify(list));
+  check(JSON.stringify(list) === JSON.stringify(['Party lightsoff', '⏰Film time', '💾Save the room', '✨Session recap', '⌨️Keyboard shortcuts', '🧪Sync test', '👑Room rules']), '⋯ More lists the room\'s things only: party lights (PARTY1), film time, save, recap, shortcuts, sync test, rules (R9); no Games on a computer (card 6g.2: the rail\'s 🎮)', JSON.stringify(list));
   // R9: the profile menu = me (name, avatar, theme, language, move) + one small Help · Feedback · Privacy line; no
   // Reconnect, no recap or shortcuts button (they are in ⋯ More): nothing shows in both menus.
   await page.keyboard.press('Escape');
