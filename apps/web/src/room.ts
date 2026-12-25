@@ -4,7 +4,7 @@ import { extensionCompat, extensionIsOld } from './ext-update.ts';
 import './room.css';
 import { friendlyRoomName } from '@swm/shared/room-id';
 import { createRoomMoreMenu, roomMoreItems, type MoreItem } from './ui/room-more.ts';
-import { ServerClock } from '@swm/shared/clock';
+import { ServerClock, toMinute } from '@swm/shared/clock';
 import { LEFT_CLOSE_CODE, RoomConnection, type ConnectionStatus } from '@swm/shared/connection';
 import { isForwardedKey, fromFilm, isRelayable } from '@swm/shared/embed';
 import { pttLayoutCode } from './ui/ptt-key.ts';
@@ -5334,7 +5334,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   }
   /** Server time → the person's local clock, e.g. "Sat 21:00". */
   function scheduleTime(at: number): string {
-    return new Date(at - (clock.now() - Date.now())).toLocaleString(document.documentElement.lang || undefined, { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+    return new Date(toMinute(at - (clock.now() - Date.now()))).toLocaleString(document.documentElement.lang || undefined, { weekday: 'short', hour: '2-digit', minute: '2-digit' });
   }
   /** Plan a start at a local time (ms); converted to server time. */
   function scheduleAt(local: number): void {
