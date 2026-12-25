@@ -167,10 +167,15 @@ export function Chat({ state, dim, ground, width, height, scale, onOlder, onPers
         contentContainerStyle={[styles.content, { paddingBottom: Math.round(fade * 0.7) }, !ground && styles.inside]}
         initialNumToRender={20}
       />
-      {ground && <Svg width={width} height={fade} style={styles.fade} pointerEvents="none" accessible={false}>
-        <Defs><LinearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><Stop offset="0.3" stopColor={ground} /><Stop offset="1" stopColor={ground} stopOpacity="0" /></LinearGradient></Defs>
-        <Rect width={width} height={fade} fill="url(#fade)" />
-      </Svg>}
+      <Svg width={ground ? width : width + 2 * SIDE} height={fade} style={styles.fade} pointerEvents="none" accessible={false}>
+        <Defs>
+          <LinearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset={ground ? 0.3 : 0} stopColor={ground ?? color.night} stopOpacity={ground ? 1 : 0.9} />
+            <Stop offset="1" stopColor={ground ?? color.night} stopOpacity="0" />
+          </LinearGradient>
+        </Defs>
+        <Rect width={width + 2 * SIDE} height={fade} fill="url(#fade)" />
+      </Svg>
     </View>
   );
 }
