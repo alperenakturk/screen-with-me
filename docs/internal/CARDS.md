@@ -37,6 +37,15 @@ Two sessions never edit the same lines; the Planner splits work by files.
 
 (each session's state: `STATUS.md` "Task queue")
 
+### PARTY1. Party lights for the room (owner, 25 Dec 2026; 🔨 Developer lane A)
+- Why: the owner asked for new "modes" with a night-party feel, stylish and sweet, never cluttered.
+- Do: anybody switches the room's party lights on or off (`RoomSettings.party`, message `party`); everybody sees soft coloured light drift behind
+  the room's panels, never over a video, a face or a text. Switch: ⋯ More on a computer and tablet, the 😀 sheet on a phone; Settings → My
+  screen "Party lights" switches them off for me only.
+- Done when: it works as above, calm (no flashing, still with reduced motion), off again when everybody has left; Test Lab `party.lights`.
+- Tests: `protocol.test.ts`, e2e `modes` + `idle`, harness `party`, contrast page `party` (all themes).
+- Owner's pick: none needed. The phone app draws the same field in its own card.
+
 ### APP1. A real phone and tablet app: research, design direction, first designs (owner, 23 Dec 2026; 🔎 Research + 🎨 Design)
 - Why: the owner wants a real app for the App Store and Google Play ("not the web in an app version"), phone and tablet, Shorts full
   screen like Reels; hoped for during his mid-year break. It comes before 1.0 now, next to the store work.

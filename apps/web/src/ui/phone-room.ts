@@ -4,7 +4,7 @@ import { t, type I18nKey } from '../i18n.ts';
 import { debugHooks } from '../debug-lab.ts';
 import { flashHint } from './hint.ts';
 import { switchNote, watchCamVideo } from './cam-watch.ts';
-import type { SettingsSection } from './room-more.ts';
+import type { PartySwitch, SettingsSection } from './room-more.ts';
 // JS1: the English texts of this lazy chunk (i18n-more.ts).
 import '../i18n-more.ts';
 
@@ -33,6 +33,8 @@ export interface PhoneRoomDeps {
   /** The hidden 🎮 the games hall opens beside on the Games tab. Made by room.ts (card BUD2: this module loads only
    * once the phone layout turns on, but games/stage.ts takes its triggers when the room starts). */
   gamesButton: HTMLButtonElement;
+  /** Card PARTY1: the room's party lights switch (a row in the 😀 sheet). */
+  party: PartySwitch;
 }
 
 /** The settings categories the Me tab holds (the phone essentials). */
@@ -335,13 +337,17 @@ export function createPhoneRoom(deps: PhoneRoomDeps) {
     // Phone essentials (Planner, 13 Nov 2026): me, saving the room, sounds and the voice check, and About. Speed,
     // Recap, Film time, editing the Room rules and the font stay on computers and tablets.
     const sections = deps.settings.sections().filter((sec) => ME_SECTIONS.includes(sec.dataset.sec ?? ''));
-    lent = borrow(sections);
+    // Card PARTY1: of "My screen" only the party lights' own switch is for a phone too (off = not on this device).
+    const lights = $('#party-row')!;
+    lent = borrow([...sections, lights]);
     const cards: HTMLElement[] = [];
     for (const sec of sections) {
       const key = SECTION_TITLES[sec.dataset.sec ?? ''];
       const card = el('div', { class: 'ph-me-card', 'data-me-card': sec.dataset.sec ?? '' }, ...(key ? [el('h4', { class: 'ph-me-title' }, t(key))] : []), sec);
       cards.push(card);
     }
+    const view = el('div', { class: 'ph-me-card', 'data-me-card': 'view' }, el('h4', { class: 'ph-me-title' }, t('settings.secView')), el('div', { class: 'set-box' }, lights));
+    cards.splice(Math.max(0, cards.length - 1), 0, view);
     const extras = labRow();
     meBody.replaceChildren(deps.meHead(), ...cards, ...(extras.length ? [el('div', { class: 'ph-me-card' }, ...extras)] : []));
     deps.settings.setInPage(true);
@@ -476,9 +482,29 @@ export function createPhoneRoom(deps: PhoneRoomDeps) {
     $<HTMLButtonElement>('#chat-attach')?.click();
   });
   imageRow.classList.add('ph-tray-image');
+  // Card PARTY1: the room's party lights right under it: a full row of the sheet that already holds the room's fun. The
+  // press closes the sheet, so the lights are seen coming on.
+  const { party } = deps;
+  const partyRow = row('', t('party'), () => {
+    const locked = party.locked();
+    if (locked) return flashHint(partyRow, locked);
+    $<HTMLButtonElement>('.toolbar .react-open')?.click();
+    party.flip();
+  }, '–');
+  partyRow.classList.add('ph-tray-image', 'ph-tray-party');
+  partyRow.setAttribute('role', 'switch');
+  partyRow.firstElementChild!.classList.add('party-ball');
+  const drawPartyRow = () => {
+    partyRow.setAttribute('aria-checked', String(party.on()));
+    partyRow.querySelector('.ph-row-label')!.textContent = t('party');
+    partyRow.querySelector('.ph-row-end')!.textContent = t(party.on() ? 'settings.on' : 'settings.off');
+  };
+  drawPartyRow();
+  addEventListener('swm-party', drawPartyRow);
+  addEventListener('langchange', drawPartyRow);
   const placeImageRow = () => {
     const tray = trayBar?.querySelector('.react-tray');
-    if (tray && imageRow.parentElement !== tray) tray.append(imageRow);
+    if (tray && partyRow.parentElement !== tray) tray.append(imageRow, partyRow);
   };
   if (trayBar) new MutationObserver(placeImageRow).observe(trayBar, { childList: true, subtree: true });
   placeImageRow();

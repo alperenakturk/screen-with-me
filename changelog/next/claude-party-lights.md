@@ -1,0 +1,2 @@
+- New: party lights. Anyone in the room can switch them on, and everyone sees soft coloured light drift slowly behind the room, as if a mirror ball turned in a dark cinema. It never lies over the video or the chat's text. Find it under ⋯ More on a computer or tablet, and in the 😀 sheet on a phone.
+- The lights dim a little while the video is paused, stay still if your device asks for less motion, and go off by themselves once everyone has left. Don't want them? Settings → My screen → "Party lights" switches them off for you only.

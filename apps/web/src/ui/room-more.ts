@@ -11,6 +11,16 @@ export interface MoreItem {
   run: () => void;
   /** Dimmed (shown, not pressable) with this reason as its title. */
   dimmed?: string | null;
+  /** Card PARTY1: a switch (the row says On / Off at its end). */
+  on?: boolean;
+}
+
+/** Card PARTY1: the party lights' switch, as the room hands it to its menus. */
+export interface PartySwitch {
+  on: () => boolean;
+  /** Why I may not switch it (a host-only room), or null. */
+  locked: () => string | null;
+  flip: () => void;
 }
 
 /**
@@ -26,11 +36,14 @@ export function roomMoreItems(deps: {
   isHost: () => boolean;
   hasItem: () => boolean;
   desktop: boolean;
+  /** Card PARTY1: not on the film page (no room of ours to light there). */
+  party?: PartySwitch;
   /** Card MB: a keyboard is likely (a mouse is there); a touch-only tablet gets no shortcuts card. */
   keys?: boolean;
 }): MoreItem[] {
   // Card 6g.2 (owner: "not in two places"): on a computer the rail's 🎮 is the one way to the games; phones have no rail.
   const items: MoreItem[] = deps.desktop ? [] : [{ icon: '🎮', label: 'more.games', run: deps.games }];
+  if (deps.party) items.push({ icon: '', label: 'party', run: deps.party.flip, on: deps.party.on(), dimmed: deps.party.locked() });
   if (deps.isHost()) items.push({ icon: '⏰', label: 'more.filmTime', run: () => deps.openSettings('schedule') });
   items.push(
     { icon: '💾', label: 'more.save', run: () => deps.openSettings('room') },
@@ -59,6 +72,12 @@ export function createRoomMoreMenu(button: HTMLButtonElement, items: () => MoreI
     pop.replaceChildren(
       ...items().map((item) => {
         const row = el('button', { type: 'button', class: 'room-more-item', role: 'menuitem' }, el('span', { 'aria-hidden': 'true' }, item.icon), el('span', {}, t(item.label)));
+        if (item.on !== undefined) {
+          row.setAttribute('role', 'menuitemcheckbox');
+          row.setAttribute('aria-checked', String(item.on));
+          row.firstElementChild!.className = 'party-ball';
+          row.append(el('span', { class: 'room-more-end', 'aria-hidden': 'true' }, t(item.on ? 'settings.on' : 'settings.off')));
+        }
         if (item.dimmed) {
           row.setAttribute('aria-disabled', 'true');
           row.title = item.dimmed;

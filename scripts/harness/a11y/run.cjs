@@ -235,17 +235,17 @@ async function join(page) {
     // ⋯ More: Enter opens it on the first item, ↓ moves, Esc closes and returns to ⋯.
     await page.focus('#room-more');
     await page.keyboard.press('Enter');
-    await page.waitForFunction(() => document.activeElement?.getAttribute('role') === 'menuitem', null, { timeout: 8000 }).catch(() => {});
+    await page.waitForFunction(() => document.activeElement?.getAttribute('role')?.startsWith('menuitem'), null, { timeout: 8000 }).catch(() => {});
     const firstItem = await page.evaluate(() => document.activeElement?.getAttribute('role'));
     await page.keyboard.press('ArrowDown');
     const moved = await page.evaluate(() => {
-      const items = [...document.querySelectorAll('[role="menuitem"]')].filter((e) => e.getBoundingClientRect().width > 0);
+      const items = [...document.querySelectorAll('[role^="menuitem"]')].filter((e) => e.getBoundingClientRect().width > 0);
       return items.indexOf(document.activeElement);
     });
     await page.keyboard.press('Escape');
     await page.waitForTimeout(200);
     const back = await page.evaluate(() => document.activeElement?.id);
-    check(firstItem === 'menuitem' && moved === 1 && back === 'room-more', '⋯ More: focus on the first item, ↓ moves, Esc returns to ⋯', { firstItem, moved, back });
+    check(!!firstItem?.startsWith('menuitem') && moved === 1 && back === 'room-more', '⋯ More: focus on the first item, ↓ moves, Esc returns to ⋯', { firstItem, moved, back });
     await ctx.close();
   }
 
