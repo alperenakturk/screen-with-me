@@ -108,7 +108,8 @@ bridge to the player. Screens read `session.store` and call the session; no scre
 ## Shorts (step 4, `src/room/shorts/`)
 - **Two views** (`roomLayout`): `short` fills an upright phone's width, with a strip under it; `short-chat` is the smaller one
   with faces, buttons and chat. The small one also comes for a sheet, a table, the keyboard and a question's card, because
-  nothing of ours may lie on the video. A tablet and a lying phone keep one view.
+  nothing of ours may lie on the video. A tablet and a lying phone keep one view; on an upright tablet "Previous" and "Next"
+  stand under the Short. On a small phone the whole "Add" sheet scrolls (`low` in `find.tsx`), else the topics had no room.
 - **Moving on and back** (`session.next`, `session.prev`): the message names the item it is meant for (`from`), so two people who
   swipe together move the room once. My own player stops at once and waits for the answer; without one it goes back to where
   the room is. "Previous" is only certain when this phone has seen the Short before (`sureBack`); otherwise nothing turns
@@ -126,10 +127,13 @@ bridge to the player. Screens read `session.store` and call the session; no scre
   gets the picture.
 - **The look in which a Short never ends:** YouTube gives some Shorts another look, and there a video turns over to its start
   without the state "ended". `page.ts` (`watch`) sees the jump from the last 0.7 s to the first second, stops it and
-  says "ended" itself; a jump of ours to the end counts as the end too. Only up to 181 s (longer videos are no Shorts).
+  says "ended" itself; a jump of ours to the end counts as the end too. Only up to 181 s (longer videos are no Shorts), and
+  never while YouTube still tells of the video before (`old`) or knows no length yet: that once ended films nobody had seen.
+- **A room that stands past the video's end** (everybody's phone was locked): YouTube begins such a video at 0. `bridge.ts`
+  (`strayed`) takes that for a fresh start, not for a person's jump; the engine then brings it to the room's place, which is the end, and the next one comes.
 - **A row that never ends** (`shorts-feed.ts`): the room says what it follows (`RoomState.feed`), one person's phone or tab keeps the
   queue filled, by the same rules as the site's (`apps/web/src/ui/shorts-feed.ts`); when they leave, the first one still here goes on.
-  Topics (`topics.tsx` in "Add") use the site's daily pool, which costs no search. The queue says what runs and has "Stop".
+  With a locked queue it waits, and the queue says so. Topics (`topics.tsx` in "Add") use the site's daily pool, which costs no search. The queue says what runs and has "Stop".
 - **Small vibrations** on a turned page and in games: a switch in the settings (`unfelt` in `phone.ts`).
 - **Checked by** `npm run room` (moves, the row, the hand-over) and by hand on an emulator (plan, "What was measured").
 
