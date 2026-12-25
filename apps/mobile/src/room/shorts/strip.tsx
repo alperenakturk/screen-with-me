@@ -28,6 +28,7 @@ export interface StripProps {
   /** The page in the window. */
   at: number;
   pill: Pill;
+  /** Me last: where only one face fits, it is a friend's. */
   people: readonly Member[];
   /** Large letters: faces and a chat button, the words are one tap away. */
   big: boolean;

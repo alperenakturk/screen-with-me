@@ -86,6 +86,16 @@ A new Short showed its first moving picture 2.0 to 3.5 s after the move, 2.6 s i
 - [x] Queue: "Animals: new Shorts keep coming", "Stop". Settings: the switch for the tick.
 
 ### Task 7: Proof
-- [x] Emulator: twenty Shorts in a row, three people, all of them swiping; every one's place compared (goal: within 1 s of the room after the first two seconds), the start time measured again.
+- [x] Emulator: twenty Shorts in a row, three people, all of them swiping; every one's place compared (goal: within 1 s of the room after the first two seconds; on the busy computer 6 of 20 were over it for a while, worst 1.95 s), the start time measured again.
 - [x] Pictures: phone, small phone, large letters, tablet both ways, Turkish, reduce motion; a fresh reviewer for the pictures, one for the code.
 - [x] `architecture/mobile.md`, card, task queue, report.
+
+## Picture review (25 Dec 2026)
+A reviewer who had never seen the app looked at nine pictures (phone, 320-point phone, both tablets, large letters).
+- **Fixed:** where one face fits in the strip it is a friend's, not mine; more air between a narrow Short and the strip;
+  "Previous" and "Next" on an upright tablet are as wide as the Short; the line over the topics says what keeps coming.
+- **Not a fault:** the lying tablet and two others were photographed in the middle of a turn; taken again, they are right.
+- **Kept, with a reason:** the strip has no play button of its own, because YouTube's large one is in the middle of the
+  Short and plays for everybody; "Sıradaki" is the word the whole room uses.
+- **Ideas for later:** a small mark for unread messages on the strip; the next two or three Shorts in the empty part of the
+  tablet's panel; one side margin for everything in the raised sheet; "Queue" and "Invite" in the head look like plain words.

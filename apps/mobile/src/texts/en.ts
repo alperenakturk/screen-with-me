@@ -333,7 +333,7 @@ export const en = {
   'find.shorts': 'Shorts',
   'find.videos': 'Videos',
   'find.paste': 'Paste a link',
-  'find.topics': 'Or pick a topic, and they keep coming:',
+  'find.topics': 'Or pick a topic, and Shorts keep coming:',
   'find.topics.on': 'New Shorts are coming into the queue',
   'topic.popular': 'Popular',
   'topic.music': 'Music',

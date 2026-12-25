@@ -297,10 +297,13 @@ function phoneShort(f: Frame): Placed {
   const stripHeight = f.bigText ? 56 : 52;
   const room = f.floor - f.top;
   // Full width wherever the strip still fits under it; only a short old phone gets a narrower Short.
-  const h = Math.min((f.width * 16) / 9, room - stripHeight - 8);
+  const full = (f.width * 16) / 9;
+  const h = full <= room - stripHeight - 8 ? full : room - stripHeight - 12;
   const w = between((h * 9) / 16, VIDEO_MIN, f.width);
   const video = rect((f.width - w) / 2, f.top, w, h);
-  const strip = rect(12, bottom(video) + Math.floor((f.floor - bottom(video) - stripHeight) / 2), f.width - 24, stripHeight);
+  const spare = f.floor - bottom(video) - stripHeight;
+  // In the middle of what is left; where little is left, off the video rather than off the phone's own bar.
+  const strip = rect(12, bottom(video) + Math.max(Math.min(12, spare), Math.floor(spare / 2)), f.width - 24, stripHeight);
   return { ...EMPTY, faces: 'strip', faceSize: 50, video, strip };
 }
 
@@ -410,7 +413,7 @@ function tabletShort(f: Frame): Placed {
   const faceArea = rect(panel.x + 16, y + 10, panel.w - 32, f.button);
   const small = { ...EMPTY, faces: 'small' as const, faceSize: 48, top, video, faceArea };
   // Under the Short there is room for large buttons and who brought the room here; else they stand small under the faces.
-  const under = rect(video.x + (video.w - Math.min(video.w, 420)) / 2, bottom(video) + 18, Math.min(video.w, 420), f.button + 36);
+  const under = rect(video.x, bottom(video) + 16, video.w, f.button + 36);
   if (bottom(under) <= f.floor) return { ...small, tools: under, ...chatPanel(panel, f, bottom(faceArea) + 10) };
   const tools = rect(panel.x + 16, bottom(faceArea) + 8, panel.w - 32, f.button);
   return { ...small, tools, ...chatPanel(panel, f, bottom(tools) + 10) };

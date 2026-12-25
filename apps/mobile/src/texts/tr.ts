@@ -333,7 +333,7 @@ export const tr: Record<TextKey, string> = {
   'find.shorts': 'Shorts',
   'find.videos': 'Videolar',
   'find.paste': 'Link yapıştır',
-  'find.topics': 'Ya da konu seç, kendiliğinden gelsinler:',
+  'find.topics': 'Ya da bir konu seç, Shorts’lar arka arkaya gelsin:',
   'find.topics.on': 'Sıraya yeni Shorts geliyor',
   'topic.popular': 'Popüler',
   'topic.music': 'Müzik',

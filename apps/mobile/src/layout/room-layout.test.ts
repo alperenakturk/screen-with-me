@@ -102,6 +102,7 @@ describe('the drawn screens (mobile-app/screens.html)', () => {
     expect(l.video.w).toBeGreaterThanOrEqual(320);
     expect(l.video.w).toBeLessThan(375);
     expect(l.strip!.y + l.strip!.h).toBeLessThanOrEqual(667);
+    expect(l.strip!.y - l.video.y - l.video.h).toBeGreaterThanOrEqual(11);
     expect(roomLayout(small()).faces).toBe('small');
   });
 
@@ -120,8 +121,7 @@ describe('the drawn screens (mobile-app/screens.html)', () => {
   it('tablet upright: back and on stand under the Short, large and with words, wherever there is room for them', () => {
     const l = roomLayout(upright({ view: 'short' }));
     expect(l.tools!.y).toBeGreaterThanOrEqual(l.video.y + l.video.h + 16);
-    expect(l.tools!.w).toBeGreaterThanOrEqual(400);
-    expect(l.tools!.x + l.tools!.w / 2).toBeCloseTo(l.video.x + l.video.w / 2, 0);
+    expect([l.tools!.x, l.tools!.w]).toEqual([l.video.x, l.video.w]);
     expect(l.tools!.x + l.tools!.w).toBeLessThan(l.panel!.x);
     // With the keyboard up there is none: they go to the faces.
     const typing = roomLayout(upright({ view: 'short', keyboard: 430 }));
