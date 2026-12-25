@@ -66,7 +66,7 @@ export function NoticeBar({ notice, me, session, wide, onAdd, onSay }: NoticeBar
       );
     }
     case 'over': return line(notice.next
-      ? <Button small icon="next" label={t('say.over.next')} onPress={session.next} />
+      ? notice.mine && <Button small icon="next" label={t('say.over.next')} onPress={session.next} />
       : onAdd && <Button small icon="plus" label={t('say.over.add')} onPress={onAdd} />);
   }
 }

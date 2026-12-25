@@ -38,8 +38,9 @@ describe('what is said above the chat', () => {
 
   it('offers the next one, or to add one', () => {
     const next = { id: 'n', media: { kind: 'youtube', id: 'M7lc1UVf-VE' }, title: null, by: 'Sam' } as const;
-    expect(noticeOf(room({ player: { blocked: false, problem: null, over: true, page: 0, moving: null, shows: null }, queue: [next] }), false)).toEqual({ kind: 'over', next: true });
-    expect(noticeOf(room({ finished: true }), false)).toEqual({ kind: 'over', next: false });
+    expect(noticeOf(room({ player: { blocked: false, problem: null, over: true, page: 0, moving: null, shows: null }, queue: [next] }), false)).toEqual({ kind: 'over', next: true, mine: true });
+    expect(noticeOf(room({ finished: true, queue: [next], settings: { ...room().settings, hostOnly: true } }), false)).toEqual({ kind: 'over', next: true, mine: false });
+    expect(noticeOf(room({ finished: true }), false)).toEqual({ kind: 'over', next: false, mine: true });
   });
 
   it('says the film time until the room plays: also with no video, and never over the end of one', () => {
