@@ -11,6 +11,8 @@
  *   only), then writes whether the room is paused and marked idle and whether "▶ Continue" shows. `past`: the playing
  *   room's place moves 12 hours on (`idle-past`): the room must move on or empty by itself. `fast`: this room pauses
  *   itself 3 s after the last person leaves (for leaving and coming back by hand).
+ * - `party.lights` (card PARTY1): what the party lights do on this screen; `on` / `off` presses the room's switch first,
+ *   where a person finds it (⋯ More, a phone's 😀 sheet).
  */
 import { fitRate, PRESET_RATES, stepRateFor } from '@swm/shared/protocol';
 import { debugRoom, labFail } from '../debug-lab.ts';
@@ -65,6 +67,34 @@ export async function roomIdle(arg?: string): Promise<string> {
     idle: !!state?.idle,
     position: state ? Math.round(state.position) : null,
     continue: !!card && card.getClientRects().length > 0,
+  });
+}
+
+export async function partyLights(arg?: string): Promise<string> {
+  const root = document.documentElement;
+  const want = arg?.trim();
+  if (want === 'on' || want === 'off') {
+    const more = document.getElementById('room-more');
+    const sheetRow = document.querySelector<HTMLElement>('html.ph-room .ph-tray-party');
+    if (!sheetRow) more?.click();
+    const row = sheetRow ?? document.querySelector<HTMLElement>('.room-more-pop:not([hidden]) [role="menuitemcheckbox"]');
+    if (!row) throw labFail({ en: 'no party lights switch here', tr: 'burada parti ışıkları düğmesi yok' });
+    if ((row.getAttribute('aria-checked') === 'true') !== (want === 'on')) row.click();
+    else if (!sheetRow) more?.click();
+    // A phone's row closes its open sheet; pressed from here the sheet was shut, so shut it again.
+    document.querySelector<HTMLElement>('.toolbar .react-open[aria-expanded="true"]')?.click();
+    for (let i = 0; i < 40 && root.classList.contains('party-on') !== (want === 'on'); i++) await sleep(100);
+  }
+  const layer = document.querySelector<HTMLElement>('.party-lights');
+  const moving = layer?.getAnimations({ subtree: true }).filter((a) => a.playState === 'running' && a instanceof CSSAnimation) ?? [];
+  return JSON.stringify({
+    lit: root.classList.contains('party-on'),
+    layer: layer ? layer.className : null,
+    behind: layer ? getComputedStyle(layer).zIndex === '-1' && getComputedStyle(layer).pointerEvents === 'none' : null,
+    shows: !!layer && layer.getClientRects().length > 0,
+    moving: moving.length,
+    fastest: moving.length ? Math.min(...moving.map((a) => Number(a.effect?.getTiming().duration) / 1000)) + ' s' : null,
+    forMe: localStorage.getItem('opt:party') !== '0',
   });
 }
 

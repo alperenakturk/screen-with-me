@@ -589,6 +589,8 @@ const en = {
   'phone.turnNote.why': 'Only the video plays sideways.',
   'phone.more.invite': 'Invite',
   'more.button': 'More',
+  party: 'Party lights',
+  'party.d': 'Soft coloured light behind the room when someone turns it on; switched off here, only you don’t see it',
   'more.games': 'Games',
   'more.filmTime': 'Film time',
   'more.save': 'Save the room',

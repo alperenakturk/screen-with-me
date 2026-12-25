@@ -693,6 +693,10 @@ jobs:
       # everyone, loop and the open room rules for guests, no idle <video> in the page.
       - name: Shorts and room leftovers (ROOM2)
         run: node scripts/harness/room2/run.cjs http://localhost:8787
+      # Card PARTY1: the party lights: the switch (⋯ More, a phone's 😀 sheet), on for everyone and said once, not one pixel
+      # on the player, calm and still where it must be, off for me only (EN + TR).
+      - name: Party lights
+        run: node scripts/harness/party/run.cjs http://localhost:8787
 
       - name: Server log (on failure)
         if: failure()

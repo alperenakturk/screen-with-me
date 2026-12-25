@@ -1022,6 +1022,8 @@ export const tr: Record<I18nKey, string> = {
   'phone.more.invite': 'Davet et',
   'phone.more.copied': 'Davet linki kopyalandı',
   'more.button': 'Diğer',
+  party: 'Parti ışıkları',
+  'party.d': 'Biri açınca odanın arkasında yumuşak renkli ışık; buradan kapatırsan yalnızca sen görmezsin',
   'more.games': 'Oyunlar',
   'more.filmTime': 'Film saati',
   'more.save': 'Odayı kaydet',

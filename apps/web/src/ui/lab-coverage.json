@@ -79,8 +79,8 @@
     },
     "look": {
       "title": { "en": "Themes and fonts", "tr": "Temalar ve yazı tipleri" },
-      "files": ["apps/web/src/themes.ts", "apps/web/src/fonts.ts"],
-      "hooks": ["themes", "fonts"]
+      "files": ["apps/web/src/themes.ts", "apps/web/src/fonts.ts", "apps/web/src/ui/party.ts"],
+      "hooks": ["themes", "fonts", "party"]
     },
     "site": {
       "title": { "en": "Home page, invite, help and feedback", "tr": "Ana sayfa, davet, yardım ve geri bildirim" },
@@ -172,6 +172,7 @@
     "SYNC2": "video",
     "ROOM-IDLE": "room-idle",
     "ROOM-POLISH": "polish",
+    "PARTY1": "party",
     "JS1": "none: no behaviour change (lazy chunks only); the moved Test Lab hooks still answer through lazyLabHooks (lab-sweep, test-lab and the cam / voice harnesses run them)"
   }
 }
