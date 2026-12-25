@@ -4614,10 +4614,11 @@ leaves room; check at 1366, 1920 and a phone. Each card: Test Lab hook, harness 
   window; the How-to-play card's words stay readable there (`snack-special` failed on them locally). Answered: Five Frames'
   cells were already centred at every size; the 796 × 460 check looked at a place a side game never plays in (its own
   window only, since 0.9.97.114), an upright tablet part replaces it. Harnesses: `garden`, `five-frames` (works out the
-  day's word itself, no Vite) in CI games, `snack-bar` in game-windows; `side-games-polish` was already back (CI13). Their
+  day's word itself, no Vite) and `snack-bar` in CI game-windows (the games job was at its 20 min; its limit is 25 now); `side-games-polish` was already back (CI13). Their
   pictures are no longer tracked in git. First look (15 findings): fixed the squashed tickets on an upright tablet, the
   first stand hidden at 1366 × 657, the day's "×2" cut beside a long name, the decorations' cut names, the game showing
-  through the badge wall and the popcorn machine under the ▶ pill; the rest answered in the PR.
+  through the badge wall and the popcorn machine under the ▶ pill; the rest answered in the PR. CI found one more fault: on
+  a slow connection a Classics pick opened the How to play cards of the board before it (they wait for the answer now).
 
 ### SYNC2. YouTube in step to about a tenth of a second (24 Dec 2026; 🔨 Developer lane B)
 - Why: small gaps were closed only for our own `<video>` players; on YouTube two people stayed up to a second apart for the whole video.

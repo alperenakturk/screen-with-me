@@ -5,13 +5,13 @@ The Planner's working memory, so a fresh Planner session can continue without th
 rules stay in `CLAUDE.md`, cards in `CARDS.md` / `cards-games.md` / `cards-proposed.md`, the owner's lists in `STATUS.md`.
 
 ## State on 25 Dec 2026 (local main session, night)
-- **Five pull requests from the owner's "yes, fix them" and "go on with all the work" (24 Dec), tried together: they merge without
-  a conflict.** #1101 EC2 + CI17 ("Video ended" over Settings, the shaky checks), #1102 E9-9 (the extension keeps the site's
+- **Five pull requests from the owner's "yes, fix them" and "go on with all the work" (24 Dec), each green, tried together.** #1101 EC2 + CI17 ("Video ended" over Settings, the shaky checks), #1102 E9-9 (the extension keeps the site's
   settings in its own database, behind its background), #1103 wrangler 4.177.0 (`npm audit`: 0), #1104 CI14 (the "Join voice"
   press right after the film page comes back; the `e2e` job was at its 20 min limit, three site checks moved to `site`),
-  #1105 GL10 (side games). Merge them in this order once green, then check the deploy and the live version.
-- After #1101 and #1104 are in: delete the two finished cards that touch their lines, GL10 in `CARDS.md` and "Ops: wrangler's
-  local test server dependency" in `cards-proposed.md` (both are already in `archive/cards-done.md`).
+  #1105 GL10 (side games). Merged in this order, #1101 first (25 Dec); this file's PR (#1106) goes last.
+- After #1104 is in: delete the finished card GL10 in `CARDS.md` (it touches #1104's lines; already in `archive/cards-done.md`).
+- The phone app's step 2, Safety (APP6), is on main (#1100, the app's own session); the next step is his pick (Shorts or voice).
+- Two checks that failed now and then have no found cause (ROOM2's hang, the Classics switch): a time limit and evidence lines.
 - In the owner's main checkout `scripts/harness/garden/garden-*.png` show as modified (a harness wrote over them); #1105
   takes them out of git, so `git pull` stops there until they are restored (`git checkout -- scripts/harness/garden`).
 - After #1102 is live the owner updates the extension in his Chrome once; his settings move over by themselves.
