@@ -13,7 +13,9 @@ rules stay in `CLAUDE.md`, cards in `CARDS.md` / `cards-games.md` / `cards-propo
   shows the picked minute; a Sea Battle check follows the shuffled fleet), #1111 (party lights, pinned moments and the film time in the app, APP8 /
   APP9 / APP10, and what a fresh look at the pictures found). #1111 holds the commits of #1109 and #1110: rebase it onto main once
   both are in. The app of #1111 needs #1110 live for the lights; pins and film time work with the server of today.
-- 📱 The app's session is on Shorts (APP7, `claude/app-shorts`); it rebases onto main after #1109 and uses `ask` / `tell` instead of `Alert`.
+- 📱 **Shorts in the app (APP7) is finished on the emulator**, no pull request yet: `claude/app-shorts-next` = Shorts joined with #1111 (its state `dd9d8ed9`).
+  Once #1109 and #1111 are in main: a new branch from main with only `git diff dd9d8ed9 claude/app-shorts-next`, tests, PR. A room rule on the server that this
+  work turned up was told to the owner in the chat (25 Dec); the session's own handover note has it.
 - #1111 also makes the sources check wait for the queue's count (it failed once in CI after a fixed 0.8 s; whether the count was late or lost is
   not known: if it fails again after 5 s, it was lost, look at the site). Film time was seen starting the video by itself on the emulator.
 - **Not tried yet:** the lights' smoothness on a real phone (measured only on the emulator: eight small steps a second), an iPhone.
