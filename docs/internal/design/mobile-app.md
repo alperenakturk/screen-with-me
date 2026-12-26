@@ -223,12 +223,46 @@ Show him the same three phone screens per direction (home, Short, Short with cha
 | Question | Pick |
 |---|---|
 | The app's id in the stores | `com.moviemigo.client`, set after he has bought `moviemigo.com` (it can never change) |
-| First screen, Turkish sentence | "Arkadaşının yanına otur." |
+| First screen, Turkish sentence | "Arkadaşının yanına otur." (**changed on 27 Dec:** "Ayrı ekranlar, aynı an.") |
 | The three screens nobody drew (a video that does not open, taken out of the room, an empty room) | Stay as built |
 | The button to the games | Inside "Add", as its second page; no new button on the room's screen |
 | How the app should feel | Beautiful, with a style of its own, and as sweet as the site. No tiny menus, nothing squeezed together, nothing that bursts when a feature is added |
 
 What the last line became (card APP8, `architecture/mobile.md` "The screens"): seats that stay, a dock with words, a tray of large reactions, questions on our own card, the ticket after an evening.
+
+**Added on 27 Dec 2026: his answers to the page of choices** (all 29; every option with its demo: `mobile-app/choices/`; cards: `../cards-app.md`):
+
+| Question | Pick | Card |
+|---|---|---|
+| The light on whoever talks | **A real torch:** soft light, the same in the small strip | APP11 |
+| Does it fall on whoever writes too? | Yes, for three seconds | APP11 |
+| Nobody talks | The light waits at the edge: a thin line under the film, comes down to whoever speaks | APP11 |
+| Reactions | On the face of whoever sent them | built |
+| Chat | **Like subtitles:** the last words large, older ones smaller; while writing it becomes a list | APP12 |
+| Small helps (all six) | Undo a jump; "Alex picked this"; a colour for everybody; one minute; will it open for everybody?; something is wrong | APP12 (colour), APP16, APP18 |
+| Icon on the phone | **Stub's face** (we had proposed the logo) | APP13 |
+| First screen, Turkish sentence | **"Ayrı ekranlar, aynı an."** The English one stays "Pick a seat next to a friend." | APP13 |
+| Invitation | Torn from the side | APP13 |
+| Can the light on the first screen be turned? | Yes, with the finger and by a tap on a room | APP13 |
+| Colours of the boards | Night colours | built |
+| Video during a board game on a phone | Stays above the board. His note: "whoever wants should be able to make it full screen, if that does not hurt the UI" | APP14 |
+| From one Short to the next | A roll of tickets, with who moved on between two | APP15 |
+| The video while you wait for a friend | Waits; starts with 3-2-1 when the friend is in | APP16 |
+| Choose what to watch with cards | Yes; the first card both say yes to starts at once with 3-2-1 | APP17 |
+| A friend's phone falls behind | Their face steps back, the reason under it | APP18 |
+| A phone the room does not know | Comes in, with "first time here" beside it | APP18 |
+| House lights when the video is paused | Yes; the microphone only for those who switched that on in the settings | APP19, microphone: APP22 |
+| Holding hands from afar | Yes, only in a room of two | APP20 |
+| Sounds | **The foyer:** a ticket is punched, a bell rings, the curtain opens (we had proposed the dry wooden ticks) | APP21 |
+| Whispering | Yes, and the room sees that you whisper | APP22 (voice) |
+| When does the voice end after the last video? | After half an hour | APP22 (voice) |
+| A friend's face grows during a Short I sent | Yes, only when I tap | APP22 (cameras) |
+| The site's other games | Snack Bar and Window Garden later, made to fit here; poker (Last Heart) stays out "if it makes trouble", and it does: the stores' age limits | APP23 |
+| Games in the room | Inside "Add", beside "Watch" | built |
+| The three screens nobody drew | Stay as built | built |
+| The app's id | `com.moviemigo.client`, once he has the domain | waits for him |
+| You missed two minutes | **Not wanted** | none |
+| The game "Who sent this?" | **Not wanted** | none |
 
 **What other apps do with chat** (their App Store pictures, 23 Dec 2026, looked at one by one): Hearo, Wever, Teleparty, Turtle, Watch Together, Sync Player and Twitch all put the
 video on top and the chat right under it; Hearo and Watch Together show it with the keyboard open too. Instagram's comments come up from below and cover the lower half of the reel. We take Instagram's movement and the

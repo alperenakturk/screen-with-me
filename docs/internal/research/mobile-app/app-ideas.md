@@ -4,6 +4,7 @@
 without an account), written by three separate readers: being together and play, ease and sync, look and motion. This is what
 became of them. The study itself stays private; nothing here names or copies a product. Card APP5.
 The owner answers on the page of choices (`docs/internal/design/mobile-app/choices/`); **nothing below is decided until he does.**
+**He did on 27 Dec 2026:** all of "With a working demo" except "The part you missed" and "Who sent this?", and all six small ones (`../../design/mobile-app.md` §9, cards APP11 to APP23).
 
 How they were judged: does it make two friends feel closer or save them a nuisance; does it work with a phone in the hand; is it
 allowed over and beside YouTube; is it small enough; can it hurt or annoy somebody. "New" means: not found in the study, which

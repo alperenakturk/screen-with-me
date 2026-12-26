@@ -133,7 +133,8 @@ repository) and photographed. What only a real phone can show (haptics, smoothne
 
 ## 9. Questions for the owner
 
-On the owner's page of choices since 24 Dec 2026, with pictures.
+**Answered on 27 Dec 2026:** games live in "Add" beside "Watch" (built); on a phone the video stays above a board, and whoever wants can give the board the whole screen (card APP14; Draw & Guess, Quiz and the duel rest it as
+before, there is no room); night colours (built); Snack Bar and Window Garden come later, redrawn for a phone (APP23); Last Heart stays out. "Who sent this?" is not wanted. The questions as they were asked:
 
 | Question | Recommendation |
 |---|---|

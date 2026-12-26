@@ -1,6 +1,7 @@
 # The page of choices (24 Dec 2026)
 
 Working demos of the app for the owner, who picks by trying. Card APP5. Not product code: nothing here is shipped.
+**Answered on 27 Dec 2026** (`../../mobile-app.md` §9). The demos stay as the reference for the cards APP11 to APP23: each names its demo.
 
 - `node build.mjs` puts everything into `dist/`; `node shot.cjs <folder> [question ids] [--w=390]` looks at it (needs Playwright, plays no sound).
 - `questions.js`: the questions, in Turkish, because the page is only for the owner. A question's `id` never changes: his answers are kept under it.
