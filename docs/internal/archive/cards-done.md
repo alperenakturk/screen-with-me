@@ -4857,4 +4857,4 @@ leaves room; check at 1366, 1920 and a phone. Each card: Test Lab hook, harness 
 - What: the last words large, older ones smaller (`chat-subtitles`); touching the field turns it into the list there is today, so does scrolling back. Every person has a colour of their own for the name, the same on every phone in the
   room; gold stays for talking and the main button.
 - Done when: long words, Turkish and letters at 200 % keep two lines on the smallest phone; every colour has 4.5:1; nobody's colour changes when somebody leaves.
-- Done: PR_LINK_12
+- Done: PR_LINK (27 Dec 2026). `architecture/mobile.md` "The chat looks like a film's subtitles", "Everybody's name has a colour". Tried on an emulator: large phone, 360 × 640, letters at 130 % and 200 %, party lights, a very long Turkish word, emoji alone, holding a line, a reaction, pull, tap, back, typing. A fresh reviewer's points: the closing arrow got its words, a small arrow stays where the button has no room, an emoji alone shows its sender in the list; kept as they are: the newest line on top (he picked it so), the waiting light while typing. Not tried on a real phone.

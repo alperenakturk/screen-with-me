@@ -1,0 +1,1 @@
+- The privacy page says what a room keeps to give everybody's name a colour of its own (seen in the phone app, which is not out yet).
