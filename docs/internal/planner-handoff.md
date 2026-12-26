@@ -4,6 +4,13 @@ The Planner's working memory, so a fresh Planner session can continue without th
 "keep contexts small, everything needed must be in the repo"). The Planner rewrites this file at every handoff;
 rules stay in `CLAUDE.md`, cards in `CARDS.md` / `cards-games.md` / `cards-proposed.md`, the owner's lists in `STATUS.md`.
 
+## State on 26 Dec 2026, evening (local main session)
+- **SYNC4 (the owner: "fix it then"):** a press on our own play button counts while YouTube loads. This file came with its pull request.
+- **Found on the way, for the owner's go:** SYNC5 (`CARDS.md` Proposed): joining a paused room can start the video for everybody.
+- **The app for the owner's phone:** a release build of main (40f392b2, arm64, public test key, so only for the owner) is in the owner's own Drive;
+  the owner tries it. What the owner reports goes first.
+- Live: 0.9.97.350 (everything up to #1116), tests green. The open questions to the owner are unchanged.
+
 ## State on 25 Dec 2026, noon (local main session; the owner's computer goes off after it)
 - **Shorts in the app (APP7) has its pull request** (this file came with it): Shorts joined with #1111, plus "Next" only for whoever may
   steer the room. App tests and `npm run room` pass against a server with HOST2.

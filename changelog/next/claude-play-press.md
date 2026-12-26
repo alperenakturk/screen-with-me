@@ -1,0 +1,2 @@
+- YouTube: pressing our play button, Space or K in a paused room now starts the video, on a slow connection too. Before, the press was often lost while YouTube was still loading.
+- Pausing or playing with Space or K right after jumping with ← / → counts now.

@@ -3,7 +3,7 @@ import { ServerClock } from './clock.ts';
 import type { PlayerAdapter, PlayerEvent } from './player.ts';
 import type { ClientMessage, PlaybackState } from './protocol.ts';
 import { expectedPosition, SHORT_LEAD_MS } from './protocol.ts';
-import { SyncEngine } from './sync-engine.ts';
+import { PLAY_PRESS_MS, SyncEngine } from './sync-engine.ts';
 import { createTwitchControl, TWITCH_CMD, type TwitchControl } from './twitch-player.ts';
 
 /** Gerçek oynatıcı gibi davranan sahte oynatıcı. Zaman sadece `run` ile ilerler. */
@@ -1807,6 +1807,160 @@ describe("card SYNC3: a pause pressed right after someone else's jump (YouTube)"
     await run(1500);
     expect(sent).toEqual([]);
     expect(player.paused).toBe(true);
+  });
+});
+
+describe('card SYNC4: play and pause from our own controls (YouTube)', () => {
+  /** As YouTube does it: told to play it says "not paused" at once, but moves (and says "play") only once it has loaded. */
+  let loadMs: number;
+  const kinds = () => sent.map((m) => m.t);
+  const paused = (over: Partial<PlaybackState> = {}) => state({ paused: true, position: 100, ...over });
+
+  beforeEach(async () => {
+    loadMs = 700;
+    let load: ReturnType<typeof setTimeout> | undefined;
+    player.seekNoise = true;
+    player.time = 100;
+    player.play = async () => {
+      if (!player.autoplayAllowed) return 'blocked' as const;
+      if (!player.paused) return 'ok' as const;
+      player.paused = false;
+      player.stalled = true;
+      load = setTimeout(() => {
+        player.stalled = false;
+        player.emit('play');
+      }, loadMs);
+      return 'ok' as const;
+    };
+    const pause = player.pause;
+    player.pause = () => {
+      clearTimeout(load);
+      player.stalled = false;
+      pause();
+    };
+    engine.receive(paused());
+    engine.attach(player);
+    await run(2000);
+    sent = [];
+  });
+
+  it.each([50, 300, 700, 3000, 9000])('a press counts when the video loads for %i ms, wherever the tick stands', async (ms) => {
+    loadMs = ms;
+    for (const phase of [0, 150, 300, 450]) {
+      await run(phase);
+      expect(engine.requestPlay(true)).toBe(true);
+      await run(ms + 1000);
+      expect(kinds()).toEqual(['play']);
+      expect(player.paused).toBe(false);
+      expect(player.time).toBeGreaterThan(100.5);
+      engine.receive(paused({ updatedAt: Date.now() }));
+      await run(2000);
+      expect(player.paused).toBe(true);
+      sent = [];
+    }
+  });
+
+  it('the room starts from where my video stood, not from where it would be by now', async () => {
+    engine.requestPlay(true);
+    await run(1000);
+    expect((sent[0] as { position: number }).position).toBeCloseTo(100, 1);
+  });
+
+  it('pressed again while it loads: it stays paused and nobody hears a thing', async () => {
+    engine.requestPlay(true);
+    await run(300);
+    engine.requestPlay(false);
+    await run(4000);
+    expect(sent).toEqual([]);
+    expect(player.paused).toBe(true);
+  });
+
+  it('somebody else starts the room meanwhile: no second start, and their pause after it holds', async () => {
+    loadMs = 3000;
+    engine.requestPlay(true);
+    await run(500);
+    engine.receive(state({ position: 100, updatedAt: Date.now() }));
+    await run(500);
+    engine.receive(paused({ updatedAt: Date.now() }));
+    await run(5000);
+    expect(sent).toEqual([]);
+    expect(player.paused).toBe(true);
+  });
+
+  it('somebody jumps in the paused room meanwhile: the press still counts', async () => {
+    engine.requestPlay(true);
+    await run(200);
+    engine.receive(paused({ position: 300, updatedAt: Date.now() }));
+    await run(2000);
+    expect(kinds()).toEqual(['play']);
+    expect((sent[0] as { position: number }).position).toBeCloseTo(300, 0);
+  });
+
+  it('another video comes meanwhile: the press was for the one before', async () => {
+    loadMs = 3000;
+    engine.requestPlay(true);
+    await run(500);
+    engine.receive(paused({ item: { ...state().item!, id: 'item2' }, position: 0, updatedAt: Date.now() }));
+    await run(5000);
+    expect(sent).toEqual([]);
+    expect(player.paused).toBe(true);
+  });
+
+  it('a refused start is forgotten: a video that starts on its own later is paused again', async () => {
+    player.autoplayAllowed = false;
+    engine.requestPlay(true);
+    await run(500);
+    player.autoplayAllowed = true;
+    void player.play();
+    await run(400);
+    await run(600);
+    expect(sent).toEqual([]);
+    expect(player.paused).toBe(true);
+  });
+
+  it('a video that never loads is given up after a while', async () => {
+    loadMs = 60_000;
+    engine.requestPlay(true);
+    await run(PLAY_PRESS_MS - 1000);
+    expect(player.paused).toBe(false);
+    await run(2000);
+    expect(player.paused).toBe(true);
+    expect(sent).toEqual([]);
+  });
+
+  it('nobody pressed: a video that starts loading on its own in a paused room is still paused', async () => {
+    void player.play();
+    await run(3000);
+    expect(sent).toEqual([]);
+    expect(player.paused).toBe(true);
+  });
+
+  it.each([100, 400, 800])('play %i ms after my own jump counts', async (ms) => {
+    loadMs = 50;
+    engine.requestSeek(5);
+    await run(ms);
+    engine.requestPlay(true);
+    await run(3000);
+    expect(kinds()).toEqual(['seek', 'play']);
+    expect(player.paused).toBe(false);
+  });
+
+  it.each([100, 400, 800])('pause %i ms after my own jump counts', async (ms) => {
+    engine.receive(state({ position: 100, updatedAt: Date.now() }));
+    await run(3000);
+    sent = [];
+    engine.requestSeek(5);
+    await run(ms);
+    engine.requestPlay(false);
+    await run(3000);
+    expect(kinds()).toEqual(['seek', 'pause']);
+    expect(player.paused).toBe(true);
+  });
+
+  it('does nothing without a player', () => {
+    engine.detach();
+    expect(engine.requestPlay(true)).toBe(false);
+    expect(sent).toEqual([]);
   });
 });
 

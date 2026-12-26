@@ -4200,10 +4200,17 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   }
 
   // ---- Tam ekran: sadece video kalır, fare oynayınca kontroller ve hızlı mesaj belirir. ----
+  /** Card SYNC4: play / pause from our own controls: through the engine, so a press counts while the video still loads. */
+  const press = (play: boolean) => {
+    if (engine.requestPlay(play)) return;
+    if (play) void current?.player.play();
+    else current?.player.pause();
+  };
   const fullscreen = createFullscreen({
     shell: isShell,
     theater: $('#theater'),
     getPlayer: () => current?.player ?? null,
+    press,
     // Our bar is the remote only for Shorts and the sync test; everything else keeps its own controls (option A) and
     // gets the dock in fullscreen.
     ownControls: () => current?.own === true,
@@ -4298,9 +4305,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       theater: $('#theater'),
       togglePlay: () => {
         const player = current?.player;
-        if (!player) return;
-        if (player.isPaused()) void player.play();
-        else player.pause();
+        if (player) press(player.isPaused());
       },
       react: (emoji) => send({ t: 'react', emoji }),
       tell: (op, value) => send(value === undefined ? { t: 'tv', op } : { t: 'tv', op, value }),

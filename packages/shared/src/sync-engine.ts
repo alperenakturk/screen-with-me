@@ -59,6 +59,11 @@ export const SETTLE_NEAR_SECONDS = 5;
 export const SETTLE_CONFIRM_MS = 1500;
 /** Night 17 Dec 2026: how long after a play a player that muted itself (Vimeo, sound refused) is still found muted. */
 export const SELF_MUTE_CHECK_MS = 1500;
+/**
+ * Card SYNC4: for this long after a press on our own play button a video that still loads is left loading in a paused
+ * room, and the play it then reports is the person's. After that it is given up: paused again, like before.
+ */
+export const PLAY_PRESS_MS = 15_000;
 /** Night 17 Dec 2026: ← / → pressed again within this long builds on the last jump's target (YouTube's player still
  * reports the old time for a moment after a seek, so six quick → gave +5 s instead of +30 s). */
 export const KEY_SEEK_CHAIN_MS = 1500;
@@ -235,6 +240,8 @@ export class SyncEngine {
   private crept = 0;
   private firstPlayAt: number | null = null;
   private stuckReported = false;
+  /** Card SYNC4: play or pause pressed on our own controls, until the player answers it (see `requestPlay`). */
+  private press: { play: boolean; wall: number } | null = null;
 
   constructor(private readonly options: SyncEngineOptions) {
     this.wallNow = options.wallNow ?? (() => performance.now());
@@ -296,6 +303,7 @@ export class SyncEngine {
     if (this.player !== null && this.stepping(this.player)) this.clearNudge(this.player, this.state);
     this.player = null;
     this.started = false;
+    this.press = null;
   }
 
   /**
@@ -361,6 +369,8 @@ export class SyncEngine {
         return;
       }
     }
+    // SYNC4: the room plays by now, or shows another video: nothing is left of my press.
+    if (this.press?.play && (!state.paused || state.item?.id !== this.state?.item?.id)) this.press = null;
     const rateChanged = this.state !== null && this.state.rate !== state.rate;
     this.state = state;
     if (rateChanged) this.nudgeRate = null;
@@ -420,6 +430,29 @@ export class SyncEngine {
     this.seekTo(target);
     this.localChange('seek', { position: target });
     return true;
+  }
+
+  /**
+   * Card SYNC4: play / pause from our own controls (the button, K / Space, the TV's remote): the person's, like a press on
+   * the player's own button. The room hears it when the player does it. YouTube says "not paused" while it still loads
+   * and "play" only when it moves: without this the tick paused it in between and the press was lost. Nor is the answer
+   * taken for the noise of my own jump a moment before. False without a player (the caller tells it itself).
+   */
+  requestPlay(play: boolean): boolean {
+    const player = this.player;
+    if (player === null || this.state === null || this.state.item === null) return false;
+    const press = (this.press = { play, wall: this.wallNow() });
+    if (play) {
+      void player.play().then((result) => {
+        if (result === 'blocked' && this.press === press) this.press = null;
+      });
+    } else player.pause();
+    return true;
+  }
+
+  /** SYNC4: is a press of mine still waiting for the player to do it? (A pause is done at once or not at all.) */
+  private pressed(play: boolean): boolean {
+    return this.press?.play === play && this.wallNow() - this.press.wall < (play ? PLAY_PRESS_MS : PROGRAMMATIC_WINDOW_MS);
   }
 
   /** "Herkesi bana eşitle": kendi oynatıcımın konumunu odaya yayar. */
@@ -555,7 +588,7 @@ export class SyncEngine {
     if (Math.abs(gap) > seekThreshold && !this.lateStart(state, player, gap)) this.seekTo(target);
 
     if (state.paused) {
-      if (!player.isPaused()) {
+      if (!player.isPaused() && !this.pressed(true)) {
         this.command('pause');
         player.pause();
       }
@@ -614,8 +647,11 @@ export class SyncEngine {
     const state = this.current();
     if (player !== this.player || state === null) return;
     if (event === 'ratechange' && this.step !== null && this.answersStep(player, state, this.step)) return;
+    // SYNC4: the answer to a press on our own controls is the person's, whatever else is expected or settling.
+    const mine = event !== 'ratechange' && this.pressed(event === 'play');
+    if (mine) this.press = null;
     // Bizim komutumuzun beklenen sonucu mu? Öyleyse yok say.
-    if (this.wallNow() < this.programmaticUntil && this.expected[event] > 0) {
+    if (!mine && this.wallNow() < this.programmaticUntil && this.expected[event] > 0) {
       this.expected[event]--;
       // SYNC3: a play / pause the room does not have, after a press that came after our seek, is the person's.
       if (event !== (state.paused ? 'play' : 'pause') || !this.calmSeek || !player.pressed?.()) return;
@@ -625,7 +661,7 @@ export class SyncEngine {
     // A person's own play / pause holds; the widget's flap (a pause and a play back) does not: so a play / pause in those
     // seconds counts only if the player still differs from the room `SETTLE_CONFIRM_MS` later (meanwhile the tick does
     // not correct it, as while a YouTube pause waits).
-    if (this.wallNow() < this.noiseUntil && (event === 'play' || event === 'pause')) {
+    if (!mine && this.wallNow() < this.noiseUntil && (event === 'play' || event === 'pause')) {
       if (event === 'play' && this.autoplayBlocked) this.clearAutoplayBlocked();
       if (this.pauseTimer !== null) return;
       this.pauseTimer = setTimeout(() => {
@@ -757,6 +793,7 @@ export class SyncEngine {
 
     // 2) Oynatıcı odadan farklı durumda kaldıysa (otomatik oynatma, oynatıcı tuhaflıkları) düzelt.
     if (state.paused && playing) {
+      if (this.pressed(true)) return; // SYNC4: it loads because I pressed play
       this.command('pause');
       player.pause();
       return;

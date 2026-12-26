@@ -5,6 +5,7 @@
 //   - the chat box: Space and T are typed, nothing else happens;
 //   - Five Frames open, focus NOT on its board: letters (T too) go into the word, Space still plays / pauses, → seeks;
 //   - the Shorts view: ↓ is "next Short", Space plays / pauses;
+//   - card SYNC4: on a slow line one press is enough, also right after a ← / → (it was lost while YouTube loaded);
 //   - Test Lab `keys.map` prints the table (typing > dialogs > game > room);
 //   - card SET1b: an empty room puts the cursor in the search box; when someone else starts a video it leaves the box
 //     and Space works; someone who joins a room with a video loaded gets no cursor there and Space works at once.
@@ -31,9 +32,9 @@ async function until(fn, ms = 8000) {
   return null;
 }
 
-async function open(browser, id) {
+async function open(browser, id, player) {
   const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 } });
-  await fakeYouTube(ctx);
+  await fakeYouTube(ctx, player);
   await ctx.addInitScript(() => {
     for (const [k, v] of Object.entries({ lang: 'en', name: 'Robin', avatar: 'wizard', 'opt:autoInvite': '0', tipsSeen: '1', 'fiveFrames:howSeen': '1' })) localStorage.setItem(k, v);
   });
@@ -177,6 +178,34 @@ const unfocus = (page) => page.evaluate(() => document.activeElement instanceof 
   check(((await typed()) ?? '').replace(/\s/g, '') === '', 'Backspace goes into the word', await typed());
   check(a.errors.length === 0, 'no page errors (room view)', a.errors);
   await a.ctx.close();
+
+  // ---- Card SYNC4: every play loads for 900 ms; one press each, at another moment of the engine's half second ----
+  const slowId = newId();
+  const slowA = await open(browser, slowId, { bufferMs: 900 });
+  const slowB = await open(browser, slowId, { bufferMs: 900 });
+  await slowA.page.fill('#media-input', 'https://www.youtube.com/watch?v=M7lc1UVf-VE');
+  await slowA.page.click('#media-form button[value=load]');
+  await Promise.all([slowA.playing(), slowB.playing()]);
+  await unfocus(slowA.page);
+  const both = (paused) => until(async () => (await Promise.all([slowA.map(), slowB.map()])).every((x) => x.now.playerPaused === paused), 6000);
+  const counted = [];
+  slow: for (const [i, arrow] of [false, false, false, true, true].entries()) {
+    for (const paused of [true, false]) {
+      await wait(1300 + i * 110);
+      if (arrow) {
+        await slowA.page.keyboard.press('ArrowRight');
+        await wait(250);
+      }
+      await slowA.page.keyboard.press('k');
+      // It holds, too: the room has taken it, nothing puts it back.
+      const done = (await both(paused)) && (await wait(1200), await both(paused));
+      counted.push(`${arrow ? '→ ' : ''}${paused ? 'pause' : 'play'} ${done ? 'ok' : 'LOST'}`);
+      if (!done) break slow;
+    }
+  }
+  check(!counted.some((x) => /LOST/.test(x)), 'a slow line: every single press on K plays / pauses for both people, right after a jump too', counted);
+  check([slowA, slowB].every((r) => r.errors.length === 0), 'no page errors (slow line)', [slowA, slowB].map((r) => r.errors));
+  for (const r of [slowA, slowB]) await r.ctx.close();
 
   // ---- The Shorts view ----
   const s = await room(browser, 'https://www.youtube.com/shorts/aqz-KE-bpKQ');
