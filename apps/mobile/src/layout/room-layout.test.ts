@@ -57,6 +57,26 @@ describe('the drawn screens (mobile-app/screens.html)', () => {
     expect([roomLayout(wide()).dock, roomLayout(upright()).dock]).toEqual([null, null]);
   });
 
+  it('phone, all messages open: they get the place of the buttons, the way back stands beside the faces', () => {
+    for (const over of [{}, { voice: 0 as const }, { people: 8 }, { notice: 'line' as const }, { textScale: 2 }, { width: 360, height: 640 }, { width: 320, height: 568, insets: { ...NONE, top: 20 } }]) {
+      const [closed, open] = [roomLayout(drawn(over)), roomLayout(drawn({ ...over, reading: true }))];
+      expect(open.dock).toBeNull();
+      // On the lowest phones faces and buttons share one row already.
+      expect(open.chat!.h).toBeGreaterThanOrEqual((closed.chat?.h ?? 0) + (closed.dock!.y > closed.faceArea!.y + 40 ? 40 : 0));
+      expect([open.top, open.composer, open.notice?.h]).toEqual([closed.top, closed.composer, closed.notice?.h]);
+      // With its words, or it is taken for more people; as a drawing only where not even two faces and a number would stay beside it.
+      expect([open.grip!.h, open.grip!.x + open.grip!.w]).toEqual([open.button, (over.width ?? 390) - 16]);
+      expect(open.grip!.w === open.button || open.grip!.w >= 148).toBe(true);
+      expect(open.faceArea!.w).toBeGreaterThanOrEqual(open.faceSize * 2.5);
+      const all = parts(open);
+      for (const [i, [a, one]] of all.entries()) for (const [b, other] of all.slice(i + 1)) expect(touch(one, other), `${a} on ${b}`).toBe(false);
+    }
+    expect(roomLayout(drawn({ reading: true })).grip!.w).toBe(148);
+    // Somebody writes there: the keyboard's room, as ever. A tablet always shows them all.
+    expect(roomLayout(drawn({ reading: true, keyboard: 336 }))).toEqual(roomLayout(drawn({ keyboard: 336 })));
+    expect(roomLayout(wide({ reading: true }))).toEqual(roomLayout(wide()));
+  });
+
   it('three seats stand beside each other wherever faces are big', () => {
     for (const l of [roomLayout(drawn()), roomLayout(drawn({ width: 360, height: 780 })), roomLayout(drawn({ notice: 'line' })), roomLayout(wide()), roomLayout(wide({ width: 1280, height: 800, voice: 0 }))]) {
       expect(l.faces).toBe('big');

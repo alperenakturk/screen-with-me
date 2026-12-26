@@ -197,6 +197,8 @@ export const en = {
   'chat.party.off': '{name} turned the party lights off',
   'chat.party.off.you': 'You turned the party lights off',
   'chat.older': 'Show older messages',
+  'chat.all': 'All messages',
+  'chat.last': 'Latest only',
 
   'people.count': '{n} in the room',
   'people.count.one': 'Only you are here',

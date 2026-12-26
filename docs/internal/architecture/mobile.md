@@ -91,6 +91,10 @@ bridge to the player. Screens read `session.store` and call the session; no scre
   will be two more. **Anything new that is not used all evening goes into a sheet or the tray, never into this row.** Too low a window: drawings only, in one row with the faces.
 - **Add** (`sheets/find.tsx`, `sheets/games.tsx`, `add-tabs.tsx`) has two pages, "Video" and "Games" (owner, 25 Dec 2026); where only the host chooses videos the dock shows "Games" alone.
   Nothing typed yet: six chips to start from. They only fill in a search.
+- **The chat looks like a film's subtitles** (card APP12; `titles.tsx`, sizes and rules in `titles.ts`): the newest thing somebody said stands large under the buttons, older lines smaller below it, the newest first. Who came or left
+  is small and never the large line; several of those in a row show the last one only. A line that does not fit whole is not drawn. A tap, a pull, the button "All messages" open the list (`reading` in `room-screen.tsx`): it gets the
+  dock's place (`roomLayout` `reading`, the way back is `grip`, beside the faces; Android's back does the same). It is always the list while somebody types, beside a Short, at a table, on a tablet and where the name and two lines
+  do not fit (`titlesFit`). In a low place the words go before the button, a tap on them does the same. The large letters are never smaller than the list's, at any text size of the phone.
 - **The chat follows the newest line** (`chat.tsx`) until somebody scrolls up to read; then nothing pulls them away, and what they say themselves takes them back. The list's own following
   (`maintainVisibleContentPosition`) loses it when several lines come at once: they stood unseen under the edge until somebody scrolled (found and fixed 27 Dec 2026; tried with bursts on the emulator).
 - **Everybody's name has a colour** in the chat (card APP12; `names` in `theme.ts`, `people.ts` `tintOf`): the room gives out the number (`Member.tint`, server `tintFor`, `packages/shared/src/tint.ts`), so it is the same on every phone,

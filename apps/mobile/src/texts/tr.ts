@@ -198,6 +198,8 @@ export const tr: Record<TextKey, string> = {
   'chat.party.off': '{name} parti ışıklarını kapattı',
   'chat.party.off.you': 'Parti ışıklarını kapattın',
   'chat.older': 'Eski mesajları göster',
+  'chat.all': 'Bütün mesajlar',
+  'chat.last': 'Son mesajlar',
 
   'people.count': 'Odada {n} kişi',
   'people.count.one': 'Sadece sen varsın',

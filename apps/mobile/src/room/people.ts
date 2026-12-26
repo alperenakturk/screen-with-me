@@ -14,6 +14,12 @@ export function everyone(members: readonly Member[], me: string | null): Member[
   return [...found.values()].filter((m) => !m.tv);
 }
 
+/** What I wrote before I left and came back has an older id of mine. */
+export function isMine(who: Member, members: readonly Member[], me: string | null): boolean {
+  const self = members.find((m) => m.id === me);
+  return who.id === me || (self?.pk !== undefined && personOf(who) === personOf(self));
+}
+
 /** The colour of a name (`names` in `theme.ts`): what the room gave them; on an older line what they have now. `null`: none is known. */
 export function tintOf(who: Member, members: readonly Member[]): number | null {
   const tint = who.tint ?? members.find((m) => personOf(m) === personOf(who))?.tint;

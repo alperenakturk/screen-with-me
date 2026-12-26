@@ -4852,3 +4852,9 @@ leaves room; check at 1366, 1920 and a phone. Each card: Test Lab hook, harness 
   as a thin line under the film (`silence-wait`) and comes down from there.
 - Done when: it looks the same in all four places of the faces, it never dims a face or a name below 4.5:1, it does not keep a phone drawing while nothing happens.
 - Done: PR_LINK (27 Dec 2026). `architecture/mobile.md` "The light". Tried on an emulator: seats, the row, the column beside a Short, the strip, a small phone, a tablet both ways, letters at 150 %, "Reduce motion"; a fresh reviewer's five points on the pictures answered (one beam on the strip, softer cone, light on the seat's back, the emoji on its own face, a thinner line). A quiet room draws no frames. Not seen on a real phone yet.
+
+### APP12. Chat like subtitles, and a colour for everybody (🔨 Developer + 🎨 Design)
+- What: the last words large, older ones smaller (`chat-subtitles`); touching the field turns it into the list there is today, so does scrolling back. Every person has a colour of their own for the name, the same on every phone in the
+  room; gold stays for talking and the main button.
+- Done when: long words, Turkish and letters at 200 % keep two lines on the smallest phone; every colour has 4.5:1; nobody's colour changes when somebody leaves.
+- Done: PR_LINK_12

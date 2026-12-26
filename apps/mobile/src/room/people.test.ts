@@ -1,7 +1,7 @@
 import type { Member } from '@swm/shared/protocol';
 import { describe, expect, it } from 'vitest';
 import { createRoomStore, type RoomState } from '../core/room-store.ts';
-import { everyone, inList, presentOf, lineUp, rowOf, seatsOf, tintOf, whoActed } from './people.ts';
+import { everyone, inList, presentOf, lineUp, rowOf, seatsOf, isMine, tintOf, whoActed } from './people.ts';
 
 const m = (id: string, over: Partial<Member> = {}): Member => ({ id, name: id.toUpperCase(), avatar: 'robot', ...over });
 const names = (list: readonly Member[]) => list.map((x) => x.id).join('');
@@ -31,6 +31,11 @@ describe('people', () => {
     const few = rowOf(people, 'a', 'c', 3);
     expect([names(few.shown), few.more]).toEqual(['cb', 2]);
     expect(rowOf(people, 'a', null, 0).shown).toHaveLength(1);
+  });
+
+  it('what I said before I left and came back is still mine', () => {
+    const here = [m('new', { pk: 'p1' }), m('b', { pk: 'p2' })];
+    expect([isMine(m('new'), here, 'new'), isMine(m('old', { pk: 'p1' }), here, 'new'), isMine(m('b', { pk: 'p2' }), here, 'new'), isMine(m('x'), [m('me')], 'me')]).toEqual([true, true, false, false]);
   });
 
   it('a name has the colour the room gave, also on a line from before it gave any', () => {
