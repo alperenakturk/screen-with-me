@@ -44,7 +44,8 @@ const wThird = await third.wait((m) => m.t === 'welcome', 'welcome third');
 const robin = wThird.members.find((m) => m.id === wThird.you);
 ok(!tints.includes(robin.tint) && wThird.members.filter((m) => m.pk !== robin.pk).every((m) => m.tint === tintOf(m.pk)), 'A newcomer gets a colour nobody here has and sees the same colours');
 const twinKey = keys.find((k) => list.members.filter((m) => m.pk === k).length === 1);
-twin.ws.close();
+// A code of our own: after an ordinary close the room keeps the seat for ten seconds, as for a reloaded page.
+twin.ws.close(4000);
 const less = await third.wait((m) => m.t === 'members' && !m.members.some((x) => x.pk === twinKey), 'the twin left');
 ok(less.members.every((m) => m.tint === (m.pk === robin.pk ? robin.tint : tintOf(m.pk))), 'Nobody changes colour when somebody leaves');
 const back = client({ ...same, cid: 'peopleAlexB002' });
