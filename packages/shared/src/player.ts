@@ -52,6 +52,12 @@ export interface PlayerAdapter {
   play(): Promise<'ok' | 'blocked'>;
   pause(): void;
   seek(seconds: number): void;
+  /**
+   * Card SYNC5: put a video that has never played at this place and leave it standing there. YouTube starts such a video
+   * when it is told to jump, so whoever joined a paused room started it for everybody. False: it has played, or is about
+   * to, so `seek` it. Unset: a jump never starts this player's video.
+   */
+  place?(seconds: number): boolean;
   setRate(rate: number): void;
   /** Oynatıcının kendi olaylarını dinler (kullanıcı tıkladı mı, biz mi tetikledik ayırt etmez). */
   onEvent(listener: (event: PlayerEvent) => void): void;

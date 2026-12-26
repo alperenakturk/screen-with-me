@@ -205,17 +205,6 @@ budget (44 bytes free), so the next room card moves code out first. YTQ1 and the
 - Owner's pick: "important and urgent" (Planner chat, 15 Nov 2026).
 
 ## Proposed
-### SYNC5. Somebody joining a paused room must not start the video (found 26 Dec 2026; 🔨 Developer lane A; owner's go pending)
-- Why: with the real YouTube, a person who opens a paused room sometimes starts the video for everybody, without pressing anything. Seen in all
-  three logged joins and in several more, on an untouched line and with loading slowed by 0.7 and 1.5 s; the code before SYNC4 does it too.
-- Cause, as far as the log shows: the engine seeks the new player to the room's place; YouTube starts a video that has never played when it is
-  told to seek; its "playing" comes 1.3 to 2 s later, after the engine's one second for its own commands, and is taken for a person's press.
-- Do: a play that nobody pressed, from a player that has only been put in place, is ours: pause it again, tell nobody. SYNC3's `pressed` and SYNC4's
-  `requestPlay` already tell a person's press apart.
-- Done when: twenty joins into a paused room, real YouTube and the stand-in with slow loading, never start it; a press on YouTube's own button right
-  after joining still does.
-- Tests: scenarios in `sync-engine.test.ts` (first red), two browsers with `fake-youtube.cjs` `{ bufferMs: 1500, aheadS: 20 }`, two with the real YouTube.
-
 ### EXT-SHADOW. The overlay in a closed shadow root (EXT-REVIEW P1, 2 Dec 2026; lane B)
 - Why: ad blockers' hide rules and page CSS can hide or bend the overlay iframe; a custom element in a closed shadow
   root with no inline style is out of their reach. No visible change.

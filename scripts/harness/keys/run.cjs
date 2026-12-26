@@ -6,6 +6,7 @@
 //   - Five Frames open, focus NOT on its board: letters (T too) go into the word, Space still plays / pauses, → seeks;
 //   - the Shorts view: ↓ is "next Short", Space plays / pauses;
 //   - card SYNC4: on a slow line one press is enough, also right after a ← / → (it was lost while YouTube loaded);
+//   - card SYNC5: whoever joins a paused room, or clicks a pinned moment there, starts it for nobody; one press then does;
 //   - Test Lab `keys.map` prints the table (typing > dialogs > game > room);
 //   - card SET1b: an empty room puts the cursor in the search box; when someone else starts a video it leaves the box
 //     and Space works; someone who joins a room with a video loaded gets no cursor there and Space works at once.
@@ -210,7 +211,47 @@ const unfocus = (page) => page.evaluate(() => document.activeElement instanceof 
   }
   check(!counted.some((x) => /LOST/.test(x)), 'a slow line: every single press on K plays / pauses for both people, right after a jump too', counted);
   check([slowA, slowB].every((r) => r.errors.length === 0), 'no page errors (slow line)', [slowA, slowB].map((r) => r.errors));
-  for (const r of [slowA, slowB]) await r.ctx.close();
+
+  // ---- Card SYNC5: guests join while the room is paused; their YouTube starts a video that is told to jump ----
+  await slowB.ctx.close();
+  await until(async () => (await slowA.map()).now.time >= 3);
+  await slowA.page.keyboard.press('p');
+  await slowA.page.keyboard.press('Enter');
+  await slowA.page.waitForSelector('#pin-strip .pin-mark');
+  await unfocus(slowA.page);
+  await slowA.page.keyboard.press('ArrowRight');
+  await slowA.page.keyboard.press('k');
+  await until(async () => (await slowA.map()).now.playerPaused);
+  const joins = [];
+  for (const bufferMs of [300, 1500]) {
+    const guest = await open(browser, slowId, { bufferMs, aheadS: 20 });
+    const now = () => Promise.all([slowA.map(), guest.map()]).then((all) => all.map((x) => x.now));
+    // Nobody plays for as long as the guest's video needs to load, and a good second more.
+    const quiet = async (label) => {
+      for (const end = Date.now() + bufferMs + 1300; Date.now() < end; await wait(100)) {
+        if ((await now()).some((x) => !x.playerPaused)) return joins.push(`${bufferMs} ms, ${label}: PLAYS`);
+      }
+      const [a, g] = await now();
+      joins.push(`${bufferMs} ms, ${label}: ${Math.abs(a.time - g.time) <= 1 && g.time > 1 ? 'quiet' : `APART ${a.time} / ${g.time}`}`);
+    };
+    await until(() => guest.page.evaluate(() => !!document.querySelector('#pin-strip .pin-mark')));
+    await quiet('joined');
+    const before = (await now())[0].time;
+    await guest.page.click('#pin-strip .pin-mark');
+    await until(async () => (await now())[0].time < before);
+    await quiet('a pinned moment');
+    await unfocus(guest.page);
+    await guest.page.keyboard.press('k');
+    const plays = await until(async () => (await now()).every((x) => !x.playerPaused && x.time > 1), 6000);
+    joins.push(`${bufferMs} ms, one press: ${plays ? 'plays' : 'LOST'}`);
+    await slowA.page.keyboard.press('ArrowRight');
+    await slowA.page.keyboard.press('k');
+    await until(async () => (await now()).every((x) => x.playerPaused));
+    joins.push(...guest.errors);
+    await guest.ctx.close();
+  }
+  check(joins.every((x) => /: (quiet|plays)$/.test(x)), 'joining a paused room, or a pinned moment in it, starts it for nobody; one press does', joins);
+  await slowA.ctx.close();
 
   // ---- The Shorts view ----
   const s = await room(browser, 'https://www.youtube.com/shorts/aqz-KE-bpKQ');
