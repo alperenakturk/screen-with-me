@@ -1,0 +1,2 @@
+- Joining a paused room no longer starts the video for everyone: on YouTube the video now waits at the right moment until somebody presses play. The same goes for a pinned moment or the progress bar in a paused room.
+- A press on YouTube's own play button right after you join counts sooner.

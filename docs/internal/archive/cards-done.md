@@ -4803,3 +4803,18 @@ leaves room; check at 1366, 1920 and a phone. Each card: Test Lab hook, harness 
 - Owner's go: 26 Dec 2026.
 - Done: https://github.com/alperenakturk/screen-with-me/pull/1117. The room hears a press when the video really starts, as with YouTube's own button, not at once: told at once, a slow
   line would have made the person who pressed skip the seconds it took to load. A video that has not started after 15 s is given up.
+
+### SYNC5. Somebody joining a paused room must not start the video (found 26 Dec 2026; 🔨 Developer lane A; owner's go pending)
+- Why: with the real YouTube, a person who opens a paused room sometimes starts the video for everybody, without pressing anything. Seen in all
+  three logged joins and in several more, on an untouched line and with loading slowed by 0.7 and 1.5 s; the code before SYNC4 does it too.
+- Cause, as far as the log shows: the engine seeks the new player to the room's place; YouTube starts a video that has never played when it is
+  told to seek; its "playing" comes 1.3 to 2 s later, after the engine's one second for its own commands, and is taken for a person's press.
+- Do: a play that nobody pressed, from a player that has only been put in place, is ours: pause it again, tell nobody. SYNC3's `pressed` and SYNC4's
+  `requestPlay` already tell a person's press apart.
+- Done when: twenty joins into a paused room, real YouTube and the stand-in with slow loading, never start it; a press on YouTube's own button right
+  after joining still does.
+- Tests: scenarios in `sync-engine.test.ts` (first red), two browsers with `fake-youtube.cjs` `{ bufferMs: 1500, aheadS: 20 }`, two with the real YouTube.
+- Owner's go: 27 Dec 2026.
+- Done: PR of `claude/join-paused`. The cause is in YouTube's own documents: `seekTo` on a video that has never played starts it. So instead of telling our own play
+  from a person's afterwards, a video that has never played is no longer told to jump in a paused room: it is cued at the place (`PlayerAdapter.place`), as
+  the phone app does. Everything that plays now was pressed by somebody. Left: a press in the first 0.15 s after YouTube's player is ready is lost (it was 0.8 s).

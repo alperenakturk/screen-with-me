@@ -55,6 +55,13 @@ export async function createYouTubePlayer(
     // - Kullanıcı duraklatmışken başlayan yükleme (örn. ileri sarma) "duraklatılmış" sayılır.
     let wantsToPlay = false;
     let destroyed = false;
+    let shown = videoId;
+    /**
+     * Card SYNC5: where a video that has not played yet stands (`place`). YouTube tells a new place late, and 0 for a
+     * moment when it is then told to play, which would look like somebody's jump to the start.
+     */
+    let standsAt: number | null = null;
+    let played = false;
     let onBlocked: (() => void) | null = null;
     /** Card VS1: a prime is running (muted play until the first frame, then back to the start, paused). */
     let priming: { at: number; muted: boolean; done: () => void; timer: ReturnType<typeof setTimeout>; resend: ReturnType<typeof setInterval> } | null = null;
@@ -102,6 +109,8 @@ export async function createYouTubePlayer(
           quietPause = 0;
           if (quiet && event.data === YT.PlayerState.PAUSED) return;
           if (event.data === YT.PlayerState.PLAYING) {
+            standsAt = null;
+            played = true;
             wantsToPlay = true;
             emit('play');
           } else if (event.data === YT.PlayerState.PAUSED) {
@@ -137,7 +146,7 @@ export async function createYouTubePlayer(
       // Card SYNC3: a press inside YouTube's frame counts for the page around it (measured: mouse and keys yes, YouTube's
       // own pause no). It lasts about 5 s in Chrome.
       pressed: () => navigator.userActivation?.isActive === true,
-      getTime: () => player.getCurrentTime(),
+      getTime: () => standsAt ?? player.getCurrentTime(),
       getDuration: () => player.getDuration() || 0,
       isPaused: () => {
         if (priming) return true;
@@ -200,13 +209,28 @@ export async function createYouTubePlayer(
           if (!muted) player.mute();
           player.playVideo();
         }),
-      seek: (seconds) => player.seekTo(seconds, true),
+      seek: (seconds) => {
+        if (standsAt !== null) standsAt = seconds;
+        player.seekTo(seconds, true);
+      },
+      place: (seconds) => {
+        // Loading although we never told it to: somebody has pressed YouTube's own button already, so it starts, from there.
+        const pressed = !played && state() === YT.PlayerState.BUFFERING;
+        if (priming || wantsToPlay || !(pressed || idle())) return false;
+        standsAt = seconds;
+        if (pressed) player.seekTo(seconds, true);
+        else player.cueVideoById({ videoId: shown, startSeconds: seconds });
+        return true;
+      },
       setRate: (rate) => player.setPlaybackRate(rate),
       load: (id) =>
         new Promise<void>((done) => {
           endPrime(false);
           wantsToPlay = false;
           captionsOn = false;
+          shown = id;
+          standsAt = null;
+          played = false;
           player.cueVideoById(id);
           const started = Date.now();
           const timer = setInterval(() => {

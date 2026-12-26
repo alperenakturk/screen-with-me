@@ -4527,7 +4527,9 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     buttons: [$('#pin-btn'), $('#fs-pin'), $('#dock-pin')],
     form: $<HTMLFormElement>('#pin-form'),
     getDuration: () => current?.player.getDuration() ?? 0,
-    onSeek: (seconds) => current?.player.seek(seconds),
+    onSeek: (seconds) => {
+      if (!current?.player.place?.(seconds)) current?.player.seek(seconds);
+    },
     myId: () => myId,
     isHost: amHost,
     send,

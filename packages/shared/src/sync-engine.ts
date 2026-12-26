@@ -1008,6 +1008,11 @@ export class SyncEngine {
 
   private seekTo(seconds: number): void {
     if (this.player && this.stepping(this.player)) this.clearNudge(this.player, this.state);
+    // SYNC5: put there without a sound, so a play that comes now is somebody's press and not this jump's noise.
+    if (this.state?.paused && this.player?.place?.(seconds)) {
+      this.lastSample = null;
+      return;
+    }
     this.command('seek');
     if (this.player) this.ownSeek = { from: this.player.getTime(), to: seconds, wall: this.wallNow() };
     this.player?.seek(seconds);

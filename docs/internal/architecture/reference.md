@@ -259,6 +259,20 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   the same for one second: pressed right after an own ← / → it was taken for the jump's noise.
   - Real YouTube (headless Chrome, Sam joins a paused room and presses K once): 10 of 10 presses counted, before 2 of 5.
   - Scenarios: `sync-engine.test.ts` "card SYNC4"; harness `keys` "a slow line". Test Lab: `keys.map` shows paused / time.
+  **Card SYNC5, 27 Dec 2026: joining a paused room starts it for nobody.** YouTube starts a video that has never played when it is told to jump (its
+  documents say so; measured 0.65 s after `seekTo`). The engine put a new guest at the room's place with a jump, and that "playing" came after its one
+  second for own commands: taken for a press, it started the room for everyone. Now, while the room is paused, the engine, the seek bar and the pins ask
+  `PlayerAdapter.place(seconds)` first. YouTube's (`players/youtube.ts`) cues the video there (`cueVideoById` with `startSeconds`): it stands still, makes
+  no noise, and whatever plays afterwards was pressed by somebody. It says false once the video has played or is about to; then it is a jump as before.
+  A playing room is joined as before (jump + play). Other players never start on a jump and have no `place`.
+  - **`standsAt`:** YouTube tells the new place late and says 0 for about 160 ms when a cued video is told to play. Until it plays, `getTime()` therefore
+    gives the place it was put at; without that the 0 would look like somebody's jump to the start.
+  - Pressed on YouTube's button before its player was ready (it loads although we never told it to): it starts, from the room's place.
+  - The cost: a guest's video is not loaded ahead any more (that was a side effect of the wrong start), so it starts about half a second after the room
+    does, like one that joins a room paused at 0:00.
+  - Real YouTube (headless Chrome): of 18 guests who only watched a paused room none started it (before: 3 of 3 did); a click on YouTube's own button counts from 0.3 s after its
+    frame appears (before: from about 1.2 s).
+  - Scenarios: `youtube-player.test.ts` "card SYNC5"; harness `keys` (two guests, a pinned moment, one press). Test Lab: `keys.map`.
 - **The muted start when the browser refuses sound (card AP1, 23 Nov 2026; owner: "why doesn't it start by itself,
   does he really have to press?"):** browsers let a page play with sound only once the person has clicked, tapped or
   pressed a key in it (Chrome's autoplay policy; a muted video is always allowed). Before this card every refusal

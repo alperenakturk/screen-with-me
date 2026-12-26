@@ -903,7 +903,8 @@ export function createFullscreen({ shell = false, ownControls = () => true, onAc
     const player = getPlayer();
     const duration = player?.getDuration() ?? 0;
     // Sarma da doğrudan oynatıcıya yapılır; motor zamandaki sıçramayı görüp odaya yayar.
-    if (player && duration > 0) player.seek((Number(seek.value) / 1000) * duration);
+    const to = (Number(seek.value) / 1000) * duration;
+    if (player && duration > 0 && !player.place?.(to)) player.seek(to);
     seeking = false;
     renderProgress();
   });

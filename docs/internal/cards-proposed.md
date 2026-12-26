@@ -268,7 +268,8 @@ fix for tonight.
 - Why: the nightly sweep (its pages on 1 Feb 2027) found two things. (1) On a 360 × 640 phone with a busy counter the game is 635 px tall in
   584 px, so the foot row and the cinema line are cut off, in English and Turkish; one stand's row is 85 px instead of 72, most likely the
   day's "⭐ ×2 today" line. (2) `snack-bar/run.cjs`: "the film's receipt waits" finds no receipt on that day; not known whether the check's
-  dates or the game are at fault.
+  dates or the game are at fault. (3) The sweep of 26 Dec (run 51923853910): the receipt again, and on an iPhone in Turkish with a busy counter four
+  controls are 42 px instead of 44 (`.htp-open`, `.sb-mode`, `.sb-upgrades-open`, `.sb-price`).
 - Do: keep the row's height with the day's line (or count it when the rows are chosen); find out about the receipt first.
 - Done when: both pass with `SWM_TEST_DATE=2027-02-01` and today; Test Lab `games.phoneSweep` passes on that day.
 - Tests: the phone sweep harness of `games-more` (`small/*/snackBusy`) and `snack-bar`, each with that date.

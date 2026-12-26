@@ -20,6 +20,8 @@
  * Card VS2: the next video in the same player (Shorts):
  *   cueMs     time `cueVideoById` / `loadVideoById` takes to fetch the new video's details (UNSTARTED meanwhile)
  *   the buffer is the old video's: a new video starts with nothing buffered (`bufferMs` again)
+ * Card SYNC5: with `aheadS` a video that was cued at a place says 0 for a moment when it is told to play, like the real
+ *   one (measured 27 Dec 2026).
  */
 const PLAYER = (duration, o = {}) => `(() => {
   const S = { UNSTARTED: -1, ENDED: 0, PLAYING: 1, PAUSED: 2, BUFFERING: 3, CUED: 5 };
@@ -89,8 +91,10 @@ const PLAYER = (duration, o = {}) => `(() => {
       if (this._now() >= DURATION) this._time = 0;
       const wait = this._buffered(this._now()) ? 30 : BUFFER_MS;
       const at = this._now();
+      const cued = this._state === S.CUED;
       const video = this._cue;
       this._set(S.BUFFERING);
+      if (AHEAD_S && cued) this._zeroUntil = performance.now() + Math.min(160, wait / 2);
       setTimeout(() => {
         // Card VS2: a load for an earlier video (before the player switched) never starts the new one.
         if (video !== this._cue) return;
@@ -120,7 +124,7 @@ const PLAYER = (duration, o = {}) => `(() => {
     _switch(id, start, then) {
       this._video = typeof id === 'object' ? id.videoId : id;
       this._buf = null;
-      this._set(S.UNSTARTED, Number(start) || 0);
+      this._set(S.UNSTARTED, Number(typeof id === 'object' ? id.startSeconds : start) || 0);
       const token = (this._cue = (this._cue || 0) + 1);
       this._cueing = !!CUE_MS;
       const go = () => { if (this._cue === token) { this._cueing = false; then(); } };
@@ -132,7 +136,7 @@ const PLAYER = (duration, o = {}) => `(() => {
     cueVideoById(id, start) {
       this._switch(id, start, () => { const play = this._wantPlay; this._wantPlay = false; this._set(S.CUED); if (play) this.playVideo(); });
     }
-    getCurrentTime() { return this._now(); }
+    getCurrentTime() { return performance.now() < this._zeroUntil ? 0 : this._now(); }
     getDuration() { return DURATION; }
     getPlayerState() { return this._state; }
     getPlaybackRate() { return this._rate; }
