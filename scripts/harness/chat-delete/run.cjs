@@ -111,7 +111,8 @@ async function deleteByMenu(page, text) {
   const kim = await join(browser, 'Kim', { ...devices['Pixel 7'] }, 'tr');
   await say(kim.page, 'Kim on the phone', [alex.page]);
   const bubble = lineOf(kim.page, 'Kim on the phone').locator('.chat-text');
-  await bubble.scrollIntoViewIfNeeded();
+  // The chat may draw its lines again while the page settles: scrollIntoViewIfNeeded() then fails on the old line.
+  await bubble.evaluate((b) => b.scrollIntoView({ block: 'nearest' }));
   const box = await bubble.boundingBox();
   const cdp = await kim.ctx.newCDPSession(kim.page);
   const point = { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) };

@@ -83,6 +83,7 @@
     "./ip-hash": "./src/ip-hash.ts",
     "./move": "./src/move.ts",
     "./upload-budget": "./src/upload-budget.ts",
+    "./tint": "./src/tint.ts",
     "./uptime": "./src/uptime.ts",
     "./lab-pass": "./src/lab-pass.ts",
     "./radio": "./src/radio.ts",

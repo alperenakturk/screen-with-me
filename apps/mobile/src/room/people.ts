@@ -1,4 +1,5 @@
 import { personOf, type Member } from '@swm/shared/protocol';
+import { TINTS } from '@swm/shared/tint';
 import type { RoomState } from '../core/room-store.ts';
 
 /** Everybody once: a second tab and a paired TV of the same person are not another person. Somebody present counts before their away twin. */
@@ -13,6 +14,18 @@ export function everyone(members: readonly Member[], me: string | null): Member[
   return [...found.values()].filter((m) => !m.tv);
 }
 
+/** What I wrote before I left and came back has an older id of mine. */
+export function isMine(who: Member, members: readonly Member[], me: string | null): boolean {
+  const self = members.find((m) => m.id === me);
+  return who.id === me || (self?.pk !== undefined && personOf(who) === personOf(self));
+}
+
+/** The colour of a name (`names` in `theme.ts`): what the room gave them; on an older line what they have now. `null`: none is known. */
+export function tintOf(who: Member, members: readonly Member[]): number | null {
+  const tint = who.tint ?? members.find((m) => personOf(m) === personOf(who))?.tint;
+  return tint === undefined ? null : tint % TINTS;
+}
+
 export interface Row { shown: Member[]; more: number }
 
 /** Who stands beside the video: the one in the light first, me last, and how many do not fit. */
@@ -20,6 +33,16 @@ export function rowOf(people: readonly Member[], me: string | null, lit: string 
   const order = (m: Member) => (m.id === lit ? 0 : m.id === me ? 3 : m.away ? 2 : 1);
   const sorted = [...people].sort((a, b) => order(a) - order(b));
   const shown = sorted.slice(0, Math.max(1, sorted.length > places ? places - 1 : places));
+  return { shown, more: sorted.length - shown.length };
+}
+
+/** A row of `count` faces without seats: friends, whoever is away, me last. The light goes to a face, no face goes to the light; only whoever would not be seen takes the last place. */
+export function lineUp(people: readonly Member[], me: string | null, lit: string | null, count: number): Row {
+  const order = (m: Member) => (m.id === me ? 2 : m.away ? 1 : 0);
+  const sorted = [...people].sort((a, b) => order(a) - order(b));
+  const shown = sorted.slice(0, Math.max(1, count));
+  const hidden = sorted.slice(shown.length).find((m) => m.id === lit);
+  if (hidden) shown[shown.length - 1] = hidden;
   return { shown, more: sorted.length - shown.length };
 }
 

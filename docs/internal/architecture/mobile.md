@@ -91,6 +91,15 @@ bridge to the player. Screens read `session.store` and call the session; no scre
   will be two more. **Anything new that is not used all evening goes into a sheet or the tray, never into this row.** Too low a window: drawings only, in one row with the faces.
 - **Add** (`sheets/find.tsx`, `sheets/games.tsx`, `add-tabs.tsx`) has two pages, "Video" and "Games" (owner, 25 Dec 2026); where only the host chooses videos the dock shows "Games" alone.
   Nothing typed yet: six chips to start from. They only fill in a search.
+- **The chat looks like a film's subtitles** (card APP12; `titles.tsx`, sizes and rules in `titles.ts`): the newest thing somebody said stands large under the buttons, older lines smaller below it, the newest first. Who came or left
+  is small and never the large line; several of those in a row show the last one only. A line that does not fit whole is not drawn. A tap, a pull, the button "All messages" open the list (`reading` in `room-screen.tsx`): it gets the
+  dock's place (`roomLayout` `reading`, the way back is `grip`, beside the faces; Android's back does the same). It is always the list while somebody types, beside a Short, at a table, on a tablet and where the name and two lines
+  do not fit (`titlesFit`). In a low place the words go before the button, a tap on them does the same. The large letters are never smaller than the list's, at any text size of the phone.
+- **The chat follows the newest line** (`chat.tsx`) until somebody scrolls up to read; then nothing pulls them away, and what they say themselves takes them back. The list's own following
+  (`maintainVisibleContentPosition`) loses it when several lines come at once: they stood unseen under the edge until somebody scrolled (found and fixed 27 Dec 2026; tried with bursts on the emulator).
+- **Everybody's name has a colour** in the chat (card APP12; `names` in `theme.ts`, `people.ts` `tintOf`): the room gives out the number (`Member.tint`, server `tintFor`, `packages/shared/src/tint.ts`), so it is the same on every phone,
+  nobody here has the same until there are more than eight, and it stays theirs when others leave, when they come back and under a new name. The app only decides what a number looks like: eight colours,
+  each 4.5:1 on every ground, none near gold (`theme.test.ts`). An older server sends none: the name is cream. The site does not show them.
 - **Reactions** stand in a tray on the message field (`react-tray.tsx`, place and size in `layout/tray.ts`): eight to a page, every page the site has. The chat gives the room for it and keeps
   at least two lines; where it cannot, one row takes the field's place. A line held for a moment opens the same tray with the heart first, and the chat scrolls so that line stays in sight.
 - **Party lights** (card PARTY1; `ui/party.tsx`, drawn by `Ground` behind everything): `settings.party` is the server's, the message is `party`, and `settings.by` makes the small
@@ -102,8 +111,13 @@ bridge to the player. Screens read `session.store` and call the session; no scre
 - **Film time** (the site's ⏰, `settings.startsAt`; `core/film-time.ts` the choosing, `room/film-words.ts` the words, `sheets/film.tsx` the page): a row in "About this room" opens it; the host picks an hour in
   quarters (held down it runs) and one of seven days. While nothing plays, the notice under the video says the time and what is left (`notice.ts` `film`, in the place of "paused"), a line in the chat says a change, and the ticket somebody sends says
   day and hour. The server starts the video. Times are shown rounded to their minute: the room's clock is known to hundredths, so 21:00 can come back as 20:59:59.9.
-- **The light** goes to whoever acted last (`people.ts` `whoActed`) for six seconds; a reaction jumps out of their face, once,
-  and never over the video. Where the faces under the light would not fit they stand in rows without it.
+- **The light** (card APP11; `ui/torch.tsx`, its shape and strength in `ui/torch-shape.ts`, its colours `torch` in `theme.ts`) goes to whoever acted last (`people.ts` `whoActed`) for three seconds
+  (`use-room.ts` `LIGHT_MS`). Nobody did anything: it waits as a thin line under the film, where it was last, and comes down from there. It begins at the film's lower edge and never lies on the film.
+  `Light` = line and torch, for seats, a row of faces and the strip under a Short; `Pool` = only the light's end, for faces under each other, where a beam would cross the others; `Rest` = only the line.
+  `underFilm` (`room-layout.ts`) says whether it can come down at all: not on faces beside the film, not through a notice. While the video is paused or over it waits.
+  **The light moves, not the people** (`people.ts` `lineUp`): friends first, me last; only whoever would be hidden behind "+3" takes the last place. Everybody else is drawn at `dim` (0.8); `theme.test.ts` and
+  `torch-shape.test.ts` hold every letter, name and number beside the light at 4.5:1. Nothing in it moves by itself: a quiet room draws no frames (measured on the emulator, 27 Dec 2026: 0 in five seconds). "Reduce motion": it changes
+  place without gliding. A reaction jumps out of the face, once, and never over the video.
 - **Sheets** (`ui/sheet.tsx`) stand below the video, beside it on a tablet. Only Find with nothing on takes the whole page.
   The words in the message field and the place in the chat stay while a sheet is open.
 - **A message is never lost quietly:** what the server turned away (too fast) or what a dropped line swallowed comes back into the

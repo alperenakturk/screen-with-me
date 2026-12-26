@@ -86,16 +86,6 @@ connected; what the owner reports from the phone goes first.
   looked at by a fresh reviewer (instead of a Test Lab hook). A change of the server is an optional field (no new protocol number), tested in `protocol.test.ts` and e2e, and an old page or app goes on working.
 - Owner's pick: 27 Dec 2026.
 
-### APP11. The light: a real torch that waits (🔨 Developer + 🎨 Design)
-- What: the soft light of `light-torch` in the seats, the row of small faces and the strip under a Short; three seconds on whoever writes or reacts (`light-words`; a voice wins, later); when nobody does anything it waits
-  as a thin line under the film (`silence-wait`) and comes down from there.
-- Done when: it looks the same in all four places of the faces, it never dims a face or a name below 4.5:1, it does not keep a phone drawing while nothing happens.
-
-### APP12. Chat like subtitles, and a colour for everybody (🔨 Developer + 🎨 Design)
-- What: the last words large, older ones smaller (`chat-subtitles`); touching the field turns it into the list there is today, so does scrolling back. Every person has a colour of their own for the name, the same on every phone in the
-  room; gold stays for talking and the main button.
-- Done when: long words, Turkish and letters at 200 % keep two lines on the smallest phone; every colour has 4.5:1; nobody's colour changes when somebody leaves.
-
 ### APP13. Icon, first screen, invitation (🎨 Design + 🔨 Developer)
 - What: Stub's face as the app's icon (`icon-stub`; also the Android one-colour icon and the opening picture); "Ayrı ekranlar, aynı an." in Turkish; an invitation is torn from the side (`tear-swipe`, a button does the same); the
   first screen's light turns to the room one points at or taps (`torch`; ordinary buttons for screen readers, a list from the fifth room on).

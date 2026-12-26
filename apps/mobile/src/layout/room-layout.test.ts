@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DOCK_GAP, roomLayout, SEAT, toastPlace, type LayoutInput, type Rect, type RoomLayout } from './room-layout.ts';
+import { DOCK_GAP, roomLayout, SEAT, toastPlace, type LayoutInput, type Rect, type RoomLayout, underFilm } from './room-layout.ts';
 
 const NONE = { top: 0, right: 0, bottom: 0, left: 0 };
 /** The phone the pictures are drawn on. */
@@ -55,6 +55,26 @@ describe('the drawn screens (mobile-app/screens.html)', () => {
     expect(roomLayout(drawn({ keyboard: 336 })).dock).toBeNull();
     expect(roomLayout(drawn({ view: 'short-chat' })).dock).toBeNull();
     expect([roomLayout(wide()).dock, roomLayout(upright()).dock]).toEqual([null, null]);
+  });
+
+  it('phone, all messages open: they get the place of the buttons, the way back stands beside the faces', () => {
+    for (const over of [{}, { voice: 0 as const }, { people: 8 }, { notice: 'line' as const }, { textScale: 2 }, { width: 360, height: 640 }, { width: 320, height: 568, insets: { ...NONE, top: 20 } }]) {
+      const [closed, open] = [roomLayout(drawn(over)), roomLayout(drawn({ ...over, reading: true }))];
+      expect(open.dock).toBeNull();
+      // On the lowest phones faces and buttons share one row already.
+      expect(open.chat!.h).toBeGreaterThanOrEqual((closed.chat?.h ?? 0) + (closed.dock!.y > closed.faceArea!.y + 40 ? 40 : 0));
+      expect([open.top, open.composer, open.notice?.h]).toEqual([closed.top, closed.composer, closed.notice?.h]);
+      // With its words, or it is taken for more people; as a drawing only where not even two faces and a number would stay beside it.
+      expect([open.grip!.h, open.grip!.x + open.grip!.w]).toEqual([open.button, (over.width ?? 390) - 16]);
+      expect(open.grip!.w === open.button || open.grip!.w >= 148).toBe(true);
+      expect(open.faceArea!.w).toBeGreaterThanOrEqual(open.faceSize * 2.5);
+      const all = parts(open);
+      for (const [i, [a, one]] of all.entries()) for (const [b, other] of all.slice(i + 1)) expect(touch(one, other), `${a} on ${b}`).toBe(false);
+    }
+    expect(roomLayout(drawn({ reading: true })).grip!.w).toBe(148);
+    // Somebody writes there: the keyboard's room, as ever. A tablet always shows them all.
+    expect(roomLayout(drawn({ reading: true, keyboard: 336 }))).toEqual(roomLayout(drawn({ keyboard: 336 })));
+    expect(roomLayout(wide({ reading: true }))).toEqual(roomLayout(wide()));
   });
 
   it('three seats stand beside each other wherever faces are big', () => {
@@ -185,6 +205,22 @@ describe('the drawn screens (mobile-app/screens.html)', () => {
     const l = roomLayout(drawn({ width: 844, height: 390, insets: { top: 0, right: 47, bottom: 21, left: 47 } }));
     expect(l.kind).toBe('phone-side');
     expect(parts(l).map(([name]) => name)).toEqual(['video']);
+  });
+});
+
+describe('the light of the film', () => {
+  const video = { x: 20, y: 80, w: 800, h: 450 };
+  it('comes down on faces that stand under it, however far', () => {
+    expect(underFilm({ video, faceArea: { x: 20, y: 530, w: 800, h: 110 }, notice: null })).toBe(true);
+    expect(underFilm({ video, faceArea: { x: 20, y: 620, w: 500, h: 48 }, notice: null })).toBe(true);
+    expect(underFilm({ video, faceArea: { x: 20, y: 620, w: 500, h: 48 }, notice: { x: 20, y: 680, w: 500, h: 24 } })).toBe(true);
+  });
+
+  it('does not reach faces beside or over it, and never crosses something said', () => {
+    expect(underFilm({ video, faceArea: null, notice: null })).toBe(false);
+    expect(underFilm({ video, faceArea: { x: 830, y: 80, w: 100, h: 440 }, notice: null })).toBe(false);
+    expect(underFilm({ video, faceArea: { x: 830, y: 540, w: 100, h: 60 }, notice: null })).toBe(false);
+    expect(underFilm({ video, faceArea: { x: 20, y: 580, w: 800, h: 110 }, notice: { x: 20, y: 540, w: 800, h: 24 } })).toBe(false);
   });
 });
 

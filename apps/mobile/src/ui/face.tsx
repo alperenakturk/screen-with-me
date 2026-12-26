@@ -2,7 +2,7 @@ import type { Avatar } from '@swm/shared/protocol';
 import { Image, StyleSheet, View } from 'react-native';
 import { Icon, type IconName } from './icon.tsx';
 import { avatars } from './pictures.ts';
-import { color } from './theme.ts';
+import { color, dim as DIM } from './theme.ts';
 import { Words } from './words.tsx';
 
 export interface FaceProps {
@@ -38,19 +38,23 @@ export function Face({ avatar, name, size, lit, dim, badge, edge }: FaceProps) {
   );
 }
 
+/** So much of a face lies on the one before, in face widths. */
+export const ROW_OVER = 0.2;
+
 /** Faces side by side, each a little over the one before. */
-export function FaceRow({ people, size, edge }: { people: readonly { name: string; avatar?: Avatar | null }[]; size: number; edge: string }) {
+export function FaceRow({ people, size, edge, lit = -1 }: { people: readonly { name: string; avatar?: Avatar | null }[]; size: number; edge: string; /** Whose face is in the light. */ lit?: number }) {
   return (
     <View style={styles.row}>
-      {people.map((p, i) => <View key={i} style={i > 0 && { marginLeft: -size * 0.2 }}><Face name={p.name} avatar={p.avatar} size={size} edge={edge} /></View>)}
+      {people.map((p, i) => <View key={i} style={[i > 0 && { marginLeft: -size * ROW_OVER }, i === lit && styles.front]}><Face name={p.name} avatar={p.avatar} size={size} edge={edge} lit={i === lit} /></View>)}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  face: { flex: 1, overflow: 'hidden', backgroundColor: color.line, alignItems: 'center', justifyContent: 'center' },
+  face: { flex: 1, overflow: 'hidden', backgroundColor: color.face, alignItems: 'center', justifyContent: 'center' },
   picture: { width: '100%', height: '100%' },
-  dim: { opacity: 0.68 },
+  dim: { opacity: DIM },
   badge: { position: 'absolute', right: -4, bottom: -2, backgroundColor: color.night, alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row' },
+  front: { zIndex: 1 },
 });

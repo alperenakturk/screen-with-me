@@ -1,19 +1,23 @@
 import { memo, useEffect, useMemo, useRef } from 'react';
-import { FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
-import { personOf, type ChatReact, type Member, type Reaction } from '@swm/shared/protocol';
+import type { ChatReact, Member, Reaction } from '@swm/shared/protocol';
 import type { ChatLine, RoomState } from '../core/room-store.ts';
 import { t } from '../texts/index.ts';
 import { Button } from '../ui/button.tsx';
 import { Face } from '../ui/face.tsx';
 import { Icon } from '../ui/icon.tsx';
-import { color } from '../ui/theme.ts';
+import { color, names } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
 import { begins, onlyEmoji } from './chat-lines.ts';
+import { isMine, tintOf } from './people.ts';
+import { Reacts, seenOf } from './reacts.tsx';
 import { lineWords } from './words.ts';
 
 /** Free on both sides of a line, so the ground of a held one has room; the list is wider by as much. */
 const SIDE = 10;
+/** So near the newest line somebody is not reading older ones. */
+const NEAR_END = 60;
 const NONE: readonly ChatReact[] = [];
 type Said = Extract<ChatLine, { kind: 'said' }>;
 
@@ -24,6 +28,8 @@ interface LineProps {
   /** Face and name stand with it. */
   first: boolean;
   face: number;
+  /** Which colour the name has. */
+  tint: number | null;
   reacts: readonly ChatReact[];
   /** Somebody chooses a reaction for it. */
   chosen: boolean;
@@ -35,7 +41,7 @@ interface LineProps {
 }
 
 /** One line. The name and what was said are one text, so a screen reader reads them as one. */
-const Line = memo(function Line({ line, me, mine, first, face, reacts, chosen, onPerson, onChoose, onReact, onJump }: LineProps) {
+const Line = memo(function Line({ line, me, mine, first, face, tint, reacts, chosen, onPerson, onChoose, onReact, onJump }: LineProps) {
   const indent = { paddingLeft: SIDE + face + 10 };
   if (line.kind === 'pin') {
     return (
@@ -49,8 +55,6 @@ const Line = memo(function Line({ line, me, mine, first, face, reacts, chosen, o
   const { who } = line;
   const name = mine ? t('room.you') : who.name;
   const secret = line.to && (mine ? t('chat.private.mine', { name: line.to.name }) : t('chat.private'));
-  // A room's own picture emoji (`s:…`) cannot be shown yet.
-  const shown = reacts.filter((r) => !r.k.startsWith('s:'));
   const big = !line.deleted && !line.picture && onlyEmoji(line.text);
   const words = (
     <>
@@ -72,37 +76,20 @@ const Line = memo(function Line({ line, me, mine, first, face, reacts, chosen, o
         </Pressable>
       )}
       <View style={styles.words} accessibilityActions={may ? [{ name: 'react', label: t('chat.react.line') }] : undefined} onAccessibilityAction={may ? () => onChoose(line) : undefined}>
-        {first && !big && (
+        {first && (
           <Words tone={line.deleted ? 'soft' : 'cream'}>
-            <Words kind="bold" tone="gold" {...(mine || !onPerson ? {} : { onPress: () => onPerson(who) })}>{name}</Words>
+            <Words kind="bold" {...(tint === null ? {} : { style: { color: names[tint] } })} {...(mine || !onPerson ? {} : { onPress: () => onPerson(who) })}>{name}</Words>
             {secret && <Words kind="small" tone="soft">{`  (${secret})`}</Words>}
-            {'  '}
-            {words}
+            {!big && '  '}
+            {!big && words}
           </Words>
         )}
         {(!first || big) && (
-          <View accessible accessibilityLabel={`${name}${secret ? ` (${secret})` : ''}: ${line.deleted ? t('chat.deleted') : line.text}${line.picture ? ` ${t('chat.picture')}` : ''}`}>
+          <View accessible accessibilityLabel={`${first ? '' : `${name}${secret ? ` (${secret})` : ''}: `}${line.deleted ? t('chat.deleted') : line.text}${line.picture ? ` ${t('chat.picture')}` : ''}`}>
             <Words tone={line.deleted ? 'soft' : 'cream'} {...(big ? { style: styles.big } : {})}>{words}</Words>
           </View>
         )}
-        {shown.length > 0 && (
-          <View style={styles.reacts}>
-            {shown.map((r) => (
-              <Pressable
-                key={r.k}
-                accessibilityRole="button"
-                accessibilityLabel={`${r.k} ${r.n}`}
-                accessibilityState={{ selected: r.me === true }}
-                disabled={!onReact}
-                hitSlop={6}
-                onPress={() => onReact?.(line.id, r.k as Reaction)}
-                style={({ pressed }) => [styles.react, r.me && styles.mine, pressed && styles.pressed]}
-              >
-                <Words kind="smallStrong" max={1.4}>{r.n > 1 ? `${r.k} ${r.n}` : r.k}</Words>
-              </Pressable>
-            ))}
-          </View>
-        )}
+        <Reacts of={seenOf(reacts)} onReact={onReact && ((emoji) => onReact(line.id, emoji))} />
       </View>
     </Pressable>
   );
@@ -135,9 +122,7 @@ export interface ChatProps {
 export function Chat({ state, dim, ground, width, height, scale, onOlder, onPerson, onChoose, chosen, onReact, onJump }: ChatProps) {
   const { lines, me, members, reacts, older, playback } = state;
   const playing = playback?.item?.id;
-  // What I wrote before I left and came back has an older id of mine.
-  const self = members.find((m) => m.id === me);
-  const mine = (line: ChatLine) => line.kind === 'said' && (line.who.id === me || (self?.pk !== undefined && personOf(line.who) === personOf(self)));
+  const mine = (line: ChatLine) => line.kind === 'said' && isMine(line.who, members, me);
   // A line and a half, so no sliced letters are seen; less where there are only a few lines.
   const fade = Math.round(Math.min(38 * Math.max(1, scale), height * 0.3));
   const newest = useMemo(() => [...lines].reverse(), [lines]);
@@ -149,6 +134,13 @@ export function Chat({ state, dim, ground, width, height, scale, onOlder, onPers
     const index = chosen ? now.current.findIndex((line) => line.id === chosen) : -1;
     if (index >= 0) list.current?.scrollToIndex({ index, viewPosition: 0.5, animated: true });
   }, [chosen, height]);
+  /** Somebody scrolled up to read. Until then the list goes with the newest line: several at once push it further than the list itself follows. */
+  const reading = useRef(false);
+  const moved = ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) => { reading.current = nativeEvent.contentOffset.y > NEAR_END; };
+  const last = newest[0];
+  const mineNow = last !== undefined && mine(last);
+  // What I say myself I want to see.
+  useEffect(() => { if (mineNow) { reading.current = false; list.current?.scrollToOffset({ offset: 0, animated: false }); } }, [last?.id, mineNow]);
   const face = Math.round(28 * Math.min(1.4, Math.max(1, scale)));
   return (
     <View style={[styles.list, !ground && styles.sheer]}>
@@ -156,11 +148,14 @@ export function Chat({ state, dim, ground, width, height, scale, onOlder, onPers
         ref={list}
         inverted
         onScrollToIndexFailed={() => {}}
+        onScrollEndDrag={moved}
+        onMomentumScrollEnd={moved}
+        onContentSizeChange={() => { if (!reading.current && !chosen) list.current?.scrollToOffset({ offset: 0, animated: false }); }}
         data={newest}
         keyExtractor={(line) => line.id}
-        renderItem={({ item, index }) => <Line line={item} me={me} mine={mine(item)} first={begins(item, newest[index + 1])} face={face} reacts={reacts.get(item.id) ?? NONE} chosen={chosen === item.id} onPerson={onPerson} onChoose={onChoose} onReact={onReact} onJump={item.kind === 'pin' && item.item === playing ? onJump : undefined} />}
+        renderItem={({ item, index }) => <Line line={item} me={me} mine={mine(item)} first={begins(item, newest[index + 1])} face={face} tint={item.kind === 'said' ? tintOf(item.who, members) : null} reacts={reacts.get(item.id) ?? NONE} chosen={chosen === item.id} onPerson={onPerson} onChoose={onChoose} onReact={onReact} onJump={item.kind === 'pin' && item.item === playing ? onJump : undefined} />}
         ListFooterComponent={older === null ? undefined : <Button small look="bare" label={t('chat.older')} onPress={() => onOlder(older)} />}
-        maintainVisibleContentPosition={{ minIndexForVisible: 0, autoscrollToTopThreshold: 60 }}
+        maintainVisibleContentPosition={{ minIndexForVisible: 0, autoscrollToTopThreshold: NEAR_END }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         style={[styles.list, ground !== null && styles.wider, dim && styles.dim]}
@@ -200,8 +195,5 @@ const styles = StyleSheet.create({
   pin: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   pinned: { flexShrink: 1 },
   big: { fontSize: 34, lineHeight: 44 },
-  reacts: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4, marginBottom: 4 },
-  react: { minHeight: 32, borderRadius: 16, paddingHorizontal: 10, justifyContent: 'center', backgroundColor: color.raise, borderWidth: 1.5, borderColor: color.raise },
-  mine: { borderColor: color.gold },
   pressed: { opacity: 0.7 },
 });

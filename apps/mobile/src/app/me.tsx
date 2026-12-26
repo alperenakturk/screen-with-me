@@ -6,12 +6,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getGoal, goIn } from '../go.ts';
 import { chooseLanguage, mine, ORIGIN, useLanguage, visits } from '../phone.ts';
 import { LANGUAGES, t } from '../texts/index.ts';
-import { Beam } from '../ui/beam.tsx';
 import { Button } from '../ui/button.tsx';
 import { Face } from '../ui/face.tsx';
 import { Field } from '../ui/field.tsx';
 import { Page } from '../ui/page.tsx';
 import { color } from '../ui/theme.ts';
+import { Torch } from '../ui/torch.tsx';
 import { Words } from '../ui/words.tsx';
 
 const FACES = AVATAR_GRID.filter(isAvatar);
@@ -50,7 +50,7 @@ export default function Me() {
     <Page
       onBack={() => router.back()}
       top={22}
-      behind={<View style={styles.beam}><Beam top={80} bottom={230} height={top + 132} /></View>}
+      behind={<View style={styles.beam}><Torch size={88} down={top + 66} /></View>}
       foot={<Button label={t(goal ? 'me.go' : 'me.save')} disabled={!name.trim()} onPress={done} />}
     >
       <View style={styles.big}><Face avatar={avatar} name={name} size={88} lit /></View>
