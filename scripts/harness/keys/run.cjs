@@ -187,18 +187,23 @@ const unfocus = (page) => page.evaluate(() => document.activeElement instanceof 
   await slowA.page.click('#media-form button[value=load]');
   await Promise.all([slowA.playing(), slowB.playing()]);
   await unfocus(slowA.page);
-  const both = (paused) => until(async () => (await Promise.all([slowA.map(), slowB.map()])).every((x) => x.now.playerPaused === paused), 6000);
+  const areBoth = async (paused) => (await Promise.all([slowA.map(), slowB.map()])).every((x) => x.now.playerPaused === paused);
+  // Reached within 6 s, and it stays so: the room has taken the press, nothing puts it back.
+  const both = async (paused) => {
+    if (!(await until(() => areBoth(paused), 6000))) return false;
+    for (const end = Date.now() + 1500; Date.now() < end; await wait(100)) if (!(await areBoth(paused))) return false;
+    return true;
+  };
   const counted = [];
   slow: for (const [i, arrow] of [false, false, false, true, true].entries()) {
     for (const paused of [true, false]) {
-      await wait(1300 + i * 110);
+      await wait(i * 110); // the pause / play before has settled (`both`); another moment of the half second
       if (arrow) {
         await slowA.page.keyboard.press('ArrowRight');
         await wait(250);
       }
       await slowA.page.keyboard.press('k');
-      // It holds, too: the room has taken it, nothing puts it back.
-      const done = (await both(paused)) && (await wait(1200), await both(paused));
+      const done = await both(paused);
       counted.push(`${arrow ? '→ ' : ''}${paused ? 'pause' : 'play'} ${done ? 'ok' : 'LOST'}`);
       if (!done) break slow;
     }
