@@ -4801,5 +4801,5 @@ leaves room; check at 1366, 1920 and a phone. Each card: Test Lab hook, harness 
   shows "Start watching".
 - Tests: scenarios in `sync-engine.test.ts` (first red), the `party` harness with `bufferMs: 700`, a press on the real YouTube on a slowed line.
 - Owner's go: 26 Dec 2026.
-- Done: PR_LINK. The room hears a press when the video really starts, as with YouTube's own button, not at once: told at once, a slow
+- Done: https://github.com/alperenakturk/screen-with-me/pull/1117. The room hears a press when the video really starts, as with YouTube's own button, not at once: told at once, a slow
   line would have made the person who pressed skip the seconds it took to load. A video that has not started after 15 s is given up.
