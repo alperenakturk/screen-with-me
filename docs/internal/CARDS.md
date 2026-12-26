@@ -37,102 +37,6 @@ Two sessions never edit the same lines; the Planner splits work by files.
 
 (each session's state: `STATUS.md` "Task queue")
 
-### HOST2. Host mode covers the next video (owner, 25 Dec 2026; 🔨 Developer lane A)
-- Do: with "Only the host controls playback" on, "next" is the host's, like play, pause, seek and "previous". A video that ends moves the room on
-  whoever's player says so first. The Shorts bar tells a guest why; "▶ Play next" (auto next off) comes up on the host's screen only.
-- Done when: it works as above on the site and with a film in the extension (no new extension version needed); the phone app's buttons follow once
-  #1111 and its Shorts are in main.
-- Tests: e2e `modes`, `embed.test.ts`, harness `shorts-slide` (host mode) and `qa6` (2). Test Lab: `shorts.slide`, `endcard.show` (unchanged).
-
-### PARTY1. Party lights for the room (owner, 25 Dec 2026; 🔨 Developer lane A)
-- Why: the owner asked for new "modes" with a night-party feel, stylish and sweet, never cluttered.
-- Do: anybody switches the room's party lights on or off (`RoomSettings.party`, message `party`); everybody sees soft coloured light drift behind
-  the room's panels, never over a video, a face or a text. Switch: ⋯ More on a computer and tablet, the 😀 sheet on a phone; Settings → My
-  screen "Party lights" switches them off for me only.
-- Done when: it works as above, calm (no flashing, still with reduced motion), off again when everybody has left; Test Lab `party.lights`.
-- Tests: `protocol.test.ts`, e2e `modes` + `idle`, harness `party`, contrast page `party` (all themes).
-- Owner's pick: none needed. The phone app draws the same field in its own card.
-
-### APP1. A real phone and tablet app: research, design direction, first designs (owner, 23 Dec 2026; 🔎 Research + 🎨 Design)
-- Why: the owner wants a real app for the App Store and Google Play ("not the web in an app version"), phone and tablet, Shorts full
-  screen like Reels; hoped for during his mid-year break. It comes before 1.0 now, next to the store work.
-- What: (1) positions with evidence: `research/mobile-app.md` + its folder; (2) his answers to the open questions there (§13); (3) the design
-  direction (`design/mobile-app.md` §8), then first designs of the main screens on phone and tablet; (4) the one-week proof on real
-  phones (throwaway); (5) a design document he approves. Product code (`apps/mobile`) gets its own cards after that.
-- Done when: his answers are written in §13, the direction is picked, the designs are approved, the proof's pass / fail list is filled in.
-- Tests: the proof's four device tests (§12); the app's own test hooks come with the first product card.
-- State (23 Dec 2026): (1), (2), (3) done, the direction approved and all main screens drawn (`design/mobile-app.md` §9-§10); (4) runs in its own session: the test app is built and rehearsed on an emulator, the owner's phones are still to be connected (`research/mobile-app/device-test.md`); (5) is written and checked by two fresh readers, `design/mobile-app-spec.md`: **approved by the owner on 23 Dec 2026**. Its steps 0-2 need no phone result; each step gets a card when it starts (APP2 = step 0).
-- Owner's pick: §13 and `design/mobile-app.md` §9-§10. Unanswered questions stay open.
-
-### APP5. Ideas and a page of choices for the phone app (owner, 24 Dec 2026; 🔎 Research + 🎨 Design)
-- Why: the owner asked for ideas out of the study of other products, the sensible ones judged, and working demos "from sound to
-  design to features" that ask him questions, on one page he picks from.
-- Do: judged ideas in `research/mobile-app/app-ideas.md`; the page in `design/mobile-app/choices/` (its `README.md`), published as a
-  private Artifact; the open questions of the app and games sessions on the same page.
-- Done when: the page works on a phone and a computer, his answers are read from it and written into `STATUS.md` and
-  `mobile-app.md` §9; each chosen idea has a card. Nothing is built from an unanswered question. No Test Lab hook (no product code).
-- State (24 Dec 2026): the page is ready (29 questions, #1082, #1084, #1086); it waits for his answers.
-
-### APP3. The room: step 1 of the phone app (owner, 23 Dec 2026; 🔨 Developer, own session)
-- Why: the first step a person can use: open or join a room and watch YouTube together on phone and tablet.
-- What: spec `design/mobile-app-spec.md` §12 step 1; first a plan `design/mobile-app-plan-1.md`. Small server and site additions ("away", faces in `/info`,
-  §7): the owner is told before they are touched.
-- Done when: two phones and a browser watch together for 30 minutes; locking the phone and coming back works, and a host who locks the phone is still host.
-- Tests: unit tests, the app against a real local server, a run on the emulator with a browser; the app's diagnostics page takes the place of the Test Lab hook.
-- State (24 Dec 2026): part A live (#1079). Part B: the engine (#1080) and the room's screens, "Share" on Android included. 30 minutes together held on 24 Dec with one phone (emulator), a browser and two test users (`architecture/mobile.md`). **Missing for "done":** the same with two real phones; an iPhone and YouTube's own Share button were never tried; "Facts over the room" was never seen on a screen. No file for anybody yet (step 2).
-- Owner's pick: none open for this step.
-
-### APP6. Safety: step 2 of the phone app (owner, 24 Dec 2026; 🔨 Developer, own session)
-- Why: before anybody outside gets the app, a person must be able to block, report and remove somebody and to delete their data.
-- What: spec `design/mobile-app-spec.md` §12 step 2, plan `design/mobile-app-plan-2.md`: people menu, block, report, private message; host tools and the door; the plain
-  settings page; delete my data. No server change. Not approved: a file for anybody, any account, store or purchase.
-- Done when: the "before the first external tester" list of `research/mobile-app/security.md` is ticked with evidence, except the app's id and keys (owner).
-- Tests: unit tests, `npm run room` against a real server, the emulator, pictures looked at by a fresh reviewer (the diagnostics page instead of a Test Lab hook).
-- State (24 Dec 2026): all of it built and tried on an Android emulator. **Missing for "done":** the app's id and keys (owner), a look into the file with MobSF (a download, owner's yes), a real phone, an iPhone.
-- Owner's pick: none open for this step.
-
-### APP8. The app's design pass and the ticket after an evening (owner, 25 Dec 2026; 🎨 Design + 🔨 Developer, main session)
-- Why: the owner wants the app to look beautiful, with a style of its own and as sweet as the site: no tiny menus, nothing squeezed together, nothing that bursts when a feature is added.
-- What: seats for up to five that everybody keeps; a dock with words; games inside "Add"; ideas to start from; a tray of large reactions for the room and for a line of the chat; questions on our own card; a ticket after an
-  evening together (his pick of 23 Dec); the first screen and the room on 360-point phones, tablets, in Turkish and with large text; the site's party lights (PARTY1). No server change of its own.
-- Done when: the screens are looked at on a small phone, a phone and a tablet in both languages, a fresh reviewer has seen the pictures, and his page of choices has not been answered for him.
-- Tests: `layout/room-layout.test.ts`, `layout/tray.test.ts`, `core/evenings.test.ts`, `evening-words.test.ts`, `room/people.test.ts`, `ui/ask.test.ts`, `core/glow.test.ts`; Diagnostics "Write three tickets" instead of a Test Lab hook.
-- State (25 Dec 2026): a fresh reviewer saw ten pictures; of twelve findings seven are fixed. Left as they are: the settings in the phone's own light look (design), no headings over tickets and rooms, "Send a ticket" (his ticket
-  idea), "Shorts / Videos / Paste a link" in Add (goes with card APP7).
-- Open: sharing the ticket as a picture (a native part), how smooth the party lights are on a real phone, an iPhone.
-
-### APP9. Pinned moments in the phone app (owner, 25 Dec 2026: "add on top of what the site has"; 🔨 Developer, main session)
-- Why: the site lets people pin a moment and go back to it; the app showed nothing of it.
-- What: the server's pins in "On now" at the top of the queue, a line in the chat for a new one, a tap takes everybody there. No new button in the room, no server change.
-- Done when: pins of the site and of the app are seen on both sides and a tap jumps for everybody.
-- Tests: `core/room-store.test.ts`, `room/words.test.ts`; tried on the emulator with two friends on a local server (instead of a Test Lab hook).
-- Open: a note to one's own pin.
-
-### APP10. Film time in the phone app (owner, 25 Dec 2026: "add on top of what the site has"; 🔨 Developer, main session)
-- Why: a film time set on the site was invisible in the app, and the app could not set one.
-- What: a page behind "About this room", the notice under the video with what is left, a ticket that says the time. No new button in the room, no server change.
-- Done when: a time set in the app starts the video for everybody, and one set on the site shows in the app.
-- Tests: `core/film-time.test.ts`, `room/film-words.test.ts`, `room/notice.test.ts`, `core/room-store.test.ts`; tried on the emulator with two friends on a local server (instead of a Test Lab hook).
-- Open: the first screen and an invitation's ticket could say the time too (`/info` would have to carry `startsAt`, never behind a door); a reminder by the phone itself (needs notifications, a decision of the owner).
-
-### APP7. Shorts: step 4 of the phone app (owner, 23 Dec 2026; 🔨 Developer, own session)
-- Why: the owner wants Shorts one swipe after the other, together with friends. By the approved order they come before voice while no real phone is connected.
-- What: `design/mobile-app-plan-4.md`: full width, the strip with swipe and "Next", the smaller view with the chat, topics that keep new Shorts coming, a faster start. Only `apps/mobile`; no server or site change.
-- Done when: twenty Shorts in a row with three people without losing each other; pictures of all sizes looked at by a fresh reviewer.
-- Tests: unit tests of player, turning, feed and layout; `npm run room` with a real server; the run of twenty on the emulator (instead of a Test Lab hook: the app's diagnostics page).
-- State (25 Dec 2026): built and tried on an Android emulator. Twenty moves in a row by three people: every one moved the room by exactly one Short; a new Short's first picture after 0.5 s in the middle (2 to 3.5 s before); whoever swipes on every 6 s still waits 2 to 3 s for most. On the busy computer the phone was more than a second off in 6 of 20 for a while (worst 1.95 s); a quieter run of nine stayed under 0.7 s.
-- Missing for "done": a real phone (feel of the swipe, vibration, heat), an iPhone. Faces that talk and the faces' setting come with voice (step 3).
-- Seen on the way, not changed here: the site's player (`apps/web/src/players/youtube.ts`) knows only YouTube's word "ended", so a Short in the look that never ends may start again there too; not checked.
-
-### APP4. The table games in the phone and tablet app (owner, 24 Dec 2026; 🎮 Game Studio, own session)
-- Why: the owner wants our games inside the app, as screens made for a phone and a tablet, with solutions of their own instead of the site's page.
-- What: `design/mobile-app-games.md`: a shared base (connection, layout, touch, hall, ticket above the chat), then Draw & Guess, Quiz, tic-tac-toe, Four in a Row, reversi,
-  draughts, chess, backgammon, playing against Stub; Five Frames Duel and Sea Battle after that. Last Heart, Snack Bar and Window Garden stay out until he decides. No server change.
-- Done when: each finished game is played by two fake users against a real server through the app's screens; the room can open, join and leave a table; pictures of three sizes looked at by a fresh reviewer.
-- Tests: unit tests of every store, touch rule and rectangle; `npm run room` plays each game against a local server (instead of a Test Lab hook: the server is the site's, so the site in a browser is the second player).
-- State (24 Dec 2026): the hall, six boards, Draw & Guess, Quiz, Five Frames Duel and Sea Battle are built and played by two phones on a real server; the room shows an open table and goes to it and back; open: the button that opens the hall (owner's question), haptics, a real phone. Step by step: the design page, §8.
-- Owner's pick: the questions of the design page, §9.
-
 ### NIGHT2. The whole board in one night: test → fix → test (owner, 17 Dec 2026; 🧭 Planner + 🔨 Developer)
 - Why: the owner, 16 Dec night: "test and fix until 08:30, finish every board item", with every device the PC can
   give (Android APKs / emulator, Chrome, other browsers installed locally, the extension in a test browser).
@@ -156,6 +60,7 @@ Two sessions never edit the same lines; the Planner splits work by files.
 
 
 ## Ready
+**The phone app has its own file: `cards-app.md`** (27 Dec 2026; the owner's picks APP11 to APP23 are next).
 Run order (18 Dec 2026, local sessions): NAME6 first (rename to Moviemigo; the owner buys the domain and submits to the store soon). Room JS is at its 148 kB
 budget (44 bytes free), so the next room card moves code out first. YTQ1 and the store wait for the name.
 

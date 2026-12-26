@@ -22,7 +22,7 @@ Turkish; write everything in the repo in English.
    - `docs/internal/STATUS.md` "Task queue" (the first unchecked item is where work goes on), "Owner's to-dos",
      "Pending decisions".
    - `docs/internal/planner-handoff.md` (open questions to the owner, what was in flight).
-   - `docs/internal/CARDS.md` "In progress" and the top of "Ready" (run order line), `cards-games.md` Ready.
+   - `docs/internal/CARDS.md` "In progress" and the top of "Ready" (run order line), `cards-app.md` and `cards-games.md` Ready.
    - `docs/internal/inbox/` reports (except `README.md`).
    - Open PRs (`gh pr list` or `gh api repos/alperenakturk/screen-with-me/pulls?state=open`) and the last runs on
      `main` (`gh run list --branch main --limit 3`): is the live deploy green, which version is live (latest `v*` tag).

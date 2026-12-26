@@ -77,7 +77,7 @@ for (const [hook, file] of registered) {
 }
 
 // 5: cards with a changelog/next file.
-const cardFiles = ['docs/internal/CARDS.md', 'docs/internal/cards-games.md', 'docs/internal/cards-proposed.md', 'docs/internal/archive/cards-done.md'];
+const cardFiles = ['docs/internal/CARDS.md', 'docs/internal/cards-app.md', 'docs/internal/cards-games.md', 'docs/internal/cards-proposed.md', 'docs/internal/archive/cards-done.md'];
 const cardIds = new Set();
 for (const f of cardFiles) {
   if (!existsSync(join(ROOT, f))) continue;

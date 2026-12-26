@@ -6,7 +6,7 @@
 
 ## Task queue (continue from the first unchecked item; keep it in sync with the session's task list)
 The main local session keeps these lines (CLAUDE.md §4); `/resume` starts from the first unchecked one.
-- [ ] APP1 (owner, 23 Dec 2026, own session; `CARDS.md`): phone + tablet app. Spec approved; step 0 (#1078) and "away" (#1079) live; APP3's screens in, 30 min together ok on the emulator; step 2 "Safety" (APP6) built; step 4 "Shorts" (APP7) built, missing only a real phone; next step 3 "Voice".
+- [ ] APP1 (owner, 23 Dec 2026, own session; `CARDS.md`): phone + tablet app. Spec approved; step 0 (#1078) and "away" (#1079) live; APP3's screens in, 30 min together ok on the emulator; step 2 "Safety" (APP6) built; step 4 "Shorts" (APP7) built, missing only a real phone; 27 Dec: his picks (APP11 to APP21, in that order), then step 3 "Voice" (APP22 hangs on it).
 - [ ] NIGHT2 (17 Dec 2026, card in `CARDS.md`, report `docs/internal/qa/night-17dec.md`): left: the owner's hand
   tests on the board (18 Dec: only what needs a person is left on it). gl5t, FC2, VOL1 done (archive/cards-done.md).
   His picks 17 Dec: a room left alone keeps pausing with ▶ Resume (idle3); Five Frames' picker stays on its own row
@@ -192,18 +192,17 @@ every older open test in its group "📦 Earlier tests (if you have time)"; thei
   bar; `?measure=1` switch times with a friend (then decide on a hidden preload player); TikTok links play and loop;
   a fresh invite opens on one screen; the extension's install card turns into "Go to the film" by itself.
 
+## Owner's decisions (27 Dec 2026)
+- **The phone app, all 29 questions of the page of choices:** the table with every pick is `design/mobile-app.md` §9, the work is cards APP11 to APP23 (`cards-app.md`). Where he chose
+  something else than proposed: Stub's face as the icon, the foyer's sounds, "Ayrı ekranlar, aynı an." on the first screen; no "you missed two minutes", no game "Who sent this?".
+- **SYNC5:** fix it (somebody joining a paused room must not start the video for everybody).
+
 ## Owner's decisions (25 Dec 2026)
-- **The phone app:** its id will be `com.moviemigo.client` (set after he has bought `moviemigo.com`); the first screen's Turkish sentence is "Arkadaşının yanına otur."; the three undrawn screens stay as built; the games
+- **The phone app:** its id will be `com.moviemigo.client` (set after he has bought `moviemigo.com`); the first screen's Turkish sentence is "Arkadaşının yanına otur." (changed 27 Dec); the three undrawn screens stay as built; the games
   open from "Add". Wanted feel: beautiful, its own style, as sweet as the site; no tiny menus, nothing squeezed, room for the next feature (`design/mobile-app.md` §9).
 - **New moods for the room** ("night parties"): party lights (card PARTY1).
 
-## Owner's decisions (20 Dec 2026)
-- **No move to React for now** (asked whether React is better long-term): the site stays plain TypeScript; the
-  framework-free `packages/shared` is what a phone app reuses; React Native is a candidate for that app after 1.0.
-
-## Owner's decisions (18 Dec 2026)
-- **Name: Moviemigo**, final (closed the finalist vote, `archive/status-history.md`). Kept on purpose as before: the live address, the repo
-  name, storage keys, `swm` prefixes, the extension id, the font id `sidelit`.
+Older ones: `archive/status-history.md`.
 
 ## Owner's to-dos (settings and accounts; tell the Planner when done)
 > **The Planner reminds the owner of these in the Planner chat** (owner, 3 Dec: "remind me as always", reminders live

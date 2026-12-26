@@ -2526,3 +2526,11 @@ leftovers in `STATUS.md` (7 and 13 Dec first looks). The board Artifact: https:/
   `research/name-finalists.md` (17 Dec; Seatlit cleanest, Movimigo / Moviemigo usable, Screen Tonight risky). Screen Tonight stays the working name until he closes the poll. Buy no domain or handle
   (planned Fri 18 Dec) before that; if Movimigo / Moviemigo wins, a NAME5-style check comes first (known:
   Instagram "movimigo" taken, a "Cinemigos" app, no trademark search yet; `research/name-ideas-migo.md`).
+
+## Owner's decisions (20 Dec 2026)
+- **No move to React for now** (asked whether React is better long-term): the site stays plain TypeScript; the
+  framework-free `packages/shared` is what a phone app reuses; React Native is a candidate for that app after 1.0.
+
+## Owner's decisions (18 Dec 2026)
+- **Name: Moviemigo**, final (closed the finalist vote, `archive/status-history.md`). Kept on purpose as before: the live address, the repo
+  name, storage keys, `swm` prefixes, the extension id, the font id `sidelit`.

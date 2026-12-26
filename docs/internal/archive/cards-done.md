@@ -4815,6 +4815,34 @@ leaves room; check at 1366, 1920 and a phone. Each card: Test Lab hook, harness 
   after joining still does.
 - Tests: scenarios in `sync-engine.test.ts` (first red), two browsers with `fake-youtube.cjs` `{ bufferMs: 1500, aheadS: 20 }`, two with the real YouTube.
 - Owner's go: 27 Dec 2026.
-- Done: PR of `claude/join-paused`. The cause is in YouTube's own documents: `seekTo` on a video that has never played starts it. So instead of telling our own play
+- Done: https://github.com/alperenakturk/screen-with-me/pull/1118. The cause is in YouTube's own documents: `seekTo` on a video that has never played starts it. So instead of telling our own play
   from a person's afterwards, a video that has never played is no longer told to jump in a paused room: it is cued at the place (`PlayerAdapter.place`), as
   the phone app does. Everything that plays now was pressed by somebody. Left: a press in the first 0.15 s after YouTube's player is ready is lost (it was 0.8 s).
+
+### HOST2. Host mode covers the next video (owner, 25 Dec 2026; 🔨 Developer lane A)
+- Do: with "Only the host controls playback" on, "next" is the host's, like play, pause, seek and "previous". A video that ends moves the room on
+  whoever's player says so first. The Shorts bar tells a guest why; "▶ Play next" (auto next off) comes up on the host's screen only.
+- Done when: it works as above on the site and with a film in the extension (no new extension version needed); the phone app's buttons follow once
+  #1111 and its Shorts are in main.
+- Tests: e2e `modes`, `embed.test.ts`, harness `shorts-slide` (host mode) and `qa6` (2). Test Lab: `shorts.slide`, `endcard.show` (unchanged).
+- Done: https://github.com/alperenakturk/screen-with-me/pull/1113; the app's "Next" with https://github.com/alperenakturk/screen-with-me/pull/1115.
+
+### PARTY1. Party lights for the room (owner, 25 Dec 2026; 🔨 Developer lane A)
+- Why: the owner asked for new "modes" with a night-party feel, stylish and sweet, never cluttered.
+- Do: anybody switches the room's party lights on or off (`RoomSettings.party`, message `party`); everybody sees soft coloured light drift behind
+  the room's panels, never over a video, a face or a text. Switch: ⋯ More on a computer and tablet, the 😀 sheet on a phone; Settings → My
+  screen "Party lights" switches them off for me only.
+- Done when: it works as above, calm (no flashing, still with reduced motion), off again when everybody has left; Test Lab `party.lights`.
+- Tests: `protocol.test.ts`, e2e `modes` + `idle`, harness `party`, contrast page `party` (all themes).
+- Owner's pick: none needed. The phone app draws the same field in its own card.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/1110; in the app with https://github.com/alperenakturk/screen-with-me/pull/1111.
+
+### APP5. Ideas and a page of choices for the phone app (owner, 24 Dec 2026; 🔎 Research + 🎨 Design)
+- Why: the owner asked for ideas out of the study of other products, the sensible ones judged, and working demos "from sound to
+  design to features" that ask him questions, on one page he picks from.
+- Do: judged ideas in `research/mobile-app/app-ideas.md`; the page in `design/mobile-app/choices/` (its `README.md`), published as a
+  private Artifact; the open questions of the app and games sessions on the same page.
+- Done when: the page works on a phone and a computer, his answers are read from it and written into `STATUS.md` and
+  `mobile-app.md` §9; each chosen idea has a card. Nothing is built from an unanswered question. No Test Lab hook (no product code).
+- State (24 Dec 2026): the page is ready (29 questions, #1082, #1084, #1086); it waits for his answers.
+- Done (27 Dec 2026): all 29 answered; written into `design/mobile-app.md` §9 and `STATUS.md`; cards APP11 to APP23.
