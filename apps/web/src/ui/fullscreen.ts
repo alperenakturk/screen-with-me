@@ -40,6 +40,8 @@ interface FullscreenOptions {
   landscape?: () => boolean;
   theater: HTMLElement;
   getPlayer: () => PlayerAdapter | null;
+  /** Card SYNC4: play / pause pressed on our own controls (button, picture, K / Space). */
+  press: (play: boolean) => void;
   send: (message: ClientMessage) => void;
   onSkip: () => void;
   onRate: (rate: number) => void;
@@ -54,7 +56,7 @@ interface FullscreenOptions {
  * videonun üstüne görünmez bir katman (catcher) konur: hareketi o yakalar,
  * tek tık oynat/durdur, çift tık tam ekrandan çıkış yapar.
  */
-export function createFullscreen({ shell = false, ownControls = () => true, onActive, landscape = () => true, theater, getPlayer, send, onSkip, onRate }: FullscreenOptions) {
+export function createFullscreen({ shell = false, ownControls = () => true, onActive, landscape = () => true, theater, getPlayer, press, send, onSkip, onRate }: FullscreenOptions) {
   const q = <T extends HTMLElement>(selector: string) => theater.querySelector<T>(selector)!;
   const catcher = q('#fs-catcher');
   const controls = q('#fs-controls');
@@ -754,10 +756,8 @@ export function createFullscreen({ shell = false, ownControls = () => true, onAc
   function togglePlay(): void {
     const player = getPlayer();
     if (!player) return;
-    // Oynatıcıya doğrudan komut veririz; senkron motoru bunu kullanıcı hareketi
-    // olarak görür ve odaya yayar (YouTube'un kendi butonuna basmakla aynı).
-    if (player.isPaused()) void player.play();
-    else player.pause();
+    // The sync engine takes it for the person's own action and tells the room, like a press on YouTube's own button.
+    press(player.isPaused());
     renderProgress();
   }
 

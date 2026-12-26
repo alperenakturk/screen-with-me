@@ -4789,3 +4789,17 @@ leaves room; check at 1366, 1920 and a phone. Each card: Test Lab hook, harness 
   the bot waits for the person's first move after a switch if that is the intended rule (Game Studio decides); the
   file passes 10 times in a row locally.
 - Closed by CI17: https://github.com/alperenakturk/screen-with-me/pull/1101 (its guess was wrong; the test prints the evidence if it ever fails again).
+
+### SYNC4. Our play button counts while YouTube still loads (found 25 Dec 2026; 🔨 Developer lane A; owner's go pending)
+- Why: in a paused room a press on our play button, K or Space can be lost on YouTube. `togglePlay` (`ui/fullscreen.ts`) only tells the player;
+  while YouTube loads (BUFFERING) it says "not paused" but sends no play event yet, and the engine's next `tick` (every 500 ms) finds a player
+  that plays in a paused room and pauses it again. The slower the line, the surer the loss. YouTube's own button is not affected.
+- Measured (stand-in player, local): 80 ms of loading: 3 of 24 presses lost; 300 ms: 3 of 6; 700 ms: every one. It also made the `party` harness
+  fail once in CI (#1111). Not tried with the real YouTube yet.
+- Do: the press goes through the engine, as the arrow keys do (`requestSeek`): a `requestPlay` that commands the player and tells the room at once.
+- Done when: a press starts the room at any loading time, one press = one message, host mode still refuses a guest, a refused start (autoplay) still
+  shows "Start watching".
+- Tests: scenarios in `sync-engine.test.ts` (first red), the `party` harness with `bufferMs: 700`, a press on the real YouTube on a slowed line.
+- Owner's go: 26 Dec 2026.
+- Done: https://github.com/alperenakturk/screen-with-me/pull/1117. The room hears a press when the video really starts, as with YouTube's own button, not at once: told at once, a slow
+  line would have made the person who pressed skip the seconds it took to load. A video that has not started after 15 s is given up.

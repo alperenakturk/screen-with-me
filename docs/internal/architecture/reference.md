@@ -249,6 +249,16 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   - Two headless browsers, real YouTube, a real click on Sam's player 0.6 and 0.85 s after Alex's jump: before, both
     played on; now both stop. Five jumps with nobody pressing: nobody stops. At 0.35 s YouTube itself ignored the click.
   Scenarios: `sync-engine.test.ts` "card SYNC3". No Test Lab command: one run by script counts as a press.
+  **Card SYNC4, 26 Dec 2026: play / pause from our own controls** (the button, a click on the picture, K / Space, the TV's
+  remote) goes through `SyncEngine.requestPlay(play)`; the page's `press` tells the player itself only while no player is
+  attached. YouTube says "not paused" from our `playVideo()` on but reports "playing" only when it moves, so in a paused
+  room the tick paused the loading video again and the press was lost. Now a press waits up to `PLAY_PRESS_MS` (15 s) for its
+  answer: until then the tick and `enforce()` leave the video loading, and the play that comes is the person's, whatever
+  else is expected or settling. The room hears it when the video really starts, as with YouTube's own button. The press is
+  over when the room plays by then, another video comes, the browser refuses, or the person presses pause. A pause gets
+  the same for one second: pressed right after an own ← / → it was taken for the jump's noise.
+  - Real YouTube (headless Chrome, Sam joins a paused room and presses K once): 10 of 10 presses counted, before 2 of 5.
+  - Scenarios: `sync-engine.test.ts` "card SYNC4"; harness `keys` "a slow line". Test Lab: `keys.map` shows paused / time.
 - **The muted start when the browser refuses sound (card AP1, 23 Nov 2026; owner: "why doesn't it start by itself,
   does he really have to press?"):** browsers let a page play with sound only once the person has clicked, tapped or
   pressed a key in it (Chrome's autoplay policy; a muted video is always allowed). Before this card every refusal
@@ -4456,7 +4466,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   (4) a focused tab list, radio group, slider or grid keeps its arrows, Space, Enter, Home, End; a button reached with
   Tab (`tabbing`: a Tab since the last mouse press or move) keeps Space and Enter; (5) the room's keys (`addRoomKey`,
   `room.ts`): `play` Space / K (everywhere a video shows: room view, fullscreen, Shorts, with a side game or chat open;
-  `fullscreen.playPause`), `seek` ← / → (5 s, YTK rules: not in Shorts, the film page or a TV; `SyncEngine.requestSeek` builds a press within `KEY_SEEK_CHAIN_MS` on the last jump's target, since YouTube reports the old time for a moment: night 17 Dec 2026), `shorts` ↑ / ↓ and
+  `fullscreen.playPause` → `SyncEngine.requestPlay`, card SYNC4), `seek` ← / → (5 s, YTK rules: not in Shorts, the film page or a TV; `SyncEngine.requestSeek` builds a press within `KEY_SEEK_CHAIN_MS` on the last jump's target, since YouTube reports the old time for a moment: night 17 Dec 2026), `shorts` ↑ / ↓ and
   Page Up / Down (card SHW1 adds its slide inside this key), `cinema` T. A claimed key is `preventDefault` +
   `stopImmediatePropagation`, so a letter typed into Five Frames never also opens cinema mode. Keys nobody claims
   (Enter, 1–8, P, M, push-to-talk, ?, Esc) go on to their own listeners as before. No game needs a click or the focus
