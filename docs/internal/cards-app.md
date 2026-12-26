@@ -90,6 +90,7 @@ connected; what the owner reports from the phone goes first.
 - What: the last words large, older ones smaller (`chat-subtitles`); touching the field turns it into the list there is today, so does scrolling back. Every person has a colour of their own for the name, the same on every phone in the
   room; gold stays for talking and the main button.
 - Done when: long words, Turkish and letters at 200 % keep two lines on the smallest phone; every colour has 4.5:1; nobody's colour changes when somebody leaves.
+- State (27 Dec 2026): the colours are built (the server gives them out, `Member.tint`; `architecture/mobile.md` "Everybody's name has a colour"). The subtitles are next.
 
 ### APP13. Icon, first screen, invitation (🎨 Design + 🔨 Developer)
 - What: Stub's face as the app's icon (`icon-stub`; also the Android one-colour icon and the opening picture); "Ayrı ekranlar, aynı an." in Turkish; an invitation is torn from the side (`tear-swipe`, a button does the same); the

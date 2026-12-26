@@ -36,6 +36,9 @@ export const color = {
   white: '#ffffff',
 } as const;
 
+/** The colours of people's names, in the order the room gives them out (`tint.ts`). No gold: that is the light and the main button. */
+export const names: readonly string[] = ['#ff9478', '#6fdc94', '#62d8f2', '#c58bff', '#d0ea6a', '#ffb3e6', '#7fa9ff', '#ff7fa8'];
+
 /** How strongly a face and a name are drawn while somebody else is in the light, or while their person is away. */
 export const dim = 0.8;
 

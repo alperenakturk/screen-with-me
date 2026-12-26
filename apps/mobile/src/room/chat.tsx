@@ -1,5 +1,5 @@
 import { memo, useEffect, useMemo, useRef } from 'react';
-import { FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { personOf, type ChatReact, type Member, type Reaction } from '@swm/shared/protocol';
 import type { ChatLine, RoomState } from '../core/room-store.ts';
@@ -7,13 +7,16 @@ import { t } from '../texts/index.ts';
 import { Button } from '../ui/button.tsx';
 import { Face } from '../ui/face.tsx';
 import { Icon } from '../ui/icon.tsx';
-import { color } from '../ui/theme.ts';
+import { color, names } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
 import { begins, onlyEmoji } from './chat-lines.ts';
+import { tintOf } from './people.ts';
 import { lineWords } from './words.ts';
 
 /** Free on both sides of a line, so the ground of a held one has room; the list is wider by as much. */
 const SIDE = 10;
+/** So near the newest line somebody is not reading older ones. */
+const NEAR_END = 60;
 const NONE: readonly ChatReact[] = [];
 type Said = Extract<ChatLine, { kind: 'said' }>;
 
@@ -24,6 +27,8 @@ interface LineProps {
   /** Face and name stand with it. */
   first: boolean;
   face: number;
+  /** Which colour the name has. */
+  tint: number | null;
   reacts: readonly ChatReact[];
   /** Somebody chooses a reaction for it. */
   chosen: boolean;
@@ -35,7 +40,7 @@ interface LineProps {
 }
 
 /** One line. The name and what was said are one text, so a screen reader reads them as one. */
-const Line = memo(function Line({ line, me, mine, first, face, reacts, chosen, onPerson, onChoose, onReact, onJump }: LineProps) {
+const Line = memo(function Line({ line, me, mine, first, face, tint, reacts, chosen, onPerson, onChoose, onReact, onJump }: LineProps) {
   const indent = { paddingLeft: SIDE + face + 10 };
   if (line.kind === 'pin') {
     return (
@@ -74,7 +79,7 @@ const Line = memo(function Line({ line, me, mine, first, face, reacts, chosen, o
       <View style={styles.words} accessibilityActions={may ? [{ name: 'react', label: t('chat.react.line') }] : undefined} onAccessibilityAction={may ? () => onChoose(line) : undefined}>
         {first && !big && (
           <Words tone={line.deleted ? 'soft' : 'cream'}>
-            <Words kind="bold" tone="gold" {...(mine || !onPerson ? {} : { onPress: () => onPerson(who) })}>{name}</Words>
+            <Words kind="bold" {...(tint === null ? {} : { style: { color: names[tint] } })} {...(mine || !onPerson ? {} : { onPress: () => onPerson(who) })}>{name}</Words>
             {secret && <Words kind="small" tone="soft">{`  (${secret})`}</Words>}
             {'  '}
             {words}
@@ -149,6 +154,13 @@ export function Chat({ state, dim, ground, width, height, scale, onOlder, onPers
     const index = chosen ? now.current.findIndex((line) => line.id === chosen) : -1;
     if (index >= 0) list.current?.scrollToIndex({ index, viewPosition: 0.5, animated: true });
   }, [chosen, height]);
+  /** Somebody scrolled up to read. Until then the list goes with the newest line: several at once push it further than the list itself follows. */
+  const reading = useRef(false);
+  const moved = ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) => { reading.current = nativeEvent.contentOffset.y > NEAR_END; };
+  const last = newest[0];
+  const mineNow = last !== undefined && mine(last);
+  // What I say myself I want to see.
+  useEffect(() => { if (mineNow) { reading.current = false; list.current?.scrollToOffset({ offset: 0, animated: false }); } }, [last?.id, mineNow]);
   const face = Math.round(28 * Math.min(1.4, Math.max(1, scale)));
   return (
     <View style={[styles.list, !ground && styles.sheer]}>
@@ -156,11 +168,14 @@ export function Chat({ state, dim, ground, width, height, scale, onOlder, onPers
         ref={list}
         inverted
         onScrollToIndexFailed={() => {}}
+        onScrollEndDrag={moved}
+        onMomentumScrollEnd={moved}
+        onContentSizeChange={() => { if (!reading.current && !chosen) list.current?.scrollToOffset({ offset: 0, animated: false }); }}
         data={newest}
         keyExtractor={(line) => line.id}
-        renderItem={({ item, index }) => <Line line={item} me={me} mine={mine(item)} first={begins(item, newest[index + 1])} face={face} reacts={reacts.get(item.id) ?? NONE} chosen={chosen === item.id} onPerson={onPerson} onChoose={onChoose} onReact={onReact} onJump={item.kind === 'pin' && item.item === playing ? onJump : undefined} />}
+        renderItem={({ item, index }) => <Line line={item} me={me} mine={mine(item)} first={begins(item, newest[index + 1])} face={face} tint={item.kind === 'said' ? tintOf(item.who, members) : null} reacts={reacts.get(item.id) ?? NONE} chosen={chosen === item.id} onPerson={onPerson} onChoose={onChoose} onReact={onReact} onJump={item.kind === 'pin' && item.item === playing ? onJump : undefined} />}
         ListFooterComponent={older === null ? undefined : <Button small look="bare" label={t('chat.older')} onPress={() => onOlder(older)} />}
-        maintainVisibleContentPosition={{ minIndexForVisible: 0, autoscrollToTopThreshold: 60 }}
+        maintainVisibleContentPosition={{ minIndexForVisible: 0, autoscrollToTopThreshold: NEAR_END }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         style={[styles.list, ground !== null && styles.wider, dim && styles.dim]}

@@ -91,6 +91,11 @@ bridge to the player. Screens read `session.store` and call the session; no scre
   will be two more. **Anything new that is not used all evening goes into a sheet or the tray, never into this row.** Too low a window: drawings only, in one row with the faces.
 - **Add** (`sheets/find.tsx`, `sheets/games.tsx`, `add-tabs.tsx`) has two pages, "Video" and "Games" (owner, 25 Dec 2026); where only the host chooses videos the dock shows "Games" alone.
   Nothing typed yet: six chips to start from. They only fill in a search.
+- **The chat follows the newest line** (`chat.tsx`) until somebody scrolls up to read; then nothing pulls them away, and what they say themselves takes them back. The list's own following
+  (`maintainVisibleContentPosition`) loses it when several lines come at once: they stood unseen under the edge until somebody scrolled (found and fixed 27 Dec 2026; tried with bursts on the emulator).
+- **Everybody's name has a colour** in the chat (card APP12; `names` in `theme.ts`, `people.ts` `tintOf`): the room gives out the number (`Member.tint`, server `tintFor`, `packages/shared/src/tint.ts`), so it is the same on every phone,
+  nobody here has the same until there are more than eight, and it stays theirs when others leave, when they come back and under a new name. The app only decides what a number looks like: eight colours,
+  each 4.5:1 on every ground, none near gold (`theme.test.ts`). An older server sends none: the name is cream. The site does not show them.
 - **Reactions** stand in a tray on the message field (`react-tray.tsx`, place and size in `layout/tray.ts`): eight to a page, every page the site has. The chat gives the room for it and keeps
   at least two lines; where it cannot, one row takes the field's place. A line held for a moment opens the same tray with the heart first, and the chat scrolls so that line stays in sight.
 - **Party lights** (card PARTY1; `ui/party.tsx`, drawn by `Ground` behind everything): `settings.party` is the server's, the message is `party`, and `settings.by` makes the small

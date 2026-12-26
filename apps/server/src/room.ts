@@ -66,6 +66,7 @@ import { labOnRequest, labRemembered } from './lab.ts';
 import { PLANT_IDS } from '@swm/shared/games/garden';
 import { RateLimiter } from './rate-limit.ts';
 import { ChatStore } from '@swm/shared/chat-store';
+import { pickTint } from '@swm/shared/tint';
 import { ChatOwners, canDeleteChat, deletedChat } from '@swm/shared/chat-delete';
 import { ChatReactStore, reactKind } from '@swm/shared/chat-react';
 import { closeTracks, newSession, publish, pull, realtimeConfig, renegotiate } from './realtime.ts';
@@ -197,6 +198,8 @@ interface Attachment {
   away?: true;
   /** R11: the opaque per-room person key sent to clients (`personKeyFor`), from the browser id. */
   pk?: string;
+  /** Card APP12: the colour of this person's name (`tintFor`). */
+  tint?: number;
   /** R12: waiting at the door for the host (name, avatar, when, and the hello to finish joining with once let in). */
   knock?: { name: string; avatar?: Avatar; at: number; hello: Extract<ClientMessage, { t: 'hello' }> };
   /** Short hash of the connection's IP (set by the Worker): abuse limits only; never stored or sent to clients. */
@@ -224,6 +227,8 @@ const MAX_TV_TOKENS = 50;
 /** A reconnect keeps its member id for this long after it was last given out (see `memberIds`). */
 const MEMBER_ID_TTL_MS = 24 * 60 * 60_000;
 const MAX_MEMBER_IDS = 200;
+/** So many people keep the colour of their name (`tints`); the oldest goes first. */
+const MAX_TINTS = 200;
 
 /**
  * Bu kadar süredir hiç mesaj (ping dahil) gelmeyen bağlantı kopmuş sayılır ve kapatılır.
@@ -266,6 +271,7 @@ function memberOf(attachment: Joined): Member {
   if (attachment.tv) member.tv = true;
   if (attachment.table) member.table = attachment.table;
   if (attachment.pk) member.pk = attachment.pk;
+  if (attachment.tint !== undefined) member.tint = attachment.tint;
   if (attachment.away) member.away = true;
   return member;
 }
@@ -513,6 +519,8 @@ export class Room extends DurableObject<Env> {
    * a server restart. Owner: "why does it throw me out of voice and put me back". Browser ids never leave the server.
    */
   private memberIds: Record<string, { cid: string; at: number }> = {};
+  /** Card APP12: person key (`pk`) → the colour of their name. */
+  private tints: Record<string, number> = {};
   /** R11: the salt of this room's person keys (storage `personSalt`, made on first use). */
   private personSalt: string | null = null;
   /** R12: person key → when they were last in (or let in); they pass the door for `ADMIT_TTL_MS` (storage `admitted`). */
@@ -578,6 +586,7 @@ export class Room extends DurableObject<Env> {
       this.origin = (await ctx.storage.get<string>('origin')) ?? '';
       this.tvTokens = (await ctx.storage.get<Record<string, TvToken>>('tvTokens')) ?? {};
       this.memberIds = (await ctx.storage.get<Record<string, { cid: string; at: number }>>('memberIds')) ?? {};
+      this.tints = (await ctx.storage.get<Record<string, number>>('tints')) ?? {};
       this.seats = (await ctx.storage.get<typeof this.seats>('seats')) ?? {};
       this.admitted = (await ctx.storage.get<Record<string, number>>('admitted')) ?? {};
       this.roomId = (await ctx.storage.get<string>('roomId')) ?? null;
@@ -1328,6 +1337,7 @@ export class Room extends DurableObject<Env> {
         attachment.name = message.name;
         if (message.avatar) attachment.avatar = message.avatar;
         attachment.pk = await this.personKeyFor(attachment);
+        attachment.tint = await this.tintFor(attachment.pk, attachment.tint);
         ws.serializeAttachment(attachment);
         // My TV keeps my name and avatar (it is me on another screen).
         for (const tv of this.tvSockets(keyOf(attachment))) {
@@ -1336,6 +1346,7 @@ export class Room extends DurableObject<Env> {
           a.name = attachment.name;
           if (attachment.avatar) a.avatar = attachment.avatar;
           a.pk = attachment.pk;
+          a.tint = attachment.tint;
           tv.serializeAttachment(a);
         }
         this.broadcast(this.membersMessage());
@@ -1619,6 +1630,7 @@ export class Room extends DurableObject<Env> {
     // In-memory records the next write would otherwise put back (security review 2, L8).
     this.tvTokens = {};
     this.memberIds = {};
+    this.tints = {};
     this.seats = {};
     this.seatIps.clear();
     this.counted = null;
@@ -2264,6 +2276,7 @@ export class Room extends DurableObject<Env> {
 
     attachment.name = hello.name;
     attachment.pk = await this.personKeyFor(attachment);
+    attachment.tint = await this.tintFor(attachment.pk);
     attachment.joinedAt ??= Date.now();
     if (hello.avatar) attachment.avatar = hello.avatar;
     else delete attachment.avatar;
@@ -2353,6 +2366,18 @@ export class Room extends DurableObject<Env> {
     // My phone / computer learns that my TV is here (and a phone joining later learns it too).
     if (attachment.tv) for (const other of this.personSockets(myKey, ws)) this.sendTo(other, { t: 'tv', op: 'present', value: true });
     else if (this.tvSockets(myKey).length) this.sendTo(ws, { t: 'tv', op: 'present', value: true });
+  }
+
+  /** Card APP12: the colour of a person's name: the one they had, on a new name the one they `keep`, else one the others here do not have. */
+  private async tintFor(pk: string, keep?: number): Promise<number> {
+    if (Object.hasOwn(this.tints, pk)) return this.tints[pk]!;
+    const here = new Map(this.inside().flatMap((a) => (a.pk && a.tint !== undefined ? [[a.pk, a.tint] as const] : [])));
+    const known = Object.keys(this.tints);
+    const tint = keep ?? pickTint([...here.values()], known.length);
+    for (const old of known.slice(0, Math.max(0, known.length - MAX_TINTS + 1))) delete this.tints[old];
+    this.tints[pk] = tint;
+    await this.ctx.storage.put('tints', this.tints);
+    return tint;
   }
 
   private async rememberMemberId(attachment: Attachment): Promise<void> {

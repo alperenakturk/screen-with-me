@@ -1,7 +1,8 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { color, dim, font, pairs, party, plain } from './theme.ts';
+import { TINTS } from '@swm/shared/tint';
+import { color, dim, font, names, pairs, party, plain } from './theme.ts';
 
 const light = (hex: string) => {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
@@ -52,6 +53,22 @@ describe('theme', () => {
       expect(contrast(over(color.cream, ground), over(color.face, ground)), `letter on ${ground}`).toBeGreaterThanOrEqual(4.5);
       expect(contrast(over(color.cream, ground), ground), `name on ${ground}`).toBeGreaterThanOrEqual(4.5);
     }
+  });
+
+  it('has a colour for every name the room can give out, readable on every ground and told apart at a glance', () => {
+    expect(names).toHaveLength(TINTS);
+    /** How different two colours look (OKLab, in hundredths). */
+    const lab = (hex: string) => {
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)) as [number, number, number];
+      const [l, m, s] = [0.4122 * r + 0.5363 * g + 0.0514 * b, 0.2119 * r + 0.6807 * g + 0.1074 * b, 0.0883 * r + 0.2817 * g + 0.63 * b].map(Math.cbrt) as [number, number, number];
+      return [0.2105 * l + 0.7936 * m - 0.0041 * s, 1.978 * l - 2.4286 * m + 0.4506 * s, 0.0259 * l + 0.7828 * m - 0.8087 * s];
+    };
+    const apart = (a: string, b: string) => 100 * Math.hypot(...lab(a).map((v, i) => v - lab(b)[i]!));
+    names.forEach((name, i) => {
+      for (const ground of ['top', 'night', 'glow', 'raise'] as const) expect(contrast(name, color[ground]), `${name} on ${ground}`).toBeGreaterThanOrEqual(4.5);
+      // Gold is the light and the main button, soft is what the room says.
+      for (const other of [...names.slice(0, i), color.gold, color.soft]) expect(apart(name, other), `${name} and ${other}`).toBeGreaterThan(8.5);
+    });
   });
 
   it('keeps the settings readable too, light and dark', () => {

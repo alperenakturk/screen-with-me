@@ -1,4 +1,5 @@
 import { personOf, type Member } from '@swm/shared/protocol';
+import { TINTS } from '@swm/shared/tint';
 import type { RoomState } from '../core/room-store.ts';
 
 /** Everybody once: a second tab and a paired TV of the same person are not another person. Somebody present counts before their away twin. */
@@ -11,6 +12,12 @@ export function everyone(members: readonly Member[], me: string | null): Member[
     if (!before || weight(m) > weight(before)) found.set(key, m);
   }
   return [...found.values()].filter((m) => !m.tv);
+}
+
+/** The colour of a name (`names` in `theme.ts`): what the room gave them; on an older line what they have now. `null`: none is known. */
+export function tintOf(who: Member, members: readonly Member[]): number | null {
+  const tint = who.tint ?? members.find((m) => personOf(m) === personOf(who))?.tint;
+  return tint === undefined ? null : tint % TINTS;
 }
 
 export interface Row { shown: Member[]; more: number }

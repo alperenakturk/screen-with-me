@@ -343,6 +343,8 @@ export interface Member {
   /** Owner's test round 1, R11: an opaque per-room person key (from the browser id, never the id itself). Two people
    * with the same name and avatar differ here; the same person's tabs (and paired TV) share it. Old servers send none. */
   pk?: string;
+  /** Card APP12: the colour of their name in this room (`tint.ts`, 0 to `TINTS` - 1), theirs as long as the room knows them. Old servers send none. */
+  tint?: number;
 }
 
 /** Who a member is, for counting and grouping people (not for stored settings): the person key when the server sent

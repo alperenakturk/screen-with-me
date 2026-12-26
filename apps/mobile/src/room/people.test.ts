@@ -1,7 +1,7 @@
 import type { Member } from '@swm/shared/protocol';
 import { describe, expect, it } from 'vitest';
 import { createRoomStore, type RoomState } from '../core/room-store.ts';
-import { everyone, inList, presentOf, lineUp, rowOf, seatsOf, whoActed } from './people.ts';
+import { everyone, inList, presentOf, lineUp, rowOf, seatsOf, tintOf, whoActed } from './people.ts';
 
 const m = (id: string, over: Partial<Member> = {}): Member => ({ id, name: id.toUpperCase(), avatar: 'robot', ...over });
 const names = (list: readonly Member[]) => list.map((x) => x.id).join('');
@@ -31,6 +31,14 @@ describe('people', () => {
     const few = rowOf(people, 'a', 'c', 3);
     expect([names(few.shown), few.more]).toEqual(['cb', 2]);
     expect(rowOf(people, 'a', null, 0).shown).toHaveLength(1);
+  });
+
+  it('a name has the colour the room gave, also on a line from before it gave any', () => {
+    expect(tintOf(m('a', { tint: 3 }), [])).toBe(3);
+    expect(tintOf(m('old', { pk: 'p1' }), [m('new', { pk: 'p1', tint: 5 })])).toBe(5);
+    expect(tintOf(m('a'), [m('b', { tint: 1 })])).toBe(null);
+    // A newer server may know more colours than this app.
+    expect(tintOf(m('a', { tint: 9 }), [])).toBe(1);
   });
 
   it('a row without seats: friends first, me last, and the light moves, not the people', () => {
