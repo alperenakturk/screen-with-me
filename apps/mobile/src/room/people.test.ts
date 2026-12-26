@@ -1,7 +1,7 @@
 import type { Member } from '@swm/shared/protocol';
 import { describe, expect, it } from 'vitest';
 import { createRoomStore, type RoomState } from '../core/room-store.ts';
-import { everyone, inList, presentOf, rowOf, seatsOf, whoActed } from './people.ts';
+import { everyone, inList, presentOf, lineUp, rowOf, seatsOf, whoActed } from './people.ts';
 
 const m = (id: string, over: Partial<Member> = {}): Member => ({ id, name: id.toUpperCase(), avatar: 'robot', ...over });
 const names = (list: readonly Member[]) => list.map((x) => x.id).join('');
@@ -31,6 +31,25 @@ describe('people', () => {
     const few = rowOf(people, 'a', 'c', 3);
     expect([names(few.shown), few.more]).toEqual(['cb', 2]);
     expect(rowOf(people, 'a', null, 0).shown).toHaveLength(1);
+  });
+
+  it('a row without seats: friends first, me last, and the light moves, not the people', () => {
+    const people = [m('me'), m('a'), m('b'), m('c'), m('d')];
+    const row = (lit: string | null, count: number) => { const { shown, more } = lineUp(people, 'me', lit, count); return `${shown.map((x) => x.id).join(' ')} +${more}`; };
+    expect(row(null, 9)).toBe('a b c d me +0');
+    expect(row('c', 9)).toBe('a b c d me +0');
+    expect(row('me', 9)).toBe('a b c d me +0');
+    // Too many: whoever is in the light is seen, in the last place, and everybody before stays.
+    expect(row(null, 2)).toBe('a b +3');
+    expect(row('b', 2)).toBe('a b +3');
+    expect(row('d', 2)).toBe('a d +3');
+    expect(row('me', 2)).toBe('a me +3');
+    expect(row('gone', 2)).toBe('a b +3');
+    // One place under a Short is a friend's.
+    expect(row(null, 1)).toBe('a +4');
+    expect(row('d', 1)).toBe('d +4');
+    // Who is away gives way first.
+    expect(lineUp([m('me'), m('a', { away: true }), m('b')], 'me', null, 1).shown.map((x) => x.id)).toEqual(['b']);
   });
 
   it('the light finds a person also through their second tab or their TV', () => {

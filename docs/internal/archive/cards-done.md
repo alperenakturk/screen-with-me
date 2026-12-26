@@ -4846,3 +4846,9 @@ leaves room; check at 1366, 1920 and a phone. Each card: Test Lab hook, harness 
   `mobile-app.md` §9; each chosen idea has a card. Nothing is built from an unanswered question. No Test Lab hook (no product code).
 - State (24 Dec 2026): the page is ready (29 questions, #1082, #1084, #1086); it waits for his answers.
 - Done (27 Dec 2026): all 29 answered; written into `design/mobile-app.md` §9 and `STATUS.md`; cards APP11 to APP23.
+
+### APP11. The light: a real torch that waits (🔨 Developer + 🎨 Design)
+- What: the soft light of `light-torch` in the seats, the row of small faces and the strip under a Short; three seconds on whoever writes or reacts (`light-words`; a voice wins, later); when nobody does anything it waits
+  as a thin line under the film (`silence-wait`) and comes down from there.
+- Done when: it looks the same in all four places of the faces, it never dims a face or a name below 4.5:1, it does not keep a phone drawing while nothing happens.
+- Done: PR_LINK (27 Dec 2026). `architecture/mobile.md` "The light". Tried on an emulator: seats, the row, the column beside a Short, the strip, a small phone, a tablet both ways, letters at 150 %, "Reduce motion"; a fresh reviewer's five points on the pictures answered (one beam on the strip, softer cone, light on the seat's back, the emoji on its own face, a thinner line). A quiet room draws no frames. Not seen on a real phone yet.

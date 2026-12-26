@@ -8,16 +8,21 @@ import type { Way } from '../../core/room-store.ts';
 import type { Rect } from '../../layout/room-layout.ts';
 import { t } from '../../texts/index.ts';
 import { Button, Round } from '../../ui/button.tsx';
-import { Face, FaceRow } from '../../ui/face.tsx';
+import { Face, FaceRow, ROW_OVER } from '../../ui/face.tsx';
 import { Icon } from '../../ui/icon.tsx';
 import { color } from '../../ui/theme.ts';
+import { Light, Torch } from '../../ui/torch.tsx';
+import { NEAR, torchOf } from '../../ui/torch-shape.ts';
 import { Words } from '../../ui/words.tsx';
+import { lineUp } from '../people.ts';
 import { SLIDE, type Turning } from './pager.tsx';
 import { swipeOf } from './pages.ts';
 import type { Pill } from './pill.ts';
 
 /** The page follows the finger this far: more than half of the player stays in sight while it plays. */
 const PULL_MAX = 0.4;
+/** Where the first small face begins in the pill. */
+const PILL_LEFT = 9;
 
 export interface StripProps {
   /** From the video's lower edge to the window's end: all of it listens, nothing of it lies on the video. */
@@ -28,8 +33,10 @@ export interface StripProps {
   /** The page in the window. */
   at: number;
   pill: Pill;
-  /** Me last: where only one face fits, it is a friend's. */
   people: readonly Member[];
+  me: string | null;
+  /** Who stands in the light. */
+  lit: string | null;
   /** Large letters: faces and a chat button, the words are one tap away. */
   big: boolean;
   /** This phone has not swiped yet. */
@@ -44,7 +51,7 @@ export interface StripProps {
 }
 
 /** Under a Short that fills the window: who is here, what goes on, "Next". A swipe that begins here moves the Shorts. */
-export function Strip({ area, strip, page, at, pill, people, big, hint, next, turning, onTurn, onAdd, onChat }: StripProps) {
+export function Strip({ area, strip, page, at, pill, people, me, lit, big, hint, next, turning, onTurn, onAdd, onChat }: StripProps) {
   const { pull, still } = turning;
   const most = page * PULL_MAX;
   const turn = (way: Way) => { if (!onTurn(way)) pull.value = withTiming(0, SLIDE); };
@@ -73,12 +80,19 @@ export function Strip({ area, strip, page, at, pill, people, big, hint, next, tu
     },
   };
   const words = `${pill.title}. ${pill.line}`;
-  const faces = strip.w >= 340 ? 3 : strip.w >= 310 ? 2 : 1;
+  const { shown } = lineUp(people, me, lit, big ? 2 : strip.w >= 340 ? 3 : strip.w >= 310 ? 2 : 1);
+  const inLight = shown.findIndex((m) => m.id === lit);
+  /** The middle of a small face in the pill. */
+  const middle = (i: number) => PILL_LEFT + NEAR.size * (0.5 + (1 - ROW_OVER) * i);
+  const half = strip.h / 2;
+  /** From the video's lower edge to the middle of the faces. */
+  const deep = strip.y - area.y + half;
+  const inPill = !big && !(hint && !pill.urgent);
   let who;
   if (big) {
     who = (
       <>
-        <View style={styles.faces}>{people.slice(0, 2).map((m) => <Face key={m.id} avatar={m.avatar} name={m.name} size={48} />)}</View>
+        <View style={styles.faces}>{shown.map((m, i) => <Face key={m.id} avatar={m.avatar} name={m.name} size={48} lit={i === inLight} />)}</View>
         <Round icon="chat" size={56} look={pill.urgent ? 'gold' : 'raise'} label={`${words}. ${t('shorts.chat')}`} onPress={onChat} />
       </>
     );
@@ -96,9 +110,11 @@ export function Strip({ area, strip, page, at, pill, people, big, hint, next, tu
         accessibilityLabel={words}
         accessibilityHint={t('shorts.chat')}
         {...press}
-        style={({ pressed }) => [styles.pill, { borderRadius: strip.h / 2 }, styles.raised, pill.urgent && styles.urgent, pressed && styles.pressed]}
+        style={({ pressed }) => [styles.pill, { borderRadius: half }, styles.raised, pill.urgent && styles.urgent, pressed && styles.pressed]}
       >
-        <FaceRow people={people.slice(0, faces)} size={34} edge={color.raise} />
+        {/* The same light once more on the pill, exactly over the one behind it. */}
+        {inLight >= 0 && <View pointerEvents="none" style={[styles.glow, { borderRadius: half }]}><View style={{ position: 'absolute', top: half - deep, left: middle(inLight) - torchOf(NEAR.size, deep, NEAR.reach).x }}><Torch size={NEAR.size} down={deep} reach={NEAR.reach} /></View></View>}
+        <FaceRow people={shown} size={NEAR.size} edge={color.raise} lit={inLight} />
         <View style={styles.fill}>
           <Words kind="smallStrong" lines={1} max={1.2} live>{pill.title}</Words>
           <Words kind="smallest" tone="soft" lines={1} max={1.2}>{pill.line}</Words>
@@ -109,12 +125,13 @@ export function Strip({ area, strip, page, at, pill, people, big, hint, next, tu
   return (
     <GestureDetector gesture={swipe}>
       <View style={[styles.area, { left: area.x, top: area.y, width: area.w, height: area.h }]}>
+        {inPill && <Light x={inLight < 0 ? null : strip.x - area.x + middle(inLight)} rest={strip.x - area.x + middle(1)} top={0} size={NEAR.size} down={deep} reach={NEAR.reach} />}
         <View style={[styles.strip, { left: strip.x - area.x, top: strip.y - area.y, width: strip.w, height: strip.h }]}>
           {who}
           {next && (
             <Button
               small look="raise" icon={next === 'next' ? 'down' : 'plus'} label={t(next === 'next' ? 'video.next.short' : 'room.add')} say={t(next === 'next' ? 'video.next' : 'room.add.video')}
-              onPress={() => { if (next === 'next') onTurn('next'); else onAdd(); }} style={[styles.next, { minHeight: strip.h, borderRadius: strip.h / 2 }]}
+              onPress={() => { if (next === 'next') onTurn('next'); else onAdd(); }} style={[styles.next, { minHeight: strip.h, borderRadius: half }]}
             />
           )}
         </View>
@@ -126,9 +143,10 @@ export function Strip({ area, strip, page, at, pill, people, big, hint, next, tu
 const styles = StyleSheet.create({
   area: { position: 'absolute' },
   strip: { position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: 8 },
-  pill: { flex: 1, height: '100%', flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 9, paddingRight: 14 },
+  pill: { flex: 1, height: '100%', flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: PILL_LEFT, paddingRight: 14 },
+  glow: { ...StyleSheet.absoluteFill, overflow: 'hidden' },
   raised: { backgroundColor: color.raise },
-  urgent: { borderWidth: 2, borderColor: color.gold, paddingLeft: 7, paddingRight: 12 },
+  urgent: { borderWidth: 2, borderColor: color.gold, paddingLeft: PILL_LEFT - 2, paddingRight: 12 },
   hint: { paddingLeft: 10, gap: 12 },
   fill: { flex: 1 },
   // Whoever does not fit is not half there.

@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { color, font, pairs, party, plain } from './theme.ts';
+import { color, dim, font, pairs, party, plain } from './theme.ts';
 
 const light = (hex: string) => {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
@@ -43,6 +43,14 @@ describe('theme', () => {
     for (const gel of ['gold', 'rose', 'teal', 'plum'] as const) for (const fleck of ['lamp', 'amber', 'blush'] as const) for (const text of ['cream', 'soft', 'gold'] as const) {
       const ground = over(party[fleck], over(party[gel], color.glow, party.light[gel]), party.fleck);
       expect(contrast(color[text], ground), `${text} on ${gel} and ${fleck}`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('keeps a face’s letter and a name readable while somebody else is in the light', () => {
+    const over = (top: string, ground: string) => `#${[1, 3, 5].map((i) => Math.round(parseInt(top.slice(i, i + 2), 16) * dim + parseInt(ground.slice(i, i + 2), 16) * (1 - dim)).toString(16).padStart(2, '0')).join('')}`;
+    for (const ground of [color.night, color.glow, color.raise]) {
+      expect(contrast(over(color.cream, ground), over(color.face, ground)), `letter on ${ground}`).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(over(color.cream, ground), ground), `name on ${ground}`).toBeGreaterThanOrEqual(4.5);
     }
   });
 

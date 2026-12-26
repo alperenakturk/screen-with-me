@@ -102,8 +102,13 @@ bridge to the player. Screens read `session.store` and call the session; no scre
 - **Film time** (the site's ⏰, `settings.startsAt`; `core/film-time.ts` the choosing, `room/film-words.ts` the words, `sheets/film.tsx` the page): a row in "About this room" opens it; the host picks an hour in
   quarters (held down it runs) and one of seven days. While nothing plays, the notice under the video says the time and what is left (`notice.ts` `film`, in the place of "paused"), a line in the chat says a change, and the ticket somebody sends says
   day and hour. The server starts the video. Times are shown rounded to their minute: the room's clock is known to hundredths, so 21:00 can come back as 20:59:59.9.
-- **The light** goes to whoever acted last (`people.ts` `whoActed`) for six seconds; a reaction jumps out of their face, once,
-  and never over the video. Where the faces under the light would not fit they stand in rows without it.
+- **The light** (card APP11; `ui/torch.tsx`, its shape and strength in `ui/torch-shape.ts`, its colours `torch` in `theme.ts`) goes to whoever acted last (`people.ts` `whoActed`) for three seconds
+  (`use-room.ts` `LIGHT_MS`). Nobody did anything: it waits as a thin line under the film, where it was last, and comes down from there. It begins at the film's lower edge and never lies on the film.
+  `Light` = line and torch, for seats, a row of faces and the strip under a Short; `Pool` = only the light's end, for faces under each other, where a beam would cross the others; `Rest` = only the line.
+  `underFilm` (`room-layout.ts`) says whether it can come down at all: not on faces beside the film, not through a notice. While the video is paused or over it waits.
+  **The light moves, not the people** (`people.ts` `lineUp`): friends first, me last; only whoever would be hidden behind "+3" takes the last place. Everybody else is drawn at `dim` (0.8); `theme.test.ts` and
+  `torch-shape.test.ts` hold every letter, name and number beside the light at 4.5:1. Nothing in it moves by itself: a quiet room draws no frames (measured on the emulator, 27 Dec 2026: 0 in five seconds). "Reduce motion": it changes
+  place without gliding. A reaction jumps out of the face, once, and never over the video.
 - **Sheets** (`ui/sheet.tsx`) stand below the video, beside it on a tablet. Only Find with nothing on takes the whole page.
   The words in the message field and the place in the chat stay while a sheet is open.
 - **A message is never lost quietly:** what the server turned away (too fast) or what a dropped line swallowed comes back into the

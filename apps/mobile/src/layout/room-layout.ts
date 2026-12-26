@@ -88,6 +88,10 @@ const rect = (x: number, y: number, w: number, h: number): Rect => ({ x: Math.ro
 const between = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value));
 const bottom = (r: Rect) => r.y + r.h;
 const right = (r: Rect) => r.x + r.w;
+
+/** The film's light can come down on the faces: they stand under it and nothing is said in between. */
+export const underFilm = ({ video, faceArea, notice }: Pick<RoomLayout, 'video' | 'faceArea' | 'notice'>): boolean =>
+  faceArea !== null && faceArea.y >= bottom(video) && faceArea.x < right(video) && !(notice && notice.y >= bottom(video) && notice.y < faceArea.y);
 const chatOrNot = (f: Frame, x: number, y: number, w: number, h: number) => (h >= f.line ? rect(x, y, w, h) : null);
 
 interface Frame {

@@ -86,11 +86,6 @@ connected; what the owner reports from the phone goes first.
   looked at by a fresh reviewer (instead of a Test Lab hook). A change of the server is an optional field (no new protocol number), tested in `protocol.test.ts` and e2e, and an old page or app goes on working.
 - Owner's pick: 27 Dec 2026.
 
-### APP11. The light: a real torch that waits (🔨 Developer + 🎨 Design)
-- What: the soft light of `light-torch` in the seats, the row of small faces and the strip under a Short; three seconds on whoever writes or reacts (`light-words`; a voice wins, later); when nobody does anything it waits
-  as a thin line under the film (`silence-wait`) and comes down from there.
-- Done when: it looks the same in all four places of the faces, it never dims a face or a name below 4.5:1, it does not keep a phone drawing while nothing happens.
-
 ### APP12. Chat like subtitles, and a colour for everybody (🔨 Developer + 🎨 Design)
 - What: the last words large, older ones smaller (`chat-subtitles`); touching the field turns it into the list there is today, so does scrolling back. Every person has a colour of their own for the name, the same on every phone in the
   room; gold stays for talking and the main button.

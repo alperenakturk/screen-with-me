@@ -23,6 +23,16 @@ export function rowOf(people: readonly Member[], me: string | null, lit: string 
   return { shown, more: sorted.length - shown.length };
 }
 
+/** A row of `count` faces without seats: friends, whoever is away, me last. The light goes to a face, no face goes to the light; only whoever would not be seen takes the last place. */
+export function lineUp(people: readonly Member[], me: string | null, lit: string | null, count: number): Row {
+  const order = (m: Member) => (m.id === me ? 2 : m.away ? 1 : 0);
+  const sorted = [...people].sort((a, b) => order(a) - order(b));
+  const shown = sorted.slice(0, Math.max(1, count));
+  const hidden = sorted.slice(shown.length).find((m) => m.id === lit);
+  if (hidden) shown[shown.length - 1] = hidden;
+  return { shown, more: sorted.length - shown.length };
+}
+
 /**
  * Who sits in which seat, from the left; `null` = a free seat, and there are never fewer than `least`. Mine is the second
  * and stays mine. Everybody keeps the seat they had (`before`), whoever is new takes the first free one: the light goes from

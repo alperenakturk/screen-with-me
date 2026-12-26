@@ -335,7 +335,9 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
           page={layout.video.h}
           at={pages.at}
           pill={pillOf(state, { notice: notice?.kind === 'film' ? { ...notice, at: onPhone(session, notice.at) } : notice, brought: pages.brought, people, reaction: [...reacted.values()].at(-1) ?? null, ...rowWords })}
-          people={[...people.filter((m) => m.id !== me), ...people.filter((m) => m.id === me)]}
+          people={people}
+          me={me}
+          lit={lit}
           big={fontScale >= 1.3}
           hint={hint && may.steer && state.queue.length > 0}
           next={may.steer && state.queue.length > 0 ? 'next' : mayAdd ? 'add' : null}

@@ -8,8 +8,8 @@ import { whoActed } from './people.ts';
 const LOST_MS = 2000;
 /** Coming in takes longer than coming back. */
 const COMING_MS = 5000;
-/** So long the light stays on whoever did something. */
-const LIGHT_MS = 6000;
+/** So long the light stays on whoever wrote, reacted or steered (owner, 27 Dec 2026). */
+const LIGHT_MS = 3000;
 const TOAST_MS = 3500;
 export const REACTION_MS = 2200;
 export type Reaction = RoomState['reactions'][number];

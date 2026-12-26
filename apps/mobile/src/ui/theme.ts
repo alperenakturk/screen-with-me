@@ -15,6 +15,8 @@ export const color = {
   /** Text on the dark ground. */
   cream: '#fff3d6',
   soft: '#c3b9e4',
+  /** Behind the first letter of somebody without a picture. */
+  face: '#5a4d90',
   /** The cinema seats under the video: their back at the upper edge, their lower part, the seam between; `warm` is a seat in the light. */
   seat: '#40317f',
   seatLow: '#2d2160',
@@ -33,6 +35,12 @@ export const color = {
   /** The triangle of the logo. */
   white: '#ffffff',
 } as const;
+
+/** How strongly a face and a name are drawn while somebody else is in the light, or while their person is away. */
+export const dim = 0.8;
+
+/** The light on a face, from its middle (0) to its edge (1): colour and strength (`torch-shape.ts`). */
+export const torch: readonly (readonly [number, string, number])[] = [[0, color.cream, 1], [0.4, '#ffdc92', 0.95], [0.56, color.gold, 0.66], [0.78, color.amber, 0.24], [1, color.amber, 0]];
 
 /**
  * The party lights: four gels before a warm lamp and the flecks of a mirror ball, after the website's (`ui/party.css`
@@ -79,6 +87,6 @@ export const pairs: readonly (readonly [keyof typeof color, keyof typeof color])
   ['cream', 'top'], ['cream', 'night'], ['cream', 'raise'],
   ['soft', 'top'], ['soft', 'night'], ['soft', 'raise'],
   ['gold', 'top'], ['gold', 'night'], ['gold', 'raise'],
-  ['cream', 'seat'], ['cream', 'seatLow'], ['cream', 'warm'], ['cream', 'warmLow'], ['soft', 'seatLow'],
+  ['cream', 'face'], ['cream', 'seat'], ['cream', 'seatLow'], ['cream', 'warm'], ['cream', 'warmLow'], ['soft', 'seatLow'],
   ['ink', 'cream'], ['ink', 'gold'], ['ink', 'amber'],
 ];
