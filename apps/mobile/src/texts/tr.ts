@@ -1,12 +1,13 @@
 import type { TextKey } from './index.ts';
 
 export const tr: Record<TextKey, string> = {
-  'first.title': 'Arkadaşının yanına otur.',
+  'first.title': 'Ayrı ekranlar, aynı an.',
   'first.body': 'Oda aç, bileti yolla, birlikte izleyin.',
   'first.open': 'İlk odanı aç',
   'home.join': 'Linkle katıl',
   'home.new': 'Yeni oda',
   'home.back': 'Odaya dön',
+  'home.this': 'Bu odaya gir',
   'home.settings': 'Ayarlar',
   'home.empty': 'Şu an kimse yok',
   'home.one': '{a} orada',
