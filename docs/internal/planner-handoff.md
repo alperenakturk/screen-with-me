@@ -9,7 +9,7 @@ rules stay in `CLAUDE.md`, cards in `CARDS.md` / `cards-games.md` / `cards-propo
 - **The owner answered all 29 questions of the page of choices.** Written down: `design/mobile-app.md` §9 (every pick), `STATUS.md`, thirteen cards APP11 to APP23 in the new `cards-app.md`
   (all APP cards moved there from `CARDS.md`). HOST2, PARTY1 and APP5 are done and in the archive.
 - **APP11 (the light) and APP12 (coloured names, chat like subtitles)** are done in #1120, tried on an emulator only. The owner has an app file with both (27 Dec, own Drive).
-- **APP13 (icon, first screen, invitation)** is done in PR_LINK, tried on an emulator only.
+- **APP13 (icon, first screen, invitation)** is done in [#1121](https://github.com/alperenakturk/screen-with-me/pull/1121), tried on an emulator only.
 - **Next step:** APP14 (the video stays above a board), then the cards in their order. What the owner reports from the phone (the app file in the owner's own Drive) goes first; voice (step 3) starts as soon as the phone is
   connected by USB.
 - **MobSF** (a look into the app file for security holes, needs a download): the owner wants to look at it later, it is on the owner's own list. Do not download it before a yes.
