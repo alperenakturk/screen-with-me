@@ -94,8 +94,10 @@ export default function TicketPage() {
 
   if (!room) return <Redirect href="/" />;
   const name = info?.name ?? rooms.list().find((r) => r.id === room)?.name ?? friendlyRoomName(room, language);
-  const size = titleSize(name, width - 150, { most: 46, least: 22, lines: 3 });
   const upper = Math.max(210, Math.min(330, height * 0.36));
+  // Under the name: the invitation, the faces, who is there, and some air between them.
+  const under = 52 + 46 * Math.min(1.3, Math.max(1, fontScale)) + 24;
+  const size = titleSize(name, width - 150, { most: 46, least: 22, lines: 3, high: upper - 46 - under });
   const whole = upper + lower;
 
   return (
