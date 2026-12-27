@@ -15,7 +15,7 @@ emulator could not play and the room waited for it). **Never tried:** a real pho
 | Ways | `src/go.ts`, `src/phone.ts`, `src/core/visits.ts` | See "The screens" |
 | Room's screen | `src/room/`, `src/room/sheets/` | See "The screens" |
 | Our part inside the phone | `modules/phone/`, `src/native.ts` | Android: takes what another app shares. iPhone: keeps the store out of backups (**never compiled**) |
-| Pieces | `src/ui/` | `plain.tsx` the settings' plain rows, `ask.ts` + `ask-card.tsx` the app's questions. Buttons, faces, fields, sheets, the ticket, the light, the mascot. `fit.ts` knows the real widths of the title font: a name breaks between words only |
+| Pieces | `src/ui/` | `plain.tsx` the settings' plain rows, `ask.ts` + `ask-card.tsx` the app's questions. Buttons, faces, fields, sheets, the ticket, the light, the mascot; `fan.ts` + `turning-light.tsx` the first screen's light, `tear.ts` how a ticket tears. `fit.ts` knows the real widths of the title font: a name breaks between words only |
 | Look | `src/ui/theme.ts` | The only place for colours, fonts, sizes; `theme.test.ts` holds text to 4.5:1 |
 | Texts | `src/texts/` | `en.ts` (keys), `tr.ts`; the test compares keys and `{placeholders}` |
 | Places | `src/layout/room-layout.ts` | One function gives every rectangle of a room for any window; the test runs it over thousands of windows: nothing touches the video, the player is never under 200 × 200. Typing in a low window: first faces and buttons go, then `apart` says that the message field opens on a page of its own. Smallest window looked at: 260 × 320 |
@@ -74,7 +74,7 @@ bridge to the player. Screens read `session.store` and call the session; no scre
 - **The visit lives outside the screens** (`visits.ts`, made in `phone.ts`): turning the phone, another text size or another page
   changes nothing about the connection. `goHome()` is the only way out; the phone's Back button in a room asks first.
 - **A room's id is never in a page's address** (`go.ts` keeps where the next tap leads). Nothing connects before the ticket is
-  torn or "Just come in" / "Back to the room" is pressed.
+  torn or "Just come in" / "Back to the room" / "Go to this room" is pressed.
 - **`room-screen.tsx` places, the parts draw.** It asks `roomLayout` for every rectangle and puts each part into its own. **The
   player keeps one place in the tree**, so a new layout, the keyboard, a sheet or a turned tablet never loads YouTube's page
   again. It is not drawn at all while a sheet takes the whole page or a low window gives typing a page of its own.
@@ -128,6 +128,19 @@ bridge to the player. Screens read `session.store` and call the session; no scre
   (the line at a video's end, the cards for a video that plays elsewhere or will not open); a video that ends still says so (`end`).
 - **Votes:** the server tells how many, never whose. Mine are remembered for the visit (`session.vote`).
 - An old build (`app-config.ts` `mustUpdate`) sees only "please update".
+
+## The first screen, the invitation, the icon (card APP13)
+- **The light turns to a room** (`ui/turning-light.tsx`, all its numbers in `ui/fan.ts`): from two rooms on, the last four at most stand around the projector. A tap or a finger that goes up and down turns the light, a second tap
+  or the gold button "Go to this room" goes in, a long press forgets. For a screen reader the button says which room it means; the rooms are ordinary buttons (`selected`), forgetting is an action of theirs. Every later room is in the list below and
+  opens at once.
+- `fanOf` takes as many rooms as fit and then as much light as fits; a name never stands half in the light (`fan.test.ts` holds it on eight windows). `null` (a low window, letters larger than usual, a lying phone, one room): the light
+  stays on the last room as before, with the list (`ui/first-light.tsx`). On a phone lower than 640 points the list of rooms comes before the tickets.
+- The finger is followed on the UI thread: `leave` are the angles worked out beforehand at which the light goes on to the next room, `giveWay` lets it follow the finger a little inside one. On the JS thread the light ran ahead of the words.
+- **Only the room in the light is asked for** (`useHome` in `index.tsx`): once it has rested there for 300 ms, then every 20 s. Who comes back from a room finds the light on that room.
+- **An invitation tears along its dotted line from either side** (`ui/tear.ts`, `TearLine` in `ui/ticket.tsx`, `app/ticket.tsx`): half the way is enough, less closes it again. The round button and "Just come in" tear it too. Nothing
+  connects before it is torn. "Reduce motion": the line goes with the finger, nothing turns or flies. Whoever comes back from the name page finds it whole.
+- **The icon is Stub's face** (`scripts/stub-icon.mjs` draws it from the mascot, `npm run icons -- <chromium>` makes the pictures): Android's front, back and one-colour picture, the iPhone's and the opening picture.
+  `stub-icon.test.mjs` keeps the face inside the circle every launcher leaves.
 
 ## Shorts (step 4, `src/room/shorts/`)
 - **Two views** (`roomLayout`): `short` fills an upright phone's width, with a strip under it; `short-chat` is the smaller one

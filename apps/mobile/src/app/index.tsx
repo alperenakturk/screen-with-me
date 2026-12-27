@@ -92,7 +92,8 @@ export default function Home() {
   const inner = height - insets.top - insets.bottom;
   const low = inner < 480;
   const wide = width >= 600;
-  const scale = wide && !low ? Math.min(1.93, width / 610) : 1;
+  // The lowest windows (a small phone lying) get a smaller lamp, so the faces have their place under it.
+  const scale = low ? Math.min(1, inner / 360) : wide ? Math.min(1.93, width / 610) : 1;
   const left = Math.max(insets.left + Math.min(196, width * 0.53), width * 0.52);
   const room = Math.min(width - insets.right - left - 16, 560);
   // Dark words can only be read on the light. What does not fit into it (large text, a low or narrow window) stands under it, in cream.
@@ -105,11 +106,13 @@ export default function Home() {
   // Tickets and more than one other room: the light makes a little place for them, where that is enough to show both.
   const full = tickets.length > 0 && more.length > 1 && inner >= 720;
   const share = low ? 0.42 : under ? 0.32 : lying ? 0.45 : wide ? 0.4 : last ? (full ? 0.35 : 0.38) : 0.44;
-  const middle = Math.round(insets.top + inner * share);
+  const lamp = low ? 67 * scale + 10 : 0;
+  // In a low window the row of faces fits between the lamp and the buttons.
+  const middle = Math.round(Math.min(insets.top + inner * share, low ? height - insets.bottom - 18 - 54 - 14 - 48 - lamp : Infinity));
   const open = Math.min((under ? 150 : last ? (full ? 214 : 242) : 300) * (wide && !low ? 1.2 : 1), middle - insets.top - 56);
   const reach = lightReach(left, width, open, scale);
   // Cream words cannot be read on the light: a whole sentence starts below its far end, a short row below the lamp.
-  const clear = Math.max(open * 0.55 + 8, low ? 65 : 0, last || waiting ? 0 : open + 8);
+  const clear = Math.max(open * 0.55 + 8, lamp, last || waiting ? 0 : open + 8);
   const name = last ? nameOf(last) : t('first.title');
   const biggest = last ? (scale > 1 ? 54 * scale : 41) : 29 * Math.max(1, scale * 0.9);
   const face = room < 164 ? 36 : Math.round(44 * Math.max(1, scale * 0.85));
@@ -120,9 +123,10 @@ export default function Home() {
 
   // More rooms than one: they stand around the light, as many as there is place for. What lies below them keeps its own.
   const lowest = height - insets.bottom - 18 - (wide ? 54 : 54 + 12 + 54) - 12;
-  const extras = (tickets.length > 0 ? EVENING_STUB.h + 34 : 0) + (waiting ? 92 : 0);
+  // Exactly the tickets and one row of the list: a thin strip of the next row would look like a mistake.
+  const extras = (tickets.length > 0 ? EVENING_STUB.h + 24 : 0) + (waiting ? 92 : 0);
   const fan = under ? null : fanOf({
-    width, scale, left, top: insets.top + 58, bottom: lowest - extras, count: list.length, list: wide ? 0 : 60,
+    width, scale, left, top: insets.top + 58, bottom: lowest - extras, count: list.length, list: wide ? 0 : 56,
     words: Math.min(room, Math.max(0, ...list.slice(0, MOST).map((one) => titleWidth(nameOf(one)) * NAME_SIZE * scale))),
   });
   const around = fan ? list.slice(0, fan.count) : [];
@@ -174,7 +178,7 @@ export default function Home() {
       <Words lines={1} style={wide ? undefined : styles.grow}>{nameOf(one)}</Words>
     </Pressable>
   ));
-  // Evenings that were. In a low window there is no room for looking back.
+  // Evenings that were. In a low window there is no room for looking back, on a small phone the rooms come first.
   const past = tickets.length > 0 && !low && (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel={t('evening.list')} style={styles.past} contentContainerStyle={styles.pastRow}>
       {tickets.slice(0, TICKETS).map((one, i) => <EveningStub key={one.id} evening={one} tilt={TILT[i % TILT.length]!} onPress={() => toEvening(one.id)} />)}
@@ -229,12 +233,11 @@ export default function Home() {
               {below}
               <View style={styles.grow} />
               {card && <View style={styles.apart}>{card}</View>}
-              {past}
-              {rows}
+              {inner < 640 ? <>{rows}{past}</> : <>{past}{rows}</>}
             </FadingList>
           )}
           <View style={[styles.buttons, wide && styles.row]}>
-            {fan && <Button label={t('home.back')} say={`${t('home.back')}: ${nameOf(around[turned]!)}`} onPress={() => void goIn({ room: around[turned]!.id })} />}
+            {fan && <Button label={t('home.this')} say={`${t('home.this')}: ${nameOf(around[turned]!)}`} onPress={() => void goIn({ room: around[turned]!.id })} />}
             <View style={[styles.buttons, (last || wide) && styles.row]}>{buttons}</View>
           </View>
         </View>

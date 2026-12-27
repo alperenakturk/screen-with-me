@@ -6,6 +6,7 @@ export const en = {
   'home.join': 'Join with a link',
   'home.new': 'New room',
   'home.back': 'Back to the room',
+  'home.this': 'Go to this room',
   'home.settings': 'Settings',
   'home.empty': 'Nobody is there now',
   'home.one': '{a} is there',

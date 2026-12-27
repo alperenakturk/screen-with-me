@@ -86,11 +86,6 @@ connected; what the owner reports from the phone goes first.
   looked at by a fresh reviewer (instead of a Test Lab hook). A change of the server is an optional field (no new protocol number), tested in `protocol.test.ts` and e2e, and an old page or app goes on working.
 - Owner's pick: 27 Dec 2026.
 
-### APP13. Icon, first screen, invitation (🎨 Design + 🔨 Developer)
-- What: Stub's face as the app's icon (`icon-stub`; also the Android one-colour icon and the opening picture); "Ayrı ekranlar, aynı an." in Turkish; an invitation is torn from the side (`tear-swipe`, a button does the same); the
-  first screen's light turns to the room one points at or taps (`torch`; ordinary buttons for screen readers, a list from the fifth room on).
-- Done when: the icon is read at 48 points beside others, the ticket can be torn with one thumb and without a swipe.
-
 ### APP14. The video stays above a board (🎮 Game Studio)
 - What: on a phone the video stays above chess, backgammon, draughts, reversi, Four in a Row, tic-tac-toe and Sea Battle where it fits (`table-layout.ts` knows when); one button at the table gives the board the whole screen and brings the
   video back, and the phone remembers it. His note says "full screen if the UI allows": taken as the board's.

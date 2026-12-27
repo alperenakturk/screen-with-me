@@ -115,7 +115,7 @@ export default function TicketPage() {
               </View>
               {info && <Words kind="smallStrong" tone="ink" max={1.3} live>{thereWords(info, t)}</Words>}
             </View>
-            <View style={styles.stub}><Stub pose={info === null ? 'sorry' : 'waiting'} size={92} /></View>
+            <View style={styles.stub}><Stub pose={info ? 'happy' : info === null ? 'sorry' : 'waiting'} size={92} /></View>
           </TicketTop>
         </Animated.View>
         <GestureDetector gesture={tear}>

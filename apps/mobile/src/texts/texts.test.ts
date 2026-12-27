@@ -18,6 +18,6 @@ describe('texts', () => {
   it('speaks English until told otherwise', () => {
     expect(t('first.title')).toBe('Pick a seat next to a friend.');
     setLanguage('tr');
-    expect(t('first.title')).toBe('Arkadaşının yanına otur.');
+    expect(t('first.title')).toBe('Ayrı ekranlar, aynı an.');
   });
 });

@@ -4,7 +4,7 @@ import { angleTo, edgeAt, fanOf, giveWay, litAt, PITCH, rearAt, type FanInput } 
 /** The first screen's own numbers (`index.tsx`), for a window of this size. `lower`: what stands under the light. */
 const place = (width: number, height: number, count: number, lower = 192): FanInput => {
   const scale = width >= 600 ? Math.min(1.93, width / 610) : 1;
-  return { width, top: 90, bottom: height - lower, left: Math.max(Math.min(196, width * 0.53), width * 0.52), words: 150 * scale, scale, count, list: 56 };
+  return { width, top: 90, bottom: height - lower, left: Math.max(Math.min(196, width * 0.53), width * 0.52), words: 150 * scale, scale, count, list: width >= 600 ? 0 : 56 };
 };
 const SCREENS = [[360, 640], [360, 800], [393, 852], [411, 914], [430, 932], [600, 960], [800, 1280], [1280, 800]] as const;
 const fans = SCREENS.flatMap(([w, h]) => [2, 3, 4, 9].map((n) => ({ is: `${w}x${h}, ${n} rooms`, input: place(w, h, n), fan: fanOf(place(w, h, n)) })));

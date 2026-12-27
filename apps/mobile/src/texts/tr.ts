@@ -7,6 +7,7 @@ export const tr: Record<TextKey, string> = {
   'home.join': 'Linkle katıl',
   'home.new': 'Yeni oda',
   'home.back': 'Odaya dön',
+  'home.this': 'Bu odaya gir',
   'home.settings': 'Ayarlar',
   'home.empty': 'Şu an kimse yok',
   'home.one': '{a} orada',
