@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { angleTo, edgeAt, fanOf, giveWay, litAt, PITCH, type FanInput } from './fan.ts';
+import { angleTo, edgeAt, fanOf, giveWay, litAt, PITCH, rearAt, type FanInput } from './fan.ts';
 
 /** The first screen's own numbers (`index.tsx`), for a window of this size. `lower`: what stands under the light. */
 const place = (width: number, height: number, count: number, lower = 192): FanInput => {
@@ -47,6 +47,10 @@ describe('the light of the first screen turns to a room', () => {
       expect(y - fan.high / 2).toBeGreaterThanOrEqual(edgeAt(fan, input.left, fan.angles[lit]!, -1));
       expect(y + fan.high / 2).toBeLessThanOrEqual(edgeAt(fan, input.left, fan.angles[lit]!, 1));
     }
+  });
+
+  it.each(fitting)('the triangle keeps its corners in the window however far it is turned: $is', ({ fan }) => {
+    for (const angle of fan.angles) expect(rearAt(fan, angle)).toBeGreaterThanOrEqual(2);
   });
 
   it('leaves the list of the other rooms its place', () => {

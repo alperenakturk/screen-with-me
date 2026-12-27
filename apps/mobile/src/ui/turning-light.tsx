@@ -5,7 +5,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import Animated, { FadeIn, FadeOut, LayoutAnimationConfig, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import { t } from '../texts/index.ts';
-import { angleTo, BEGIN, BELOW_NAME, giveWay, litAt, PITCH, SOURCE, type Beam as BeamShape, type Fan } from './fan.ts';
+import { angleTo, BEGIN, BELOW_NAME, giveWay, litAt, PITCH, PIVOT, REAR, ROUND, SOURCE, TALL, TIP, type Beam as BeamShape, type Fan } from './fan.ts';
 import { FaceRow, type FaceProps } from './face.tsx';
 import { titleSize } from './fit.ts';
 import { color, font } from './theme.ts';
@@ -24,9 +24,9 @@ function Beam({ beam, angle }: { beam: BeamShape; angle: SharedValue<number> }) 
   const far = SOURCE * scale + ((open - SOURCE * scale) * (wide - BEGIN * scale)) / (width - BEGIN * scale);
   const half = Math.ceil(Math.max(far, 72 * scale));
   const turn = useAnimatedStyle(() => ({ transform: [{ rotate: `${angle.value}rad` }] }));
-  const [begin, source, tall] = [BEGIN * scale, SOURCE * scale, 59 * scale];
+  const [begin, source, tall, rear] = [BEGIN * scale, SOURCE * scale, TALL * scale, REAR * scale];
   return (
-    <Animated.View pointerEvents="none" style={[styles.beam, { top: y - half, width: wide, height: 2 * half, transformOrigin: [x, half, 0] }, turn]}>
+    <Animated.View pointerEvents="none" style={[styles.beam, { top: y - half, left: x - PIVOT * scale, width: wide, height: 2 * half, transformOrigin: [PIVOT * scale, half, 0] }, turn]}>
       <Svg width={wide} height={2 * half} accessible={false}>
         <Defs>
           <LinearGradient id="light" x1={60 * scale} x2={width} y1={0} y2={0} gradientUnits="userSpaceOnUse">
@@ -36,7 +36,7 @@ function Beam({ beam, angle }: { beam: BeamShape; angle: SharedValue<number> }) 
           </LinearGradient>
         </Defs>
         <Path d={`M${begin} ${half - source}L${wide} ${half - far}V${half + far}L${begin} ${half + source}z`} fill="url(#light)" />
-        <Path d={`M${26 * scale} ${half - tall}L${88 * scale} ${half}L${26 * scale} ${half + tall}z`} fill={color.white} stroke={color.white} strokeWidth={16 * scale} strokeLinejoin="round" />
+        <Path d={`M${rear} ${half - tall}L${TIP * scale} ${half}L${rear} ${half + tall}z`} fill={color.white} stroke={color.white} strokeWidth={2 * ROUND * scale} strokeLinejoin="round" />
       </Svg>
     </Animated.View>
   );
@@ -170,7 +170,7 @@ export function TurningLight({ fan, rooms, lit, left, room, top, people, there, 
 }
 
 const styles = StyleSheet.create({
-  beam: { position: 'absolute', left: 0 },
+  beam: { position: 'absolute' },
   place: { position: 'absolute', left: 0, right: 0 },
   words: { position: 'absolute', top: 0 },
   inside: { flex: 1, justifyContent: 'center', gap: 9 },

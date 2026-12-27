@@ -7,6 +7,13 @@
 export const PIVOT = 47;
 export const BEGIN = 84;
 export const SOURCE = 33;
+/** The triangle: its rear edge, half its height, its tip, and the roundness of its corners. */
+export const REAR = 26;
+export const TALL = 59;
+export const TIP = 88;
+export const ROUND = 8;
+/** With three rooms or more the light turns so far that a corner would leave the window: the whole stands this much farther in. */
+const INSET = 6;
 /** So many rooms at most; the rest is a list. */
 export const MOST = 4;
 /** How far apart the names stand that are not in the light: a thumb's width. */
@@ -69,9 +76,13 @@ export function edgeAt({ width, scale, open, x: px, y: py }: Beam, x: number, an
   return py + along * sin + side * (start + slope * along) * cos;
 }
 
+/** How near the triangle's rear corners come to the window's edge, with the light turned by `angle`. */
+export const rearAt = ({ scale, x: px }: Pick<Beam, 'scale' | 'x'>, angle: number) =>
+  px + (REAR - PIVOT) * scale * Math.cos(angle) - TALL * scale * Math.abs(Math.sin(angle)) - ROUND * scale;
+
 function build({ width, top, bottom: end, left, words, scale, count: rooms, list }: FanInput, count: number, size: number): Fan | null {
   const bottom = end - (count < rooms ? list : 0);
-  const beam: Beam = { width, scale, open: OPEN * scale * size, x: PIVOT * scale, y: (top + bottom) / 2 };
+  const beam: Beam = { width, scale, open: OPEN * scale * size, x: (PIVOT + (count > 2 ? INSET : 0)) * scale, y: (top + bottom) / 2 };
   const aim = left + words * 0.3;
   const step = STEP * scale * size;
   const pitch = PITCH * Math.max(1, scale * 0.85);
