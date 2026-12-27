@@ -28,7 +28,12 @@ const config: ExpoConfig = {
   android: {
     package: APP_ID,
     versionCode: 1,
-    adaptiveIcon: { backgroundColor: '#08061a', foregroundImage: './assets/icon-foreground.png' },
+    adaptiveIcon: {
+      backgroundColor: '#08061a',
+      backgroundImage: './assets/icon-background.png',
+      foregroundImage: './assets/icon-foreground.png',
+      monochromeImage: './assets/icon-mono.png',
+    },
     allowBackup: false,
     permissions: development
       ? ['android.permission.RECORD_AUDIO', 'android.permission.CAMERA', 'android.permission.ACCESS_FINE_LOCATION']
