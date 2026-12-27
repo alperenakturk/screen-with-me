@@ -36,6 +36,8 @@ const wide = new Map(Object.entries(WIDTHS).flatMap(([width, letters]) => [...le
 /** An accent does not make a letter wider; what the font does not have (another script, an emoji) counts as a full square. */
 const letter = (c: string) => wide.get(c) ?? wide.get(c.normalize('NFD')[0]!) ?? 1.1;
 const SPACE = 0.23;
+/** How wide a name is in one line, in parts of its size. */
+export const titleWidth = (text: string): number => text.split(/\s+/).filter(Boolean).map(widthOf).reduce((sum, word, i) => sum + word + (i > 0 ? SPACE : 0), 0);
 const widthOf = (word: string) => [...word].reduce((sum, c) => sum + letter(c), 0);
 
 /** The biggest title that breaks between words only, needs no more than `lines` lines and is no higher than `high`. A single endless word may still break. */
