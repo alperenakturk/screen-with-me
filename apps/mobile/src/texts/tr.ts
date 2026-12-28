@@ -20,7 +20,7 @@ export const tr: Record<TextKey, string> = {
   'what.row.body': 'Kim burada gör, yaz, emoji yolla, videonun yanında oyun oyna.',
   'what.link': 'Bilet bir link',
   'what.link.body': 'Oda aç, linkini yolla. Hesap yok, bizden reklam yok. Uygulaması olmayan arkadaşın web sitemizden izler.',
-  'what.note': 'Uygulamada YouTube videoları ve Shorts izlersiniz. Onlar YouTube’un kendi oynatıcısında oynar; biz yalnızca ekranlarınızı bir arada tutarız.',
+  'what.note': 'Uygulamada YouTube videoları ve Shorts izlersiniz. Onlar YouTube’un kendi oynatıcısında oynar; biz yalnızca ekranlarınızı aynı anda tutarız.',
   'home.join': 'Linkle katıl',
   'home.new': 'Yeni oda',
   'home.back': 'Odaya dön',
