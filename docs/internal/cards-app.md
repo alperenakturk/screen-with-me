@@ -126,3 +126,30 @@ connected; what the owner reports from the phone goes first.
 
 ### APP23. Snack Bar and Window Garden for a phone (🎮 Game Studio; after APP22)
 - What: both drawn anew for one thumb and a small screen, not the site's page in a frame; a design page with pictures first, the owner sees it before it is built. Last Heart stays out of the app (the stores' age limits for simulated gambling).
+
+**What the site has and the app lacks (APP24 to APP28).** The owner, 28 Dec 2026, 05:13: "add the site's features, as many as possible, sorted into groups, no problem on a phone, everything about our name and privacy right".
+A comparison of the code of both (28 Dec) found the list below. Order: APP28 (1) and (2) first (they are wrong today), then APP24, APP25, APP27, APP26. The rules above count here too.
+
+### APP24. The chat like on the site (🔨 Developer; app)
+- What: delete my own message, as the host anybody's (`chat-delete`); links can be opened after a question "leave the app?" (`links.ts`); see the pictures friends send (`chat-image`; sending needs moderation, later); @name with suggestions
+  and a highlight (`chat-extras.ts`); a few words on a pin (`pin.note`); "Resumed at 41:10" (`state.resumed`); "Sam added / removed / moved" in the chat (`queue.change`).
+- Done when: a deleted line is gone for everybody at once and stays gone after coming back; no address opens without the question; a picture never covers the video.
+
+### APP25. Adding and the queue (🔨 Developer; app)
+- What: a YouTube playlist puts up to 50 videos into the queue (`/api/youtube/playlist`; today the answer is wrong: "open this one on the website"); several links at once; the queue's order by hand (`move`), also without dragging.
+- Done when: a full queue takes what fits and says so; two people who move at once end with the same order.
+
+### APP26. The Shorts feed's sources (🔨 Developer; app)
+- What: hold the feed without ending it (`feed.paused`); own words, a channel, "more like this", country and order as on the site; long videos without end (`kind: 'videos'`).
+- Done when: the search quota is spent as sparingly as on the site; an old page in the same room goes on working.
+
+### APP27. The room's rules and the player (🔨 Developer; app)
+- What: next by itself, wait for slow friends, 3-2-1 on or off, loop a Short, emojis off or slower, feed only for the host (`settings`, rights from `settings-access.ts`), in groups with a sentence each; speed for YouTube (`rate`); the screen stays on while
+  a video plays (`wake-lock.ts`; first measure whether YouTube's page does it by itself). This replaces spec §4 "apply but are not changed here" (owner, 28 Dec: as many features as possible).
+- Done when: a guest sees what counts but can change only what the site lets them; a phone never dims in the middle of a film and dims again after a pause.
+
+### APP28. Name, purpose, privacy and help right everywhere (🛡️ Security + 🔨 Developer; app, site)
+- What: (1) under search results: from YouTube, with its logo and terms, as the site has it (`docs/youtube-audit/self-check.md` rules 1 and 9); (2) `privacy.html` and `terms.html` say what the app does: it is covered at all, rooms it opens are saved,
+  the tickets and the room list on the phone, one id per room from a key in the phone's key store, "away" is seen by others, the clipboard only on "Paste", what a message to us carries, how to delete all of it; the app's agreement line names 13+;
+  (3) app texts that disagree with it ("only your rooms see it", "even when everyone leaves"); (4) help and the licences of third parties reachable from the settings; (5) one screen that says in three pictures what Moviemigo is for.
+- Done when: every sentence of the privacy page about the app is checked against its code; both languages match (help harness); a dated "Changes" line stands in both.
