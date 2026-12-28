@@ -3,7 +3,8 @@ import type { SearchError, SearchResult } from '@swm/shared/youtube-search';
 import * as Clipboard from 'expo-clipboard';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Image, Linking, Pressable, StyleSheet, View } from 'react-native';
-import { readLink } from '../../core/links.ts';
+import { readLink, type Found } from '../../core/links.ts';
+import { fits } from '../../core/pour.ts';
 import { isOff, ORIGIN, site } from '../../phone.ts';
 import { getLanguage, t, type TextKey } from '../../texts/index.ts';
 import { Button, Round } from '../../ui/button.tsx';
@@ -20,11 +21,13 @@ import { AddTabs } from './add-tabs.tsx';
 import type { SheetPart } from './types.ts';
 
 interface Choice { id: string; short: boolean; title: string | null }
-interface Results { words: string; short: boolean; items: readonly SearchResult[]; next: string | null }
+/** `all`: they came together (a playlist, several links) and can go in together; so many of the links the app cannot play. */
+interface Results { words: string; short: boolean; items: readonly SearchResult[]; next: string | null; all?: { skipped: number } }
 
 export const WHY: Record<SearchError, TextKey> = { quota: 'find.quota', off: 'find.failed', busy: 'find.busy', failed: 'find.failed' };
 /** For whoever does not know what to watch. The same words for everybody: the site remembers their answers, so they cost its search next to nothing. */
 export const IDEAS = ['find.idea.party', 'find.idea.karaoke', 'find.idea.standup', 'find.idea.animals', 'find.idea.shortfilm', 'find.idea.calm'] as const satisfies readonly TextKey[];
+const LIST_WHY: Record<SearchError, TextKey> = { ...WHY, quota: 'find.list.quota', off: 'find.list.failed', failed: 'find.list.failed' };
 const forWords = (n: number) => (n <= 1 ? t('find.for.one') : n === 2 ? t('find.for.two') : t('find.for.many', { n }));
 
 /** One field for words and links. Searching costs the site a part of its day, so it starts only when somebody asks for it. */
@@ -43,6 +46,8 @@ export function Find({ session, state, place, whole, floating, safe, start, stil
   /** Only the newest question's answer counts, and none after the sheet is closed. */
   const turn = useRef(0);
   useEffect(() => () => { turn.current++; }, []);
+  const [first] = useState(sent);
+  useEffect(() => { if (first?.kind === 'many' || first?.kind === 'list') void together(first); }, [first]);
 
   async function search(words: string, shorts: boolean, more?: Results) {
     const mine = ++turn.current;
@@ -58,11 +63,30 @@ export function Find({ session, state, place, whole, floating, safe, start, stil
     if (items.length === 0) return setWhy('find.none');
     setResults({ words, short: shorts, items, next: answer.next ?? null });
   }
+  /** A playlist or several links: all of them can go into the queue in one go. */
+  async function together(found: Extract<Found, { kind: 'many' | 'list' }>) {
+    const mine = ++turn.current;
+    setWhy(null);
+    setResults(null);
+    setChoice(null);
+    if (found.kind === 'many') {
+      setBusy(false);
+      return setResults({ words: '', short: false, next: null, all: { skipped: found.skipped }, items: found.videos.map(({ id, short: s }) => ({ id, title: '', channel: '', duration: null, live: false, ...(s ? { short: true } : {}) })) });
+    }
+    setBusy(true);
+    const answer = await site.playlist(found.id, getLanguage());
+    if (mine !== turn.current) return;
+    setBusy(false);
+    if ('error' in answer) return setWhy(LIST_WHY[answer.error]);
+    if (answer.items.length === 0) return setWhy('find.list.empty');
+    setResults({ words: '', short: false, items: answer.items, next: null, all: { skipped: 0 } });
+  }
   function look(typed: string) {
     const found = readLink(typed, ORIGIN);
     if (!found) return;
     field.current?.blur();
     if (found.kind === 'words') return links ? setWhy('find.links') : void search(found.text, short);
+    if (found.kind === 'many' || found.kind === 'list') return void together(found);
     turn.current++;
     setBusy(false);
     setResults(null);
@@ -79,7 +103,7 @@ export function Find({ session, state, place, whole, floating, safe, start, stil
   }
   const kind = (shorts: boolean) => {
     setShort(shorts);
-    if (results && results.short !== shorts) void search(results.words, shorts);
+    if (results && !results.all && results.short !== shorts) void search(results.words, shorts);
   };
   const media = ({ id, short: s }: Choice): Media => ({ kind: 'youtube', id, ...(s ? { short: true } : {}) });
   const send = (t_: 'load' | 'enqueue') => {
@@ -90,9 +114,30 @@ export function Find({ session, state, place, whole, floating, safe, start, stil
     setChoice(null);
   };
 
-  // Under a Short on a small phone the field scrolls with the rest, or there would be no room for anything else. Decided
+  const all = results?.all && !choice ? results.items : null;
+  const room = (how: 'load' | 'enqueue') => (all ? fits(state.queue.length, all.length, how) : 0);
+  const sendAll = (how: 'load' | 'enqueue') => {
+    if (!all) return;
+    const n = room(how);
+    if (n === 0) return onSay(t('no.queue'));
+    session.pour(all.slice(0, n).map(({ id, short: s, title }) => ({ id, short: s === true, title })), how);
+    if (n > 1) onSay(t('find.all.added', { n: how === 'load' ? n - 1 : n }));
+    onClose();
+  };
+
+  // Under a video on a small phone tabs and field scroll with the rest, or there would be no room for anything else. Decided
   // once: the keyboard makes the place lower too, and a field that moves elsewhere loses it.
   const [low] = useState(!whole && place.h < 480);
+  const list = useRef<FlatList<SearchResult>>(null);
+  const head = useRef(0);
+  const found = results?.items[0]?.id;
+  useEffect(() => {
+    if (!low || !found) return;
+    // The keyboard goes at the same moment; the list has its height after that.
+    const show = setTimeout(() => list.current?.scrollToOffset({ offset: Math.max(0, head.current - 12) }), 260);
+    return () => clearTimeout(show);
+  }, [low, found]);
+  const tabs = <AddTabs now="find" both={may.steer || state.both !== null} whole={whole} onOpen={onOpen} />;
   const columns = place.w >= 560 ? 4 : 2;
   const gap = 14;
   const wide = Math.min(place.w, 860) - 44;
@@ -112,7 +157,7 @@ export function Find({ session, state, place, whole, floating, safe, start, stil
         placeholder={t(links ? 'find.field.links' : 'find.field')}
         look={whole ? 'raise' : 'night'}
         value={text}
-        onChangeText={(next) => { setText(next); if (linked) setChoice(null); }}
+        onChangeText={(next) => { setText(next); if (linked) setChoice(null); if (results?.all) setResults(null); }}
         onSubmitEditing={() => look(text)}
         returnKeyType="search"
         autoCorrect={false}
@@ -120,14 +165,14 @@ export function Find({ session, state, place, whole, floating, safe, start, stil
         maxLength={2000}
         autoFocus={whole && !start && !still}
       />
-      <View style={[styles.row, styles.wrap]}>
+      {!results?.all && <View style={[styles.row, styles.wrap]}>
         {!linked && !links && chip(true, t('find.shorts'))}
         {!linked && !links && chip(false, t('find.videos'))}
         {/* On a narrow phone the drawing says it, and so does the field above. */}
         {wide < 340 && !links
           ? <View style={styles.paste}><Round icon="paste" look="bare" label={t('find.paste')} onPress={() => void paste()} /></View>
           : <Button small look="bare" icon="paste" label={t('find.paste')} onPress={() => void paste()} style={styles.paste} />}
-      </View>
+      </View>}
     </View>
   );
   return (
@@ -139,7 +184,21 @@ export function Find({ session, state, place, whole, floating, safe, start, stil
       safe={safe}
       still={still}
       onClose={onClose}
-      foot={choice && (
+      foot={all ? (
+        <>
+          <View style={styles.chosen}>
+            {!low && <FaceRow people={people.slice(0, 3)} size={34} edge={color.raise} />}
+            <View style={styles.grow}>
+              <Words kind="smallStrong" lines={1} live>{t('find.all', { n: all.length })}</Words>
+              {(!low || room('enqueue') < all.length) && <Words kind="small" tone="soft" lines={2}>{room('enqueue') < all.length ? t(room('enqueue') === 0 ? 'no.queue' : 'find.all.fit', { n: room('enqueue') }) : t('find.all.one')}</Words>}
+            </View>
+          </View>
+          <View style={styles.row}>
+            {may.steer && <Button small label={t('find.all.now')} onPress={() => sendAll('load')} style={styles.grow} />}
+            {may.queue && <Button small look={may.steer ? 'outline' : 'gold'} label={t('find.all.queue')} disabled={room('enqueue') === 0} onPress={() => sendAll('enqueue')} style={styles.grow} />}
+          </View>
+        </>
+      ) : choice && (
         <>
           <View style={styles.chosen}>
             <FaceRow people={people.slice(0, 3)} size={34} edge={color.raise} />
@@ -155,9 +214,10 @@ export function Find({ session, state, place, whole, floating, safe, start, stil
         </>
       )}
     >
-      <AddTabs now="find" both={may.steer || state.both !== null} whole={whole} onOpen={onOpen} />
+      {!low && tabs}
       {!low && top}
       <FlatList
+        ref={list}
         key={columns}
         data={results?.items ?? []}
         numColumns={columns}
@@ -165,7 +225,7 @@ export function Find({ session, state, place, whole, floating, safe, start, stil
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         style={styles.list}
-        contentContainerStyle={[styles.tiles, { width: wide, paddingBottom: (choice ? 0 : safe) + 16 }]}
+        contentContainerStyle={[styles.tiles, { width: wide, paddingBottom: (choice || all ? 0 : safe) + 16 }]}
         columnWrapperStyle={{ gap }}
         extraData={choice?.id}
         ListEmptyComponent={busy || why || linked || links ? undefined : short && may.feed && !isOff('shorts') ? (
@@ -178,13 +238,14 @@ export function Find({ session, state, place, whole, floating, safe, start, stil
             </View>
           </View>
         )}
-        ListHeaderComponent={low || why || linked ? (
-          <>
+        ListHeaderComponent={low || why || linked || results?.all?.skipped ? (
+          <View onLayout={({ nativeEvent: { layout } }) => { head.current = layout.height; }} style={styles.head}>
+            {low && <View style={styles.tabs}>{tabs}</View>}
             {low && top}
             {why
               ? <Words tone="soft" live>{t(why)}</Words>
-              : linked && <Image source={{ uri: thumbnail(choice.id) }} style={[styles.picture, styles.linked, { width: big, height: Math.round((big * 9) / 16) }]} fadeDuration={0} />}
-          </>
+              : results?.all?.skipped ? <Words kind="small" tone="soft" live>{t(results.all.skipped === 1 ? 'find.skipped.one' : 'find.skipped', { n: results.all.skipped })}</Words> : linked && <Image source={{ uri: thumbnail(choice.id) }} style={[styles.picture, styles.linked, { width: big, height: Math.round((big * 9) / 16) }]} fadeDuration={0} />}
+          </View>
         ) : undefined}
         ListFooterComponent={busy
           ? <ActivityIndicator color={color.gold} size="large" style={styles.busy} />
@@ -199,9 +260,9 @@ export function Find({ session, state, place, whole, floating, safe, start, stil
           return (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`${item.title}. ${item.channel}`}
+              accessibilityLabel={item.title ? `${item.title}. ${item.channel}` : t('find.link')}
               accessibilityState={{ selected: chosen }}
-              onPress={() => { field.current?.blur(); setChoice({ id: item.id, short: tall, title: item.title }); }}
+              onPress={() => { field.current?.blur(); setChoice(chosen && results?.all ? null : { id: item.id, short: results?.all ? item.short === true : tall, title: item.title || null }); }}
               style={({ pressed }) => [{ width: tile }, pressed && styles.pressed]}
             >
               <View style={[styles.picture, { height: Math.round(tall ? tile * 0.96 : (tile * 9) / 16) }]}>
@@ -211,8 +272,8 @@ export function Find({ session, state, place, whole, floating, safe, start, stil
                 )}
                 {chosen && <View style={styles.ring} />}
               </View>
-              <Words kind="smallStrong" lines={2} max={1.4} style={styles.title}>{item.title}</Words>
-              <Words kind="smallest" tone="soft" lines={1} max={1.4}>{item.channel}</Words>
+              {item.title !== '' && <Words kind="smallStrong" lines={2} max={1.4} style={styles.title}>{item.title}</Words>}
+              {item.channel !== '' && <Words kind="smallest" tone="soft" lines={1} max={1.4}>{item.channel}</Words>}
             </Pressable>
           );
         }}
@@ -243,6 +304,9 @@ const styles = StyleSheet.create({
   top: { alignSelf: 'center', gap: 12, paddingBottom: 12 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   wrap: { flexWrap: 'wrap' },
+  head: { paddingBottom: 12 },
+  /** They bring their own way to the edges. */
+  tabs: { marginHorizontal: -22 },
   paste: { marginLeft: 'auto', paddingRight: 4 },
   list: { flex: 1 },
   tiles: { alignSelf: 'center', gap: 14 },

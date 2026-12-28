@@ -189,7 +189,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   const follow = useCallback((address: string) => {
     const found = readLink(address, ORIGIN);
     const { steer, queue } = mayOf(session.store.get());
-    if (found?.kind === 'video' && (steer || queue)) {
+    if ((found?.kind === 'video' || found?.kind === 'list') && (steer || queue)) {
       desk.back();
       show('find');
       return setStart({ text: address, found, key: Date.now() });

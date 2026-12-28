@@ -27,6 +27,8 @@ export interface SiteApi {
   /** `null` = no answer, or a strange one. An empty room answers with a count of 0. */
   info(roomId: string): Promise<RoomInfo | null>;
   search(words: string, options: SearchOptions): Promise<SearchAnswer>;
+  /** A YouTube playlist or album, its first 50 videos in their order. */
+  playlist(id: string, language: Language): Promise<SearchAnswer>;
   /** The next videos of a row that keeps the queue filled. */
   feed(source: FeedSource, options: { kind: FeedKind; language: Language; page: string | null }): Promise<SearchAnswer>;
   /** A report about a person, or a word to us. */
@@ -37,6 +39,7 @@ const WAIT_MS = 8000;
 /** The server passes a message on before it answers, and may itself wait 8 seconds for that. */
 const SEND_MS = 20_000;
 const PEOPLE = 3;
+const PLAYLIST_RESULTS = 50;
 
 /** Where each kind of row is asked for (the same addresses as the site's). */
 function feedPath(source: FeedSource, videos: boolean): string {
@@ -92,6 +95,10 @@ export function createSiteApi(origin: string, fetch: Fetch): SiteApi {
       const answer = parseSearchAnswer(await ask(address, words(q)), short ? FEED_RESULTS : SEARCH_RESULTS);
       // A search for videos brings Shorts too; they have their own list.
       return 'error' in answer || short ? answer : { ...answer, items: answer.items.filter((item) => !item.short) };
+    },
+
+    async playlist(id, language) {
+      return parseSearchAnswer(await ask(`${origin}/api/youtube/playlist?list=${encodeURIComponent(id)}&hl=${language}`), PLAYLIST_RESULTS);
     },
 
     async feed(source, { kind, language, page }) {

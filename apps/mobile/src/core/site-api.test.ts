@@ -96,6 +96,17 @@ describe('the next videos of a row', () => {
   });
 });
 
+describe('a playlist', () => {
+  it('brings its videos in their order, Shorts too, or says why not', async () => {
+    const item = { title: 'Ice', channel: 'Lab', duration: 30, live: false };
+    const fetch = vi.fn(answer({ items: [{ ...item, id: 'bbbbbbbbbbb' }, { ...item, id: 'aaaaaaaaaaa', short: true }], next: 'CDIQ' }));
+    const found = await createSiteApi(ORIGIN, fetch).playlist('PLabcdefghijklmnop', 'tr');
+    expect((fetch.mock.calls[0] as unknown[])[0]).toBe(`${ORIGIN}/api/youtube/playlist?list=PLabcdefghijklmnop&hl=tr`);
+    expect('items' in found && [found.items.map((i) => i.id), found.next]).toEqual([['bbbbbbbbbbb', 'aaaaaaaaaaa'], 'CDIQ']);
+    expect(await createSiteApi(ORIGIN, answer({ error: 'quota' })).playlist('PLabcdefghijklmnop', 'en')).toEqual({ error: 'quota' });
+  });
+});
+
 it('leaves Shorts out of a search for videos', async () => {
   const item = { title: 'Ice', channel: 'Lab', duration: 30, live: false };
   const answer = async () => ({ ok: true, text: async () => JSON.stringify({ items: [{ ...item, id: 'aaaaaaaaaaa', short: true }, { ...item, id: 'bbbbbbbbbbb' }] }) });

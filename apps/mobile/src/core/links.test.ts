@@ -47,8 +47,22 @@ describe('readLink', () => {
     expect(readLink('https://rooms.example.com/r/abc123', ORIGIN)).toEqual({ kind: 'room', id: 'abc123' });
     expect(readLink('https://www.reddit.com/r/friends', ORIGIN)).toEqual({ kind: 'other' });
     expect(readLink('https://vimeo.com/76979871', ORIGIN)).toEqual({ kind: 'other' });
-    expect(readLink('https://www.youtube.com/playlist?list=PL1234567890', ORIGIN)).toEqual({ kind: 'other' });
     expect(readLink('  ice   cream ', ORIGIN)).toEqual({ kind: 'words', text: 'ice cream' });
+  });
+
+  it('knows a playlist or an album; a video out of one stays that video, and a private list nobody can read', () => {
+    expect(readLink('Our list: https://www.youtube.com/playlist?list=PLabcdefghijklmnop&si=x', ORIGIN)).toEqual({ kind: 'list', id: 'PLabcdefghijklmnop' });
+    expect(readLink('music.youtube.com/playlist?list=OLAK5uy_kAbCdEfGhIjKlMnOp', ORIGIN)).toEqual({ kind: 'list', id: 'OLAK5uy_kAbCdEfGhIjKlMnOp' });
+    expect(readLink('https://www.youtube.com/playlist?list=WL', ORIGIN)).toEqual({ kind: 'other' });
+  });
+
+  it('knows several links in one go: each video once, and how many of them the app cannot play', () => {
+    const text = 'https://youtu.be/dQw4w9WgXcQ\nhttps://youtube.com/shorts/aqz-KE-bpKQ, https://vimeo.com/76979871 https://youtu.be/dQw4w9WgXcQ https://example.com/film';
+    expect(readLink(text, ORIGIN)).toEqual({ kind: 'many', videos: [{ id: 'dQw4w9WgXcQ', short: false }, { id: 'aqz-KE-bpKQ', short: true }], skipped: 2 });
+    expect(readLink('https://youtu.be/dQw4w9WgXcQ https://vimeo.com/76979871', ORIGIN)).toEqual({ kind: 'video', id: 'dQw4w9WgXcQ', short: false });
+    expect(readLink('https://vimeo.com/76979871 https://vimeo.com/76979872', ORIGIN)).toEqual({ kind: 'other' });
+    // An invitation with a video beside it is still the invitation.
+    expect(readLink('https://rooms.example.com/r/abc123 https://youtu.be/dQw4w9WgXcQ', ORIGIN)).toEqual({ kind: 'room', id: 'abc123' });
   });
 
   it('searches for words that happen to look like a code or an address', () => {

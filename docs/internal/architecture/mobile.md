@@ -141,7 +141,14 @@ bridge to the player. Screens read `session.store` and call the session; no scre
   **The light moves, not the people** (`people.ts` `lineUp`): friends first, me last; only whoever would be hidden behind "+3" takes the last place. Everybody else is drawn at `dim` (0.8); `theme.test.ts` and
   `torch-shape.test.ts` hold every letter, name and number beside the light at 4.5:1. Nothing in it moves by itself: a quiet room draws no frames (measured on the emulator, 27 Dec 2026: 0 in five seconds). "Reduce motion": it changes
   place without gliding. A reaction jumps out of the face, once, and never over the video.
-- **Sheets** (`ui/sheet.tsx`) stand below the video, beside it on a tablet. Only Find with nothing on takes the whole page.
+- **Many videos in one go** (`core/links.ts`, `core/pour.ts`, `sheets/find.tsx`): a playlist or album (up to 50 videos, `/api/youtube/playlist`) or several links pasted together (up to 30) stand in "Add" as tiles
+  with "Play all" and "Add all"; a tap on one tile takes only that one. They go to the room one by one, 300 ms apart (the server takes about four changes a second), also after the sheet is closed; without a line they wait, on leaving they end.
+  The sheet says how many of them the queue still takes, and how many links are not YouTube's. A link with a video and a list (`watch?v=…&list=…`) is that one video, as on the site.
+- **The queue's order** (`sheets/queue-row.tsx`, `room/order.ts`): the handle of a row moves it (a drag), a tap on the handle opens what does the same without dragging: "Play next", up, down, remove. The message is the site's `move`,
+  by the video's id, so two people who move at once end with the same list. My own move stands at once; the room's next list takes over (after 2.5 s without one the old order is back). After a drag all rows are drawn anew: the old ones
+  stood shifted in the new order for one picture (seen in a film of the screen).
+- **Sheets** (`ui/sheet.tsx`) stand below the video, beside it on a tablet. Only Find with nothing on takes the whole page. While somebody types, title, tabs and field have to fit over the keyboard (`SHEET_HEAD` in `room-layout.ts`), else
+  the sheet gets the window: Android takes no letters for a field that lies outside. On a low place the tabs of "Add" scroll along, and the list goes to what was found.
   The words in the message field and the place in the chat stay while a sheet is open.
 - **A message is never lost quietly:** what the server turned away (too fast) or what a dropped line swallowed comes back into the
   empty message field (`unsent` in the store), or is said ("Not sent: …") when something new stands there. After a reconnect the session looks for its

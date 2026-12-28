@@ -190,7 +190,8 @@ export function Faces({ layout, people, me, lit, waiting, reactions, seating, ne
     content = (
       <>
         {falls && light(inLight < 0 ? null : middle(inLight), middle(0), faceArea.h / 2, faceSize)}
-        <View style={styles.line}>
+        {/* A box of its own: taken over from the column beside the film, it stayed 64 points too low. */}
+        <View key="line" style={styles.line}>
           {shown.map((m, i) => (
             <Animated.View key={m.id} style={[i > 0 && { marginLeft: step - faceSize }, i === inLight && styles.front, loose && nearer]}>
               <Person {...props(m, faceSize)} lit={i === inLight} dim={inLight >= 0 && i !== inLight} {...(loose ? {} : { edge: color.glow })} />

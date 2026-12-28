@@ -8,6 +8,7 @@ import { SyncEngine } from '@swm/shared/sync-engine';
 import { createBridge, type Bridge, type PlayerView } from '../player/bridge.ts';
 import type { PlayerMessage } from '../player/messages.ts';
 import type { RoomBlocks } from './blocks.ts';
+import { pour, type Pourable } from './pour.ts';
 import { createRoomStore, type RoomStore, type Way } from './room-store.ts';
 import { createFeedRunner, type Feed, type FeedOptions } from './shorts-feed.ts';
 
@@ -70,6 +71,8 @@ export interface RoomSession {
   voted(): ReadonlySet<string>;
   /** The row that keeps the queue filled with Shorts. */
   feed: Feed;
+  /** Many videos in one go, one after the other; it goes on when the sheet is closed and ends when I leave. */
+  pour(videos: readonly Pourable[], how: 'load' | 'enqueue'): void;
   /** Votes, or takes my vote back; what I voted for then. */
   vote(id: string): ReadonlySet<string>;
   /** YouTube's page did not come up, or broke: `player.problem` says so and the page goes. */
@@ -106,6 +109,8 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
   let { create } = options;
   let page = false;
   let voted: ReadonlySet<string> = new Set();
+  /** Lists still on their way into the queue. */
+  const pouring: (() => void)[] = [];
   let hidden = false;
   let gone = false;
   /** The item the page shows, or was asked to show. */
@@ -404,6 +409,9 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
     },
     facts: () => ({ offset: clock.offsetMs, rtt: clock.rtt, player: page ? bridge.getTime() : null, report: bridge.last }),
     feed,
+    pour(videos, how) {
+      if (!gone) pouring.push(pour(videos, how, (message) => line.send(message)));
+    },
     voted: () => voted,
     vote(id) {
       const up = !voted.has(id);
@@ -452,6 +460,7 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
       if (gone) return;
       gone = true;
       stop();
+      for (const end of pouring) end();
       store.close();
       engine.destroy();
       bridge.destroy();

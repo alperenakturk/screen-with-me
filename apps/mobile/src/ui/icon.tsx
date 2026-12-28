@@ -22,6 +22,7 @@ const icons = {
   pause: 'M8 5v14M16 5v14',
   next: 'M6 6l9 6-9 6zM18 6v12',
   up: 'M5 15l7-7 7 7',
+  handle: 'M5 9.5h14M5 14.500h14',
   down: 'M5 9l7 7 7-7',
   swipe: `${circle(12, 17, 4)}M12 10V3M8.5 6.5L12 3l3.5 3.5`,
   chat: 'M5 5h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z',

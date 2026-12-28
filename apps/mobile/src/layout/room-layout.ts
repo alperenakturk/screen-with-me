@@ -147,7 +147,10 @@ const lineHeight = (f: Frame, w: number) => (besideWords(w, f.scale) ? f.button 
 /** A card: a title, two or three lines (about 640 points of words), a row of buttons. */
 const cardHeight = (f: Frame, w: number) => 45 + f.button + f.scale * (26 + LINE * Math.ceil((640 * f.scale) / (w - 40)));
 const noticeHeight = (f: Frame, w: number) => (f.notice === 'card' ? cardHeight(f, w) : lineHeight(f, w));
-const sheetOrNot = (f: Frame, sheet: Rect) => (sheet.h >= f.field + 24 ? sheet : null);
+/** While somebody types: the sheet's title and tabs over the field. Android takes no letters for a field that lies outside. */
+const SHEET_HEAD = 130;
+const sheetNeeds = (f: Frame) => f.field + (f.typing ? SHEET_HEAD * f.scale : 24);
+const sheetOrNot = (f: Frame, sheet: Rect) => (sheet.h >= sheetNeeds(f) ? sheet : null);
 
 const touch = (a: Rect, b: Rect) => a.x < right(b) && b.x < right(a) && a.y < bottom(b) && b.y < bottom(a);
 /** Nothing on anything else, nothing without a size, nothing above the window's usable part (the field is placed from below). */
@@ -341,7 +344,7 @@ function phoneRoom(f: Frame): Placed {
   // The video gives way (down to YouTube's minimum) before the chat loses its last lines, or somebody alone the invitation. A notice never changes its size.
   const lean = f.typing || f.reading;
   const under = lean ? 0 : dockHeight(f) + 10;
-  const last = f.sheet && f.typing ? f.end - 12 - SHEET_GOOD : composer.y - 13 - row - under - 16 - (f.alone ? 130 : 60) - chatGap;
+  const last = f.sheet && f.typing ? f.end - 12 - Math.max(SHEET_GOOD, sheetNeeds(f)) : composer.y - 13 - row - under - 16 - (f.alone ? 130 : 60) - chatGap;
   const h = between((f.width * 9) / 16, VIDEO_MIN, Math.max(VIDEO_MIN, last - y));
   const w = Math.min(f.width, Math.max(VIDEO_MIN, (h * 16) / 9));
   // A phone narrower than 356 points: at full width the picture would be flatter than YouTube allows.
@@ -509,7 +512,7 @@ function tabletWide(f: Frame): Placed {
 function tabletTall(f: Frame): Placed {
   const top = f.typing ? null : rect(20, f.top, f.width - 40, f.button);
   const y = top ? bottom(top) + 16 : f.top;
-  const h = between((f.width * 9) / 16, VIDEO_MIN, Math.max(VIDEO_MIN, f.floor - y - (f.typing ? 172 : 260)));
+  const h = between((f.width * 9) / 16, VIDEO_MIN, Math.max(VIDEO_MIN, f.floor - y - (f.typing ? (f.sheet ? 20 + sheetNeeds(f) : 172) : 260)));
   const w = Math.min(f.width, Math.max(VIDEO_MIN, (h * 16) / 9));
   const video = rect((f.width - w) / 2, y, w, h);
   const from = bottom(video) + 20;
