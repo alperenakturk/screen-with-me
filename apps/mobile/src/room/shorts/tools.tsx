@@ -64,7 +64,7 @@ export function Tools({ layout: { tools, panel, button, kind }, next, words, onT
       <Round icon="down" size={button} label={t('video.next')} words={worded && t('video.next.short')} disabled={!next} onPress={go('next')} />
       {rest >= 3 && onAdd && <Round icon="plus" size={button} label={t('room.add.video')} words={worded && t('room.add')} onPress={onAdd} />}
       {rest >= 3 && !onAdd && onGames && <Round icon="dice" size={button} label={t('add.games')} words={worded && t('add.games')} onPress={onGames} />}
-      {talks && <Round icon={mic.icon} look={mic.open ? 'gold' : 'raise'} size={button} label={mic.say} words={worded && mic.word} disabled={mic.busy} onPress={onMic} />}
+      {talks && <MicButton mic={mic} size={button} look="raise" under={worded} onPress={onMic} />}
     </View>
   );
 }

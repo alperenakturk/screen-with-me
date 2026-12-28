@@ -2,7 +2,9 @@
   <!-- For a reminder before a film. Asked for when somebody wants one, never before. -->
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
   <!-- Voice in the room (Talk.kt). The microphone is asked for by the tap that needs it, never before; the rest asks nobody anything:
-       the loudspeaker for the friends' voices, and a phone that goes on with them while it is locked. -->
+       which network the phone is on (without it the voice library ends the app), the loudspeaker for the friends' voices, and a phone that
+       goes on with them while it is locked. -->
+  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
   <uses-permission android:name="android.permission.RECORD_AUDIO" />
   <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />

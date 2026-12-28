@@ -82,7 +82,7 @@ describe('the words of a room', () => {
     expect(said(sam)).toBe('');
     expect(said(talks)).toBe('In voice');
     expect(said(talks, ['sam'])).toBe('Talking');
-    expect(said({ ...sam, voice: { mic: false } })).toBe('In voice, microphone off');
+    expect(said({ ...sam, voice: { mic: false } })).toBe('Listening');
     expect(said(talks, [], ['sam'])).toBe('In voice, not connected to you');
     expect(stateWords(talks, { ...room, hostId: 'sam' })).toBe('Host, In voice');
     expect(stateWords(talks, { ...room, blocked: ['sam'] })).toBe('Blocked');

@@ -13,13 +13,15 @@ it('keeps a YouTube link, also in the middle of a sentence, until somebody takes
   const heard = vi.fn();
   links.subscribe(heard);
   links.arrived('Look at this! https://youtu.be/aqz-KE-bpKQ?si=abc ');
-  expect(links.get()).toMatchObject({ text: 'Look at this! https://youtu.be/aqz-KE-bpKQ?si=abc', found: { kind: 'video', id: 'aqz-KE-bpKQ', short: false } });
+  expect(links.get()).toMatchObject({ text: 'https://youtu.be/aqz-KE-bpKQ', found: { kind: 'video', id: 'aqz-KE-bpKQ', short: false } });
   links.arrived('https://www.youtube.com/shorts/tPEE9ZwTmy0');
-  expect(links.get()).toMatchObject({ found: { kind: 'video', id: 'tPEE9ZwTmy0', short: true } });
+  expect(links.get()).toMatchObject({ text: 'https://youtube.com/shorts/tPEE9ZwTmy0', found: { kind: 'video', id: 'tPEE9ZwTmy0', short: true } });
+  links.arrived('https://m.youtube.com/watch?v=aqz-KE-bpKQ&pp=ygUSYmxlbmRlciBvcGVuIG1vdmll');
+  expect(links.get()).toMatchObject({ text: 'https://youtu.be/aqz-KE-bpKQ' });
   links.clear();
   links.clear();
   expect(links.get()).toBeNull();
-  expect(heard).toHaveBeenCalledTimes(3);
+  expect(heard).toHaveBeenCalledTimes(4);
 });
 
 it('the same link shared twice is two links', () => {
