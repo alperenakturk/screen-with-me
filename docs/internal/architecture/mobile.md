@@ -259,7 +259,7 @@ The owner's pick of 23 Dec 2026: a ticket with the date, the people and what was
 ## What it is for, privacy, thanks (card APP28)
 - **"What is this?"** (`app/about.tsx`, texts `what.*`; from the first screen and the settings) shows it instead of telling it: two little phones, a tap on
   one stops both (`ui/same-moment.tsx`, our own drawing, nothing is loaded), seats, a ticket (`SlipPaper` in `ui/slip.tsx`, shared with the evening's stub).
-- **The settings' group "About Moviemigo"** opens help, privacy, terms and the thanks on the site, in the app's language.
+- **The settings' groups:** language; "In a room" (vibrations, sounds, hands, party lights); "Safety and privacy" (the people I blocked, privacy, terms); "About Moviemigo" (what it is for, help, questions, the work of others); delete my data. The pages open on the site, in the app's language.
 - **`privacy.html#phone-app`** says what the app does differently from the site. Whatever the app starts to keep or send changes that section first (both languages).
 - **Thanks** (`apps/web/public/app-notices.txt`): the licences of everything in the app, written by `node scripts/notices.mjs` from the bundle
   (needs the development server). A test fails when `package.json` has a library the page does not name.

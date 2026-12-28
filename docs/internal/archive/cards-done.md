@@ -4958,6 +4958,6 @@ leaves room; check at 1366, 1920 and a phone. Each card: Test Lab hook, harness 
 - What: on the half-height "Add" page the large picture of a pasted link was cut by the page's lower edge.
 - Done: 28 Dec 2026, in the pull request that brought this line. The picture takes the room there is (`linkPicture`). Tried on an emulator only.
 
-### APP33. Large letters on the first screen and in the settings (🔨 Developer; app)
-- What: with the phone's largest letters the end of "Nobody is there now" stood in cream on the light and could not be read; what scrolls in the settings went through the phone's clock.
+### APP33. Large letters on the first screen and in the settings, and the settings in groups (🔨 Developer; app)
+- What: the settings stood in groups without names (owner, 28 Dec: "sort into groups what can be sorted"); with the phone's largest letters the end of "Nobody is there now" stood in cream on the light and could not be read; what scrolls in the settings went through the phone's clock.
 - Done: 28 Dec 2026, in the pull request that brought this line (`lineBelow` in `ui/fan.ts`, `ui/plain.tsx`). Tried on an emulator only (360 x 640, letters twice as large, English).

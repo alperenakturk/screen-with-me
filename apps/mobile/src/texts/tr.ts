@@ -372,6 +372,8 @@ export const tr: Record<TextKey, string> = {
   'settings.home': 'Ana sayfa',
   'settings.me': 'Yeni odalardaki adın',
   'settings.me.here': 'Buradaki ve yeni odalardaki adın',
+  'settings.room': 'Odadayken',
+  'settings.safe': 'Güvenlik ve gizlilik',
   'settings.ticks': 'Short değişince ve oyunlarda küçük titreşim',
   'settings.sounds': 'Sesler',
   'settings.sounds.body': 'Sinema fuayesinden küçük sesler: bilet, zil, perde. Video oynarken kısılır, telefonun sessizdeyken çalmaz.',

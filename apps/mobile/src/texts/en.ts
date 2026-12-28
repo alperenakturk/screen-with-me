@@ -371,6 +371,8 @@ export const en = {
   'settings.home': 'Home',
   'settings.me': 'Your name in new rooms',
   'settings.me.here': 'Your name here and in new rooms',
+  'settings.room': 'In a room',
+  'settings.safe': 'Safety and privacy',
   'settings.ticks': 'Small vibrations when a Short turns and in games',
   'settings.sounds': 'Sounds',
   'settings.sounds.body': 'Small ones from a cinema foyer: a ticket, a bell, the curtain. Quieter beside a video, silent when your phone is.',
