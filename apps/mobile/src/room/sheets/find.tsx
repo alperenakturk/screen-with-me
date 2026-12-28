@@ -15,7 +15,7 @@ import { Sheet } from '../../ui/sheet.tsx';
 import { color } from '../../ui/theme.ts';
 import { Words } from '../../ui/words.tsx';
 import { everyone } from '../people.ts';
-import { thumbnail } from '../pictures.ts';
+import { linkPicture, thumbnail } from '../pictures.ts';
 import { Topics } from '../shorts/topics.tsx';
 import { cameWords, mayOf, timeWords } from '../words.ts';
 import { AddTabs } from './add-tabs.tsx';
@@ -162,7 +162,8 @@ export function Find({ session, state, place, whole, floating, safe, start, stil
   const tall = results?.short === true;
   /** A link needs no search: its video is shown in the place of the results. */
   const linked = choice !== null && results === null;
-  const big = Math.min(wide, 480);
+  /** The room the list has: a pasted link's picture fits into it. On a low page everything scrolls together. */
+  const [space, setSpace] = useState<number | null>(null);
   const chip = (shorts: boolean, label: string) => <Button key={label} small look={short === shorts ? 'cream' : 'outline'} label={label} selected={short === shorts} onPress={() => kind(shorts)} />;
   const top = (
     <View style={[styles.top, { width: wide }]}>
@@ -235,6 +236,7 @@ export function Find({ session, state, place, whole, floating, safe, start, stil
       {!low && top}
       <FlatList
         ref={list}
+        onLayout={({ nativeEvent: { layout } }) => setSpace(layout.height)}
         key={columns}
         data={results?.items ?? []}
         numColumns={columns}
@@ -269,7 +271,7 @@ export function Find({ session, state, place, whole, floating, safe, start, stil
             {low && top}
             {why
               ? <Words tone="soft" live>{t(why)}</Words>
-              : results?.all?.skipped ? <Words kind="small" tone="soft" live>{t(results.all.skipped === 1 ? 'find.skipped.one' : 'find.skipped', { n: results.all.skipped })}</Words> : linked && <Image source={{ uri: thumbnail(choice.id) }} style={[styles.picture, styles.linked, { width: big, height: Math.round((big * 9) / 16) }]} fadeDuration={0} />}
+              : results?.all?.skipped ? <Words kind="small" tone="soft" live>{t(results.all.skipped === 1 ? 'find.skipped.one' : 'find.skipped', { n: results.all.skipped })}</Words> : linked && <Image source={{ uri: thumbnail(choice.id) }} style={[styles.picture, styles.linked, linkPicture(wide, low || space === null ? null : space - 28)]} fadeDuration={0} />}
           </View>
         ) : undefined}
         ListFooterComponent={busy

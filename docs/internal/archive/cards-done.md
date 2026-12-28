@@ -4953,3 +4953,7 @@ leaves room; check at 1366, 1920 and a phone. Each card: Test Lab hook, harness 
   with the next film time. iPhone keeps what it has (same page, part A and C) until there is a Mac or a paid account.
 - Done when: no new permission is asked before the tap that needs it; the merged manifest is read after each new library; room names leave the app only where the owner of the phone sees them, never an invitation key.
 - Done: [#1129](https://github.com/alperenakturk/screen-with-me/pull/1129). `mobile.md` "Outside the app". The code to scan was there already; predictive back stays off (the framework holds the back button, reason in `mobile.md`). Tried on an emulator only (28 Dec 2026).
+
+### APP32. The picture of a pasted link, whole (🔨 Developer; app)
+- What: on the half-height "Add" page the large picture of a pasted link was cut by the page's lower edge.
+- Done: 28 Dec 2026, in the pull request that brought this line. The picture takes the room there is (`linkPicture`). Tried on an emulator only.
