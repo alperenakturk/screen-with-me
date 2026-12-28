@@ -251,7 +251,8 @@ The owner's pick of 23 Dec 2026: a ticket with the date, the people and what was
   (such a quick look is kept, unseen, for just those three hours). People this phone has blocked are not on it. At most 60 are kept.
 - Leaving by oneself (`goHome(true)`) opens `/evening` when there is a new ticket, or when the old one has grown by half an hour; being removed or losing the line never does.
 - The first screen shows the last twelve in a row (`evening-stub.tsx`), not in a low window. A tap opens the ticket: Share, "Throw it away" (asks first), Done.
-- **Share** sends words, never the room's address (`evening-words.ts` `toSend`, held by a test). Sharing it as a picture needs a native part and is open.
+- **Share** sends words, never the room's address (`evening-words.ts` `toSend`, held by a test). On Android a picture of the ticket goes with them (card APP30): `ui/evening-print.tsx` lies beside the screen, `sharePicture` in `modules/phone` draws
+  that view into one PNG in the cache (always the same file, gone with "Delete my Moviemigo data") and lends it to the app somebody picks. Without the video's thumbnail: that is YouTube's, not ours to hand on.
 - **What YouTube's page told us (a video's title and id) is dropped after 30 days** (YouTube's developer policies, III.E.4.d); the ticket then says how many videos it was. "Delete my Moviemigo data" clears the tickets too.
 - Diagnostics → "Write three tickets" makes some to look at.
 
@@ -353,6 +354,18 @@ A development build (`APP_VARIANT=development`) has a "Diagnostics" line on the 
 the hostile page, both languages, and "Facts over the room": this phone's clock against the server's, the video's second against the
 room's, YouTube's last report (`src/dev/room-facts.tsx`). Every other build does not contain them (`metro.config.js`);
 `check-apk.mjs` looks. It also names every part other apps may open: the app, "Share", Android's profile installer.
+
+## Outside the app (Android, card APP30)
+`core/outside.ts` decides what is seen, `showOutside` in `phone.ts` tells `modules/phone` whenever the list of rooms or the language changes, the phone draws it (`Outside.kt`):
+- **The app's icon, held:** "New room" and the three newest rooms. The same rooms stand in the phone's "share" (Direct Share; `plugins/with-share-targets.js` puts the list on the app's own page, the only place Android reads it from).
+- **A reminder before a film** (`Reminders.kt`): asked for on the film's page, off by default, about a quarter of an hour before. The permission (`POST_NOTIFICATIONS`, the only one besides the network) is asked by that tap. Two inexact alarms, one for
+  a phone that is awake and one that also wakes a phone lying still; exact ones need a permission meant for alarm clocks. It knows the time as it was when this phone was last in the room, moves with it, and after the phone was switched off it needs the
+  app to be opened once. No word to somebody who sits in that room. On a locked phone that hides private things the room's name is left out.
+- **The widget** (`FilmWidget.kt`, `res/layout/phone_film.xml`): a ticket with the next film, its room and a countdown the phone runs by itself; without a film a tap makes a new room.
+- **No room's id leaves the app:** outside, a room is a key made from its id (`doorKey`), which only this phone's own list can turn back.
+- **The way in** (`DoorActivity`, closed to other apps, then `throughDoor` in `go.ts`): straight into the room, because it was tapped on this phone; from "share", which any app can call, only to the room's ticket; out of another room only after a question.
+- **Predictive back is not switched on:** the framework's page always holds the back button itself, so Android would never show its picture (read in react-native 0.88.2, `ReactActivity`).
+- **iPhone:** none of it yet (platforms.md, part A and C); the film's page shows no reminder there and tickets are shared as words.
 
 ## Not decided or not done
 - **Before the first iPhone build:** the iPhone parts of `safe-webview.js` and `modules/phone` (`clearTraces`) have never been compiled. Still without a wall there:
