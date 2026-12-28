@@ -10,6 +10,8 @@ export interface RoomInfo {
   count: number;
   people: { name: string; avatar: Avatar | null }[];
   playing: string | null;
+  /** A video stands ready and starts when whoever opens the link is in. */
+  waits: boolean;
 }
 
 interface Answer { ok: boolean; text(): Promise<string> }
@@ -70,7 +72,7 @@ export function createSiteApi(origin: string, fetch: Fetch): SiteApi {
       if (!ROOM_ID_PATTERN.test(roomId)) return null;
       const data = await ask(`${origin}/api/rooms/${roomId}/info`);
       if (typeof data !== 'object' || data === null) return null;
-      const { name, count, people, faces, playing } = data as Record<string, unknown>;
+      const { name, count, people, faces, playing, waits } = data as Record<string, unknown>;
       if (typeof count !== 'number' || !Number.isInteger(count) || count < 0) return null;
       const face = (i: number) => { const f: unknown = Array.isArray(faces) ? faces[i] : null; return isAvatar(f) ? f : null; };
       return {
@@ -81,6 +83,7 @@ export function createSiteApi(origin: string, fetch: Fetch): SiteApi {
           return clean ? [{ name: clean, avatar: face(i) }] : [];
         }),
         playing: typeof playing === 'string' ? cleanText(playing, 200) || null : null,
+        waits: waits === true,
       };
     },
 

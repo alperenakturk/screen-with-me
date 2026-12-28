@@ -438,3 +438,15 @@ describe('song list messages (card MUS3)', () => {
     expect(parse({ t: 'enqueue', media: { kind: 'song' } })).toBeNull();
   });
 });
+
+describe('waiting for a friend and a pause with a reason (card APP16)', () => {
+  it('takes only the known reasons and no extra fields', () => {
+    expect(parseClientMessage(JSON.stringify({ t: 'hold', why: 'tea', by: 'Sam' }))).toEqual({ t: 'hold', why: 'tea' });
+    expect(parseClientMessage(JSON.stringify({ t: 'hold', why: 'door' }))).toEqual({ t: 'hold', why: 'door' });
+    expect(parseClientMessage(JSON.stringify({ t: 'hold', why: 'minute' }))).toEqual({ t: 'hold', why: 'minute' });
+    // "friend" is the room's own: nobody can say it for the room.
+    for (const why of ['friend', '', 'TEA', 3, null, undefined, '<b>']) expect(parseClientMessage(JSON.stringify({ t: 'hold', why }))).toBeNull();
+    expect(parseClientMessage(JSON.stringify({ t: 'go', lead: 0 }))).toEqual({ t: 'go' });
+    expect(parseClientMessage(JSON.stringify({ t: 'expect', at: 1 }))).toEqual({ t: 'expect' });
+  });
+});

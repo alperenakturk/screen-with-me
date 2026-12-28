@@ -4,7 +4,7 @@
     "lab": {
       "title": { "en": "Test Lab, fake friends and stand-ins", "tr": "Test Panosu, sahte arkadaşlar ve yerine geçenler" },
       "files": ["apps/web/src/debug-lab.ts", "apps/web/src/lab-hooks-room.ts", "apps/web/src/ui/test-lab.ts", "apps/web/src/ui/lab-friends.ts", "apps/web/src/ui/lab-round.ts", "apps/web/src/ui/lab-scenarios.ts", "apps/web/src/ui/lab-text.ts", "apps/web/src/ui/lab-texts.ts", "apps/web/src/ui/lab-video.ts", "apps/web/src/ui/lab-media.ts", "apps/web/src/ui/rail-sweep.ts", "apps/web/src/ui/lab-page.ts", "apps/web/src/ui/lab-frame.ts", "apps/web/src/ui/lab-room.ts"],
-      "hooks": ["lab", "friends", "scenarios", "round", "media", "rail-sweep", "start-quiet", "video-leave", "room-idle", "polish"]
+      "hooks": ["lab", "friends", "scenarios", "round", "media", "rail-sweep", "start-quiet", "video-leave", "room-idle", "room-hold", "polish"]
     },
     "join": {
       "title": { "en": "Joining a room, name and avatar, first tips", "tr": "Odaya katılma, ad ve avatar, ilk ipuçları" },
@@ -14,7 +14,7 @@
     "sync": {
       "title": { "en": "Sync, players and the connection", "tr": "Senkron, oynatıcılar ve bağlantı" },
       "files": ["apps/web/src/players/hls.ts", "apps/web/src/players/html5.ts", "apps/web/src/players/lab.ts", "apps/web/src/players/radio.ts", "apps/web/src/players/soundcloud.ts", "apps/web/src/players/test.ts", "apps/web/src/players/tiktok.ts", "apps/web/src/players/twitch.ts", "apps/web/src/players/vimeo.ts", "apps/web/src/players/youtube.ts", "apps/web/src/media-info.ts", "apps/web/src/ui/start-timing.ts", "apps/web/src/ui/wake-lock.ts", "apps/web/src/diag.ts", "apps/web/src/ui/idle-card.ts"],
-      "hooks": ["players", "autoplay", "video", "room-idle"]
+      "hooks": ["players", "autoplay", "video", "room-idle", "room-hold"]
     },
     "chat": {
       "title": { "en": "Chat, private messages and pins", "tr": "Sohbet, özel mesajlar ve pinler" },
@@ -171,6 +171,7 @@
     "VIDEO-LEAVE": "video-leave",
     "SYNC2": "video",
     "ROOM-IDLE": "room-idle",
+    "APP16": "room-hold",
     "ROOM-POLISH": "polish",
     "PARTY1": "party",
     "JS1": "none: no behaviour change (lazy chunks only); the moved Test Lab hooks still answer through lazyLabHooks (lab-sweep, test-lab and the cam / voice harnesses run them)"

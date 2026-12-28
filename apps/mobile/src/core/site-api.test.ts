@@ -10,8 +10,10 @@ describe('info', () => {
   it('asks for this room and copies what it knows', async () => {
     const fetch = vi.fn(answer({ ...INFO, extra: 1 }));
     expect(await createSiteApi(ORIGIN, fetch).info('abc123')).toEqual({
-      name: 'Friday crew', count: 2, people: [{ name: 'Alex', avatar: 'chef' }, { name: 'Sam', avatar: null }], playing: 'A film',
+      name: 'Friday crew', count: 2, people: [{ name: 'Alex', avatar: 'chef' }, { name: 'Sam', avatar: null }], playing: 'A film', waits: false,
     });
+    expect((await createSiteApi(ORIGIN, answer({ ...INFO, waits: true })).info('abc123'))!.waits).toBe(true);
+    expect((await createSiteApi(ORIGIN, answer({ ...INFO, waits: 'yes' })).info('abc123'))!.waits).toBe(false);
     expect(fetch.mock.calls[0]![0 as never]).toBe(`${ORIGIN}/api/rooms/abc123/info`);
   });
 

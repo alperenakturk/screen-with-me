@@ -468,6 +468,16 @@ describe('watching along', () => {
     expect(Math.abs((line.sent.at(-1) as { position: number }).position - 200)).toBeLessThan(1);
   });
 
+  it('says that an invitation is on its way, unless the room has a film time', async () => {
+    await watching();
+    const before = line.sent.length;
+    session.invited();
+    expect(line.sent.slice(before)).toEqual([{ t: 'expect' }]);
+    line.says({ t: 'settings', settings: { waitForAll: true, startsAt: Date.now() + 60_000 } });
+    session.invited();
+    expect(line.sent.length).toBe(before + 1);
+  });
+
   it('a video that is over starts again from its beginning', async () => {
     await watching();
     line.says({ t: 'state', state: playing(item('i1'), 600, true), action: 'pause', by: { id: 'system', name: '' }, ended: true });

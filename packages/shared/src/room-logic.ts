@@ -4,8 +4,10 @@
 import {
   QUEUE_MAX_LENGTH,
   expectedPosition,
+  waitPausePosition,
   type ClientMessage,
   type ErrorCode,
+  type HoldWhy,
   type PlaybackAction,
   type PlaybackState,
   type QueueItem,
@@ -26,6 +28,10 @@ export type RoomAction =
   | Extract<ClientMessage, { t: 'dequeue' | 'move' | 'jump' | 'next' | 'play' | 'pause' | 'seek' | 'rate' }>
   /** Bir öncekine dön: `item` sunucunun hatırladığı son oynayan; şu an oynayan sıranın başına girer. */
   | { t: 'prev'; from: string; item: QueueItem }
+  /** Card APP16: a pause with a reason; `by` is the name the server knows. */
+  | { t: 'hold'; why: HoldWhy; by: string; pk?: string }
+  /** Card APP16: on from the same second, `lead` ms from now for everybody (the "3-2-1"). */
+  | { t: 'go'; lead: number }
   /** Döngü: biten video başa sarıp yeniden oynar. */
   | { t: 'restart'; from: string }
   /** Card MUS3: a pasted song list's items (still to find) at the end of the queue, as many as fit. */
@@ -113,6 +119,13 @@ function unchanged(data: RoomData, error: ErrorCode | null = null): RoomUpdate {
 /** Yeni bir videoyu baştan, oynayarak başlatır. Hız korunur. */
 function start(state: PlaybackState, item: QueueItem, now: number): PlaybackState {
   return { item, paused: false, position: 0, rate: state.rate, updatedAt: now };
+}
+
+/** The state without its reason to stand still (card APP16). */
+export function noHold(state: PlaybackState): PlaybackState {
+  if (!state.hold) return state;
+  const { hold: _hold, ...rest } = state;
+  return rest;
 }
 
 export function applyRoomAction(data: RoomData, action: RoomAction, now: number): RoomUpdate {
@@ -218,6 +231,18 @@ export function applyRoomAction(data: RoomData, action: RoomAction, now: number)
       return { ...unchanged({ state: start(state, state.item, now), queue }), stateAction: 'seek' };
     }
 
+    case 'hold':
+      if (state.item === null) return unchanged(data);
+      return {
+        ...unchanged({ state: { ...state, paused: true, position: state.paused ? state.position : waitPausePosition(state, now), updatedAt: now, hold: { why: action.why, by: action.by, ...(action.pk ? { pk: action.pk } : {}) } }, queue }),
+        stateAction: 'pause',
+      };
+
+    case 'go': {
+      if (state.item === null || !state.paused) return unchanged(data);
+      return { ...unchanged({ state: { ...noHold(state), paused: false, updatedAt: now + action.lead }, queue }), stateAction: 'play' };
+    }
+
     case 'play':
     case 'pause':
     case 'seek':
@@ -229,7 +254,7 @@ export function applyRoomAction(data: RoomData, action: RoomAction, now: number)
       const base: PlaybackState = { ...state, position: action.position, updatedAt: at };
       const next =
         action.t === 'play'
-          ? { ...base, paused: false }
+          ? { ...noHold(base), paused: false }
           : action.t === 'pause'
             ? { ...base, paused: true }
             : action.t === 'rate'

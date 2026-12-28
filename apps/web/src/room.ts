@@ -12,6 +12,7 @@ import { isKickPage, isTikTokShortLink, parseMediaInput, parseMediaList, parsePl
 import { ALT_VOICE_COMMANDS, cleanAltVoice, EXT_COMPAT, holePath, mergeRects, type AltVoice, type AltVoiceCommand, type FilmBlocked, type Rect, type ShellLayout } from '@swm/shared/shell';
 import { boxAspect, type PlayerAdapter } from '@swm/shared/player';
 import {
+  COUNTDOWN_MS,
   countdownMedia,
   avatarText,
   SYSTEM_MEMBER_ID,
@@ -259,7 +260,7 @@ export function renderRoom(app: HTMLElement, roomId: string, waited = false): vo
 
   const roomCode = app.querySelector<HTMLElement>('#room-code')!;
   let roomName: string | null = null;
-  let info: { people?: string[]; count?: number; playing?: string | null } | null = null;
+  let info: { people?: string[]; count?: number; playing?: string | null; waits?: boolean } | null = null;
   const renderCode = () => {
     roomCode.textContent = roomName ? `💾 ${roomName}` : friendlyRoomName(roomId, lang());
     const people = (info?.people ?? []).filter(Boolean);
@@ -270,13 +271,13 @@ export function renderRoom(app: HTMLElement, roomId: string, waited = false): vo
       app.querySelector('#join-waiting')!.textContent = others > 0 ? t('joinWaitingMany', { name: people[0]!, n: others }) : t('joinWaitingOne', { name: people[0]! });
     }
     const playing = app.querySelector<HTMLElement>('#join-playing')!;
-    playing.hidden = !info?.playing;
-    playing.textContent = info?.playing ? t('joinPlaying', { title: info.playing }) : '';
+    playing.hidden = !info?.playing && !info?.waits;
+    playing.textContent = info?.waits ? t('joinWaits') : info?.playing ? t('joinPlaying', { title: info.playing }) : '';
   };
   renderCode();
   // Saved room's name, who is inside and what is on (the room answers without a connection).
   void fetch(`/api/rooms/${roomId}/info`)
-    .then((r) => (r.ok ? (r.json() as Promise<{ saved: boolean; name: string | null; people?: string[]; count?: number; playing?: string | null }>) : null))
+    .then((r) => (r.ok ? (r.json() as Promise<{ saved: boolean; name: string | null; people?: string[]; count?: number; playing?: string | null; waits?: boolean }>) : null))
     .then((answer) => {
       if (!answer) return;
       if (answer.saved && answer.name) {
@@ -1730,6 +1731,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       for (let i = 0; i < count; i++) connection.send({ t: 'ping', c: Date.now() });
     },
     labOp: (op) => void connection.send({ t: 'lab', op }),
+    hold: (message) => void connection.send(message),
     socketUrl: () => `${location.origin.replace(/^http/, 'ws')}/api/rooms/${encodeURIComponent(roomId)}/ws`,
     restart: () => connection.reconnect(),
     latency: (ms) => connection.labLatency(ms),
@@ -1956,6 +1958,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         chat.set(message.chat, message.chatMore);
         lastBy = null;
         void applyState(message.state);
+        countAlong();
         pins.set(message.pins ?? null);
         // Özel emojiler welcome'dan sonra tek tek gelir. Nothing of mine is uploaded automatically (security review 1).
         reactions.clearStickers();
@@ -2003,7 +2006,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         void applyState(message.state);
         // QUIET-START: the "3, 2, 1" only over the video's place showing the video (or "Join in?"), never over a game, a
         // stream or the cameras (a table with my video docked beside it included), so never in a quiet full screen.
-        if (['video', 'none'].includes(frameOwner.current())) showCountdown(message.state);
+        showCountdown(message.state);
         pins.reset(message.state.item?.id ?? null);
         const { action, by, state } = message;
         // QA6 (1): the video ended with nothing queued: everyone gets "Video ended" (not only the one whose player
@@ -2073,6 +2076,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       case 'members':
         ownerAway = message.ownerAway === true;
         setMembers(message.members, message.hostId, true);
+        countAlong();
         games.membersChanged();
         renderRateButton();
         // RC4: the host changed (left, handed over): ✨ shows or asks.
@@ -2452,11 +2456,17 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   });
   /** ROOM-IDLE: "▶ Continue" over the room's own idle pause, where my frame shows the video (ui/idle-card.ts, lazy). */
   let idleShown = false;
+  /** Card APP16: I gave the reason for this pause (by person: two people can have the same name). */
+  function holdIsMine(): boolean {
+    const mine = members.find((m) => m.id === myId);
+    const hold = roomState?.hold;
+    return !!hold && !!mine && (hold.pk ? hold.pk === mine.pk : hold.by === mine.name);
+  }
   function idleCard(): void {
     // Read again once the chunk is in: the room may have moved on meanwhile (no card left over a playing room).
-    const on = () => !!roomState?.idle && roomState.paused && !!roomState.item && roomState.item.media.kind !== 'page' && !away && !isShell;
+    const on = () => (!!roomState?.idle || !!roomState?.hold) && roomState.paused && !!roomState.item && roomState.item.media.kind !== 'page' && !away && !isShell;
     // A guest in a host-only room gets the note without the button (their play would be refused).
-    if (on() || idleShown) void loadChunk(() => import('./ui/idle-card.ts')).then((m) => m?.show($('.player-wrap'), (idleShown = on()), roomSettings.hostOnly && !amHost() ? null : () => send({ t: 'play', position: roomState!.position, at: clock.now() })));
+    if (on() || idleShown) void loadChunk(() => import('./ui/idle-card.ts')).then((m) => m?.show($('.player-wrap'), (idleShown = on()), roomSettings.hostOnly && !amHost() ? null : () => send(roomState!.hold ? { t: 'go' } : { t: 'play', position: roomState!.position, at: clock.now() }), roomState?.hold, holdIsMine()));
   }
   function renderFrame(): void {
     idleCard();
@@ -4785,10 +4795,16 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     // Card SH1 (2): a Short's short lead-in is silent (nothing of ours over the YouTube player); only a countdown
     // video shows the numbers.
     // Card VS1: alone the hold is a silent lead-in (my player loads), not a "3-2-1".
-    const people = members.filter((m) => !m.tv && !m.away).length;
-    runCountdown(() => (state.paused || !state.item || !countdownMedia(state.item.media) || people < 2 ? 0 : state.updatedAt - clock.now()));
+    // Only over the video: a table or cameras that take its place meanwhile take the numbers away too.
+    const inPlace = () => ['video', 'none'].includes(frameOwner.current());
+    const people = () => members.filter((m) => !m.tv && !m.away).length;
+    runCountdown(() => (state.paused || !state.item || !countdownMedia(state.item.media) || roomSettings.countdown === false || people() < 2 || !inPlace() ? -Infinity : state.updatedAt - clock.now()));
   }
-  /** The 3-2-1 over the video's place until `left()` (ms) reaches 0; shown over the video's place. */
+  /** Card APP16: somebody came in or back while the room is about to start: whoever learns of the start or of them only now counts too. */
+  function countAlong(): void {
+    if (roomState && !countdownEl && roomState.updatedAt > clock.now()) showCountdown(roomState);
+  }
+  /** The 3-2-1 over the video's place until `left()` (ms) reaches 0, then "Together!" for a moment; `-Infinity`: gone at once. */
   function runCountdown(left: () => number): void {
     const stop = () => {
       if (countdownTimer !== null) clearInterval(countdownTimer);
@@ -4809,7 +4825,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     let shown = '';
     const draw = () => {
       const ms = left();
-      const text = ms > 0 ? String(Math.ceil(ms / 1000)) : t('countdown.go');
+      // APP16: a longer hold (a friend's player still loads) counts only its last three seconds.
+      const text = ms > COUNTDOWN_MS ? '…' : ms > 0 ? String(Math.ceil(ms / 1000)) : t('countdown.go');
       if (text !== shown) {
         shown = text;
         number.textContent = text;

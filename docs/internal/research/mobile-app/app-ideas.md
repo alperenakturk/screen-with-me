@@ -14,7 +14,7 @@ says nothing about the rest of the world.
 
 | Idea | What it is | Watch out for |
 |---|---|---|
-| Hold a hand | hold a friend's face, their phone hums; both hold, both beat together | unwanted touch: ends with the finger, own switch, not from blocked people; iPhones do not vibrate while the camera is on |
+| Hold a hand | hold a friend's face, their phone hums; both hold, both beat together | unwanted touch: ends with the finger, own switch, not from blocked people; iPhones do not vibrate while the camera is on or in Low Power Mode, nor while recording unless the app allows it (corrected 28 Dec 2026, see platforms.md) |
 | House lights | a pause lights the room and enlarges the faces, play darkens it; new | only for a real pause, never for loading; a microphone never opens unless its owner switched that on |
 | Whisper | hold a face, only that friend hears you; new | always visible to the room; if the private path is not certain, nothing is sent |
 | Good-night light | the last video ends, both lights go down, voice stays a while and ends by itself | no YouTube sound on a locked phone; the phone always shows that voice is on |

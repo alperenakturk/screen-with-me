@@ -1,0 +1,3 @@
+- A paused video can say why: "Sam is making tea · Go on" stands in the video's place, and going on counts 3-2-1 for everyone (the reason is given in the phone app, which is not out yet).
+- An invitation can say "The video starts when you are in": a video chosen in the phone app right after an invitation waits for the friend, then starts with 3-2-1.
+- The privacy page says what the room keeps for this.

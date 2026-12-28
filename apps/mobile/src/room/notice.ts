@@ -1,4 +1,6 @@
+import type { HoldWhy, Member } from '@swm/shared/protocol';
 import type { RoomState } from '../core/room-store.ts';
+import type { Count } from './count.ts';
 
 /** The one thing said above the chat. Only the most urgent one: a second one waits until the first is done. */
 export type Notice =
@@ -7,19 +9,26 @@ export type Notice =
   | { kind: 'door'; id: string; name: string; more: number }
   /** The phone wants a tap on the video itself before it plays with sound. */
   | { kind: 'sound' }
-  /** `by`: `null` = nobody we know of. `mine`: I may start it again (not in a room where only the host steers). */
-  | { kind: 'paused'; by: { id: string; name: string } | null; mine: boolean }
+  /** The video starts for everybody in a moment. */
+  | { kind: 'count'; left: Count }
+  /** A new video stands ready until the friend I have invited is in. */
+  | { kind: 'friend'; mine: boolean }
+  /** Somebody said why the room stands still. `by`: `null` = not known here any more; the name still is. */
+  | { kind: 'held'; why: HoldWhy; by: { id: string; name: string } | null; name: string; mine: boolean }
+  /** `by`: `null` = nobody we know of. `mine`: I may start it again (not in a room where only the host steers). `own`: it was me, and I may say why. */
+  | { kind: 'paused'; by: { id: string; name: string } | null; mine: boolean; own: boolean }
   /** The room starts by itself at this moment (the room's clock). `mine`: I may start it now. */
   | { kind: 'film'; at: number; mine: boolean }
   /** The video ended and the room does not go on by itself. */
   | { kind: 'over'; next: boolean; mine: boolean };
 
 /** `lost`: the line has been gone for longer than a moment. */
-export function noticeOf(state: RoomState, lost: boolean): Notice | null {
-  const { playback, player, last, hostId, me, settings } = state;
+export function noticeOf(state: RoomState, lost: boolean, count: Count | null = null): Notice | null {
+  const { playback, player, last, hostId, me, settings, members } = state;
   if (lost) return { kind: 'lost' };
   const knock = state.knocks[0];
   if (knock) return { kind: 'door', id: knock.id, name: knock.name, more: state.knocks.length - 1 };
+  if (count !== null) return { kind: 'count', left: count };
   const film = settings.startsAt;
   if (!playback?.item) return film === undefined ? null : { kind: 'film', at: film, mine: false };
   const mine = settings.hostOnly !== true || hostId === me;
@@ -27,6 +36,15 @@ export function noticeOf(state: RoomState, lost: boolean): Notice | null {
   if (player.blocked && !playback.paused) return { kind: 'sound' };
   // While the room waits for somebody, their face says so.
   if (!playback.paused || state.waiting.length > 0 || player.problem) return null;
+  const by = last?.action === 'pause' ? last.by : null;
+  const { hold } = playback;
+  if (hold && hold.why !== 'friend') {
+    // By person, not by who paused last: after a new line that is not known any more, and a name can repeat.
+    const same = (m: Member) => (hold.pk ? m.pk === hold.pk : m.name === hold.by);
+    const who = members.find((m) => m.id === me && same(m)) ?? members.find(same) ?? null;
+    return { kind: 'held', why: hold.why, by: who, name: hold.by, mine };
+  }
   if (film !== undefined) return { kind: 'film', at: film, mine };
-  return { kind: 'paused', by: last?.action === 'pause' ? last.by : null, mine };
+  if (hold) return { kind: 'friend', mine };
+  return { kind: 'paused', by, mine, own: mine && by !== null && by.id === me };
 }

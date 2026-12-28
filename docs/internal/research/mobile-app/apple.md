@@ -77,7 +77,7 @@ Reported wording of real 1.2 rejections [WEAK, forum excerpts, S31]: users must 
 |---|---|
 | 4.8 login services [READ] | Applies only if we offer third-party login. We do not: nothing to build |
 | 5.1.1(v) [READ] | No login needed is what Apple wants. But Apple's deletion help says automatically created / guest accounts also need deletion [READ, S6]. **Build "Delete my data"**: device identity, saved rooms, uploaded images |
-| 5.1.1(i)-(iv) [READ] | Privacy policy link in the app and in App Store Connect; clear purpose texts for camera, mic, photos, local notifications; system photo picker instead of full library access; never block the app when a permission is refused |
+| 5.1.1(i)-(iv) [READ] | Privacy policy link in the app and in App Store Connect; clear purpose texts for camera, mic, photos, local notifications, and the local network once voice connects two phones directly (corrected 28 Dec 2026, see platforms.md); system photo picker instead of full library access; never block the app when a permission is refused |
 | 5.1.2 [READ] | Tell and ask before sharing personal data with third parties, third-party AI included |
 | App Privacy labels [READ, S7] | "Collected" = sent off the device and kept longer than needed to answer in real time. Likely: user ID / name, photos (chat images), other user content (chat), gameplay content, device ID, diagnostics if we add crash reports. All "App Functionality", not tracking. Peer-to-peer voice/camera is not collected [GUESS] |
 | Privacy manifest [READ, S8] | `PrivacyInfo.xcprivacy` with required-reason APIs, or the upload is refused. Hermes, Flutter, Capacitor, Cordova and many plugins are on the list that needs manifest and signature; use current versions |
@@ -114,8 +114,8 @@ Likely result without a browser: 13+. Our own terms already say 13+ and parental
 
 | Where | Status | For us |
 |---|---|---|
-| **California** AB 1043 as amended [READ, S12] | From **1 Jan 2027** a developer must request an age signal when the app is downloaded and launched; up to 2,500 USD per child (negligent), 7,500 (intentional); good-faith protection | Call Apple's Declared Age Range at first launch. Expo ships `expo-age-range` (58.0.3, 11 Nov 2026) [READ, npm] |
-| Texas SB 2420 | In force for new Apple accounts since 4 Jun 2026 [READ, Apple]; court fight continues [WEAK] | Same API plus consent for significant changes |
+| **California** AB 1043 as amended [READ, S12] | From **1 Jan 2027** a developer must request an age signal when the app is downloaded and launched; up to 2,500 USD per child (negligent), 7,500 (intentional); good-faith protection | Call Apple's Declared Age Range at first launch; it needs iOS 27.3+, and a rating of 18+ is no exemption (corrected 28 Dec 2026, see platforms.md). Expo ships `expo-age-range` (58.0.3, 11 Nov 2026) [READ, npm] |
+| Texas SB 2420 | In force for new Apple accounts since 4 Jun 2026 [READ, Apple]; court fight continues [WEAK] | Same API (iOS 27.4+ here) plus consent for significant changes (iOS 26.2+) (corrected 28 Dec 2026, see platforms.md) |
 | Utah, Louisiana | Moved to 6 May 2027 and 1 Jul 2027 [WEAK] | Same |
 
 Simplest alternative: leave the US storefront off at first. That loses the biggest English-speaking market; the owner decides.
@@ -146,7 +146,7 @@ Simplest alternative: leave the US storefront off at first. That loses the bigge
 | Without a Mac | EAS builds iOS in the cloud and submits from Windows [READ, S23]; free plan up to 15 iOS builds in a low-priority queue; the page excerpt did not show the period. A real iPhone and iPad are needed for testing |
 | SDK | Now Xcode 26 / iOS 26 SDK. **From April 2027: iOS 27 SDK, minimum target iOS 15**, launch screen and UIScene lifecycle required [READ, S24] |
 | iPad | iPhone apps should run on iPad (2.4.1). Fullscreen-only opt-out is gone with the iOS 27 SDK: **every window size and orientation must work** [READ, S25]. Same for the foldable iPhone |
-| Screenshots | At least one iPhone set (Dynamic Island size, 1206x2622 or 1179x2556) and one iPad 13" set (2064x2752) if iPad is supported; real app in use; foldable set from April 2027 for apps built with the iOS 27.1 SDK [READ, S26] |
+| Screenshots | At least one iPhone set (Dynamic Island size, 1206x2622 or 1179x2556) and one iPad 13" set (2064x2752) if iPad is supported; real app in use; foldable set from April 2027 for apps built with the iOS 27.1 SDK [READ, S26]; Apple's news of 5 Oct 2026 (developer.apple.com/news/?id=kkphp5qo) says any submitted app (corrected 28 Dec 2026, see platforms.md) |
 
 ## 9. Encryption questions
 
@@ -231,7 +231,7 @@ Simplest alternative: leave the US storefront off at first. That loses the bigge
 - S21 resmigazete.gov.tr/eskiler/2026/05/20260501-1.htm (Law 7578)
 - S22 resmigazete.gov.tr/eskiler/2026/10/20261010-15.pdf (scan, not readable as text); text at alomaliye.com/2026/10/10/sosyal-medyaya-15-yas-siniri
 - S23 docs.expo.dev/submit/introduction; expo.dev/pricing
-- S24 developer.apple.com/support/upcoming-requirements; TN3187, TN3208
+- S24 developer.apple.com/app-store/submissions and developer.apple.com/news/?id=k1mtkt1k (9 Sep 2026); the upcoming-requirements page lists nothing for 2027 (corrected 28 Dec 2026, see platforms.md); TN3187, TN3208
 - S25 TN3192 (UIRequiresFullScreen)
 - S26 App Store Connect help, screenshot specifications; news ?id=kkphp5qo
 - S27 developer.apple.com/help/app-store-connect/reference/app-information/export-compliance-documentation-for-encryption; documentation/security/complying-with-encryption-export-regulations

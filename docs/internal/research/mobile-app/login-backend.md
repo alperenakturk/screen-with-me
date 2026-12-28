@@ -127,7 +127,7 @@ Effort: S / M / L = size of the work, not days.
 - **Text:** no film title, no chat text, no room link in clear. "Alex opened Movie night" at most; the room comes by an opaque id. Apple forbids sensitive data in push, and *requiring* push [READ 4].
 - **Permission:** never at first start. Ask when the person taps "🔔 Tell me when this room opens" or "Remind me" (Apple's own advice: ask in context [READ 33]). Android 13+ asks at run time; after a refusal show a Settings hint, do not nag.
 - **Which push, in order:** (1) film time, local; (2) saved room opened: at most one per room per 6 h, quiet hours by the phone's clock; (3) later: a friend invites you. **Not** "a friend is online": it tells others when somebody is home.
-- **Live Activity (iPhone lock screen):** active up to 8 h, then up to 4 h more on the lock screen [READ 34]; `expo-widgets` 58 supports it. Android's "Live Update" is not meant for chat or alerts [READ 35]; a normal ongoing notification while voice runs is enough. After v1.
+- **Live Activity (iPhone lock screen):** active up to 8 h, then up to 4 h more on the lock screen [READ 34]; `expo-widgets` 58 supports it, and makes home screen widgets on Android too (corrected 28 Dec 2026, see platforms.md). Android's "Live Update" is not meant for chat or alerts [READ 35]; a normal ongoing notification while voice runs is enough. After v1.
 
 ## 7. Database and the free plan (Cloudflare docs, Nov-Dec 2026)
 

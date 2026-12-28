@@ -82,7 +82,7 @@ scrolls them.
 | Gestures / animation / haptics | Gesture Handler 3.5.2, Reanimated 4.9.0 (both 23 Dec), `expo-haptics` **[READ]** | built in, very strong |
 | Foldables / tablets | iPhone Duo APIs in SDK 58; `SplitView` is iOS-only and marked unstable **[READ / WEAK]** | flexible, hand-made |
 | Push | `expo-notifications` 58.1.12; Expo's push service is free (600 per second) **[READ]** | `firebase_messaging` 17.2.0 |
-| Live Activities | `expo-widgets` 58.0.35, in TypeScript, updatable by push **[READ]** | `live_activities` 2.6.1; the widget itself is Swift **[GUESS]** |
+| Live Activities | `expo-widgets` 58.0.35, in TypeScript, updatable by push **[READ]**; also home screen widgets on Android (corrected 28 Dec 2026, see platforms.md) | `live_activities` 2.6.1; the widget itself is Swift **[GUESS]** |
 | Deep links | Expo Router 58.1.2 | `app_links` 7.2.2 |
 
 **The WebRTC risk in detail [READ]:** the binding has no New Architecture version; its view still uses `requireNativeComponent`. It works through

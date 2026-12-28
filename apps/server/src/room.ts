@@ -18,6 +18,8 @@ import {
   maxRateFor,
   countdownMedia,
   COUNTDOWN_MS,
+  EXPECT_MS,
+  FRIEND_LEAD_MS,
   expectedPosition,
   isShortMedia,
   SHORT_LEAD_MS,
@@ -52,7 +54,7 @@ import {
   type RoomGameKind,
 } from '@swm/shared/protocol';
 import { readMemory, rememberPlayed, sameFeed, type FeedInfo, type FeedMemoryEntries } from '@swm/shared/feed';
-import { applyRoomAction, freshItem, freshRoom, initialRoom, replaceItem, setItemTitle, TITLE_MAX_AGE_MS, toFind, type RoomAction, type RoomData } from '@swm/shared/room-logic';
+import { applyRoomAction, freshItem, freshRoom, initialRoom, noHold, replaceItem, setItemTitle, TITLE_MAX_AGE_MS, toFind, type RoomAction, type RoomData } from '@swm/shared/room-logic';
 import { freshSongMemory, SONG_DAY_CAP, songKey, songMemoryDue } from '@swm/shared/song-list';
 import { youtubeSong, type SongAnswer, type SongHit } from './youtube.ts';
 import { guestMay, sameSettings } from '@swm/shared/settings-access';
@@ -123,9 +125,11 @@ const MAX_PLAYED = 30;
 const IDLE_PAUSE_MS = 120_000;
 /** ROOM-IDLE: a state without the room's own idle mark (every play / pause / wait the room makes itself drops it). */
 function noIdle(state: PlaybackState): PlaybackState {
-  const { idle: _idle, ...rest } = state;
+  const { idle: _idle, ...rest } = noHold(state);
   return rest;
 }
+/** APP16: a pause with a reason nobody came back from is an ordinary pause for whoever is first in the room after this long. */
+const HOLD_STALE_MS = 10 * 60_000;
 /** ROOM-IDLE: `next` with `past` counts only once the room's place is at least this far into its item (seconds). */
 const PAST_MIN_S = 60;
 /** The lab's short grace (`{t:'lab', op:'idle-fast'}`), so an e2e can leave a room and come back. */
@@ -405,7 +409,9 @@ export class Room extends DurableObject<Env> {
   /** The last item that started playing (it got its "3-2-1" then, or didn't need one): no second countdown. */
   private counted: string | null = null;
   /** Card SH1 (2): the Short in its lead-in and whose players are primed for it (memory only: lost, the cap still starts it). */
-  private lead: { itemId: string; primed: Set<string> } | null = null;
+  private lead: { itemId: string; primed: Set<string>; margin?: number } | null = null;
+  /** Card APP16: someone here has just sent an invitation: until then a new video waits for the friend (only the time is kept). */
+  private expecting: number | null = null;
   /** Yönetici ne zamandan beri odada yok (varsa). */
   private hostGoneAt: number | null = null;
   /** Card QA27a: seats held for people who just left (by keyOf), until `until`; kept in storage ('seats'). */
@@ -557,6 +563,7 @@ export class Room extends DurableObject<Env> {
       this.hostKey = (await ctx.storage.get<string>('host')) ?? null;
       this.hostGoneAt = (await ctx.storage.get<number>('hostGoneAt')) ?? null;
       this.counted = (await ctx.storage.get<string>('counted')) ?? null;
+      this.expecting = (await ctx.storage.get<number>('expecting')) ?? null;
       // Eski biçim (anahtar → bitiş zamanı, 10 dk'lık yasak) artık geçersiz; sadece yeni biçim okunur.
       const bans = (await ctx.storage.get<Record<string, Ban | number>>('bans')) ?? {};
       for (const [key, ban] of Object.entries(bans)) if (typeof ban === 'object') this.bans[key] = ban;
@@ -626,6 +633,8 @@ export class Room extends DurableObject<Env> {
         people: door ? [] : shown.map((a) => a.name),
         faces: door ? [] : shown.map((a) => a.avatar ?? null),
         playing: door || !item ? null : (item.title ?? null),
+        // APP16: a video stands ready and starts when whoever opens this link is in.
+        ...(!door && people.size > 0 && this.waitsForFriend() ? { waits: true } : {}),
       });
     }
     // Yönetici odayı ana sayfadaki listeden çıkardı: kayıt kalkar (boşsa 24 saat sonra silinir).
@@ -781,7 +790,7 @@ export class Room extends DurableObject<Env> {
     // (istemci "not_host" alınca kendi oynatıcısını odanın durumuna geri döndürür).
     if (!this.isHost(ws)) {
       // `next` with `end`: a player says the video is over; that is not somebody's wish (the case below looks at it).
-      const playback = ['play', 'pause', 'seek', 'rate', 'load', 'jump', 'prev'].includes(message.t) || (message.t === 'next' && !message.end) || (message.t === 'song' && message.op === 'other' && this.room.state.item?.id === message.id);
+      const playback = ['play', 'pause', 'seek', 'rate', 'load', 'jump', 'prev', 'hold', 'go'].includes(message.t) || (message.t === 'next' && !message.end) || (message.t === 'song' && message.op === 'other' && this.room.state.item?.id === message.id);
       const queueEdit = ['enqueue', 'dequeue', 'move', 'songs'].includes(message.t) || (message.t === 'song' && (message.op === 'find' || this.room.state.item?.id !== message.id));
       if ((playback && this.settings.hostOnly) || (queueEdit && this.settings.lockQueue)) {
         this.sendTo(ws, { t: 'error', code: 'not_host' });
@@ -1482,6 +1491,19 @@ export class Room extends DurableObject<Env> {
       case 'song':
         await this.songOp(ws, me, message.id, message.op);
         return;
+      case 'hold':
+        await this.apply(ws, me, { t: 'hold', why: message.why, by: me.name, ...(me.pk ? { pk: me.pk } : {}) });
+        return;
+      case 'go': {
+        const item = this.room.state.item;
+        const counts = item !== null && countdownMedia(item.media) && this.settings.countdown !== false && this.watching() >= 2;
+        await this.apply(ws, me, { t: 'go', lead: counts ? COUNTDOWN_MS : 0 });
+        return;
+      }
+      case 'expect':
+        // Somebody is here already: there is nobody to wait for. (A second press within a minute writes nothing.)
+        if (this.watching() < 2 && (this.expecting ?? 0) < Date.now() + EXPECT_MS - 60_000) await this.setExpecting(Date.now() + EXPECT_MS);
+        return;
       case 'load':
       case 'enqueue': {
         // Security L4: only public addresses go into a room (a local test server may use its own).
@@ -1650,6 +1672,7 @@ export class Room extends DurableObject<Env> {
     this.titles.clear();
     this.lateRateIps = null;
     this.lead = null;
+    this.expecting = null;
     this.waitCooldowns.clear();
     this.lastReaction.clear();
   }
@@ -2310,6 +2333,7 @@ export class Room extends DurableObject<Env> {
     // APP3: someone present ends "only away people"; an away one coming in (a locked phone changing networks) does not.
     if (attachment.away) await this.settleEmpty(undefined, this.emptyBefore ?? Date.now());
     else await this.someoneBack(ws);
+    await this.settleHold(ws);
     this.emptyBefore = null;
     await this.handFeed(undefined, ws);
     // ROOM-IDLE: the room's alarm watches for silent connections while it plays, this one too (its hello came after
@@ -2933,6 +2957,8 @@ export class Room extends DurableObject<Env> {
     }
 
     const before = this.room.state;
+    // APP16: "Start now": I no longer wait for my friend.
+    if (before.hold?.why === 'friend' && update.stateAction === 'play') await this.setExpecting(null);
     this.statsTick();
     this.room = update.data;
     // ROOM-IDLE: a play, pause, seek or new item ends the room's own idle pause ("▶ Continue" goes).
@@ -2992,7 +3018,8 @@ export class Room extends DurableObject<Env> {
       }
       await this.ctx.storage.put('history', this.history);
     }
-    await this.countdown(now, resumed !== undefined);
+    // APP16: only a video somebody chooses waits for a friend, not the next one of a list.
+    await this.countdown(now, resumed !== undefined, action.t === 'load' || action.t === 'enqueue' ? me : null);
     await this.ctx.storage.put('room', this.room);
     await this.saveStats();
     if (update.queueChanged) {
@@ -3141,7 +3168,7 @@ export class Room extends DurableObject<Env> {
     // Card VS1: alone the start only has to reach me: at once. Card VS2: so a prime that ends just before the lead-in's
     // cap still starts it now (it used to be ignored inside the last SHORT_START_MARGIN_MS: ~0.2 s lost per Short).
     const alone = new Set(this.present().filter((a) => !a.tv).map((a) => keyOf(a))).size < 2;
-    const margin = alone ? 0 : SHORT_START_MARGIN_MS;
+    const margin = lead.margin ?? (alone ? 0 : SHORT_START_MARGIN_MS);
     if (state.updatedAt <= now + margin) return void (this.lead = null);
     lead.primed.add(memberId);
     if (!this.present().filter((a) => !a.tv).every((a) => lead.primed.has(a.id))) return;
@@ -3158,7 +3185,7 @@ export class Room extends DurableObject<Env> {
    * TikTok / film pages / the sync test (`countdownMedia`), a video that resumes where it was left, or when the host
    * turned it off. Each item gets it once (`counted`).
    */
-  private async countdown(now: number, resumed: boolean): Promise<void> {
+  private async countdown(now: number, resumed: boolean, chooser: Member | null): Promise<void> {
     const state = this.room.state;
     const item = state.item;
     if (!item || state.paused || item.id === this.counted) return;
@@ -3176,6 +3203,11 @@ export class Room extends DurableObject<Env> {
     // Card VS1: alone, a silent lead-in instead: the room's clock starts when my player has loaded (primed), not while
     // it is still loading (which used to make it seek ahead and load twice).
     if (people.size < 2) {
+      // Card APP16: my friend is on the way: the video stands at its start until they are in (`settleHold`).
+      if (chooser && this.settings.countdown !== false && this.settings.startsAt === undefined && (this.expecting ?? 0) > now) {
+        this.room = { ...this.room, state: { ...state, paused: true, position: 0, updatedAt: now, hold: { why: 'friend', by: chooser.name, ...(chooser.pk ? { pk: chooser.pk } : {}) } } };
+        return;
+      }
       this.room = { ...this.room, state: { ...state, position: Math.max(0, expectedPosition(state, now)), updatedAt: now + START_LEAD_MS } };
       this.lead = { itemId: item.id, primed: new Set() };
       return;
@@ -3541,7 +3573,10 @@ export class Room extends DurableObject<Env> {
       this.waits.setReady(attachment.id, true);
     } else delete attachment.away;
     ws.serializeAttachment(attachment);
-    if (!on) await this.someoneBack();
+    if (!on) {
+      await this.someoneBack();
+      await this.settleHold();
+    }
     await this.handFeed();
     this.broadcast(this.membersMessage());
     this.sendBans();
@@ -3558,6 +3593,54 @@ export class Room extends DurableObject<Env> {
     await this.freezeIfLongEmpty(joining);
     this.statsTick(true);
     await this.setAwaySince(null);
+  }
+
+  /** Card APP16: the people watching (by browser, TVs and away people aside). */
+  private watching(): number {
+    return new Set(this.present().filter((a) => !a.tv).map((a) => keyOf(a))).size;
+  }
+
+  /** Card APP16: a video stands ready for the friend. A film time set since then counts more: the room starts at that time. */
+  private waitsForFriend(): boolean {
+    return this.room.state.hold?.why === 'friend' && this.settings.startsAt === undefined;
+  }
+
+  private async setExpecting(until: number | null): Promise<void> {
+    if (this.expecting === until) return;
+    this.expecting = until;
+    if (until === null) await this.ctx.storage.delete('expecting');
+    else await this.ctx.storage.put('expecting', until);
+  }
+
+  /**
+   * Card APP16: somebody came in (or back from another app). With two of us here the invitation has done its work, and a
+   * video that waited for the friend starts: up to FRIEND_LEAD_MS for every player to load it (`primed` makes it sooner),
+   * the last COUNTDOWN_MS are the 3-2-1. A phone that never loads holds nobody up. `joining` gets the state with its welcome.
+   */
+  private async settleHold(joining?: WebSocket): Promise<void> {
+    const state = this.room.state;
+    const now = Date.now();
+    const together = this.watching() >= 2;
+    const hold = state.hold;
+    if (together) await this.setExpecting(null);
+    if (!hold || !state.paused || !state.item) return;
+    if (this.waitsForFriend() && together) {
+      this.statsTick();
+      // With the 3-2-1 switched off there is only a moment to load.
+      const counts = this.settings.countdown !== false;
+      this.lead = { itemId: state.item.id, primed: new Set(), ...(counts ? { margin: COUNTDOWN_MS } : {}) };
+      this.room = { ...this.room, state: { ...noIdle(state), paused: false, updatedAt: now + (counts ? FRIEND_LEAD_MS : START_LEAD_MS) } };
+      await this.ctx.storage.put('room', this.room);
+      this.broadcast({ t: 'state', state: this.room.state, action: 'play', by: SYSTEM }, joining);
+      await this.scheduleAlarm();
+      return;
+    }
+    // Nobody is coming any more, or whoever said "one minute" never came back: an ordinary pause.
+    const over = hold.why === 'friend' ? !this.waitsForFriend() || (this.expecting ?? 0) < now : !together && now - state.updatedAt > HOLD_STALE_MS;
+    if (!over) return;
+    this.room = { ...this.room, state: noHold(state) };
+    await this.ctx.storage.put('room', this.room);
+    this.broadcast({ t: 'state', state: this.room.state, action: 'pause', by: SYSTEM }, joining);
   }
 
   /** The last person present left or went away: the counters close and the idle clock starts (at `since`). */
@@ -3708,7 +3791,7 @@ export class Room extends DurableObject<Env> {
 // ClientMessage'ın tüm türlerinin yukarıda ele alındığını derleyiciye kontrol ettirir.
 type _Handled = Exclude<
   ClientMessage['t'],
-  'ping' | 'hello' | 'away' | 'tv-link' | 'tv' | 'vote' | 'feed' | 'feed-played' | 'recap' | 'recap-save' | 'recaps' | 'recap-show' | 'recap-end' | 'recap-ask' | 'recap-pose' | 'recap-photo-again' | 'rate-start' | 'rate-answer' | 'rate-end' | 'hand' | 'chat-older' | 'chat-delete' | 'chat-react' | 'home' | 'tip' | 'lab' | 'gift' | 'voice' | 'rtc' | 'signal' | 'live' | 'live-watch' | 'live-stop' | 'live-signal' | 'game' | 'table' | 'at' | 'react' | 'sticker-add' | 'sticker-remove' | 'sticker-clear' | 'pin' | 'unpin' | 'chat' | 'rename' | 'kick' | 'knock-answer' | 'make-host' | 'unban' | 'ready' | 'settings' | 'party' | 'load' | 'enqueue' | 'song' | RoomAction['t']
+  'ping' | 'hello' | 'away' | 'tv-link' | 'tv' | 'vote' | 'feed' | 'feed-played' | 'recap' | 'recap-save' | 'recaps' | 'recap-show' | 'recap-end' | 'recap-ask' | 'recap-pose' | 'recap-photo-again' | 'rate-start' | 'rate-answer' | 'rate-end' | 'hand' | 'chat-older' | 'chat-delete' | 'chat-react' | 'home' | 'tip' | 'lab' | 'gift' | 'voice' | 'rtc' | 'signal' | 'live' | 'live-watch' | 'live-stop' | 'live-signal' | 'game' | 'table' | 'at' | 'react' | 'sticker-add' | 'sticker-remove' | 'sticker-clear' | 'pin' | 'unpin' | 'chat' | 'rename' | 'kick' | 'knock-answer' | 'make-host' | 'unban' | 'ready' | 'settings' | 'party' | 'expect' | 'load' | 'enqueue' | 'song' | RoomAction['t']
 >;
 const _exhaustive: [_Handled] extends [never] ? true : never = true;
 void _exhaustive;

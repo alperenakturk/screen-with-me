@@ -1292,6 +1292,48 @@ describe('card VS1: a video starts fast, never a silent black screen', () => {
     expect(player.paused).toBe(true); // still held
   });
 
+  // Card APP16: the room waited for a friend with the video standing at its start, my player is long in place.
+  it('a player already in place primes when the room turns from standing still to a held start, once', async () => {
+    let primes = 0;
+    player.prime = () => {
+      primes++;
+      return Promise.resolve();
+    };
+    engine.receive(state({ paused: true, position: 0, updatedAt: Date.now() }));
+    engine.attach(player);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(primes).toBe(0);
+    engine.receive(state({ position: 0, updatedAt: Date.now() + 8000 }));
+    await vi.advanceTimersByTimeAsync(100);
+    expect(sent.filter((m) => m.t === 'ready')).toEqual([{ t: 'ready', ready: true, primed: 'item1' }]);
+    // Everybody is there: the same start, sooner. Nothing is loaded or said twice.
+    engine.receive(state({ position: 0, updatedAt: Date.now() + 3000 }));
+    await vi.advanceTimersByTimeAsync(100);
+    expect(primes).toBe(1);
+    expect(sent.filter((m) => m.t === 'ready')).toHaveLength(1);
+    expect(player.paused).toBe(true);
+    await run(3100);
+    expect(player.paused).toBe(false);
+  });
+
+  it('going on in the middle of a video with 3-2-1 does not load it anew', async () => {
+    let primes = 0;
+    player.prime = () => {
+      primes++;
+      return Promise.resolve();
+    };
+    engine.receive(state({ position: 0, updatedAt: Date.now() }));
+    engine.attach(player);
+    await run(3000);
+    engine.receive(state({ paused: true, position: 3, updatedAt: Date.now() }));
+    await run(500);
+    engine.receive(state({ position: 3, updatedAt: Date.now() + 3000 }));
+    await run(1000);
+    expect([primes, player.paused]).toEqual([0, true]);
+    await run(2300);
+    expect(player.paused).toBe(false);
+  });
+
   it('a prime that ends after the player was replaced says nothing', async () => {
     let finishPrime: () => void = () => {};
     player.prime = () => new Promise<void>((done) => (finishPrime = done));
