@@ -6,7 +6,7 @@
 
 ## Task queue (continue from the first unchecked item; keep it in sync with the session's task list)
 The main local session keeps these lines (CLAUDE.md §4); `/resume` starts from the first unchecked one.
-- [ ] APP1 (owner, 23 Dec 2026, own session; `CARDS.md`): phone + tablet app. Spec approved; step 0 (#1078) and "away" (#1079) live; APP3's screens in, 30 min together ok on the emulator; step 2 "Safety" (APP6) built; step 4 "Shorts" (APP7) built, missing only a real phone; 28 Dec: his picks APP11 to APP21 and APP24 to APP30 built (#1120 to #1129). Next: his phone's findings, then step 3 "Voice" (USB).
+- [ ] APP1 (owner, 23 Dec 2026, own session; `CARDS.md`): phone + tablet app. Spec approved; step 0 (#1078) and "away" (#1079) live; APP3's screens in, 30 min together ok on the emulator; step 2 "Safety" (APP6) built; step 4 "Shorts" (APP7) built, missing only a real phone; 28 Dec: his picks APP11 to APP21 and APP24 to APP33 built (#1120 to #1130; APP31: site). Next: his phone's findings, then step 3 "Voice" (USB).
 - [ ] NIGHT2 (17 Dec 2026, card in `CARDS.md`, report `docs/internal/qa/night-17dec.md`): left: the owner's hand
   tests on the board (18 Dec: only what needs a person is left on it). gl5t, FC2, VOL1 done (archive/cards-done.md).
   His picks 17 Dec: a room left alone keeps pausing with ▶ Resume (idle3); Five Frames' picker stays on its own row
@@ -259,7 +259,7 @@ with what became of each (built in 0.9.93.2, Test Lab, not planned …) is in `a
 - **Small leftovers (1 Dec night):** TR "▶ Başlat" on the "Up next" card → "Sıradakini başlat"; the phone end card's
   backdrop is not blurred; the old `room-more` harness (not in CI) has 4 stale failures; `contrast` (19 min) and
   `games-more` (16–19.5 min) near their 25-min limit; Quiz category chip cut to "Tra…" at 1000×680.
-- **Small leftovers (lane A reports, 30 Nov):** in the feed drawer, room buttons peek out cut off at the edge (FD1 layout).
+- **Small leftovers (28 Dec):** at 1366 the feed drawer cuts "Play now" in half; the ⠿ picker on a phone cuts words ("Herhangi bir fil…").
 - **Room first-look leftovers (QA4, 30 Nov):** Leave voice is icon-only on computers (easy to mix up with Share);
   Settings > Room says "Give it a name to keep it" while a generated name shows; the phone empty room's mascot sits
   alone in a corner; room activity shown by default on the phone but hidden on the computer; "4 watching" on home has

@@ -1,7 +1,7 @@
 // Card APP31: "Pick together" on the site (the phone app has it since APP17). Everyone gets the same cards and says yes or
 // no in secret; the first video all of them want starts for the room (the server decides, `shared/both.ts`; where I am in
 // it: `shared/both-view.ts`, the app's own rules). It stands in the drawer beside the video, never over it. The others are
-// asked where the room's notes go ("Sam is picking a video · Join in"), and the Queue's button says it for as long as it
+// asked where the room's notes go ("Pick a video with Sam · Join in"), and the Queue's button says it for as long as it
 // runs. A lazy chunk with its own texts and styles (the room page's size budget). Test Lab: `both.*`.
 import './both.css';
 import { type BothCard } from '@swm/shared/both';
@@ -19,7 +19,7 @@ import { flashHint } from './hint.ts';
 import { LAB_CARDS } from './lab-cards.ts';
 import { ytLogo } from './yt-logo.ts';
 
-/** This chunk's own words (EN + TR; `check-game-text.mjs` checks the keys match). The app says the same ones. */
+/** This chunk's own words (EN + TR; `check-game-text.mjs` checks the keys match). */
 const TEXT = {
   en: {
     close: 'Close',
@@ -38,8 +38,8 @@ const TEXT = {
     animals: 'Funny animals',
     films: 'Short films',
     calm: 'Calm music',
-    picking: '{name} is picking a video',
-    pickingMore: '{name} and {n} more are picking a video',
+    picking: 'Pick a video with {name}',
+    pickingMore: 'Pick a video with {name} and {n} more',
     waiting: 'Your cards are waiting',
     join: 'Join in',
     later: 'Not now',
@@ -53,7 +53,7 @@ const TEXT = {
     all: 'Those were all the cards',
     allBody: 'These are the ones you want. As soon as everyone wants the same one, it starts.',
     allNone: 'You said no to every one. You can go through them again.',
-    alone: 'Nobody else is in yet. Your friends can join from the room.',
+    alone: 'You said yes to these. Nobody else has joined in yet; your friends can press “Join in” in the room.',
     again: 'Go through them again',
     leave: 'Stop picking',
     over: 'No card that you all want',
@@ -78,10 +78,10 @@ const TEXT = {
     karaoke: 'Karaoke',
     standup: 'Stand-up',
     animals: 'Komik hayvanlar',
-    films: 'Kısa film',
+    films: 'Kısa filmler',
     calm: 'Sakin müzik',
-    picking: '{name} video seçiyor',
-    pickingMore: '{name} ve {n} kişi daha video seçiyor',
+    picking: '{name} ile video seç',
+    pickingMore: '{name} ve {n} kişiyle video seç',
     waiting: 'Kartların bekliyor',
     join: 'Katıl',
     later: 'Şimdi değil',
@@ -95,7 +95,7 @@ const TEXT = {
     all: 'Kartlar bu kadardı',
     allBody: 'Senin istediklerin bunlar. Herkes aynı videoyu istediği anda başlar.',
     allNone: 'Hepsine hayır dedin. İstersen baştan bakabilirsin.',
-    alone: 'Henüz başka kimse katılmadı. Arkadaşların odadan katılabilir.',
+    alone: 'Bunlara evet dedin. Henüz başka katılan yok; arkadaşların odada “Katıl”a basabilir.',
     again: 'Baştan bak',
     leave: 'Seçmeyi bırak',
     over: 'Hepinizin istediği bir kart çıkmadı',
@@ -198,7 +198,7 @@ function button(): void {
   open.classList.toggle('on', now.kind !== 'start');
 }
 
-/** "Sam is picking a video · Join in / Not now", where the room's notes go (room.ts `placeNotices`). */
+/** "Pick a video with Sam · Join in / Not now", where the room's notes go (room.ts `placeNotices`). */
 function ask(): void {
   const now = view();
   const old = document.getElementById('both-invite');
@@ -239,7 +239,7 @@ export function openBoth(ctx: BothRoom): void {
   if (document.documentElement.classList.contains('cinema-on')) document.getElementById('cinema-exit')?.click();
   document.getElementById('both-invite')?.remove();
   const status = el('p', { class: 'sr-only', role: 'status' });
-  const mine = openDrawer({ id: 'both', cls: 'both', titleId: 'both-title', closeWord: tx().close, under: true, onClose: () => { drawer = null; at = null; note = null; going = false; ask(); } });
+  const mine = openDrawer({ id: 'both', cls: 'both', titleId: 'both-title', closeWord: tx().close, under: true, least: 320, onClose: () => { drawer = null; at = null; note = null; going = false; ask(); } });
   drawer = mine;
   mine.closeX.id = 'both-close';
   mine.dialog.tabIndex = -1;

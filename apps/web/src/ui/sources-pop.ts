@@ -72,7 +72,7 @@ const TEXT = {
     'games.name': 'Games',
     'games.line': 'Opens the games hall',
     'both.name': 'Pick together',
-    'both.line': 'The first one you all want',
+    'both.line': 'Yes or no cards',
     'subs.name': 'Subscription services',
     'subs.line': 'Everyone with their own subscription, through the extension',
     'subs.note': 'Subscription services are coming: everyone watches with their own subscription, through the extension.',
@@ -119,7 +119,7 @@ const TEXT = {
     'games.name': 'Oyunlar',
     'games.line': 'Oyun salonunu açar',
     'both.name': 'Birlikte seç',
-    'both.line': 'Hepinizin istediği ilk video',
+    'both.line': 'Evet hayır kartı',
     'subs.name': 'Abonelik hizmetleri',
     'subs.line': 'Herkes kendi aboneliğiyle, eklenti üzerinden',
     'subs.note': 'Abonelik hizmetleri geliyor: herkes kendi aboneliğiyle, eklenti üzerinden izler.',
@@ -152,7 +152,7 @@ const TILES: readonly TileDef[] = [
   { id: 'extension', glyph: '🧩', chip: 'link', kind: 'action' },
   { id: 'games', glyph: '🎮', chip: null, kind: 'action' },
   // Card APP31: the grid's twelfth place.
-  { id: 'both', glyph: '🎟', chip: 'videos', kind: 'action' },
+  { id: 'both', glyph: '🎫', chip: 'videos', kind: 'action' },
 ];
 const SOURCE_OF: Partial<Record<TileId, Source>> = { youtube: 'youtube', vimeo: 'vimeo', radio: 'radio', web: 'web' };
 

@@ -59,6 +59,7 @@ html.phone.sideways :is(#both, #both-invite, #both-ask) {
 
 .both .yt-attrib {
   margin-top: auto;
+  text-wrap: balance;
 }
 
 /* ---- The cards ---- */
@@ -122,6 +123,7 @@ html.phone.sideways :is(#both, #both-invite, #both-ask) {
   grid-area: 1 / 1;
   width: min(100%, calc((var(--drawer-h) - var(--both-rest)) * 16 / 9));
   color: var(--ink);
+  transform-origin: 50% 100%;
   filter: drop-shadow(0 8px 18px rgb(0 0 0 / 0.35));
 }
 
@@ -142,7 +144,8 @@ html.phone.sideways :is(#both, #both-invite, #both-ask) {
   width: 100%;
   aspect-ratio: 16 / 9;
   object-fit: cover;
-  border-radius: 9px;
+  /* Cut out, not rounded: a rounded picture lets its dark place shine through at the corners. */
+  clip-path: inset(0 round 9px);
   background: #0d0a16;
 }
 
@@ -193,14 +196,13 @@ html.phone.sideways :is(#both, #both-invite, #both-ask) {
 }
 
 .both-ticket.under {
-  opacity: 0.45;
-  transform: translateY(12px) scale(0.95);
-  filter: none;
+  transform: translateY(9px) scale(0.95);
+  filter: brightness(0.62);
 }
 
 @keyframes both-up {
   from {
-    transform: translateY(12px) scale(0.95);
+    transform: translateY(9px) scale(0.95);
   }
 }
 
@@ -270,7 +272,7 @@ html.phone.sideways :is(#both, #both-invite, #both-ask) {
   width: 100%;
   aspect-ratio: 16 / 9;
   object-fit: cover;
-  border-radius: 10px;
+  clip-path: inset(0 round 10px);
   background: #0d0a16;
 }
 
@@ -395,6 +397,11 @@ html.phone .both-line {
   padding: 8px 12px 8px 14px;
   border-radius: 0 16px 16px 0;
   mask: radial-gradient(circle var(--hole) at 0 0, #0000 98%, #000) 0 0 / 100% 51% no-repeat, radial-gradient(circle var(--hole) at 0 100%, #0000 98%, #000) 0 100% / 100% 51% no-repeat;
+}
+
+/* Of the card behind only the lower edge shows: whole, or its hole stands under this one's. */
+.both.short .under > * {
+  mask: none;
 }
 
 .both.short .both-foot::before {

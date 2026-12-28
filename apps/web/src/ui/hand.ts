@@ -6,13 +6,14 @@ import './hand.css';
 import { AGAIN_MS, BEAT_MS, GONE_MS, handOf, heldOf, untilBeat } from '@swm/shared/hand';
 import { personOf, type Member, type ServerMessage } from '@swm/shared/protocol';
 import type { LabHooks } from '../debug-lab.ts';
+import { isPhone } from '../device.ts';
 import { lang } from '../i18n.ts';
 import type { BothRoom } from './both.ts';
 import { flashHint } from './hint.ts';
 
 const TEXT = {
-  en: { felt: '{name} is holding your hand. Press and hold their picture to hold theirs.' },
-  tr: { felt: '{name} elini tutuyor. Sen de yüzüne basılı tut.' },
+  en: { felt: '{name} is holding your hand. Press and hold their picture too.' },
+  tr: { felt: '{name} elini tutuyor. Sen de onun resmine basılı tut.' },
 };
 
 type HandRoom = Pick<BothRoom, 'send' | 'me' | 'members' | 'now'>;
@@ -58,6 +59,18 @@ function paint(): void {
   if (!watch) (watch = new MutationObserver(paint)).observe(box, { childList: true });
 }
 
+/** Said once, under their face; beside the two faces where there is room for it, so it hides no name and no button. */
+function tell(face: HTMLElement, name: string): void {
+  flashHint(face, TEXT[lang() === 'tr' ? 'tr' : 'en'].felt.replace('{name}', () => name), 5000, true);
+  const bubble = document.querySelector<HTMLElement>('.hint-bubble');
+  const card = face.closest('.together-card')?.getBoundingClientRect();
+  const last = [...document.querySelectorAll('#voice-people .together-person')].at(-1)?.getBoundingClientRect();
+  if (!bubble || !card || !last || card.right - last.right < 150 || isPhone()) return;
+  bubble.style.maxWidth = `${card.right - last.right - 16}px`;
+  bubble.style.left = `${last.right + 8}px`;
+  bubble.style.top = `${Math.max(card.top + 5, face.getBoundingClientRect().top - 6)}px`;
+}
+
 /** Their word came: they hold my hand, or let go. */
 export function handCame(message: Extract<ServerMessage, { t: 'touch' }>, ctx: HandRoom): void {
   room = ctx;
@@ -75,7 +88,7 @@ export function handCame(message: Extract<ServerMessage, { t: 'touch' }>, ctx: H
   theirs = message.by;
   paint();
   const face = faceOf(message.by);
-  if (first && mine === null && performance.now() - told > QUIET_MS && face?.getClientRects().length) flashHint(face, TEXT[lang() === 'tr' ? 'tr' : 'en'].felt.replace('{name}', () => who.name), 5000, true);
+  if (first && mine === null && performance.now() - told > QUIET_MS && face?.getClientRects().length) tell(face, who.name);
   told = performance.now();
 }
 

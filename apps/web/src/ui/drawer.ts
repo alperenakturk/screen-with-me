@@ -24,6 +24,8 @@ export interface DrawerOptions {
   onClose(): void;
   /** Where the window leaves no room at the video's right (a narrow window, an upright tablet) it goes under the video. */
   under?: boolean;
+  /** The narrowest it may be (px); it is as wide as the side panel it covers, so no strip of that is left over. */
+  least?: number;
 }
 
 /** What it needs at the video's right, and under it, to be of use there. */
@@ -32,7 +34,7 @@ const UNDER = 260;
 /** Less than this and a tall thing in it does not fit (a small phone, under the player). */
 const SHORT = 480;
 
-export function openDrawer({ id, cls, titleId, closeWord, onClose, under = false }: DrawerOptions): Drawer {
+export function openDrawer({ id, cls, titleId, closeWord, onClose, under = false, least = 400 }: DrawerOptions): Drawer {
   open?.close();
   const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   const closeX = el('button', { type: 'button', class: 'icon-btn', title: closeWord, 'aria-label': closeWord }, '✕');
@@ -69,6 +71,9 @@ export function openDrawer({ id, cls, titleId, closeWord, onClose, under = false
     const below = player && player.height > 0 && player.bottom < floor ? floor - Math.max(player.bottom, 0) - 4 : 0;
     const low = upright || (under && !!player && innerWidth - player.right < RIGHT && below >= UNDER);
     dialog.classList.toggle('low', low);
+    const side = document.querySelector('.side')?.getBoundingClientRect();
+    const beside = !low && !!side && side.width > 0 && side.left > innerWidth / 2 && side.right > innerWidth - 60;
+    dialog.style.width = beside ? `${Math.max(least, innerWidth - side.left + 8)}px` : '';
     dialog.style.maxHeight = low && below > 0 ? `${Math.round(below)}px` : '';
     // How high it may be: what is inside fits itself to it (`--drawer-h`, `short`), so nothing scrolls.
     const room = low ? (below > 0 ? below : innerHeight * 0.72) : floor - (parseFloat(dialog.style.top) || 0);

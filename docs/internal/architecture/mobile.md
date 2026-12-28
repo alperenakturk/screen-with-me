@@ -363,13 +363,13 @@ film (`loudOf`) and how often (`createRing`: each its own gap, at most three in 
 - **iPhone:** silent so far (`canChime` is false, the switch is not shown).
 
 ## Hold a hand (card APP20)
-In a room of exactly two (`handOf` in `core/touch.ts`: nobody away, blocked or a TV) a finger that rests on the other one's face holds their hand: `{t:'touch', on}` goes to them, again every 2 s while it rests; 5 s without a word and it is over
+In a room of exactly two (`handOf` in `packages/shared/src/hand.ts`, shared with the site: nobody away, blocked or a TV) a finger that rests on the other one's face holds their hand: `{t:'touch', on}` goes to them, again every 2 s while it rests; 5 s without a word and it is over
 (`room/hands.tsx` `useHands`). Their phone hums; when both hold, both beat like one heart.
 - **The same moment:** nobody tells the other when. Each phone waits for the next whole 1.05 s of the room's clock (`untilBeat`), so the beats are as far apart as the two clocks are wrong (a few hundredths of a second), whoever began first.
 - **Felt:** `modules/phone` `Hand.kt` (`VIBRATE`, a permission Android gives without asking). It counts as touch feedback, so a phone that has that off stays still; every call ends by itself after about a second. On an iPhone strokes from the haptics library.
 - **Seen, too** (`HandLight`): a light goes from the face of whoever holds towards the other, is whole when both do and beats with them. A phone without a motor shows everything there is to know.
 - A switch in the settings (`hands` in `phone.ts`): off, nothing is sent and nothing felt. Somebody without a resting finger has it as the face's long press for screen readers (6 s).
-- Somebody on the website is a face like any other; the site does not show it yet.
+- Somebody on the website sees a ring of light around the face and can hold back by pressing it (card APP31; `reference.md` "Hold a hand"); nothing is felt there.
 
 ## Outside the app (Android, card APP30)
 `core/outside.ts` decides what is seen, `showOutside` in `phone.ts` tells `modules/phone` whenever the list of rooms or the language changes, the phone draws it (`Outside.kt`):

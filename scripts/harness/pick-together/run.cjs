@@ -50,8 +50,9 @@ const idOf = (i) => ['eRsGyueVLvQ', 'R6MlUcmOul8'][i] ?? `pick00000${String(i).p
     // The player finds its new size a moment after the window has: what counts is where it all comes to rest.
     const end = Date.now() + 2000;
     do r = await measure(page);
-    while ((!r.on || r.over || r.scroll || r.cut.length) && Date.now() < end);
+    while ((!r.on || r.over || r.scroll || r.cut.length || r.strip > 1 || r.rail) && Date.now() < end);
     check(r.on && !r.over && !r.scroll && r.cut.length === 0 && r.small.length === 0, `${label}: whole, beside the player, nothing cut`, JSON.stringify(r));
+    if (r.strip !== null) check(r.strip <= 1 && !r.rail, `${label}: it covers the side panel, no strip of it left over and nothing of the rail`, JSON.stringify([r.strip, r.rail]));
   };
   const measure = (page) =>
     page.evaluate(() => {
@@ -61,7 +62,11 @@ const idOf = (i) => ['eRsGyueVLvQ', 'R6MlUcmOul8'][i] ?? `pick00000${String(i).p
       const frame = document.querySelector('#player .slot:not(.spare) iframe, #player video');
       const p = frame && box(frame);
       const cut = [...d.querySelectorAll('button, img, p, h3, b, input')].filter((e) => e.getClientRects().length).map((e) => ({ e, b: box(e) })).filter(({ b }) => b.b > w.b + 1 || b.r > w.r + 1 || b.l < w.l - 1 || b.t < w.t - 1).map(({ e }) => e.id || e.className || e.tagName);
-      return { on: w.l >= -1 && w.t >= 0 && w.r <= innerWidth + 1 && w.b <= innerHeight + 1, over: !!p && w.l < p.r - 1 && w.r > p.l + 1 && w.t < p.b - 1 && w.b > p.t + 1, cut, more: Math.max(d.scrollHeight - d.clientHeight, d.querySelector('.drawer-body').scrollHeight - d.querySelector('.drawer-body').clientHeight), scroll: d.scrollHeight > d.clientHeight + 1, small: [...d.querySelectorAll('button')].filter((e) => e.getClientRects().length && e.getBoundingClientRect().height < (document.documentElement.classList.contains('phone') ? 44 : 24)).map((e) => e.id || e.textContent) };
+      // On a computer it stands where the side panel is.
+      const side = box(document.querySelector('.side'));
+      const beside = !d.classList.contains('low') && side.r > innerWidth - 60 && side.l > innerWidth / 2;
+      const rail = document.querySelector('#fs-dock')?.getBoundingClientRect();
+      return { strip: beside ? Math.abs(side.l - 8 - w.l) : null, rail: beside && !!rail && rail.width > 0 && rail.right > w.l + 1, on: w.l >= -1 && w.t >= 0 && w.r <= innerWidth + 1 && w.b <= innerHeight + 1, over: !!p && w.l < p.r - 1 && w.r > p.l + 1 && w.t < p.b - 1 && w.b > p.t + 1, cut, more: Math.max(d.scrollHeight - d.clientHeight, d.querySelector('.drawer-body').scrollHeight - d.querySelector('.drawer-body').clientHeight), scroll: d.scrollHeight > d.clientHeight + 1, small: [...d.querySelectorAll('button')].filter((e) => e.getClientRects().length && e.getBoundingClientRect().height < (document.documentElement.classList.contains('phone') ? 44 : 24)).map((e) => e.id || e.textContent) };
     });
   /** The same at the sizes people have: small phones (a browser with its bars), a short laptop window, an upright tablet. */
   const fitsAll = async (page, label, sizes) => {
@@ -125,7 +130,7 @@ const idOf = (i) => ['eRsGyueVLvQ', 'R6MlUcmOul8'][i] ?? `pick00000${String(i).p
     const p = document.querySelector('#player').getBoundingClientRect();
     return { words: document.querySelector('#both-invite').textContent, over: c.top < p.bottom - 1 && c.bottom > p.top + 1 && c.left < p.right && c.right > p.left };
   });
-  check(ask.words.includes('Alex video seçiyor') && !ask.over, 'phone: "Alex is picking a video" stands beside the video, not over it', JSON.stringify(ask));
+  check(ask.words.includes('Alex ile video seç') && !ask.over, 'phone: "Pick a video with Alex" stands beside the video, not over it', JSON.stringify(ask));
   await sam.screenshot({ path: `${OUT}/pick-invite.png` });
   await sam.click('#both-join');
   await sam.waitForSelector('#both .both-ticket.top');
@@ -191,7 +196,7 @@ const idOf = (i) => ['eRsGyueVLvQ', 'R6MlUcmOul8'][i] ?? `pick00000${String(i).p
   check(await alex.evaluate(() => !!document.querySelector('[data-panel="queue"] #both-invite')), 'the question comes to the tab I look at');
   await alex.screenshot({ path: `${OUT}/pick-invite-queue.png` });
   await alex.click('#both-later');
-  check((await alex.locator('#both-invite').count()) === 0 && (await text(alex, '#both-open')).includes('Sam is picking a video'), '"Not now" sends the question away; the queue still offers it', await text(alex, '#both-open'));
+  check((await alex.locator('#both-invite').count()) === 0 && (await text(alex, '#both-open')).includes('Pick a video with Sam'), '"Not now" sends the question away; the queue still offers it', await text(alex, '#both-open'));
   await alex.click('#both-open');
   await alex.waitForSelector('#both-join');
   await fits(alex, 'computer, joining');
@@ -272,8 +277,9 @@ const idOf = (i) => ['eRsGyueVLvQ', 'R6MlUcmOul8'][i] ?? `pick00000${String(i).p
   await sam.waitForFunction(() => !document.querySelector('#voice-people [data-hand]'));
   await alex.evaluate(() => window.__swmLab.run('hand.show'));
   await alex.waitForFunction(() => document.querySelector('.hint-bubble')?.getAnimations().every((a) => a.playState === 'finished'));
-  const note = await alex.evaluate(() => { const b = document.querySelector('.hint-bubble').getBoundingClientRect(); const s = document.querySelector('.side').getBoundingClientRect(); return { left: b.left - s.left, right: s.right - b.right, w: b.width }; });
-  check(note.left >= 0 && note.right >= 0, 'computer: the words about a held hand stay in the side panel', JSON.stringify(note));
+  const note = await alex.evaluate(() => { const b = document.querySelector('.hint-bubble').getBoundingClientRect(); const s = document.querySelector('.side').getBoundingClientRect(); const over = [...document.querySelectorAll('.side .together-name, .side .together-actions button')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top; }).map((e) => e.id || e.textContent); return { left: b.left - s.left, right: s.right - b.right, w: b.width, over }; });
+  await alex.screenshot({ path: `${OUT}/hand-note.png` });
+  check(note.left >= 0 && note.right >= 0 && note.over.length === 0, 'computer: the words about a held hand stay in the side panel, over no name and no button', JSON.stringify(note));
   await alex.waitForFunction(() => !document.querySelector('#voice-people [data-hand]'), null, { timeout: 8000 });
   check(true, 'without another word from them it is over after a few seconds');
   check((await alex.locator('.person-pop').count()) === 0, 'letting go ends it, and opens no menu');
