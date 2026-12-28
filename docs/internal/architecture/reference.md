@@ -4747,6 +4747,17 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   relayed and in the welcome, bad pose refused, one more after the shot and its 20 s gap); harness
   `scripts/harness/recap/photo.cjs` (CI `site-more`: three browsers, two fake cameras, one avatar and "Not me"). Privacy:
   `privacy.html` "Voice, camera and streams" + the device list, both languages.
+- **Pick together (card APP17, 28 Dec 2026; `packages/shared/src/both.ts`, the phone app only so far):** the same cards for
+  everybody, yes or no in secret, the first card that all of them want starts. `{t:'both', op:'open', cards}` (2 to 20
+  YouTube videos, `cleanBothCards`; paced like queue changes; in a host-only room the host alone), `join` / `leave` /
+  `close` `{id}` (closing: the opener or the host), `say {id, card, yes}`. The room answers `{t:'both', both, mine?,
+  found?}`: `both` = `{id, by, cards, in, over?}` for everybody, `mine` = that person's own answers, sent to them alone.
+  **Nobody hears that somebody else has answered**: an answer goes back to its sender only, and the round's count is never
+  sent. A card is found when at least two people take part and everybody who is here said yes (`bothState`); somebody who
+  is away is not waited for, but their "no" counts. Found: the video is loaded like any other (so it starts with 3-2-1) and
+  the round is gone; `over`: no card is left that all could want. Stored as `both`, dropped after an hour
+  (`BOTH_MAX_AGE_MS`, the room's alarm) and with the room (privacy.html). An old page ignores the message. Unit
+  `both.test.ts`, e2e `scripts/e2e/both.mjs`; no Test Lab scenario: the site does not show it.
 - **Rate the film (card FR1, 21 Nov 2026; `packages/shared/src/film-rate.ts`, site `ui/film-rate.ts` + `.css`, a lazy
   chunk):** "⭐ Rate the film" `#dock-rate` sits in the rail's first group and shows only on the film page (`isShell`)
   for the host (`renderRateButton`, on `members` and every `rate`). `{t:'rate-start'}` (host only, else `not_host`;
