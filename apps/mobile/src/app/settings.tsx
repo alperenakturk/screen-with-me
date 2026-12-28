@@ -2,7 +2,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState, useSyncExternalStore } from 'react';
 import { Linking } from 'react-native';
 import { goHome, toAbout, toMe } from '../go.ts';
-import { blocks, chooseLanguage, deletion, glow, mine, ORIGIN, rooms, unfelt, useGlow, useLanguage, visits } from '../phone.ts';
+import { blocks, chooseLanguage, deletion, glow, hands, mine, ORIGIN, rooms, unfelt, useGlow, useHandsOn, useLanguage, visits } from '../phone.ts';
 import { LANGUAGES, t } from '../texts/index.ts';
 import { ask, tell } from '../ui/ask.ts';
 import { Face } from '../ui/face.tsx';
@@ -12,6 +12,7 @@ import { Group, Item, PlainPage, PlainSwitch } from '../ui/plain.tsx';
 export default function Settings() {
   const language = useLanguage();
   const glows = useGlow();
+  const holds = useHandsOn();
   const [me, setMe] = useState(mine.get);
   const [ticks, setTicks] = useState(() => !unfelt.get());
   const [inRoom, setInRoom] = useState(() => visits.current() !== null);
@@ -54,6 +55,7 @@ export default function Settings() {
       </Group>
       <Group>
         <PlainSwitch title={t('settings.ticks')} value={ticks} onChange={(on) => { unfelt.set(!on); setTicks(on); }} />
+        <PlainSwitch title={t('settings.hand')} body={t('settings.hand.body')} value={holds} onChange={hands.set} />
         <PlainSwitch title={t('settings.party')} body={t('settings.party.body')} value={glows} onChange={glow.set} />
       </Group>
       <Group>

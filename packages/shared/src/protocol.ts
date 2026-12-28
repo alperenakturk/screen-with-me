@@ -744,6 +744,8 @@ export type ClientMessage =
   | { t: 'expect' }
   | { t: 'seek'; position: number; at: number }
   | { t: 'rate'; rate: number; position: number; at: number }
+  /** Card APP20: I hold the other one's hand, in a room of exactly two. Said again every few seconds while the finger rests. */
+  | { t: 'touch'; on: boolean }
   | { t: 'react'; emoji: Reaction; sticker?: undefined }
   /** Odadaki bir özel emojiyle (GIF/resim) tepki ver. */
   | { t: 'react'; sticker: string; emoji?: undefined }
@@ -883,6 +885,8 @@ export type ServerMessage =
   | { t: 'settings'; settings: RoomSettings; by?: Member }
   /** emoji ya da sticker (odadaki özel emojinin kimliği) gelir. */
   | { t: 'reaction'; emoji?: Reaction; sticker?: string; by: Member }
+  /** Card APP20: `by` (a member's id) holds my hand, or has let go. Without a new word for a few seconds it has ended too. */
+  | { t: 'touch'; by: string; on: boolean }
   /** Biri film sayfasından odaya döndü (gönderen hariç herkese). */
   | { t: 'home'; by: Member }
   /** The room's tip jar: how full it is, its size, and the film (room item) its +10 % is for after it filled. */
@@ -1507,6 +1511,8 @@ export function parseClientMessage(raw: string): ClientMessage | null {
       return isStickerData(m.data) ? { t: 'sticker-add', data: m.data } : null;
     case 'sticker-remove':
       return isStickerId(m.id) ? { t: 'sticker-remove', id: m.id } : null;
+    case 'touch':
+      return typeof m.on === 'boolean' ? { t: 'touch', on: m.on } : null;
     case 'sticker-clear':
       return { t: 'sticker-clear' };
     case 'pin': {

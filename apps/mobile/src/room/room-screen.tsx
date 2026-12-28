@@ -23,7 +23,7 @@ import { goHome, shared } from '../go.ts';
 import { besideWords, LINE, questionWidth, roomLayout, toastPlace, type LayoutInput, type Rect, type RoomLayout } from '../layout/room-layout.ts';
 import { namesPlace, trayPlace } from '../layout/tray.ts';
 import type { Way } from '../core/room-store.ts';
-import { ORIGIN, swiped, useGlow, useLanguage, wholeBoard } from '../phone.ts';
+import { ORIGIN, swiped, useGlow, useHandsOn, useLanguage, wholeBoard } from '../phone.ts';
 import { t } from '../texts/index.ts';
 import { ask, onQuestion, question } from '../ui/ask.ts';
 import { Button } from '../ui/button.tsx';
@@ -44,6 +44,7 @@ import { Fold, Titles } from './titles.tsx';
 import { titlesFit } from './titles.ts';
 import { Dock, type DockItem } from './dock.tsx';
 import { Faces } from './faces.tsx';
+import { useHands } from './hands.tsx';
 import { createDraft } from './draft.ts';
 import { onPhone } from './film-words.ts';
 import { NoticeBar } from './notice-bar.tsx';
@@ -114,6 +115,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   const acted = useLight(session);
   const reacted = useReactions(session);
   const [toast, say] = useToast();
+  const handsOn = useHandsOn();
   const [opened, setOpen] = useState<SheetName | null>(null);
   const [start, setStart] = useState<Shared>();
   const [who, setWho] = useState<Member>();
@@ -296,6 +298,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   /** The lights of the house are on. */
   const rests = houseLit(state, lost, count) && !short;
   const lit = alone ? me : notice?.kind === 'paused' || notice?.kind === 'film' || notice?.kind === 'friend' || notice?.kind === 'count' ? null : inList(people, members, acted);
+  const hands = useHands(session, state, people, handsOn && here, say);
   const reactions = new Map([...reacted.values()].map((r) => [inList(people, members, r.by) ?? r.by, r]));
   const input: LayoutInput = {
     width, height, insets, keyboard, textScale: fontScale, people: people.length, voice: 0,
@@ -499,7 +502,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
       )}
       {!bare && layout.faceArea && (
         <View style={at(layout.faceArea)}>
-          <Faces layout={layout} people={people} me={me} lit={lit} waiting={state.waiting} reactions={reactions} seating={seating} near={rests} onPress={() => show('people')} onInvite={lost ? null : () => show('invite')} />
+          <Faces layout={layout} people={people} me={me} lit={lit} waiting={state.waiting} reactions={reactions} seating={seating} near={rests} onPress={() => show('people')} onInvite={lost ? null : () => show('invite')} hands={hands} />
         </View>
       )}
       {!bare && short && <Tools layout={layout} next={state.queue.length > 0} words={broughtWords(brought, me, true)} onTurn={turn} onAdd={mayAdd ? add : null} onGames={lying && !lost ? () => show('games') : null} />}

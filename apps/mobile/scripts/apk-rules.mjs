@@ -1,7 +1,7 @@
 // What a finished Android file must and must not hold. Pure, so it is tested without one (apk-rules.test.mjs).
 
 /** Nothing else may ever appear without somebody deciding it here. */
-export const PERMISSIONS = ['android.permission.INTERNET', 'android.permission.POST_NOTIFICATIONS'];
+export const PERMISSIONS = ['android.permission.INTERNET', 'android.permission.POST_NOTIFICATIONS', 'android.permission.VIBRATE'];
 /** For the hostile page: it must fail although the app itself may use them. */
 const DEV_PERMISSIONS = ['android.permission.RECORD_AUDIO', 'android.permission.MODIFY_AUDIO_SETTINGS', 'android.permission.CAMERA', 'android.permission.ACCESS_FINE_LOCATION', 'android.permission.ACCESS_COARSE_LOCATION'];
 /** What another app may start: the app itself, "Share" (modules/phone), and Android's own part that only the system's tools may call. */

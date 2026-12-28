@@ -494,6 +494,8 @@ export class Room extends DurableObject<Env> {
   // Emojiler art arda atılabilir (abanma serbest); bu sadece kötüye kullanımı keser. Yönetici isterse
   // settings.reactionGap ile kişi başı aralık koyar (lastReaction).
   private readonly reactionLimit = new RateLimiter(12, 5);
+  /** Card APP20: a held hand is said again every few seconds; this is far above it. */
+  private readonly touchLimit = new RateLimiter(10, 2);
   /** Yöneticinin emoji aralığı için kişinin (tarayıcının) son geçen emojisi; sadece aralık açıkken yazılır. */
   private readonly lastReaction = new Map<string, number>();
   /** "Odaya döndüm" haberi: kişi başı en fazla yarım dakikada bir (filmdekileri kart yağmuruna tutmasın). */
@@ -1059,6 +1061,17 @@ export class Room extends DurableObject<Env> {
         }
         this.stats.reaction(who, me, message.emoji ?? null);
         await this.saveStats();
+        return;
+      }
+      case 'touch': {
+        // Card APP20: only between exactly two people (an away seat is a third one, too). Passed on, never kept.
+        const person = keyOf(attachment);
+        const people = new Set(this.seated().filter((a) => !a.tv).map(keyOf));
+        if (people.size !== 2 || !this.touchLimit.allow(person)) return;
+        for (const other of this.openSockets()) {
+          const to = other.deserializeAttachment() as Attachment | null;
+          if (to?.name && !to.tv && keyOf(to) !== person) this.sendTo(other, { t: 'touch', by: me.id, on: message.on });
+        }
         return;
       }
       case 'sticker-add': {
@@ -3867,6 +3880,7 @@ export class Room extends DurableObject<Env> {
       const key = keyOf(attachment);
       if (!this.joined(leaving).some((other) => keyOf(other) === key)) {
         this.reactionLimit.forget(key);
+        this.touchLimit.forget(key);
         this.homeLimit.forget(key);
         this.lastReaction.delete(key);
       }
@@ -3972,7 +3986,7 @@ export class Room extends DurableObject<Env> {
 // ClientMessage'ın tüm türlerinin yukarıda ele alındığını derleyiciye kontrol ettirir.
 type _Handled = Exclude<
   ClientMessage['t'],
-  'ping' | 'hello' | 'away' | 'tv-link' | 'tv' | 'vote' | 'feed' | 'feed-played' | 'recap' | 'recap-save' | 'recaps' | 'recap-show' | 'recap-end' | 'recap-ask' | 'recap-pose' | 'recap-photo-again' | 'rate-start' | 'rate-answer' | 'rate-end' | 'both' | 'hand' | 'chat-older' | 'chat-delete' | 'chat-react' | 'home' | 'tip' | 'lab' | 'gift' | 'voice' | 'rtc' | 'signal' | 'live' | 'live-watch' | 'live-stop' | 'live-signal' | 'game' | 'table' | 'at' | 'react' | 'sticker-add' | 'sticker-remove' | 'sticker-clear' | 'pin' | 'unpin' | 'chat' | 'rename' | 'kick' | 'knock-answer' | 'make-host' | 'unban' | 'ready' | 'settings' | 'party' | 'expect' | 'load' | 'enqueue' | 'song' | RoomAction['t']
+  'ping' | 'hello' | 'away' | 'tv-link' | 'tv' | 'vote' | 'feed' | 'feed-played' | 'recap' | 'recap-save' | 'recaps' | 'recap-show' | 'recap-end' | 'recap-ask' | 'recap-pose' | 'recap-photo-again' | 'rate-start' | 'rate-answer' | 'rate-end' | 'both' | 'hand' | 'chat-older' | 'chat-delete' | 'chat-react' | 'home' | 'tip' | 'lab' | 'gift' | 'voice' | 'rtc' | 'signal' | 'live' | 'live-watch' | 'live-stop' | 'live-signal' | 'game' | 'table' | 'at' | 'react' | 'touch' | 'sticker-add' | 'sticker-remove' | 'sticker-clear' | 'pin' | 'unpin' | 'chat' | 'rename' | 'kick' | 'knock-answer' | 'make-host' | 'unban' | 'ready' | 'settings' | 'party' | 'expect' | 'load' | 'enqueue' | 'song' | RoomAction['t']
 >;
 const _exhaustive: [_Handled] extends [never] ? true : never = true;
 void _exhaustive;

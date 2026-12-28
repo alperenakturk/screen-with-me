@@ -9,6 +9,7 @@ interface PhonePart {
   showOutside?(what: string): void;
   mayNotify?(): boolean;
   sharePicture?(view: number, words: string): Promise<void>;
+  hold?(what: string): void;
   keepOutOfBackups?(): boolean;
   clearTraces?(): Promise<void>;
 }
@@ -36,6 +37,9 @@ export async function sharePicture(view: number | null, words: string): Promise<
   if (!part?.sharePicture || view === null) return false;
   try { await part.sharePicture(view, words); return true; } catch { return false; }
 }
+
+/** "Hold a hand" in this hand (Android): a hum of about a second, one heartbeat, or stillness. */
+export const holdMotor = (what: 'hum' | 'beat' | 'still'): void => { try { part?.hold?.(what); } catch { /* A phone without a motor. */ } };
 
 /** The pictures of videos that were looked at, and what YouTube's page left on this phone. */
 export async function clearTraces(): Promise<void> { await part?.clearTraces?.(); }

@@ -239,6 +239,18 @@ describe('what plays', () => {
 });
 
 describe('the rest', () => {
+  it('says who holds my hand, anew with every word, until they let go', () => {
+    store.receive(welcome());
+    expect(store.get().touch).toBeNull();
+    store.receive({ t: 'touch', by: 's', on: true });
+    const first = store.get().touch;
+    expect(first?.by).toBe('s');
+    store.receive({ t: 'touch', by: 's', on: true });
+    expect(store.get().touch?.key).not.toBe(first?.key);
+    store.receive({ t: 'touch', by: 's', on: false });
+    expect(store.get().touch).toBeNull();
+  });
+
   it('shows reactions with the person they come from, a stand-in for the room\'s own pictures', () => {
     store.receive(welcome());
     store.receive({ t: 'reaction', emoji: '😂', by: sam });
@@ -323,6 +335,8 @@ describe('people I blocked', () => {
     store.receive({ t: 'chat', message: { ...said('5', alex, 'I to them', 5), to: sam } });
     store.receive({ t: 'reaction', emoji: '😂', by: sam });
     store.receive({ t: 'reaction', emoji: '😂', by: kim });
+    store.receive({ t: 'touch', by: 's', on: true });
+    expect(store.get().touch).toBeNull();
     expect(kinds()).toEqual(['two', 'I to them']);
     expect(store.get().reactions.map((r) => r.by)).toEqual(['k']);
     store.receive({ t: 'state', state: at(item('v', 'A film')), action: 'load', by: sam });

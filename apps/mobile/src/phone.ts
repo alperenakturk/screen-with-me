@@ -35,6 +35,8 @@ export const blocks = createBlocks(phoneStore);
 export const evenings = createEvenings(phoneStore, Date.now);
 /** Does this phone show party lights? */
 export const glow = createGlow(phoneStore);
+/** "Hold a hand" (card APP20): off, nobody's hand is felt here and mine goes to nobody. */
+export const hands = createGlow(phoneStore, 'hands');
 export const site = createSiteApi(ORIGIN, (address, init) => fetch(address, init));
 const identity = () => loadIdentity(phoneSecret, phoneStore, getRandomBytes);
 /** This phone's id for a room. */
@@ -102,7 +104,7 @@ async function forgetPhoneData(): Promise<void> {
   try {
     // The slow part first, so nobody can write something new between the rest and the end.
     await clearTraces();
-    await forgetPhone(phoneSecret, phoneStore, [rooms, blocks, evenings, glow]);
+    await forgetPhone(phoneSecret, phoneStore, [rooms, blocks, evenings, glow, hands]);
   } finally {
     chooseLanguage(getLanguage());
   }
@@ -110,5 +112,6 @@ async function forgetPhoneData(): Promise<void> {
 export const deletion = createDeletion({ leave: () => visits.leave(), reach: letGoOfMyRooms, wipe: forgetPhoneData });
 
 export const useGlow = (): boolean => useSyncExternalStore(glow.subscribe, glow.get);
+export const useHandsOn = (): boolean => useSyncExternalStore(hands.subscribe, hands.get);
 /** Every screen that shows words calls it, so all of them change at once. */
 export const useLanguage = (): Language => useSyncExternalStore(onLanguage, getLanguage);
