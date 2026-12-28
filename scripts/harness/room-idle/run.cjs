@@ -8,7 +8,8 @@
 //      that never starts or a "Video ended" card on a stuck room; a reload shows the same empty room.
 //   3. The same with something queued: the next video plays.
 //   4. Card APP16: a pause with a reason ("Sam is making tea", "Go on" starts for both with 3-2-1), and a video that
-//      waits for a friend: the join screen says so, and when they are in it starts with 3-2-1.
+//      waits for a friend: the join screen says so, and when they are in it starts with 3-2-1, also on a computer whose
+//      clock is an hour ahead or behind (the first state comes before the page has learned the server's time).
 // At 1366 × 768, 1920 × 1080 and a tablet; screenshots of the card with SHOTS=<dir>.
 //
 //   npm run build, a local server (wrangler dev --var SWM_LAB_SERVER:1), the test video on :5300
@@ -17,6 +18,7 @@
 const { chromium, devices } = require('playwright');
 const path = require('path');
 const { fakeYouTube } = require('../fake-youtube.cjs');
+const { pageClock } = require('../forced-date.cjs');
 
 const SITE = process.argv[2] || 'http://localhost:8787';
 const FILM = process.argv[3] || 'http://localhost:5300/video.webm';
@@ -75,26 +77,45 @@ const SIZES = [
 
 (async () => {
   const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
-  if (!process.env.SIZE || process.env.SIZE === 'wait') {
+  for (const [clock, shift] of !process.env.SIZE || process.env.SIZE === 'wait' ? [['', 0], [' (their clock an hour ahead)', 3600_000], [' (their clock an hour behind)', -3600_000]] : []) {
     // 4b. Sam has sent an invitation and chosen a video: whoever opens the link reads that it waits for them.
     const room = `wait${Math.random().toString(36).slice(2, 7)}`;
     const sam = await plain(room, 'Sam');
     sam.send({ t: 'expect' });
     sam.send({ t: 'load', media: { kind: 'html5', url: FILM } });
-    check(await until(async () => sam.state?.hold?.why === 'friend' && sam.state.paused, 5000), 'the video waits for the friend', sam.state);
+    check(await until(async () => sam.state?.hold?.why === 'friend' && sam.state.paused, 5000), `the video waits for the friend${clock}`, sam.state);
     const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 } });
-    await ctx.addInitScript(() => localStorage.setItem('lang', 'en'));
+    if (shift) await ctx.addInitScript(pageClock, shift);
+    await ctx.addInitScript(() => {
+      localStorage.setItem('lang', 'en');
+      // Every text the numbers over the video ever show, also one that is there for a moment only.
+      globalThis.counted = [];
+      new MutationObserver(() => {
+        const n = document.querySelector('.countdown-n');
+        if (n) globalThis.counted.push(n.textContent);
+      }).observe(document, { childList: true, subtree: true });
+    });
     const page = await ctx.newPage();
     await page.goto(`${SITE}/r/${room}?debug=1`);
     const says = () => page.evaluate(() => document.querySelector('#join-playing')?.textContent ?? '');
-    check(await until(async () => /starts when you are in/i.test(await says()), 10000), 'the join screen says that the video starts when I am in', await says());
-    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/room-hold-join.png` });
+    check(await until(async () => /starts when you are in/i.test(await says()), 10000), `the join screen says that the video starts when I am in${clock}`, await says());
+    if (process.env.SHOTS && !shift) await page.screenshot({ path: `${process.env.SHOTS}/room-hold-join.png` });
     await page.fill('#name', 'Alex');
     await page.keyboard.press('Enter');
-    check(await until(async () => sam.state && !sam.state.paused && sam.state.updatedAt > Date.now(), 10000), 'the friend is in: the video is about to start', sam.state);
+    check(await until(async () => sam.state && !sam.state.paused && sam.state.updatedAt > Date.now(), 10000), `the friend is in: the video is about to start${clock}`, sam.state);
     // Sam's phone never says that it has loaded: the friend sees "…" from the first moment, then 3-2-1 all the same.
-    check(await until(() => page.evaluate(() => document.querySelector('.countdown-n')?.textContent === '…'), 3000), 'the friend sees at once that it is about to start');
-    check(await until(() => page.evaluate(() => /^[321]$/.test(document.querySelector('.countdown-n')?.textContent ?? '')), 9000), 'the friend sees 3-2-1, never a bigger number');
+    check(await until(() => page.evaluate(() => document.querySelector('.countdown-n')?.textContent === '…'), 3000), `the friend sees at once that it is about to start${clock}`);
+    check(await until(() => page.evaluate(() => /^[321]$/.test(document.querySelector('.countdown-n')?.textContent ?? '')), 9000), `the friend sees 3-2-1${clock}`);
+    const counted = await page.evaluate(() => globalThis.counted);
+    check(counted.every((n) => /^[321]$/.test(n) || !/\d/.test(n)), `...and never another number${clock}`, counted);
+    // The video runs: coming back into the middle of it counts nothing, not even for a moment.
+    await until(async () => sam.state.updatedAt < Date.now() - 1500, 9000);
+    await page.goto(`${SITE}/r/${room}?debug=1#back`);
+    await page.waitForFunction(() => document.querySelector('.status')?.dataset.status === 'open', null, { timeout: 20000 }).catch(() => {});
+    // wait-ok: the first answers about the time (up to 1.2 s after the door opened) must have come.
+    await wait(1800);
+    const late = await page.evaluate(() => globalThis.counted);
+    check(late.length === 0, `coming into a running video counts nothing${clock}`, late);
     sam.close();
     await ctx.close();
   }

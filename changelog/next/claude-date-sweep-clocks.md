@@ -1,0 +1,3 @@
+- 3-2-1 also shows on a computer whose clock is wrong, and no longer flashes over a video that is already running.
+- Snack Bar stands still on a phone on every day: on some days its stands kept jumping between two sizes, or its buttons got smaller.
+- Snack Bar: the prices you can pay are easy to read on their gold buttons.

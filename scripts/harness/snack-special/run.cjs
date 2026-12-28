@@ -3,6 +3,9 @@
 // stand is the special; the results are keyed by the special the page shows) on an upright Android tablet, where the game's free window is the tightest: every row keeps
 // the height it has on a day whose special is out of sight, the window's scale stays the same and text stays ≥ 11 px.
 // Deterministic: it no longer depends on which day CI runs.
+// Card SNACK-DAY: the same in a phone's Games tab with a busy counter (360 × 640 and an iPhone 13, English and Turkish,
+// letters as wide as DejaVu Sans): on every day the counter stands still, fits at its own size and keeps its 44 px
+// buttons. On some days it switched between two sizes for ever, or its foot was cut off. PART=tablet / PART=phone runs one.
 //   npm run build && (cd apps/server && npx wrangler dev --port 8787) and a video at :5300 (see tablet/run.cjs)
 //   NODE_PATH=$(npm root -g) node scripts/harness/snack-special/run.cjs [http://localhost:8787] [video url]
 const { chromium, devices } = require('playwright');
@@ -97,7 +100,89 @@ async function snackAt(browser, day) {
   return g;
 }
 
+/** A phone's Games tab with a busy counter, the page's day moved from special to special without a reload. */
+async function phoneDays(browser, device, lang) {
+  const ctx = await browser.newContext({ ...devices[device] });
+  await ctx.addInitScript((lang) => {
+    const Real = Date;
+    globalThis.__shift = 0;
+    class Fake extends Real {
+      constructor(...a) {
+        super(...(a.length ? a : [Real.now() + globalThis.__shift]));
+      }
+      static now() {
+        return Real.now() + globalThis.__shift;
+      }
+    }
+    globalThis.Date = Fake;
+    for (const [k, v] of Object.entries({ lang, name: 'Alex', avatar: 'wizard', tipsSeen: '1', 'opt:autoInvite': '0', 'snackBar:howSeen': '1' })) localStorage.setItem(k, v);
+    // The widest letters a device draws our text with (DejaVu Sans on Ubuntu; Verdana has the same widths).
+    addEventListener('DOMContentLoaded', () => {
+      const wide = new CSSStyleSheet();
+      wide.replaceSync("* { font-family: Verdana, 'DejaVu Sans', sans-serif !important; }");
+      document.adoptedStyleSheets = [...document.adoptedStyleSheets, wide];
+    });
+  }, lang);
+  const page = await ctx.newPage();
+  await page.goto(`${SITE}/r/snp${Math.random().toString(36).slice(2, 7)}?debug=1#back`);
+  await page.waitForFunction(() => !!window.__swmLab && document.querySelector('.status')?.dataset.status === 'open', null, { timeout: 20000 });
+  const run = (id, arg) => page.evaluate(([i, a]) => window.__swmLab.run(i, a).then((l) => l.text), [id, arg]);
+  await run('games.open.snack');
+  await page.waitForFunction(() => window.__swmLab.list().some((c) => c.id === 'snackBar.levels'), null, { timeout: 15000 });
+  for (let i = 0; i < 3; i++) await run('friends.add');
+  await run('games.playing');
+  await run('snackBar.levels');
+  await run('snackBar.coins', '5000000000');
+  const out = [];
+  for (const [stand, day] of Object.entries(DAYS)) {
+    await page.evaluate((at) => (globalThis.__shift += at - Date.now()), Date.parse(`${day}T12:00:00Z`));
+    await page.waitForFunction((id) => document.querySelector(`.sb-row[data-stand="${id}"]`)?.classList.contains('special'), stand, { timeout: 5000 });
+    // It may settle for a moment (a new day, the game's own second), then 45 frames must all look the same.
+    const seen = await page.evaluate(async () => {
+      const s = document.querySelector('#game-stage');
+      const look = () => {
+        const box = s.querySelector('.sb');
+        const rows = [...s.querySelectorAll('.sb-row')].filter((r) => !r.hidden && r.offsetHeight);
+        return JSON.stringify({ fit: Math.round((Number(getComputedStyle(s).getPropertyValue('--fit')) || 1) * 1000) / 1000, over: Math.max(0, box.scrollHeight - box.clientHeight - 1), rows: rows.map((r) => r.offsetHeight + (r.classList.contains('special') ? '*' : '')) });
+      };
+      const frame = () => new Promise((r) => requestAnimationFrame(r));
+      for (let i = 0; i < 30; i++) await frame();
+      const looks = new Set();
+      for (let i = 0; i < 45; i++) {
+        looks.add(look());
+        await frame();
+      }
+      const small = [...s.querySelectorAll('.sb button')].filter((b) => b.getClientRects().length && !b.matches('.sb-scene, .sb-customer, .sb-guest')).map((b) => [b.className.split(' ')[0], Math.round(b.getBoundingClientRect().height)]).filter(([, h]) => h < 43.5);
+      return { looks: [...looks].map((l) => JSON.parse(l)), small };
+    });
+    out.push({ stand, ...seen });
+  }
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/snack-special-${device.replace(/\W+/g, '-').toLowerCase()}-${lang}.png` });
+  await ctx.close();
+  return out;
+}
+
+async function phones(browser) {
+  const pages = ['Galaxy S5', 'iPhone 13'].flatMap((device) => ['en', 'tr'].map((lang) => [device, lang]));
+  const results = await Promise.all(pages.map(([device, lang]) => phoneDays(browser, device, lang)));
+  pages.forEach(([device, lang], i) => {
+    for (const g of results[i]) {
+      const label = `${device} ${lang}, ${g.stand} special`;
+      check(g.looks.length === 1, `${label}: the counter stands still`, g.looks.length === 1 ? '' : g.looks.slice(0, 4));
+      check(g.looks.every((l) => l.fit >= 0.995 && l.over === 0), `${label}: it fits at its own size`, g.looks[0]);
+      check(g.small.length === 0, `${label}: every button keeps 44 px`, g.small.length ? g.small : '');
+    }
+  });
+}
+
 (async () => {
+  if (process.env.PART === 'phone') {
+    const browser = await chromium.launch();
+    await phones(browser);
+    await browser.close();
+    console.log(fails ? `\n✗ ${fails} check(s) failed` : '\n✓ The daily special never moves the Snack Bar on a phone');
+    process.exit(fails ? 1 : 0);
+  }
   const reachable = await fetch(VIDEO, { method: 'HEAD' }).then((r) => r.ok, () => false);
   if (!reachable) {
     console.log(`✗ No video at ${VIDEO}`);
@@ -123,6 +208,7 @@ async function snackAt(browser, day) {
     check(g.fit >= base.fit - 0.005, `${g.special} special: the game is not scaled smaller`, { fit: g.fit, base: base.fit });
     check(g.minText >= 11, `${g.special} special: text stays ≥ 11 px`, g.minText);
   }
+  if (process.env.PART !== 'tablet') await phones(browser);
   await browser.close();
   console.log(fails ? `\n✗ ${fails} check(s) failed` : '\n✓ The daily special never shrinks the Snack Bar');
   process.exit(fails ? 1 : 0);

@@ -163,10 +163,14 @@ export function useToast(): [string | null, (words: string) => void] {
 export function useCount(session: RoomSession, state: RoomState): Count | null {
   const { playback, members } = state;
   const [looks, look] = useState(0);
-  const roomNow = () => Date.now() + session.facts().offset;
+  const roomNow = () => {
+    const { offset, rtt } = session.facts();
+    return rtt === null ? null : Date.now() + offset;
+  };
   const count = state.settings.countdown === false ? null : countOf(playback, members, roomNow());
   useEffect(() => {
-    const wait = count === null ? null : nextLook(playback, roomNow());
+    const now = roomNow();
+    const wait = count === null && now !== null ? null : nextLook(playback, now);
     if (wait === null) return;
     const timer = setTimeout(() => look((n) => n + 1), wait + 5);
     return () => clearTimeout(timer);
