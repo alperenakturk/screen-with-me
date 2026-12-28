@@ -89,7 +89,7 @@ export function Person({ who, session, state, voice, live, roomId, place, whole,
         {here?.voice && voice?.on === 'yes' && !blocked && here.id !== state.me && <Loud session={session} who={here} />}
         {films && <Camera name={name} large={large} covered={covered} onSize={onBig && (() => { onBig(large ? null : here.id); onClose(); })} onCover={() => { session.voice?.cover(here, !covered); onClose(); }} />}
         <Rows>
-          {here && live?.who === here.id && live.on === 'no' && live.mine === 'no' && <Row icon="screen" title={t(live.what === 'camera' ? 'person.watch.cam' : 'person.watch')} onPress={() => { onClose(); onWatch(); }} />}
+          {here && live?.who === here.id && live.on === 'no' && live.mine === 'no' && <Row icon="play" title={t(live.what === 'camera' ? 'person.watch.cam' : 'person.watch')} onPress={() => { onClose(); onWatch(); }} />}
           {here && !blocked && <Row icon="lock" title={t('person.message')} onPress={() => onWrite(here)} />}
           {!blocked && <Row icon="hide" title={t('person.block')} body={t('person.block.body', { name })} onPress={() => mine.add(person)} />}
           <Row icon="flag" more title={t('person.report')} onPress={() => onOpen('report', person)} />

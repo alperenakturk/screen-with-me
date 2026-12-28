@@ -1,10 +1,11 @@
 import { LiveP2p } from '@swm/shared/live-p2p';
 import { P2pVoice, type P2pVoiceOptions } from '@swm/shared/voice-p2p';
 import { Dimensions } from 'react-native';
-import { MediaStream, mediaDevices, RTCPeerConnection, RTCRtpReceiver, type MediaStreamTrack } from 'react-native-webrtc';
+import { MediaStream, mediaDevices, MediaStreamTrack, RTCPeerConnection, RTCRtpReceiver } from 'react-native-webrtc';
 import Logger from 'react-native-webrtc/src/Logger';
 import type { LiveEngine, LiveWires } from '../core/live.ts';
 import type { VoiceEngine, Wires } from '../core/voice.ts';
+import { openShow } from '../native.ts';
 
 /**
  * The site's own engines for voice (`shared/voice-p2p.ts`) and for a shown screen (`shared/live-p2p.ts`) on a phone. They were
@@ -98,7 +99,8 @@ export function createEngine({ signal, announce, onRemote, onRemoteVideo, onFail
 const SHOWN = 1280;
 async function openScreen(): Promise<globalThis.MediaStream> {
   const { width, height, scale } = Dimensions.get('screen');
-  return await mediaDevices.getDisplayMedia({ android: { resolutionScale: Math.min(1, SHOWN / (Math.max(width, height) * scale)) } }) as unknown as globalThis.MediaStream;
+  const id = await openShow(Math.min(1, SHOWN / (Math.max(width, height) * scale)));
+  return new MediaStream([new MediaStreamTrack({ id, kind: 'video', remote: false, enabled: true, readyState: 'live', constraints: {}, settings: {}, peerConnectionId: -1 })]) as unknown as globalThis.MediaStream;
 }
 class PhoneLive extends LiveP2p {
   override stop(): void {

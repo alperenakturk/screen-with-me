@@ -34,6 +34,10 @@ describe('the words under a Short', () => {
     expect(pill({ brought: { by: me, how: 'next' }, people: [me] })).toEqual(['Only you are here', 'Tap to invite somebody', false]);
   });
 
+  it('a shown screen in as few words as fit there', () => {
+    expect(pill({ notice: { kind: 'shown', by: sam, what: 'screen' } })[0]).toBe('Sam is sharing');
+  });
+
   it('what the room asks comes first', () => {
     expect(pill({ notice: { kind: 'door', id: 'k', name: 'Dana', more: 0, first: false } }, [said(sam, 'look')])).toEqual(['Dana is at the door', 'Sam: look', true]);
     expect(pill({ notice: { kind: 'lost' } })).toEqual(['Connection lost', 'Tap to write', true]);

@@ -1,3 +1,4 @@
 - Phone app: watch a screen a friend shares, from the app or the website. It takes the video's place, fills the whole phone if you like, and "Back to the film" brings the video back.
 - Phone app (Android): share your own screen with the room. Your phone asks every time, up to four friends can watch, and you stop it in the room or in the notification.
 - The privacy page says what others see of a shared screen in the phone app.
+- Fixed: when several friends began to watch a shared screen at the same moment, some of them could get no picture and the person sharing was told to slow down.

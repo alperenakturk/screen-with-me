@@ -15,6 +15,7 @@ interface PhonePart {
   hush?(): Promise<void>;
   hear?(on: boolean): Promise<void>;
   show?(channel: string): Promise<void>;
+  showOpen?(scale: number): Promise<string>;
   showNote?(words: ShowWords): Promise<void>;
   showOver?(): Promise<void>;
   addListener?(what: 'talkEnd' | 'showEnd', heard: () => void): EventSubscription;
@@ -79,6 +80,8 @@ export interface ShowWords { title: string; text: string; end: string }
 export const canShow = part?.show !== undefined;
 /** Before Android asks: our clocks go on while something else is on the screen. The note with the way out needs its own yes; a no only hides the note. */
 export const beginShow = async (channel: string): Promise<void> => { await part?.show?.(channel); await askNotes(); };
+/** Android's own question, then the picture: its name in the voice library. Throws after a no. */
+export const openShow = async (scale: number): Promise<string> => { if (!part?.showOpen) throw new Error('no screen'); return await part.showOpen(scale); };
 /** A line of words over whatever is on the screen, for some seconds. */
 export const sayAnywhere = (words: string): void => { if (Platform.OS === 'android') ToastAndroid.show(words, ToastAndroid.LONG); };
 export const noteShow = (words: ShowWords): void => { part?.showNote?.({ ...words }).catch(() => {}); };

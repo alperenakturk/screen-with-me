@@ -262,7 +262,7 @@ describe('I show my screen', () => {
     const asked = live.share();
     await later();
     expect([now().mine, live.holds()]).toEqual(['coming', true]);
-    engine.refuses = Object.assign(new Error('no'), { name: 'NotAllowedError' });
+    engine.refuses = Object.assign(new Error('no'), { code: 'ERR_DECLINED' });
     engine.answer!();
     await asked;
     expect(now()).toMatchObject({ mine: 'no', problem: null });

@@ -9,7 +9,7 @@ import type { RoomStore } from './room-store.ts';
 export interface LiveEngine {
   readonly broadcasting: LiveKind | null;
   readonly isWatching: boolean;
-  /** Fails with `NotAllowedError` where I said no to the phone. */
+  /** Fails with the code `ERR_DECLINED` where I said no to the phone. */
   start(kind: LiveKind): Promise<void>;
   stop(): void;
   watch(): void;
@@ -228,7 +228,7 @@ export function createRoomLive({ store, send, phone }: { store: RoomStore; send(
       change({ mine: 'yes' });
       look();
     } catch (why) {
-      if (mine === shared) unshare((why as Error)?.name === 'NotAllowedError' ? undefined : 'share_failed');
+      if (mine === shared) unshare((why as { code?: unknown } | null)?.code === 'ERR_DECLINED' ? undefined : 'share_failed');
     }
   }
 

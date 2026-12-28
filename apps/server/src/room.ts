@@ -519,7 +519,7 @@ export class Room extends DurableObject<Env> {
   private readonly chatReactLimit = new RateLimiter(10, 2);
   /** Sesli sohbetin bağlantı işleri (her yeni dinlenen kişi için birkaç istek). */
   private readonly rtcLimit = new RateLimiter(30, 3);
-  /** Eşler arası seste bağlantı mesajları (her eş için teklif/cevap + birkaç ağ adayı). */
+  /** The lines of voice and of a shared screen (for each other person an offer or an answer and some addresses). */
   private readonly signalLimit = new RateLimiter(80, 10);
   /**
    * Security L2: signals per person (browser) and per pair of people, so a reconnect (a new member id) no longer
@@ -800,8 +800,9 @@ export class Room extends DurableObject<Env> {
     const joined: Joined = { ...attachment, name: attachment.name };
     const me = memberOf(joined);
 
-    // Emoji ve "odaya döndüm" kendi sınırlarıyla: emoji yağmuru kişinin oynat/durdur/sar komutlarını tüketmesin.
-    const cheap = message.t === 'react' || message.t === 'chat-react' || message.t === 'home' || message.t === 'rtc' || message.t === 'signal' || message.t === 'away';
+    // These have limits of their own: a rain of emojis, or the lines of voice and of a shared screen, must not take from a
+    // person's play / pause / seek, nor get lost because of it (four who begin to watch at once are about 40 messages).
+    const cheap = message.t === 'react' || message.t === 'chat-react' || message.t === 'home' || message.t === 'rtc' || message.t === 'signal' || message.t === 'live-signal' || message.t === 'away';
     if (!cheap && !this.commandLimit.allow(me.id)) {
       this.sendTo(ws, { t: 'error', code: 'rate_limited' });
       return;

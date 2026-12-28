@@ -1,5 +1,6 @@
 package com.moviemigo.phone
 
+import android.app.Activity
 import android.os.Handler
 import android.os.Looper
 import android.view.View
@@ -22,9 +23,15 @@ import java.io.IOException
 
 private class NoPictureException(why: String) : CodedException("ERR_NO_PICTURE", why, null)
 
+/** A no to Android's question is an answer; a screen that could not be opened is a fault. */
+private class DeclinedException : CodedException("ERR_DECLINED", "no", null)
+private class NoScreenException(why: String) : CodedException("ERR_NO_SCREEN", why, null)
+
 private const val STREAM = "stream"
 
 class PhoneModule : Module() {
+  /** Android's question is open: what to answer, and how large the picture may be. */
+  private var asked: Pair<Promise, Float>? = null
   private val context get() = appContext.reactContext ?: throw Exceptions.ReactContextLost()
 
   override fun definition() = ModuleDefinition {
@@ -46,6 +53,20 @@ class PhoneModule : Module() {
       Show.onEnd = { sendEvent("showEnd") }
       Show.begin(context, context as? ReactContext, channel)
     }.runOnQueue(Queues.MAIN)
+    AsyncFunction("showOpen") { scale: Double, promise: Promise ->
+      val activity = appContext.throwingActivity
+      asked?.first?.reject(DeclinedException())
+      asked = promise to scale.toFloat()
+      try { Screen.ask(activity) } catch (e: RuntimeException) { asked = null; promise.reject(NoScreenException(e.javaClass.simpleName)) }
+    }.runOnQueue(Queues.MAIN)
+    OnActivityResult { activity, answer ->
+      val (promise, scale) = asked?.takeIf { answer.requestCode == Screen.CODE } ?: return@OnActivityResult
+      asked = null
+      val yes = answer.data
+      val react = context as? ReactContext
+      if (answer.resultCode != Activity.RESULT_OK || yes == null || react == null) return@OnActivityResult promise.reject(DeclinedException())
+      Screen.open(react, activity, yes, scale) { id -> if (id != null) promise.resolve(id) else promise.reject(NoScreenException("not opened")) }
+    }
     AsyncFunction("showNote") { words: Map<String, String> -> Show.note(context, words) }.runOnQueue(Queues.MAIN)
     AsyncFunction("showOver") { -> Show.end() }.runOnQueue(Queues.MAIN)
 

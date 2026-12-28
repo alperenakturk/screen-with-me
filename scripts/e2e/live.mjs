@@ -75,6 +75,15 @@ for (let i = 0; i < 3; i++) {
 }
 await a.wait((m) => m.t === 'members' && m.members.filter((x) => x.watching).length === 4, 'four watching');
 ok(true, '4 kişi izliyor');
+// Four begin to watch in the same moment: a real line is an offer and about ten addresses each, and none of them may take from
+// what Alex may do in the room (play, pause), or get lost because of it.
+const arrived = () => b.inbox.filter((m) => m.data?.candidate?.candidate.startsWith('c')).length;
+const errors = a.inbox.filter((m) => m.t === 'error').length;
+for (const to of a.members.filter((m) => m.watching)) for (let i = 0; i < 12; i++) a.send({ t: 'live-signal', to: to.id, data: { candidate: { candidate: `c${i}` } } });
+for (let i = 0; i < 60 && arrived() < 12; i++) await sleep(50);
+ok(arrived() === 12, `Every address reached Sam (${arrived()} of 12)`);
+ok(a.inbox.filter((m) => m.t === 'error').length === errors, 'Four lines at once are not "too fast"');
+
 const c = client({ name: 'Max', cid: 'liveMax000001' });
 await c.wait((m) => m.t === 'welcome', 'welcome c');
 c.send({ t: 'live-watch', on: true });

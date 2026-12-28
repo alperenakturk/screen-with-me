@@ -43,7 +43,8 @@ export function pillOf({ lines, members, me, waiting }: Pick<RoomState, 'lines' 
   const line = reaction ? `${name(reaction.by)} ${reaction.emoji}` : newest ?? t(others.length === 0 ? 'shorts.invite' : 'shorts.write');
   const words = (title: string, urgent = false): Pill => ({ title, line, urgent });
 
-  if (notice) return words(noticeWords(notice, me), true);
+  // Half of "Sam is sharing their screen" says less than all of "Sam is sharing".
+  if (notice) return words(notice.kind === 'shown' ? t('live.shown.short', { name: notice.by.name }) : noticeWords(notice, me), true);
   if (mine?.turn) return { title: mine.title, line: mine.line, urgent: true };
   const late = waiting.find((id) => id !== me);
   if (late !== undefined && name(late)) return words(t('shorts.waiting', { name: name(late) }));
