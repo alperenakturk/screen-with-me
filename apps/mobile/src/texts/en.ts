@@ -31,7 +31,7 @@ export const en = {
   'home.empty': 'Nobody is there now',
   'home.one': '{a} is there',
   'home.two': '{a} and {b} are there',
-  'home.many': '{a}, {b} and {n} more are there',
+  'home.many': '{a}, {b} and {n} more',
   'home.count': '{n} people are there',
   'home.count.one': '{n} person is there',
   'home.offline': 'Moviemigo cannot be reached right now',
