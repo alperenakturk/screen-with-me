@@ -228,6 +228,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   - **The room never hears of it:** a step's `ratechange` is told from a person's by the speed itself (`answersStep`), not
     by the `expected` count, because a refused step brings no event. `command('step')` therefore opens no window. A
     speed a person picks during a step goes to the room as always.
+  - **A late answer (28 Dec 2026):** on a slow phone the answer to a step came after the engine had let go of the player
+    and taken it again (`detach`, `attach`); the step was forgotten by then, and 1.05 became the speed of the room. A
+    step now belongs to its player and is remembered until that player answers or another one comes.
   - Everybody aims at the room's clock, not at each other. After a jump all players are late by their own loading time and
     all speed up, so two of them come together only once the quicker one has arrived.
   Test Lab: 🎬 `video.drift` with `-0.4` on a YouTube video, 📊 Status "Small speed steps on YouTube". Scenarios:
