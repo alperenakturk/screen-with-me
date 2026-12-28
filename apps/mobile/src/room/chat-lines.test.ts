@@ -29,6 +29,13 @@ describe('the lines of the chat', () => {
     expect([newFor('me', [], null), newFor('me', lines, null), newFor('me', lines, 'long gone')]).toEqual([false, true, true]);
   });
 
+  it('how much is new beside the video of a lying phone, the newest last', () => {
+    const lines = [said('sam', 0), said('me', 1), said('alex', 2), said('sam', 3, { deleted: true }), said('sam', 4)];
+    expect(unreadBy('me', lines, 'sam0').map((l) => l.id)).toEqual(['alex2', 'sam4']);
+    expect(unreadBy('me', lines, 'sam4')).toEqual([]);
+    expect(unreadBy('me', lines, null)).toHaveLength(3);
+  });
+
   it('up to three emoji alone are big', () => {
     for (const text of ['🍿', '😂😂😂', '❤️', '👏🏽', '👨‍👩‍👧', '🇹🇷', '🔥 🎉']) expect(onlyEmoji(text), text).toBe(true);
     for (const text of ['', ' ', 'ok 🍿', '12', ':)', '😂😂😂😂', 'ığü', '—', 'こんにちは']) expect(onlyEmoji(text), text).toBe(false);

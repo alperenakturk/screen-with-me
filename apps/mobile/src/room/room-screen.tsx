@@ -203,7 +203,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
 
   /** The phone lies: a film has the chat behind a button there, a Short has room for both. */
   const sideways = height < 480 && height < width;
-  const unread = useNews(me, state.lines, sideways && !reading && !opened && !(playback?.item != null && isShortMedia(playback.item.media)));
+  const unread = useNews(me, state.lines, sideways && !reading && !opened && !(playback?.item != null && isShortMedia(playback.item.media)), place === 'in');
   const count = useCount(session, state);
   const beat = here && !lost && typeof count === 'number' ? count : null;
   useEffect(() => { if (beat !== null) feel('tick'); }, [beat]);

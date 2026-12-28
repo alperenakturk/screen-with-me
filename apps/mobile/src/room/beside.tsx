@@ -23,13 +23,13 @@ const SAID_MS = 8000;
 
 export interface News { count: number; last: Extract<ChatLine, { kind: 'said' }> | null }
 
-/** What others wrote while the chat was closed, and the newest of it for a moment. */
-export function useNews(me: string | null, lines: readonly ChatLine[], closed: boolean): News {
+/** What others wrote while the chat was closed, and the newest of it for a moment. `here`: I am in the room; what stood there when I came in is no news. */
+export function useNews(me: string | null, lines: readonly ChatLine[], closed: boolean, here: boolean): News {
   const newest = lines.at(-1)?.id ?? null;
-  const [seen, setSeen] = useState(newest);
-  const known = closed ? seen : newest;
+  const [seen, setSeen] = useState<string | null | undefined>(undefined);
+  const known = !here ? undefined : closed && seen !== undefined ? seen : newest;
   if (known !== seen) setSeen(known);
-  const unread = closed ? unreadBy(me, lines, seen) : [];
+  const unread = closed && known !== undefined ? unreadBy(me, lines, known) : [];
   const last = unread.at(-1) ?? null;
   const [gone, setGone] = useState<string | null>(null);
   const id = last?.id;

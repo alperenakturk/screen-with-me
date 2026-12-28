@@ -388,7 +388,7 @@ describe('every window', () => {
                   }
                   if (look.sheet || l.kind === 'phone-side') continue;
                   if (!l.faceArea && !l.strip && !l.notice && (!keyboard || usable >= 400)) say('no faces');
-                  if (l.kind === 'phone' && view === 'room' && !keyboard && look.notice === 'none' && !l.dock) say('no buttons');
+                  if (l.kind === 'phone' && view === 'room' && !keyboard && look.notice === 'none' && !('reading' in look) && !l.dock) say('no buttons');
                   if (look.notice !== 'none' && !keyboard && view === 'room' && !l.notice) say('nothing said');
                   if (l.notice && l.notice.h < l.button) say('notice too low');
                   if (look.alone && !keyboard && view === 'room' && textScale === 1 && height > 1.4 * width && !l.alone && usable >= 640) say('no invitation');

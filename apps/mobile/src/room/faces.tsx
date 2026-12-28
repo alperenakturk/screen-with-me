@@ -152,15 +152,22 @@ export function Faces({ layout, people, me, lit, waiting, reactions, seating, on
       </>
     );
   } else if (faces === 'column') {
-    const places = Math.max(1, Math.floor(faceArea.h / (faceSize + 14)));
-    const { shown, more } = lineUp(people, me, lit, people.length <= places ? places : places - 1);
+    // Apart while all fit, else a little over each other like in the row, and a number for the rest.
+    const loose = people.length * (faceSize + 14) - 14 <= faceArea.h;
+    const step = loose ? faceSize + 14 : Math.round(faceSize * 0.74);
+    const fit = (high: number) => Math.max(1, Math.floor((high - faceSize) / step) + 1);
+    const { shown, more } = lineUp(people, me, lit, people.length <= fit(faceArea.h) ? people.length : fit(faceArea.h - 36));
     const at = shown.findIndex((m) => m.id === lit);
     content = (
       <>
-        <Pool x={faceArea.w / 2} y={at < 0 ? null : (faceSize + 14) * at + faceSize / 2} size={faceSize} />
+        <Pool x={faceArea.w / 2} y={at < 0 ? null : step * at + faceSize / 2} size={faceSize} />
         <View style={styles.column}>
-          {shown.map((m) => <Person key={m.id} {...props(m, faceSize)} lit={m.id === lit} dim={at >= 0 && m.id !== lit} />)}
-          {more > 0 && <Words kind="bold" max={1.2}>{t('room.more', { n: more })}</Words>}
+          {shown.map((m, i) => (
+            <View key={m.id} style={[i > 0 && { marginTop: step - faceSize }, i === at && styles.front]}>
+              <Person {...props(m, faceSize)} lit={i === at} dim={at >= 0 && i !== at} {...(loose ? {} : { edge: color.glow })} />
+            </View>
+          ))}
+          {more > 0 && <Words kind="bold" max={1.2} style={styles.rest}>{t('room.more', { n: more })}</Words>}
         </View>
       </>
     );
@@ -206,7 +213,8 @@ const styles = StyleSheet.create({
   rows: { position: 'absolute', left: 16, right: 0, gap: 14 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 18 },
   beside: { flex: 1, fontSize: 19, lineHeight: 26 },
-  column: { alignItems: 'center', gap: 14 },
+  column: { alignItems: 'center' },
+  rest: { marginTop: 10 },
   line: { flex: 1, flexDirection: 'row', alignItems: 'center', paddingLeft: 6 },
   more: { marginLeft: 8 },
 });
