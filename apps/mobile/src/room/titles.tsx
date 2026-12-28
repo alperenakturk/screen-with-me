@@ -19,7 +19,7 @@ import { at } from './place.ts';
 import { reactWords, Reacts, seenOf } from './reacts.tsx';
 import { peopleOf, SaidText } from './said-text.tsx';
 import { lastWords, pictureHigh, wordsAt, type Said } from './titles.ts';
-import { lineWords } from './words.ts';
+import { lineWords, pickedWords, timeWords } from './words.ts';
 
 const MOVE_MS = 240;
 
@@ -78,7 +78,9 @@ export interface TitlesProps extends Omit<ChatProps, 'onOlder' | 'onJump' | 'gro
 export function Titles({ state, dim, sheer, low, width, height, scale, chosen, onAll, onPerson, onChoose, onReact, onLink, onPicture }: TitlesProps) {
   const { lines, me, members, reacts, older, pictures } = state;
   const people = useMemo(() => peopleOf(members, me), [members, me]);
-  const { now, before } = useMemo(() => lastWords(lines), [lines]);
+  const { now: newest, before } = useMemo(() => lastWords(lines), [lines]);
+  const now = newest?.kind === 'said' ? newest : null;
+  const film = newest?.kind === 'opened' ? newest : null;
   // On the party lights the lines stand on a pane, and not at its very edge.
   const edge = sheer ? 8 : 0;
   const pull = Gesture.Pan().activeOffsetY([-14, 14]).onStart(() => scheduleOnRN(onAll));
@@ -86,7 +88,7 @@ export function Titles({ state, dim, sheer, low, width, height, scale, chosen, o
   const nameOf = (line: Said) => (isMine(line.who, members, me) ? t('room.you') : line.who.name);
   const secretOf = (line: Said) => (line.to ? ` (${isMine(line.who, members, me) ? t('chat.private.mine', { name: line.to.name }) : t('chat.private')})` : '');
   const textOf = (line: Said) => [line.text, line.picture && t('chat.picture')].filter(Boolean).join(' ');
-  const inkOf = (line: Said) => { const tint = tintOf(line.who, members); return tint === null ? {} : { color: names[tint] }; };
+  const inkOf = ({ who }: { who: Member | null }) => { const tint = who && tintOf(who, members); return tint === null ? {} : { color: names[tint] }; };
   const openerOf = (line: ChatLine) => { const address = line.kind === 'said' && onLink ? addressIn(line.text) : null; return address === null ? undefined : () => onLink?.(address); };
   const rowOf = (line: ChatLine, rest: string): Omit<RowProps, 'children' | 'room' | 'large' | 'under'> => ({
     chosen: chosen === line.id, onPress: onAll, onHold: line.kind === 'said' && onChoose ? () => onChoose(line) : undefined,
@@ -96,13 +98,13 @@ export function Titles({ state, dim, sheer, low, width, height, scale, chosen, o
 
   const under = now ? seenOf(reacts.get(now.id) ?? []) : [];
   const emoji = now !== null && !now.picture && onlyEmoji(now.text);
-  const more = now !== null && !low && (before.length > 0 || older !== null);
+  const more = newest !== null && !low && (before.length > 0 || older !== null);
   const free = height - edge - (under.length > 0 ? 40 : 0);
   // The newest picture stands there itself where it has room beside its words and the name.
   const picture = now && now.picture !== null && onPicture ? pictures.get(now.picture) : undefined;
   const high = picture === undefined || !now ? 0 : pictureHigh(free, now.text !== '', scale);
   const spoken = now && (high > 0 ? now.text : textOf(now));
-  const large = now && wordsAt(spoken ?? '', { w: width - 16, h: free - high }, scale, more);
+  const large = newest && wordsAt((film ? film.title : spoken) ?? '', { w: width - 16, h: free - high }, scale, more);
   const bar = large?.bar ?? 0;
   const room = height - edge - bar;
   return (
@@ -120,6 +122,13 @@ export function Titles({ state, dim, sheer, low, width, height, scale, chosen, o
                   ? <Words center lines={1} max={1.5} style={styles.emoji}>{now.text}</Words>
                   : spoken !== '' && <Words kind="bold" center lines={large.lines} max={large.max} style={{ fontSize: large.size, lineHeight: large.line }}><SaidText text={now.text} people={people} onLink={onLink} />{now.picture !== null && high === 0 && <Text style={styles.told}>{`${now.text ? ' ' : ''}${t('chat.picture')}`}</Text>}</Words>}
                 {high > 0 && picture !== undefined && <View style={styles.sent}><ChatPicture uri={picture} name={now.who.name} width={width - 40} height={high - 8} onPress={() => onPicture?.(now)} onLongPress={onChoose && (() => onChoose(now))} /></View>}
+              </Row>
+            )}
+            {film && large && (
+              <Row key={`now-${film.id}`} large room={Infinity} {...rowOf(film, '')}>
+                <Words kind="bold" center lines={1} max={1.6} style={[styles.name, inkOf(film)]}>{pickedWords(film, me)}</Words>
+                <Words center lines={large.lines} max={large.max} style={[styles.film, { fontSize: large.size + 1, lineHeight: large.line }]}>{film.title}</Words>
+                {film.from !== null && <Words kind="small" tone="soft" center lines={1}>{t('chat.from', { time: timeWords(film.from) })}</Words>}
               </Row>
             )}
             {before.map((line, i) => {
@@ -168,6 +177,7 @@ const styles = StyleSheet.create({
   chosen: { backgroundColor: color.raise },
   unseen: { opacity: 0 },
   name: { fontSize: 16, lineHeight: 21 },
+  film: { fontFamily: font.title },
   sent: { alignItems: 'center', paddingTop: 6 },
   told: { color: color.soft, fontFamily: font.text },
   who: { fontFamily: font.bold },

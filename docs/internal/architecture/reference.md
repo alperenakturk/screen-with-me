@@ -314,6 +314,10 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   sends `{t:'ready', ready:false}`; the server (`WaitTracker`) pauses the room as `SYSTEM` and broadcasts the
   `waiting` list. It resumes when everyone is ready or after at most 12 s; the same person cannot make the room wait
   again within 30 s; a manual play/pause/seek cancels the wait (after a jump or another speed the room plays on, 28 Dec 2026); the host can turn it off (`settings.waitForAll`).
+  **Still behind** (card APP18): whoever is not ready when that wait ends, or stops while the room plays, gets `Member.slow` (`markSlow`, at most one change in 5 s a person) until their `ready: true` or an advert; the app shows it, nothing is stored.
+- **First time here** (card APP18; `packages/shared/src/first-visit.ts`, server `metBefore`): a room keeps under `known` a scrambled code of each browser id (the room's salt + the id, never the name) and when it first came, the last 200. In a
+  **saved** room whoever came for the first time within the last 6 hours carries `Member.first`, and `KnockEntry.first` at the door. The room's first evening flags nobody; a room older than this memory (it already has a host) only learns for 30
+  days, or every old friend would be new. It says nothing about who somebody is, and the texts say so. Deleted with the room. Test Lab server: `{ t: 'lab', op: 'known-past' }` = a day later; tests: `first-visit.test.ts`, e2e `first-visit.mjs`, harness `knock`.
   Card SH1 (2): a wait that starts in a video's first `WAIT_REWIND_S` (3 s) pauses at 0:00 (`waitPausePosition`), so
   a slow viewer never makes everyone lose the start.
   System actions arrive with `by.id === SYSTEM_MEMBER_ID`.

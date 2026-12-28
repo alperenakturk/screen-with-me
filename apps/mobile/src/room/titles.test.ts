@@ -7,6 +7,7 @@ import { lastWords, pictureHigh, titlesFit, wordsAt } from './titles.ts';
 const who = (name: string): Member => ({ id: name, name, avatar: 'x', pk: name }) as unknown as Member;
 const said = (id: string, over: object = {}): ChatLine => ({ kind: 'said', id, at: 0, who: who('Sam'), text: id, picture: null, deleted: false, to: null, ...over });
 const came = (id: string): ChatLine => ({ kind: 'came', id, at: 0, who: who('Kim') });
+const opened = (id: string, over: object = {}): ChatLine => ({ kind: 'opened', id, at: 0, who: who('Alex'), item: id, title: `Film ${id}`, from: null, ...over });
 const ids = (lines: readonly ChatLine[]) => lines.map((line) => line.id);
 
 describe('the last words', () => {
@@ -19,6 +20,18 @@ describe('the last words', () => {
     const { now, before } = lastWords([came('1'), came('2'), said('a'), came('3'), came('4')]);
     expect([now?.id, ids(before)]).toEqual(['a', ['4', '2']]);
     expect(lastWords([came('1')])).toEqual({ now: null, before: [came('1')] });
+  });
+
+  it('a video that has just begun has its title there, until somebody speaks', () => {
+    expect(lastWords([said('a'), opened('1')])).toEqual({ now: opened('1'), before: [said('a')] });
+    expect(lastWords([said('a'), opened('1'), came('2')])).toEqual({ now: opened('1'), before: [came('2'), said('a')] });
+    // Only the newest video, and only while nothing was said after it.
+    expect(lastWords([opened('1'), opened('2')])).toEqual({ now: opened('2'), before: [] });
+    const { now, before } = lastWords([opened('1'), said('b')]);
+    expect([now?.id, ids(before)]).toEqual(['b', ['1']]);
+    // Without a title there is nothing to write large.
+    expect(lastWords([said('a'), opened('1', { title: null })]).now?.id).toBe('a');
+    expect(lastWords([said('a'), opened('1'), said('b', { deleted: 'self' })]).now?.id).toBe('1');
   });
 
   it('a deleted message is not shown; no more lines than anybody could see are handed on', () => {

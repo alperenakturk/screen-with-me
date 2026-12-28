@@ -1,6 +1,6 @@
 import type { Member } from '@swm/shared/protocol';
 import { describe, expect, it } from 'vitest';
-import { lineWords, mayOf, mayRemove, noticeWords, noWords, rowWords, stateWords, timeWords } from './words.ts';
+import { lineWords, mayOf, mayRemove, noticeWords, noWords, pickedWords, rowWords, stateWords, timeWords } from './words.ts';
 
 const sam: Member = { id: 'sam', name: 'Sam' };
 
@@ -16,6 +16,11 @@ describe('the words of a room', () => {
       lineWords({ ...at, kind: 'came', who: sam }, 'me'), lineWords({ ...at, kind: 'host', who: sam }, 'sam'), lineWords({ ...at, kind: 'host', who: sam }, 'me'),
       lineWords({ ...opened, who: sam }, 'me'), lineWords({ ...opened, who: sam }, 'sam'), lineWords({ ...opened, who: null }, 'me'), lineWords({ ...opened, who: sam, title: null }, 'me'),
     ]).toEqual(['Sam came in', 'You are the host now', 'Sam is the host now', 'Sam started “Night train”', 'You started “Night train”', 'Next from the queue: “Night train”', 'Sam started a video']);
+  });
+
+  it('says who picked the video over its title', () => {
+    const line = { who: sam };
+    expect([pickedWords(line, 'me'), pickedWords(line, sam.id), pickedWords({ ...line, who: null }, 'me')]).toEqual(['Sam picked this', 'You picked this', 'Next from the queue']);
   });
 
   it('says that a phone was never here, not who it is', () => {

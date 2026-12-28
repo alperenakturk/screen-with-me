@@ -1,1 +1,2 @@
 - Fixed: if somebody jumped in the video while the room was waiting for a friend to load, the room stayed paused until someone pressed play. It now plays on from the new place.
+- New: in a saved room the People tab and the card at the door say "First time here" when the room has never seen that browser or phone.

@@ -1,13 +1,14 @@
 import type { ChatLine } from '../core/room-store.ts';
 
 export type Said = Extract<ChatLine, { kind: 'said' }>;
+type Opened = Extract<ChatLine, { kind: 'opened' }>;
 
 /** No phone shows more lines than this under the large one. */
 const MOST = 12;
 
-/** The chat as subtitles: the newest thing somebody said is the large line; the rest follows, the newest first. */
-export function lastWords(lines: readonly ChatLine[]): { now: Said | null; before: ChatLine[] } {
-  let now: Said | null = null;
+/** The chat as subtitles: the newest thing somebody said is the large line, or the title of a video that began after it; the rest follows, the newest first. */
+export function lastWords(lines: readonly ChatLine[]): { now: Said | Opened | null; before: ChatLine[] } {
+  let now: Said | Opened | null = null;
   const before: ChatLine[] = [];
   for (let i = lines.length - 1; i >= 0 && before.length < MOST; i--) {
     const line = lines[i]!;
@@ -15,7 +16,8 @@ export function lastWords(lines: readonly ChatLine[]): { now: Said | null; befor
       if (line.deleted) continue;
       if (now) before.push(line);
       else now = line;
-    } else if (i === lines.length - 1 || lines[i + 1]!.kind === 'said') before.push(line);
+    } else if (now === null && line.kind === 'opened' && line.title !== null) now = line;
+    else if (i === lines.length - 1 || lines[i + 1]!.kind === 'said') before.push(line);
   }
   return { now, before };
 }

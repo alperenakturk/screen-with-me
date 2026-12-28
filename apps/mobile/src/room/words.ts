@@ -50,6 +50,9 @@ export function noticeWords(notice: Notice, me: string | null): string {
   }
 }
 
+/** Over the large title of a video that has just begun. */
+export const pickedWords = ({ who }: { who: { id: string; name: string } | null }, me: string | null): string => (!who ? t('chat.picked.next') : who.id === me ? t('chat.picked.you') : t('chat.picked', { name: who.name }));
+
 /** A small line between the messages. */
 export function lineWords(line: Exclude<ChatLine, { kind: 'said' }>, me: string | null): string {
   if (line.kind === 'opened') {
