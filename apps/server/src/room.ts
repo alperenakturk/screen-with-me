@@ -69,6 +69,7 @@ import { labOnRequest, labRemembered } from './lab.ts';
 import { PLANT_IDS } from '@swm/shared/games/garden';
 import { RateLimiter } from './rate-limit.ts';
 import { ChatStore } from '@swm/shared/chat-store';
+import { firstHere, isNew, meet, type Known } from '@swm/shared/first-visit';
 import { pickTint } from '@swm/shared/tint';
 import { ChatOwners, canDeleteChat, deletedChat } from '@swm/shared/chat-delete';
 import { ChatReactStore, reactKind } from '@swm/shared/chat-react';
@@ -207,8 +208,10 @@ interface Attachment {
   pk?: string;
   /** Card APP12: the colour of this person's name (`tintFor`). */
   tint?: number;
+  /** Card APP18: this browser's first evening in this saved room (`known`). */
+  first?: true;
   /** R12: waiting at the door for the host (name, avatar, when, and the hello to finish joining with once let in). */
-  knock?: { name: string; avatar?: Avatar; at: number; hello: Extract<ClientMessage, { t: 'hello' }> };
+  knock?: { name: string; avatar?: Avatar; first?: true; at: number; hello: Extract<ClientMessage, { t: 'hello' }> };
   /** Short hash of the connection's IP (set by the Worker): abuse limits only; never stored or sent to clients. */
   ip?: string;
   /** A paired TV: `cid` is its person's (so it is the same person: host rights, kicks, counted once). */
@@ -283,6 +286,7 @@ function memberOf(attachment: Joined): Member {
   if (attachment.table) member.table = attachment.table;
   if (attachment.pk) member.pk = attachment.pk;
   if (attachment.tint !== undefined) member.tint = attachment.tint;
+  if (attachment.first) member.first = true;
   if (attachment.away) member.away = true;
   return member;
 }
@@ -538,6 +542,8 @@ export class Room extends DurableObject<Env> {
   private memberIds: Record<string, { cid: string; at: number }> = {};
   /** Card APP12: person key (`pk`) → the colour of their name. */
   private tints: Record<string, number> = {};
+  /** Card APP18: which browsers have been here (a scrambled code) and when each first came. */
+  private known: Known | null = null;
   /** R11: the salt of this room's person keys (storage `personSalt`, made on first use). */
   private personSalt: string | null = null;
   /** R12: person key → when they were last in (or let in); they pass the door for `ADMIT_TTL_MS` (storage `admitted`). */
@@ -606,6 +612,7 @@ export class Room extends DurableObject<Env> {
       this.tvTokens = (await ctx.storage.get<Record<string, TvToken>>('tvTokens')) ?? {};
       this.memberIds = (await ctx.storage.get<Record<string, { cid: string; at: number }>>('memberIds')) ?? {};
       this.tints = (await ctx.storage.get<Record<string, number>>('tints')) ?? {};
+      this.known = (await ctx.storage.get<Known>('known')) ?? null;
       this.seats = (await ctx.storage.get<typeof this.seats>('seats')) ?? {};
       this.admitted = (await ctx.storage.get<Record<string, number>>('admitted')) ?? {};
       this.roomId = (await ctx.storage.get<string>('roomId')) ?? null;
@@ -952,6 +959,14 @@ export class Room extends DurableObject<Env> {
           // APP3: this room holds an away person's seat 3 s (instead of AWAY_SEAT_MS).
           this.labAwayFast = true;
           await this.ctx.storage.put('labAwayFast', true);
+          return;
+        }
+        if (message.op === 'known-past') {
+          // APP18: this evening was yesterday: whoever comes from now on for the first time is new here.
+          if (!this.known) return;
+          const day = 86_400_000;
+          this.known = { from: this.known.from - day, seen: Object.fromEntries(Object.entries(this.known.seen).map(([code, at]) => [code, at - day])) };
+          await this.ctx.storage.put('known', this.known);
           return;
         }
         if (message.op === 'idle-now' || message.op === 'idle-past') {
@@ -1689,6 +1704,7 @@ export class Room extends DurableObject<Env> {
     this.tvTokens = {};
     this.memberIds = {};
     this.tints = {};
+    this.known = null;
     this.seats = {};
     this.seatIps.clear();
     this.counted = null;
@@ -1750,6 +1766,8 @@ export class Room extends DurableObject<Env> {
     if (key === this.hostKey || this.joined(ws).some((a) => keyOf(a) === key)) return false;
     const seen = this.admitted[key];
     if (seen !== undefined && Date.now() - seen < ADMIT_TTL_MS) return false;
+    // Before the counting below: nothing may come between that and the place at the door.
+    const first = attachment.cid !== undefined && this.settings.saved === true && isNew(this.known, await this.browserCode(attachment), Date.now());
     // BH3: the same browser knocking again (a reload, a dropped network) replaces its older knock: one card per person.
     for (const old of this.openSockets(ws)) {
       const a = old.deserializeAttachment() as Attachment | null;
@@ -1767,7 +1785,7 @@ export class Room extends DurableObject<Env> {
       ws.close(4010, 'knock_busy');
       return true;
     }
-    attachment.knock = { name: hello.name, ...(hello.avatar ? { avatar: hello.avatar } : {}), at: Date.now(), hello };
+    attachment.knock = { name: hello.name, ...(hello.avatar ? { avatar: hello.avatar } : {}), ...(first ? { first } : {}), at: Date.now(), hello };
     ws.serializeAttachment(attachment);
     this.sendKnocks();
     // APP3: somebody at the door is not somebody watching: the idle clock of a room nobody is in goes on.
@@ -1790,7 +1808,7 @@ export class Room extends DurableObject<Env> {
    */
   private sendKnocks(except?: WebSocket): void {
     const waiting = this.knockers(except);
-    const list = waiting.map((a) => ({ id: a.id, name: a.knock!.name, ...(a.knock!.avatar ? { avatar: a.knock!.avatar } : {}) }));
+    const list = waiting.map((a) => ({ id: a.id, name: a.knock!.name, ...(a.knock!.avatar ? { avatar: a.knock!.avatar } : {}), ...(a.knock!.first ? { first: true as const } : {}) }));
     const hostId = this.hostId(except);
     const hostAttachment = this.joined(except).find((a) => a.id === hostId);
     const actingKey = hostAttachment ? keyOf(hostAttachment) : null;
@@ -1861,6 +1879,26 @@ export class Room extends DurableObject<Env> {
     // people (the owner's "alperen" and "alperen 2" in one Chrome), the same name in its tabs / TV stays one.
     const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${this.personSalt}|${keyOf(attachment)}|n:${attachment.name ?? ''}`));
     return [...new Uint8Array(digest).slice(0, 8)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  /** Card APP18: like the person key, but of the browser alone: another name does not make it another one. Never sent to anybody. */
+  private async browserCode(attachment: Attachment): Promise<string> {
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${await this.salt()}|${keyOf(attachment)}|browser`));
+    return [...new Uint8Array(digest).slice(0, 8)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  /** Card APP18: remembers this browser; `false` on its first evening in a saved room that others knew before. */
+  private async metBefore(attachment: Attachment): Promise<boolean> {
+    if (!attachment.cid || attachment.tv) return true;
+    const code = await this.browserCode(attachment);
+    const now = Date.now();
+    // A host before the first entry: the room is older than this memory.
+    const known = meet(this.known, code, now, this.hostKey !== null);
+    if (known !== this.known) {
+      this.known = known;
+      await this.ctx.storage.put('known', known);
+    }
+    return !(this.settings.saved === true && firstHere(known, code, now));
   }
 
   /** Saved recaps live at most `RECAP_MAX_AGE_MS` (90 days): older ones leave storage on load and on each alarm, not
@@ -2405,6 +2443,8 @@ export class Room extends DurableObject<Env> {
     attachment.name = hello.name;
     attachment.pk = await this.personKeyFor(attachment);
     attachment.tint = await this.tintFor(attachment.pk);
+    if (await this.metBefore(attachment)) delete attachment.first;
+    else attachment.first = true;
     attachment.joinedAt ??= Date.now();
     if (hello.avatar) attachment.avatar = hello.avatar;
     else delete attachment.avatar;

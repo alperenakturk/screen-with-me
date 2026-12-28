@@ -9,7 +9,8 @@ import { everyone } from './people.ts';
 export type Notice =
   | { kind: 'lost' }
   /** `more`: how many others stand behind them. */
-  | { kind: 'door'; id: string; name: string; more: number }
+  /** `first`: this saved room has never seen their phone. */
+  | { kind: 'door'; id: string; name: string; more: number; first: boolean }
   /** The phone wants a tap on the video itself before it plays with sound. */
   | { kind: 'sound' }
   /** The video starts for everybody in a moment. */
@@ -37,7 +38,7 @@ export function noticeOf(state: RoomState, lost: boolean, count: Count | null = 
   const { playback, player, last, hostId, me, settings, members } = state;
   if (lost) return { kind: 'lost' };
   const knock = state.knocks[0];
-  if (knock) return { kind: 'door', id: knock.id, name: knock.name, more: state.knocks.length - 1 };
+  if (knock) return { kind: 'door', id: knock.id, name: knock.name, more: state.knocks.length - 1, first: knock.first === true };
   if (count !== null) return { kind: 'count', left: count };
   const film = settings.startsAt;
   const silent = player.blocked && playback?.item != null && !playback.paused;

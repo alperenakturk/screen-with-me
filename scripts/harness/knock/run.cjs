@@ -178,6 +178,62 @@ const check = (ok, label, extra = '') => {
     const text = await phoneHost.evaluate(() => document.querySelector('.confirm-dialog')?.textContent ?? '');
     check(/tap the faces/.test(text) && !/People tab/.test(text), 'QA26: on a phone the kick question points to the faces → People sheet, not a People tab', text);
   }
+  // Card APP18: at the door of a saved room the card says that the room has never seen this browser, and the People tab
+  // says it too. A day later is the lab's (`known-past`): without a lab server only the first evening is looked at.
+  {
+    const saved = `knf${Math.random().toString(36).slice(2, 8)}`;
+    const guest = (name, cid) => {
+      const ws = new WebSocket(`${SITE.replace(/^http/, 'ws')}/api/rooms/${saved}/ws`);
+      const inbox = [];
+      ws.addEventListener('message', (e) => inbox.push(JSON.parse(e.data)));
+      ws.addEventListener('open', () => ws.send(JSON.stringify({ t: 'hello', v: 3, name, cid })));
+      return { ws, inbox, send: (m) => ws.send(JSON.stringify(m)) };
+    };
+    const until = async (test, ms = 8000) => {
+      for (const end = Date.now() + ms; Date.now() < end; await new Promise((r) => setTimeout(r, 100))) if (await test()) return true;
+      return false;
+    };
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    await ctx.addInitScript(() => {
+      localStorage.setItem('tipsSeen', '1');
+      localStorage.setItem('lang', 'en');
+      localStorage.setItem('opt:autoInvite', '0');
+    });
+    const page = await ctx.newPage();
+    await page.goto(`${SITE}/r/${saved}`);
+    await page.fill('#name', 'Alex');
+    await page.click('#name-form button.primary');
+    await page.waitForSelector('.room-title-dot[data-status="open"]', { state: 'attached', timeout: 15000 }).catch(() => {});
+    const robin = guest('Robin', 'knockFirstRobin1');
+    await until(() => page.evaluate(() => document.querySelectorAll('#members .person').length === 2));
+    check(await page.evaluate(() => !document.querySelector('.first-here')), "APP18: on a room's first evening nobody is new");
+    await page.evaluate(() => {
+      document.getElementById('save-name').value = 'Film club';
+      document.getElementById('save-form').requestSubmit();
+      document.getElementById('opt-knock').click();
+    });
+    await until(() => robin.inbox.some((m) => m.t === 'settings' && m.settings.saved && m.settings.knock));
+    robin.send({ t: 'lab', op: 'known-past' });
+    // A server without the lab answers at once; the ping comes after either answer.
+    robin.send({ t: 'ping', c: Date.now() });
+    await until(() => robin.inbox.some((m) => m.t === 'pong'));
+    if (robin.inbox.some((m) => m.t === 'error')) console.log('--   APP18: no lab server, a later evening is not looked at');
+    else {
+      const max = guest('Max', 'knockFirstMax001');
+      await page.waitForSelector('.knock-card', { timeout: 8000 }).catch(() => {});
+      const card = await page.evaluate(() => { const small = document.querySelector('.knock-card .first-here'); return small && { text: small.textContent, why: small.title }; });
+      check(card?.text === 'First time here' && /does not say who/.test(card.why), 'APP18: the card at the door says "First time here"', JSON.stringify(card));
+      if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/first-door.png` });
+      await page.click('.knock-allow');
+      check(await until(() => page.evaluate(() => [...document.querySelectorAll('#members .person')].filter((p) => p.querySelector('.first-here')).map((p) => p.querySelector('.person-name').textContent).join() === 'Max')), 'APP18: in the People tab Max is the only one who is new');
+      await page.evaluate(() => document.querySelector('[data-tab="people"], #tab-people')?.click());
+      const sizes = await page.evaluate(() => { const row = document.querySelector('#members .first-here').closest('.person'); const [name, small] = ['.person-name', '.first-here'].map((s) => row.querySelector(s).getBoundingClientRect()); return { name: Math.round(name.width), under: small.top >= name.bottom - 2, one: Math.round(small.height) }; });
+      check(sizes.name > 20 && sizes.under && sizes.one < 24, 'APP18: it stands under the name, on one line, and leaves the name its room', JSON.stringify(sizes));
+      if (process.env.SHOTS) { await page.screenshot({ path: `${process.env.SHOTS}/first-people.png` }); }
+      max.ws.close();
+    }
+    robin.ws.close();
+  }
   await browser.close();
   console.log(fails ? `\n✗ ${fails} failed` : '\n✓ Ask before letting people in');
   process.exit(fails ? 1 : 0);

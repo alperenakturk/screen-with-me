@@ -1911,7 +1911,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
           'div',
           { class: 'knock-card card', 'data-knock': k.id, role: 'group', 'aria-label': t('knock.asks', { name: k.name }) },
           avatarNode(k.avatar, 'knock-avatar'),
-          el('span', { class: 'knock-text' }, t('knock.asks', { name: k.name })),
+          el('span', { class: 'knock-text' }, t('knock.asks', { name: k.name }), k.first ? el('small', { class: 'first-here', title: t('first.title') }, t('first.here')) : ''),
           el('span', { class: 'knock-actions' }, allow, refuse),
         );
       }),

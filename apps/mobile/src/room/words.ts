@@ -31,7 +31,7 @@ export function timeWords(seconds: number): string {
 export const bothWords = ({ by, more }: { by: { name: string } | null; more: number }): string => (by === null ? t('say.both.mine') : t(more > 0 ? 'say.both.many' : 'say.both', { name: by.name, n: more }));
 
 /** Who stands at the door. */
-export const doorWords = ({ name, more }: { name: string; more: number }): string => t(more > 0 ? 'say.door.more' : 'say.door', { name, n: more });
+export const doorWords = ({ name, more, first }: { name: string; more: number; first?: boolean }): string => t(`say.door${first ? '.first' : ''}${more > 0 ? '.more' : ''}`, { name, n: more });
 
 /** What is said above the chat, in one line. A film time is told on this phone's clock (`onPhone`). */
 export function noticeWords(notice: Notice, me: string | null): string {
@@ -67,6 +67,7 @@ export function lineWords(line: Exclude<ChatLine, { kind: 'said' }>, me: string 
   if (line.kind === 'film') return line.start !== null ? t('say.film', { when: whenWords(line.start, Date.now()) }) : t(line.begun ? 'chat.film.now' : 'chat.film.off');
   if (line.kind === 'party') return t(`chat.party.${line.on ? 'on' : 'off'}${line.who.id === me ? '.you' : ''}`, { name: line.who.name });
   if (line.kind === 'host' && line.who.id === me) return t('chat.host.you');
+  if (line.kind === 'came' && line.who.first) return t('chat.came.first', { name: line.who.name });
   return t(`chat.${line.kind}`, { name: line.who.name });
 }
 
@@ -77,6 +78,7 @@ export function stateWords(member: Member, { waiting, hostId, blocked }: Pick<Ro
   if (member.away) all.push('people.away');
   else if (member.ad) all.push('people.ad');
   else if (member.slow || waiting.includes(member.id)) all.push('people.waiting');
+  if (member.first) all.push('people.first');
   return all.map((key) => t(key)).join(', ');
 }
 

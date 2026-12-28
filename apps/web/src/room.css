@@ -531,6 +531,13 @@
   pointer-events: none;
 }
 
+/* Card APP18: a saved room has never seen this browser or phone. */
+.first-here {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+
 .host-badge.ad-badge {
   font-size: 12px;
   white-space: nowrap;
