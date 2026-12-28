@@ -8,7 +8,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import type { RoomInfo } from '../core/site-api.ts';
 import { others, thereWords } from '../core/who.ts';
 import { getGoal, goIn } from '../go.ts';
-import { mine, rooms, site, useLanguage } from '../phone.ts';
+import { chime, mine, rooms, site, useLanguage } from '../phone.ts';
 import { t } from '../texts/index.ts';
 import { Button, Round } from '../ui/button.tsx';
 import { Face } from '../ui/face.tsx';
@@ -58,10 +58,12 @@ export default function TicketPage() {
     'worklet';
     if (done) gone.value = withTiming(1, { duration: GONE_MS, easing: Easing.out(Easing.quad) }, () => scheduleOnRN(enter));
   };
+  const rip = () => chime('invite_tear');
   // The button tears it too, for whoever does not swipe.
   const tearAway = () => {
     if (torn.value > 0) return;
     from.value = 'left';
+    rip();
     if (still) void enter(); else torn.value = withTiming(1, { duration: TEAR_MS, easing: Easing.inOut(Easing.quad) }, fly);
   };
   const tear = Gesture.Pan().activeOffsetX([-12, 12]).failOffsetY([-24, 24]).hitSlop({ top: 44, left: 24, right: 24 })
@@ -73,8 +75,9 @@ export default function TicketPage() {
     })
     .onEnd(() => {
       if (gone.value > 0) return;
-      if (torn.value < TORN) torn.value = withSpring(0, { damping: 18, overshootClamping: true });
-      else if (still) scheduleOnRN(enter);
+      if (torn.value < TORN) { torn.value = withSpring(0, { damping: 18, overshootClamping: true }); return; }
+      scheduleOnRN(rip);
+      if (still) scheduleOnRN(enter);
       else torn.value = withTiming(1, { duration: 110 }, fly);
     });
   const top = useAnimatedStyle(() => ({ opacity: 1 - gone.value, transform: [{ translateY: gone.value * -80 }, { rotate: `${gone.value * -3}deg` }] }));

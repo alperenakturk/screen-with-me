@@ -1,8 +1,10 @@
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
+import { chimeOf } from '../core/chimes.ts';
 import type { RoomSession } from '../core/room-session.ts';
 import type { RoomState } from '../core/room-store.ts';
+import { chime } from '../phone.ts';
 import { countOf, nextLook, type Count } from './count.ts';
 import { JUMP_MS, jumpOf, type Jump } from './jump.ts';
 import { whoActed } from './people.ts';
@@ -101,6 +103,19 @@ export function useJump(session: RoomSession): Jump | null {
     return () => { stop(); clearTimeout(timer); };
   }, [session]);
   return jump;
+}
+
+/** What happens in the room, as a small sound (card APP21). */
+export function useChimes(session: RoomSession): void {
+  useEffect(() => {
+    let was = session.store.get();
+    return session.store.subscribe(() => {
+      const is = session.store.get();
+      const what = chimeOf(was, is, Date.now() + session.facts().offset);
+      was = is;
+      if (what) chime(what);
+    });
+  }, [session]);
 }
 
 /** The newest reaction of each sender, for as long as it is to be seen. */

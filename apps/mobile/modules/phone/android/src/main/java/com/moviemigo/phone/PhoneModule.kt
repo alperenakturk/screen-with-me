@@ -31,6 +31,8 @@ class PhoneModule : Module() {
     // "Hold a hand": "hum", "beat", or anything else to be still.
     Function("hold") { what: String -> Hand.play(context, what) }
 
+    Function("chime") { name: String, loud: Double -> Chimes.play(context.applicationContext, name, loud.toFloat().coerceIn(0f, 1f)) }
+
     // The held icon, "share", reminders and the widget.
     Function("showOutside") { what: String -> Outside.show(context.applicationContext, what) }
     Function("mayNotify") { NotificationManagerCompat.from(context).areNotificationsEnabled() }

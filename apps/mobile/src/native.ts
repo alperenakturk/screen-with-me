@@ -10,6 +10,7 @@ interface PhonePart {
   mayNotify?(): boolean;
   sharePicture?(view: number, words: string): Promise<void>;
   hold?(what: string): void;
+  chime?(name: string, loud: number): void;
   keepOutOfBackups?(): boolean;
   clearTraces?(): Promise<void>;
 }
@@ -40,6 +41,10 @@ export async function sharePicture(view: number | null, words: string): Promise<
 
 /** "Hold a hand" in this hand (Android): a hum of about a second, one heartbeat, or stillness. */
 export const holdMotor = (what: 'hum' | 'beat' | 'still'): void => { try { part?.hold?.(what); } catch { /* A phone without a motor. */ } };
+
+/** A small sound of the phone's own kind (Android; an iPhone has none of them yet). */
+export const canChime = part?.chime !== undefined;
+export const playChime = (name: string, loud: number): void => { try { part?.chime?.(name, loud); } catch { /* A phone without a loudspeaker. */ } };
 
 /** The pictures of videos that were looked at, and what YouTube's page left on this phone. */
 export async function clearTraces(): Promise<void> { await part?.clearTraces?.(); }

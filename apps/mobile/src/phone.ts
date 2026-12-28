@@ -2,9 +2,10 @@ import { friendlyRoomName } from '@swm/shared/room-id';
 import Constants from 'expo-constants';
 import { getRandomBytes } from 'expo-crypto';
 import { useSyncExternalStore } from 'react';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { storedAppConfig, type Part, type System } from './core/app-config.ts';
 import { createBlocks } from './core/blocks.ts';
+import { createRing, loudOf, type Chime } from './core/chimes.ts';
 import { createDeletion } from './core/deletion.ts';
 import { createEvenings } from './core/evenings.ts';
 import { forgetRooms, letGo } from './core/forget.ts';
@@ -18,10 +19,10 @@ import { savedRooms, type SavedRoom } from './core/saved-rooms.ts';
 import { createSiteApi } from './core/site-api.ts';
 import { createVisits } from './core/visits.ts';
 import { createDesk } from './games/desk.ts';
-import { setHand } from './games/feel.ts';
+import { setHand, type Feel } from './games/feel.ts';
 import { sitAt } from './games/sit.ts';
 import { onHand } from './hand.ts';
-import { clearTraces, showOutside } from './native.ts';
+import { clearTraces, playChime, showOutside } from './native.ts';
 import { getLanguage, onLanguage, setLanguage, t, type Language } from './texts/index.ts';
 
 /** The one place where the app's logic meets this phone. The screens take from here, the logic never does. */
@@ -37,6 +38,14 @@ export const evenings = createEvenings(phoneStore, Date.now);
 export const glow = createGlow(phoneStore);
 /** "Hold a hand" (card APP20): off, nobody's hand is felt here and mine goes to nobody. */
 export const hands = createGlow(phoneStore, 'hands');
+/** The sounds of the foyer (card APP21). */
+export const sounds = createGlow(phoneStore, 'sounds');
+const ring = createRing();
+export function chime(what: Chime): void {
+  const playback = visits.current()?.session.store.get().playback;
+  if (AppState.currentState !== 'active' || !sounds.get() || !ring(what, Date.now())) return;
+  playChime(what, loudOf(what, playback?.item != null && !playback.paused));
+}
 export const site = createSiteApi(ORIGIN, (address, init) => fetch(address, init));
 const identity = () => loadIdentity(phoneSecret, phoneStore, getRandomBytes);
 /** This phone's id for a room. */
@@ -68,7 +77,12 @@ export const swiped = flag('swiped');
 export const unfelt = flag('unfelt');
 /** A board game takes the whole screen, the video rests meanwhile. */
 export const wholeBoard = flag('whole-board');
-setHand((what) => { if (!unfelt.get()) onHand(what); });
+const HEARD: Partial<Record<Feel, Chime>> = { turn: 'your_turn', won: 'win', no: 'error' };
+setHand((what) => {
+  if (!unfelt.get()) onHand(what);
+  const heard = HEARD[what];
+  if (heard) chime(heard);
+});
 
 const LANGUAGE = 'language';
 setLanguage(phoneStore.get(LANGUAGE) === 'tr' ? 'tr' : 'en');
@@ -104,7 +118,7 @@ async function forgetPhoneData(): Promise<void> {
   try {
     // The slow part first, so nobody can write something new between the rest and the end.
     await clearTraces();
-    await forgetPhone(phoneSecret, phoneStore, [rooms, blocks, evenings, glow, hands]);
+    await forgetPhone(phoneSecret, phoneStore, [rooms, blocks, evenings, glow, hands, sounds]);
   } finally {
     chooseLanguage(getLanguage());
   }
@@ -112,6 +126,7 @@ async function forgetPhoneData(): Promise<void> {
 export const deletion = createDeletion({ leave: () => visits.leave(), reach: letGoOfMyRooms, wipe: forgetPhoneData });
 
 export const useGlow = (): boolean => useSyncExternalStore(glow.subscribe, glow.get);
+export const useSounds = (): boolean => useSyncExternalStore(sounds.subscribe, sounds.get);
 export const useHandsOn = (): boolean => useSyncExternalStore(hands.subscribe, hands.get);
 /** Every screen that shows words calls it, so all of them change at once. */
 export const useLanguage = (): Language => useSyncExternalStore(onLanguage, getLanguage);

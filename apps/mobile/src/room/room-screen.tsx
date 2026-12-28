@@ -74,7 +74,7 @@ import { broughtWords, pillOf } from './shorts/pill.ts';
 import { Strip } from './shorts/strip.tsx';
 import { Tools } from './shorts/tools.tsx';
 import { queueLabel, TopBar } from './top-bar.tsx';
-import { useAwake, useAway, useCount, useJump, useLight, useLost, useReactions, useRoom, useToast } from './use-room.ts';
+import { useAwake, useAway, useChimes, useCount, useJump, useLight, useLost, useReactions, useRoom, useToast } from './use-room.ts';
 import { VideoPlace } from './video-place.tsx';
 import { Waiting } from './waiting.tsx';
 import { doorWords, mayOf, noWords } from './words.ts';
@@ -114,6 +114,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   const lost = useLost(state, here);
   const acted = useLight(session);
   const reacted = useReactions(session);
+  useChimes(session);
   const [toast, say] = useToast();
   const handsOn = useHandsOn();
   const [opened, setOpen] = useState<SheetName | null>(null);

@@ -372,6 +372,8 @@ export const en = {
   'settings.me': 'Your name in new rooms',
   'settings.me.here': 'Your name here and in new rooms',
   'settings.ticks': 'Small vibrations when a Short turns and in games',
+  'settings.sounds': 'Sounds',
+  'settings.sounds.body': 'Small ones from a cinema foyer: a ticket, a bell, the curtain. Quieter beside a video, silent when your phone is.',
   'settings.hand': 'Hold hands',
   'settings.hand.body': 'When there are two of you: rest a finger on their face and their phone hums. When you both do, both phones beat together.',
   'hand.hold': '{name}. Hold their face to hold hands',
