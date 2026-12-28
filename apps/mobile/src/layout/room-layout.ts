@@ -226,6 +226,9 @@ function place(input: LayoutInput, bare: boolean): RoomLayout {
  * what there is to say) and the way to the chat. With the chat or a sheet open the video gives way, and the buttons stand
  * under it. Nobody writes here: with a keyboard the video would be lower than YouTube allows. Without room for a column, the video alone.
  */
+/** How wide the chat, a sheet or a question is beside the video of a lying phone, with its 4 dp to the window's edge. */
+export const besideWidth = (width: number, video = FILM_MIN): number => Math.min(between(width * 0.4, 260, 340), width - SIDE.gap - video);
+
 function lying(f: Frame, view: View, typing: boolean, open: boolean): Placed {
   const film = view === 'room';
   const high = f.floor - f.top;
@@ -238,7 +241,7 @@ function lying(f: Frame, view: View, typing: boolean, open: boolean): Placed {
   const width = between(high * ratio, VIDEO_MIN, f.width);
   const only: Placed = { ...base, video: middle((f.width - width) / 2, width) };
   if (typing || high < 240) return only;
-  const beside = Math.min(between(f.width * 0.4, 260, 340), f.width - SIDE.gap - (film ? FILM_MIN : VIDEO_MIN + 2 * (f.button + 16)));
+  const beside = besideWidth(f.width, film ? FILM_MIN : VIDEO_MIN + 2 * (f.button + 16));
   const panel = beside >= SIDE_CHAT ? rect(f.width - beside, f.top + 4, beside - 4, high - 8) : null;
   if (film) return (open && panel && sideChat(f, panel)) || sideWatch(f, panel !== null) || only;
   if (!panel) return only;

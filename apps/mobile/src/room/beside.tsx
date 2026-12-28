@@ -8,6 +8,7 @@ import type { Rect } from '../layout/room-layout.ts';
 import { t } from '../texts/index.ts';
 import { Round } from '../ui/button.tsx';
 import { Face } from '../ui/face.tsx';
+import { Icon } from '../ui/icon.tsx';
 import { color, font } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
 import { unreadBy } from './chat-lines.ts';
@@ -56,12 +57,14 @@ export function Said({ place, line, onPress }: { place: Rect; line: NonNullable<
   );
 }
 
-/** The way to the chat, with how much is new there. */
-export function Opener({ place, count, onPress }: { place: Rect; count: number; onPress(): void }) {
+/** The way to the chat, with how much is new there. `game`: what the row about a game says; a die stands on the button while nothing else is new. */
+export function Opener({ place, count, game, onPress }: { place: Rect; count: number; game: string | null; onPress(): void }) {
+  const label = [t('shorts.chat'), count > 0 ? t('chat.new', { n: count }) : null, game].filter(Boolean).join('. ');
   return (
     <View style={at(place)}>
-      <Round icon="chat" size={place.w} label={count > 0 ? `${t('shorts.chat')}. ${t('chat.new', { n: count })}` : t('shorts.chat')} onPress={onPress} />
+      <Round icon="chat" size={place.w} label={label} onPress={onPress} />
       {count > 0 && <Animated.View key={count} entering={ZoomIn.duration(160)} pointerEvents="none" style={styles.count}><Words kind="smallest" tone="ink" max={1} style={styles.number}>{count > 99 ? '99' : String(count)}</Words></Animated.View>}
+      {count === 0 && game !== null && <Animated.View entering={ZoomIn.duration(160)} pointerEvents="none" style={[styles.count, styles.die]}><Icon name="dice" size={15} tint={color.ink} /></Animated.View>}
     </View>
   );
 }
@@ -103,6 +106,7 @@ const styles = StyleSheet.create({
   who: { fontFamily: font.bold },
   count: { position: 'absolute', right: -3, top: -3, minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, backgroundColor: color.gold, alignItems: 'center', justifyContent: 'center' },
   number: { fontSize: 13, lineHeight: 17 },
+  die: { minWidth: 24, height: 24, borderRadius: 12, paddingHorizontal: 0 },
   column: { alignItems: 'center', justifyContent: 'center', gap: 10 },
   digit: { fontFamily: font.title, fontSize: 64, lineHeight: 70 },
   acts: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 10 },

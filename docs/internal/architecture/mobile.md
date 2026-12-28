@@ -88,6 +88,10 @@ bridge to the player. Screens read `session.store` and call the session; no scre
   "Getting it ready for everyone", then a large 3, 2, 1 on the room's clock, with a light tap of the phone; never on the video, never before a Short. After my own pause it offers "Say why": tea, the door,
   one minute; everybody reads it, and "I'm back" / "Go on" counts 3-2-1. Sending or copying the invitation (`session.invited`) tells the room; the next video then says "Starts when your friend is here" with
   "Start now". With a film time set nothing waits. The ticket says "The video starts when you are in".
+- **A phone lying down** (card APP29; `lying` in `room-layout.ts`, `room/beside.tsx`): the video as large as the window allows, and beside it, never on it, a column: the faces, or the one thing to say with its button
+  (`NoticeBeside`; what can be done comes from `notice-acts.ts`, for the bar under an upright video too), the last words for eight seconds (`Said`), and the way to the chat with how much is new (`Opener`; a die on it: a game waits for me).
+  The chat, every sheet and every question open to the right (`besideWidth`), the video gets smaller (never under 356 × 200) and under it stand the faces and Leave, Add, Queue, Invite. Nobody types lying down: where the message field would be there is
+  one row of reactions and "Turn the phone upright to write". A Short has its chat beside it all the time, the buttons on its left, back and on at its right.
 - **People sit in cinema seats** (`faces.tsx`, `ui/seat.tsx`): up to three in large ones with names, four and five in a row of small ones, from six on faces that
   overlap. `RoomLayout.seats` says how many stand beside each other. **Everybody keeps their seat while they are here** (`people.ts` `seatsOf`, mine is the second), so the light moves, not the
   people. Empty seats show somebody with a plus: the invitation.

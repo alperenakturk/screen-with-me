@@ -414,7 +414,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
         ? <NoticeBeside notice={notice} place={layout.notice} button={layout.button} who={about} session={session} me={me} onAdd={mayAdd ? add : null} onSay={say} />
         : noticeIn(layout.notice, notice))}
       {!bare && layout.said && unread.last && <Said place={layout.said} line={unread.last} onPress={openChat} />}
-      {!bare && layout.opener && <Opener place={layout.opener} count={unread.count} onPress={openChat} />}
+      {!bare && layout.opener && <Opener place={layout.opener} count={unread.count} game={rowWords.mine ? (rowWords.mine.turn ? `${rowWords.mine.title}: ${rowWords.mine.line}` : null) : games ? rowWords.opened?.line ?? null : null} onPress={openChat} />}
       {!bare && layout.reacts && (
         <View style={at(layout.reacts)}>
           {may.react && !lost && <ReactTray key={held?.id ?? 'beside'} columns={4} rows={1} width={layout.reacts.w} look="night" line={held?.name ?? null} party={null} onPick={(emoji) => { if (held) pickForLine(emoji); else session.send({ t: 'react', emoji }); }} />}
