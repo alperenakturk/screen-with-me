@@ -38,7 +38,26 @@ first-hand source found · **general knowledge** = not re-read for this note. No
 Covered elsewhere: 16 KB pages, edge to edge, developer verification, 12 testers, data safety form (`google-play.md`); privacy labels
 (`apple.md`); player rules (`youtube.md`).
 
+### What the app has where (28 Dec 2026, read in the code; the iPhone column has never run anywhere)
+
+| Part | Android | iPhone today | What the iPhone needs |
+|---|---|---|---|
+| Rooms, YouTube, Shorts, chat, queue, picking together, house lights, games | Yes, tried on an emulator | The same code | A Mac or a cloud build; Low Power Mode wants a tap on the video first |
+| Icon held | Newest rooms, "New room" | Nothing | Home screen quick actions, at most 4 |
+| Share a link to the app | Yes, also straight to a room | Nothing | A share extension that keeps the link for the next opening |
+| Reminder before a film | Yes, inexact alarms | The switch is hidden | A local notification |
+| Widget "next film" | Yes | Nothing | A widget extension and an App Group; later maybe a Live Activity |
+| Ticket as a picture | Yes | Shared as words | A picture for the phone's own share sheet |
+| Holding hands | A hum of about a second | Single soft strokes, tied to the finger | Core Haptics for a true hum |
+| Sounds of the foyer | Yes | The switch is hidden | A player that mixes with the film and obeys the silent switch |
+| "Not in backups", leaving no traces | Yes | Written in Swift, never compiled | A first build and a look |
+
+Each missing part is hidden or falls back in `apps/mobile/src/native.ts` and `hand.ts`, so an iPhone build shows no dead button.
+
 ## B. Can be built and tried now on Android
+
+**Built by 28 Dec 2026:** 1, 2, 3, 5, 8 and 9 (cards APP20, APP21, APP30) as our own Kotlin in `apps/mobile/modules/phone`, and 6 in the invite sheet; none
+of the libraries named here was needed. 4 was looked at and left off (`architecture/mobile.md`, "Outside the app"). 7, 10, 11 and 12 are open and have no card.
 
 No account, store or paid service is needed. All need a new native build except the QR invite (6). Versions, dates and licences are from the
 npm registry; "Expo pin" is the version SDK 58 expects. In the order we would build them:
