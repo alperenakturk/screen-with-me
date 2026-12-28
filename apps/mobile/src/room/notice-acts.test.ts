@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Notice } from './notice.ts';
 import { actsOf } from './notice-acts.ts';
 
-const session = { send: vi.fn(() => true), play: vi.fn(), next: vi.fn(), retry: vi.fn() };
+const session = { send: vi.fn(() => true), play: vi.fn(), next: vi.fn(), retry: vi.fn(), jump: vi.fn() };
 const about = { session: session as never, me: 'me', onAdd: null, onSay: vi.fn(), onBoth: vi.fn(), onLater: vi.fn() };
 const press = (notice: unknown, i = 0, over = {}) => actsOf(notice as Notice, { ...about, ...over })[i]!.onPress();
 
@@ -29,6 +29,13 @@ describe('what can be done about a notice', () => {
     press({ ...both, by: null }, 1);
     expect(session.send).toHaveBeenCalledTimes(1);
     expect(about.onBoth).toHaveBeenCalledTimes(2);
+  });
+
+  it('a jump is taken back for everybody, by whoever may steer', () => {
+    const jumped = { kind: 'jumped', by: { id: 's', name: 'Sam' }, from: 100, to: 760, mine: true };
+    press(jumped);
+    expect(session.jump).toHaveBeenLastCalledWith(100);
+    expect(actsOf({ ...jumped, mine: false } as Notice, about)).toEqual([]);
   });
 
   it('a waiting video and a pause with a reason go on with 3-2-1, an ordinary pause at once', () => {

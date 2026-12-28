@@ -4,6 +4,7 @@ import { AppState } from 'react-native';
 import type { RoomSession } from '../core/room-session.ts';
 import type { RoomState } from '../core/room-store.ts';
 import { countOf, nextLook, type Count } from './count.ts';
+import { JUMP_MS, jumpOf, type Jump } from './jump.ts';
 import { whoActed } from './people.ts';
 
 /** So long the line may be gone before it is worth a word. */
@@ -75,6 +76,31 @@ export function useLight(session: RoomSession): string | null {
     return () => { stop(); clearTimeout(timer); };
   }, [session]);
   return lit;
+}
+
+/** The jump whose way back is offered right now. */
+export function useJump(session: RoomSession): Jump | null {
+  const [jump, setJump] = useState<Jump | null>(null);
+  useEffect(() => {
+    let was = session.store.get();
+    let open: Jump | null = null;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const put = (next: Jump | null) => {
+      clearTimeout(timer);
+      setJump(open = next);
+      if (next) timer = setTimeout(() => put(null), JUMP_MS);
+    };
+    const stop = session.store.subscribe(() => {
+      const is = session.store.get();
+      const next = jumpOf(was, is, open, Date.now() + session.facts().offset);
+      // Another video has no way back into the old one.
+      const moved = is.playback?.item?.id !== was.playback?.item?.id;
+      was = is;
+      if (next !== undefined) put(next); else if (moved && open) put(null);
+    });
+    return () => { stop(); clearTimeout(timer); };
+  }, [session]);
+  return jump;
 }
 
 /** The newest reaction of each sender, for as long as it is to be seen. */

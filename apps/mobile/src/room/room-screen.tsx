@@ -71,7 +71,7 @@ import { broughtWords, pillOf } from './shorts/pill.ts';
 import { Strip } from './shorts/strip.tsx';
 import { Tools } from './shorts/tools.tsx';
 import { queueLabel, TopBar } from './top-bar.tsx';
-import { useAwake, useAway, useCount, useLight, useLost, useReactions, useRoom, useToast } from './use-room.ts';
+import { useAwake, useAway, useCount, useJump, useLight, useLost, useReactions, useRoom, useToast } from './use-room.ts';
 import { VideoPlace } from './video-place.tsx';
 import { Waiting } from './waiting.tsx';
 import { doorWords, mayOf, noWords } from './words.ts';
@@ -263,6 +263,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   const [atTable, setAtTable] = useState(false);
   const unread = useNews(me, state.lines, sideways && !reading && !atTable && !(playback?.item != null && isShortMedia(playback.item.media)), place === 'in');
   const count = useCount(session, state);
+  const jump = useJump(session);
   const beat = here && !lost && typeof count === 'number' ? count : null;
   useEffect(() => { if (beat !== null) feel('tick'); }, [beat]);
 
@@ -286,7 +287,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   const mayAdd = may.steer || may.queue;
   const item = playback?.item;
   const short = item != null && isShortMedia(item.media);
-  const notice = noticeOf(state, lost, count, later);
+  const notice = noticeOf(state, lost, count, later, jump);
   const alone = people.length === 1 && !state.lines.some((line) => line.kind === 'said');
   // An upright phone has nothing to read before somebody else is here; the chat opened while lying is folded again.
   if (reading && alone && !sideways) setReading(false);

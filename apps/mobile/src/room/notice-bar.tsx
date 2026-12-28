@@ -27,12 +27,12 @@ export function Left({ at }: { at: number }) {
 }
 
 /** Play on, or say why it stands still: tea, the door, one minute. */
-function Paused({ session, own, wide }: { session: RoomSession; own: boolean; wide: boolean }) {
+function Paused({ session, own }: { session: RoomSession; own: boolean }) {
   const [why, setWhy] = useState(false);
   if (why) return HOLD_WHYS.map((one) => <Button key={one} small look="raise" label={t(`say.why.${one}`)} onPress={() => { session.send({ t: 'hold', why: one }); }} />);
   return (
     <>
-      <Button small icon="play" label={t(own && !wide ? 'say.go' : 'say.play')} say={t('say.play')} onPress={session.play} />
+      <Button small icon="play" label={t(own ? 'say.go' : 'say.play')} say={t('say.play')} onPress={session.play} />
       {own && <Button small look="raise" label={t('say.why')} onPress={() => setWhy(true)} />}
     </>
   );
@@ -65,6 +65,7 @@ export function NoticeBar({ notice, me, session, wide, onAdd, onSay, onBoth, onL
     case 'sound':
     case 'friend':
     case 'held':
+    case 'jumped':
     case 'over': return line(acts);
     case 'count': return (
       <View style={styles.count}>
@@ -75,7 +76,7 @@ export function NoticeBar({ notice, me, session, wide, onAdd, onSay, onBoth, onL
       </View>
     );
     case 'paused': {
-      const buttons = notice.mine && <Paused session={session} own={notice.own} wide={wide} />;
+      const buttons = notice.mine && <Paused session={session} own={notice.own} />;
       // Beside two buttons there is no room for "You paused", and I know it.
       return notice.own && wide ? <View style={styles.line}><View style={styles.buttons}>{buttons}</View></View> : line(buttons);
     }

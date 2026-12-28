@@ -2,6 +2,7 @@ import type { RoomSession } from '../core/room-session.ts';
 import { t } from '../texts/index.ts';
 import type { IconName } from '../ui/icon.tsx';
 import type { Notice } from './notice.ts';
+import { timeWords } from './words.ts';
 
 export interface Act {
   icon: IconName;
@@ -14,7 +15,7 @@ export interface Act {
 }
 
 export interface ActsAbout {
-  session: Pick<RoomSession, 'send' | 'play' | 'next' | 'retry'>;
+  session: Pick<RoomSession, 'send' | 'play' | 'next' | 'retry' | 'jump'>;
   me: string | null;
   /** Without it nobody is asked to add a video. */
   onAdd: (() => void) | null;
@@ -49,6 +50,7 @@ export function actsOf(notice: Notice, { session, me, onAdd, onSay, onBoth, onLa
     }
     case 'friend': return notice.mine ? [{ icon: 'play', label: t('say.friend.now'), quiet: true, onPress: go }] : [];
     case 'held': return notice.mine ? [{ icon: 'play', label: t(notice.by !== null && notice.by.id === me ? 'say.back' : 'say.go'), onPress: go }] : [];
+    case 'jumped': return notice.mine ? [{ icon: 'undo', label: t('say.undo'), say: t('say.undo.say', { time: timeWords(notice.from) }), onPress: () => session.jump(notice.from) }] : [];
     case 'paused': return notice.mine ? [{ icon: 'play', label: t('say.play'), onPress: session.play }] : [];
     case 'film': return notice.mine ? [{ icon: 'play', label: t('say.film.now'), say: t('say.play'), quiet: true, onPress: session.play }] : [];
     case 'over':

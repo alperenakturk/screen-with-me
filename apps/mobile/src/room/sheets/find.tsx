@@ -3,6 +3,7 @@ import type { SearchError, SearchResult } from '@swm/shared/youtube-search';
 import * as Clipboard from 'expo-clipboard';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Image, Linking, Pressable, StyleSheet, View } from 'react-native';
+import { checkVideo } from '../../core/link-check.ts';
 import { readLink, type Found } from '../../core/links.ts';
 import { fits } from '../../core/pour.ts';
 import { isOff, ORIGIN, site } from '../../phone.ts';
@@ -42,11 +43,26 @@ export function Find({ session, state, place, whole, floating, safe, start, stil
   const [busy, setBusy] = useState(false);
   const [why, setWhy] = useState<TextKey | null>(sent?.kind === 'room' ? 'find.room' : sent?.kind === 'other' ? 'find.other' : null);
   const [choice, setChoice] = useState<Choice | null>(sent?.kind === 'video' ? { id: sent.id, short: sent.short, title: null } : null);
+  /** The video of a link that its owner allows on YouTube only. */
+  const [locked, setLocked] = useState<string | null>(null);
   const field = useRef<Input>(null);
   /** Only the newest question's answer counts, and none after the sheet is closed. */
   const turn = useRef(0);
   useEffect(() => () => { turn.current++; }, []);
   const [first] = useState(sent);
+  /** The video of a link, as long as nobody knows its title. */
+  const unnamed = results === null && choice?.title === null ? choice.id : null;
+  useEffect(() => {
+    if (unnamed === null) return;
+    let asked = true;
+    void checkVideo(unnamed, (address) => fetch(address)).then((answer) => {
+      if (!asked) return;
+      if (answer.kind === 'there') setChoice((now) => (now?.id === unnamed ? { ...now, title: answer.title } : now));
+      if (answer.kind === 'locked') setLocked(unnamed);
+      if (answer.kind === 'gone') { setChoice(null); setWhy('find.gone'); }
+    });
+    return () => { asked = false; };
+  }, [unnamed]);
   useEffect(() => { if (first?.kind === 'many' || first?.kind === 'list') void together(first); }, [first]);
 
   async function search(words: string, shorts: boolean, more?: Results) {
@@ -204,7 +220,7 @@ export function Find({ session, state, place, whole, floating, safe, start, stil
             <FaceRow people={people.slice(0, 3)} size={34} edge={color.raise} />
             <View style={styles.grow}>
               <Words kind="smallStrong" lines={1} live>{choice.title ?? t('find.link')}</Words>
-              <Words kind="small" tone="soft" lines={1}>{forWords(people.length)}</Words>
+              {locked === choice.id ? <Words kind="small" tone="soft" lines={3} live>{t('find.locked')}</Words> : <Words kind="small" tone="soft" lines={1}>{forWords(people.length)}</Words>}
             </View>
           </View>
           <View style={styles.row}>
