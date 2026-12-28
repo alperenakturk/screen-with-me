@@ -1,0 +1,1 @@
+- Fixed: a room could end up at speed 1.05× although nobody had changed the speed. It happened on slow phones, when the video was opened again just as it was catching up with the others.
