@@ -88,7 +88,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const project = name.startsWith('@react-native/') ? 'react-native' : /^(@expo\/|expo-)/.test(name) ? 'expo' : null;
     const mit = readFileSync(from(`../node_modules/${project ?? 'react'}/LICENSE`), 'utf8');
     // One that names the licence and its author but brings no text gets the usual words with that name.
-    const byName = () => mit.replace(/Copyright.*/, `Copyright (c) ${String(author?.name ?? author).replace(/\s*<.*/, '')}`);
+    const byName = () => mit.replace(/Copyright.*/, `Copyright (c) ${String(author?.name ?? author).split('<')[0].trim()}`);
     return { name, version, licence: license, text: file ? at(file) : license !== 'MIT' ? null : project ? mit : author ? byName() : null };
   });
   const apache = readFileSync(from('../node_modules/typescript/LICENSE.txt'), 'utf8');
