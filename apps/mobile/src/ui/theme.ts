@@ -45,6 +45,9 @@ export const dim = 0.8;
 /** The light on a face, from its middle (0) to its edge (1): colour and strength (`torch-shape.ts`). */
 export const torch: readonly (readonly [number, string, number])[] = [[0, color.cream, 1], [0.4, '#ffdc92', 0.95], [0.56, color.gold, 0.66], [0.78, color.amber, 0.24], [1, color.amber, 0]];
 
+/** The lights of the house, on while the film stands still: a warm lamp on each wall, and how strong it gets (theme.test.ts). */
+export const house = { lamp: '#ff8a45', light: 0.22 } as const;
+
 /**
  * The party lights: four gels before a warm lamp and the flecks of a mirror ball, after the website's (`ui/party.css`
  * there), clearer because the ground here is bluer. `light` and `fleck`: how strong they get at most (gold is bright by

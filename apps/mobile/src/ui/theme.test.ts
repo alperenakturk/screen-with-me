@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { TINTS } from '@swm/shared/tint';
-import { color, dim, font, names, pairs, party, plain } from './theme.ts';
+import { color, dim, font, house, names, pairs, party, plain } from './theme.ts';
 
 const light = (hex: string) => {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
@@ -45,6 +45,13 @@ describe('theme', () => {
       const ground = over(party[fleck], over(party[gel], color.glow, party.light[gel]), party.fleck);
       expect(contrast(color[text], ground), `${text} on ${gel} and ${fleck}`).toBeGreaterThanOrEqual(4.5);
     }
+  });
+
+  it('keeps the room readable while the lights of the house are on', () => {
+    const over = (top: string, ground: string, share: number) => `#${[1, 3, 5].map((i) => Math.round(parseInt(top.slice(i, i + 2), 16) * share + parseInt(ground.slice(i, i + 2), 16) * (1 - share)).toString(16).padStart(2, '0')).join('')}`;
+    // Where both lamps meet they add up.
+    for (const text of ['cream', 'soft', 'gold'] as const) expect(contrast(color[text], over(house.lamp, over(house.lamp, color.glow, house.light), house.light * 0.3)), text).toBeGreaterThanOrEqual(4.5);
+    for (const name of names) expect(contrast(name, over(house.lamp, color.glow, house.light)), name).toBeGreaterThanOrEqual(4.5);
   });
 
   it('keeps a face’s letter and a name readable while somebody else is in the light', () => {

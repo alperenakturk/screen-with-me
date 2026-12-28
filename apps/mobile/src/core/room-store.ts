@@ -3,6 +3,7 @@ import {
   type BanEntry, type ChatMessage, type ChatReact, type ErrorCode, type KnockEntry, type Member, type Pin, type PinList, type PlaybackAction, type PlaybackState, type QueueChange, type QueueItem,
   type RoomGame, type RoomSettings, type ServerMessage,
 } from '@swm/shared/protocol';
+import type { Both, BothCard } from '@swm/shared/both';
 import type { FeedInfo } from '@swm/shared/feed';
 import type { RoomBlocks } from './blocks.ts';
 
@@ -82,6 +83,10 @@ export interface RoomState {
   /** The page of older messages to ask for (`null` = that is all). */
   older: number | null;
   reacts: ReadonlyMap<string, readonly ChatReact[]>;
+  /** The room chooses a video in secret (`room/both.ts`): the cards, who takes part, and what I said to each (`null`: I do not take part). */
+  both: { round: Both; mine: string | null } | null;
+  /** The card everybody said yes to last; `key` tells two apart. */
+  agreed: { key: number; card: BothCard } | null;
   /** People at the door; only the host gets them. */
   knocks: readonly KnockEntry[];
   /** Whom the host took out, and who may not come back until they are let in again; only the host gets them. */
@@ -103,6 +108,8 @@ export interface RoomStore {
   link(link: LinkState): void;
   player(part: Partial<PlayerState>): void;
   unsent(text: string, to?: string | null): void;
+  /** What I said to a card: the room tells nobody, not even me. */
+  answered(round: string, card: number, yes: boolean): void;
   tell(code: OwnNotice): void;
   /** What somebody said last, oldest first, also when they are blocked: for a report. */
   linesBy(who: Member, count: number): string[];
@@ -119,7 +126,7 @@ const ENDINGS: Partial<Record<ErrorCode, Ended>> = { kicked: 'removed', room_ful
 
 const START: RoomState = {
   link: 'connecting', place: 'joining', ended: null, hostHere: false, me: null, owner: false, hostId: null, members: [], blocked: [], playback: null, last: null,
-  finished: false, queue: [], feed: null, pins: null, settings: { waitForAll: true }, waiting: [], lines: [], pictures: new Map(), older: null, reacts: new Map(), knocks: [], bans: [], tables: [], reactions: [], notice: null, unsent: null,
+  finished: false, queue: [], feed: null, pins: null, settings: { waitForAll: true }, waiting: [], lines: [], pictures: new Map(), older: null, reacts: new Map(), both: null, agreed: null, knocks: [], bans: [], tables: [], reactions: [], notice: null, unsent: null,
   player: { blocked: false, problem: null, over: false, page: 0, moving: null, shows: null },
 };
 
@@ -251,7 +258,7 @@ export function createRoomStore(now: () => number, blocks?: RoomBlocks): RoomSto
         const lines = [...m.chat.map(said), ...kept].sort((a, b) => a.at - b.at).slice(-LINES_MAX);
         return {
           place: 'in', me: m.you, owner: m.owner === true, hostId: m.hostId, members: m.members, playback: m.state, last: null, finished: false, queue: m.queue, feed: m.feed ?? null,
-          settings: m.settings ?? START.settings, waiting: m.waiting ?? [], lines, pins: m.pins ?? null, older: m.chatMore ?? null, knocks: [], bans: [], tables: m.tables ?? (m.game ? [m.game] : []),
+          settings: m.settings ?? START.settings, waiting: m.waiting ?? [], lines, pins: m.pins ?? null, older: m.chatMore ?? null, both: null, knocks: [], bans: [], tables: m.tables ?? (m.game ? [m.game] : []),
         };
       }
       case 'knock-wait': return { place: 'door', hostHere: m.hostHere };
@@ -279,6 +286,7 @@ export function createRoomStore(now: () => number, blocks?: RoomBlocks): RoomSto
       // Only the party lights say who it was.
       case 'settings': return { settings: m.settings, ...withLines([...film(m.settings), ...(m.by && !hides(m.by) ? [{ kind: 'party' as const, id: `line-${++count}`, at: now(), who: m.by, on: m.settings.party === true }] : [])]) };
       case 'waiting': return { waiting: m.ids };
+      case 'both': return { both: m.both && { round: m.both, mine: m.mine ?? null }, ...(m.found ? { agreed: { key: ++count, card: m.found } } : {}) };
       case 'knocks': return { knocks: m.list };
       case 'bans': return { bans: m.bans };
       case 'tables': return { tables: m.tables };
@@ -328,6 +336,11 @@ export function createRoomStore(now: () => number, blocks?: RoomBlocks): RoomSto
       if ((Object.keys(next) as (keyof PlayerState)[]).some((key) => next[key] !== state.player[key])) change({ player: next });
     },
     unsent(text, to = null) { change({ unsent: { key: ++count, text, to } }); },
+    answered(round, card, yes) {
+      const { both } = state;
+      if (!both || both.mine === null || both.round.id !== round || card >= both.mine.length) return;
+      change({ both: { ...both, mine: both.mine.slice(0, card) + (yes ? 'y' : 'n') + both.mine.slice(card + 1) } });
+    },
     tell(code) { change({ notice: { key: ++count, code } }); },
     linesBy(who, count) {
       const theirs = state.lines.filter((l) => l.kind === 'said' && !l.deleted && (l.who.id === who.id || personOf(l.who) === personOf(who)));

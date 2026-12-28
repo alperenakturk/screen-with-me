@@ -1,5 +1,6 @@
 import type { Recap, RecapShow, RecapStatus } from './recap.ts';
 import { isPhotoPose, type PhotoPose, type RecapPhoto } from './recap-photo.ts';
+import { BOTH_MAX, cleanBothCards, type Both, type BothCard } from './both.ts';
 import { cleanRateAnswer, type FilmRate, type RateAnswer } from './film-rate.ts';
 import { cleanHandAt, HAND_OPS, type HandOp, type HandSync } from './hand-sync.ts';
 import { cleanFeedIn, type FeedIn, type FeedInfo } from './feed.ts';
@@ -650,6 +651,10 @@ export type ClientMessage =
   | ({ t: 'rate-answer'; id: string } & RateAnswer)
   /** Card FR1: the host shows the results now (still running) or closes the poll for everyone (results out). */
   | { t: 'rate-end' }
+  /** Card APP17, "Both say yes" (`both.ts`): choose the cards, take part or stop, close it for everyone, answer one card. */
+  | { t: 'both'; op: 'open'; cards: BothCard[] }
+  | { t: 'both'; op: 'join' | 'leave' | 'close'; id: string }
+  | { t: 'both'; op: 'say'; id: string; card: number; yes: boolean }
   /** Card NX2: the hand remote of a film page watched in a window (ready / start together / pause everyone). */
   | { t: 'hand'; op: HandOp; at?: string }
   /** Card CH1: one older page of the room's chat (the number from `welcome.chatMore` or the last `chat-older`). */
@@ -915,6 +920,8 @@ export type ServerMessage =
   | { t: 'recap-photo'; photo: RecapPhoto }
   /** Card FR1: the room's film poll changed (started, someone answered, results out) or closed (`null`). */
   | { t: 'rate'; rate: FilmRate | null }
+  /** Card APP17: the round as everybody may see it, or its end. `mine`: what I said so far, only to me. `found`: the card all of them wanted; the room loads it. */
+  | { t: 'both'; both: Both | null; mine?: string; found?: BothCard }
   /** Card NX2: the hand remote of the film page now in the room changed (`null`: nothing pressed yet). */
   | { t: 'hand'; hand: HandSync | null }
   /** Card CH1: an older page of the chat (oldest first); `more`: the page before it, if any. */
@@ -1375,6 +1382,16 @@ export function parseClientMessage(raw: string): ClientMessage | null {
       if (!(HAND_OPS as readonly unknown[]).includes(m.op)) return null;
       const at = m.op === 'pause' ? cleanHandAt(m.at) : null;
       return at ? { t: 'hand', op: 'pause', at } : { t: 'hand', op: m.op as HandOp };
+    }
+    case 'both': {
+      if (m.op === 'open') {
+        const cards = cleanBothCards(m.cards);
+        return cards ? { t: 'both', op: 'open', cards } : null;
+      }
+      if (!isItemId(m.id)) return null;
+      if (m.op === 'join' || m.op === 'leave' || m.op === 'close') return { t: 'both', op: m.op, id: m.id };
+      return m.op === 'say' && Number.isInteger(m.card) && (m.card as number) >= 0 && (m.card as number) < BOTH_MAX && typeof m.yes === 'boolean'
+        ? { t: 'both', op: 'say', id: m.id, card: m.card as number, yes: m.yes } : null;
     }
     case 'rate-start':
     case 'rate-end':

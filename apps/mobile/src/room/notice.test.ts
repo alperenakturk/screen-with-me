@@ -1,7 +1,7 @@
 import type { Member, PlaybackState } from '@swm/shared/protocol';
 import { describe, expect, it } from 'vitest';
 import { createRoomStore, type RoomState } from '../core/room-store.ts';
-import { noticeOf } from './notice.ts';
+import { noticeOf, waits } from './notice.ts';
 
 const sam: Member = { id: 's', name: 'Sam', avatar: 'detective' };
 const playback = (over: Partial<PlaybackState> = {}): PlaybackState => ({
@@ -15,6 +15,21 @@ describe('what is said above the chat', () => {
     expect(noticeOf(room(), false)).toMatchObject({ kind: 'paused', by: null });
     // Moved while paused: that was not the pause.
     expect(noticeOf(room({ last: { action: 'seek', by: sam } }), false)).toMatchObject({ by: null });
+  });
+
+  it('says that somebody chooses a video with cards, and that mine wait', () => {
+    const round = { id: 'r1', by: 'Sam', cards: [{ id: 'aaaaaaaaaaa', title: 'One' }, { id: 'bbbbbbbbbbb', title: 'Two' }], in: ['s'] };
+    const both = { round, mine: null };
+    expect(noticeOf(room({ both }), false)).toEqual({ kind: 'both', id: 'r1', by: sam, more: 0 });
+    expect(noticeOf(room({ both, playback: playback({ paused: false }) }), false)).toMatchObject({ kind: 'both' });
+    expect(noticeOf(room({ both, playback: null }), false)).toMatchObject({ kind: 'both' });
+    // Not now: then the room says what it says otherwise.
+    expect(noticeOf(room({ both }), false, null, 'r1')).toMatchObject({ kind: 'paused' });
+    expect(noticeOf(room({ both: { round: { ...round, in: ['m', 's'] }, mine: 'y-' } }), false)).toEqual({ kind: 'both', id: 'r1', by: null, more: 0 });
+    expect(noticeOf(room({ both: { round: { ...round, in: ['m', 's'] }, mine: 'yn' } }), false)).toMatchObject({ kind: 'paused' });
+    // A start, a door and a tap for the sound come first.
+    expect(noticeOf(room({ both }), false, 2)).toMatchObject({ kind: 'count' });
+    expect(noticeOf(room({ both, playback: playback({ paused: false }), player: { ...room().player, blocked: true } }), false)).toEqual({ kind: 'sound' });
   });
 
   it('my own pause may get a reason, a friend\'s may not', () => {
@@ -90,5 +105,15 @@ describe('what is said above the chat', () => {
     expect(noticeOf(room({ knocks }), true)).toEqual({ kind: 'lost' });
     expect(noticeOf(room({ knocks }), false)).toEqual({ kind: 'door', id: 'k', name: 'Max', more: 0 });
     expect(noticeOf(room({ knocks: [...knocks, { id: 'p', name: 'Pat' }] }), false)).toMatchObject({ id: 'k', more: 1 });
+  });
+});
+
+describe('a low screen has no place for both the notice and the open table', () => {
+  it('somebody who waits for my answer comes before the table; what the room only tells gives way', () => {
+    expect(waits({ kind: 'lost' })).toBe(true);
+    expect(waits({ kind: 'door', id: 'x', name: 'Alex', more: 0 })).toBe(true);
+    expect(waits({ kind: 'both', id: 'r', by: null, more: 0 })).toBe(true);
+    expect(waits({ kind: 'paused', by: null, mine: true, own: false })).toBe(false);
+    expect(waits(null)).toBe(false);
   });
 });

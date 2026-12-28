@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import { HouseLights } from './house-lights.tsx';
 import { PartyLights } from './party.tsx';
 import { color } from './theme.ts';
 
-/** The dark room every screen of ours stands in. `room`: darker, because a video plays in it. `party`: the room's party lights, or `null`. */
-export function Ground({ room, party = null, children }: { room?: boolean; party?: { dim: boolean } | null; children: ReactNode }) {
+/** The dark room every screen of ours stands in. `room`: darker, because a video plays in it. `party`: the room's party lights, or `null`. `house`: the lamps on the walls and how high they hang. */
+export function Ground({ room, party = null, house, children }: { room?: boolean; party?: { dim: boolean } | null; house?: { on: boolean; y: number }; children: ReactNode }) {
   // In numbers: a drawing at "100%" keeps its old size when a tablet is turned.
   const { width, height } = useWindowDimensions();
   return (
@@ -20,6 +21,7 @@ export function Ground({ room, party = null, children }: { room?: boolean; party
         </Defs>
         <Rect width={width} height={height} fill="url(#ground)" />
       </Svg>
+      {house && <HouseLights {...house} width={width} height={height} />}
       {room && <PartyLights on={party !== null} dim={party?.dim === true} width={width} height={height} />}
       {children}
     </View>

@@ -11,6 +11,7 @@
     "./settings-access": "./src/settings-access.ts",
     "./feed": "./src/feed.ts",
     "./links": "./src/links.ts",
+    "./both": "./src/both.ts",
     "./room-id": "./src/room-id.ts",
     "./themes": "./src/themes.ts",
     "./waiting": "./src/waiting.ts",

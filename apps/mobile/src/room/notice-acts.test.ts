@@ -3,7 +3,7 @@ import type { Notice } from './notice.ts';
 import { actsOf } from './notice-acts.ts';
 
 const session = { send: vi.fn(() => true), play: vi.fn(), next: vi.fn(), retry: vi.fn() };
-const about = { session: session as never, me: 'me', onAdd: null, onSay: vi.fn() };
+const about = { session: session as never, me: 'me', onAdd: null, onSay: vi.fn(), onBoth: vi.fn(), onLater: vi.fn() };
 const press = (notice: unknown, i = 0, over = {}) => actsOf(notice as Notice, { ...about, ...over })[i]!.onPress();
 
 describe('what can be done about a notice', () => {
@@ -16,6 +16,19 @@ describe('what can be done about a notice', () => {
     press(door, 1);
     expect(session.send).toHaveBeenLastCalledWith({ t: 'knock-answer', id: 'k1', allow: true });
     expect(about.onSay).toHaveBeenCalledTimes(1);
+  });
+
+  it('somebody chooses with cards: I join and see them, or say "not now"; my own cards only open', () => {
+    const both = { kind: 'both', id: 'r1', by: { id: 's', name: 'Sam' }, more: 0 };
+    press(both, 0);
+    expect(about.onLater).toHaveBeenLastCalledWith('r1');
+    session.send.mockClear();
+    press(both, 1);
+    expect(session.send).toHaveBeenLastCalledWith({ t: 'both', op: 'join', id: 'r1' });
+    expect(about.onBoth).toHaveBeenCalledTimes(1);
+    press({ ...both, by: null }, 1);
+    expect(session.send).toHaveBeenCalledTimes(1);
+    expect(about.onBoth).toHaveBeenCalledTimes(2);
   });
 
   it('a waiting video and a pause with a reason go on with 3-2-1, an ordinary pause at once', () => {
