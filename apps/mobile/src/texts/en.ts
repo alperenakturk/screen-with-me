@@ -157,6 +157,8 @@ export const en = {
   'shorts.waiting': 'Waiting for {name}',
   'shorts.write': 'Tap to write',
   'shorts.invite': 'Tap to invite somebody',
+  'shorts.over': 'Up next',
+  'shorts.host': 'Only the host moves on here',
   'shorts.hint': 'Swipe up here for the next one',
   'shorts.chat': 'Open the chat',
   'shorts.chat.close': 'Close the chat',

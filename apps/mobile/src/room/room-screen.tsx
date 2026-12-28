@@ -52,8 +52,8 @@ import { Removed } from './sheets/removed.tsx';
 import { Report } from './sheets/report.tsx';
 import type { SheetName, SheetPart } from './sheets/types.ts';
 import { Grip } from './shorts/grip.tsx';
-import { Leaf, Still, useTurning } from './shorts/pager.tsx';
-import { meantBefore, NO_PAGES, pictures, sureBack, turned } from './shorts/pages.ts';
+import { Leaf, Roll, Still, useTurning } from './shorts/pager.tsx';
+import { meantBefore, mover, NO_PAGES, pictures, sureBack, turned } from './shorts/pages.ts';
 import { broughtWords, pillOf } from './shorts/pill.ts';
 import { Strip } from './shorts/strip.tsx';
 import { Tools } from './shorts/tools.tsx';
@@ -202,6 +202,8 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   if (place !== 'in') return <Waiting state={state} session={session} lost={lost} onHome={() => goHome()} />;
 
   const may = mayOf(state);
+  const myself = members.find((m) => m.id === me) ?? null;
+  const brought = mover(pages, myself);
   const mayAdd = may.steer || may.queue;
   const item = playback?.item;
   const short = item != null && isShortMedia(item.media);
@@ -339,6 +341,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
       {!bare && layout.strip && layout.video.w > page.w - 1 && <View style={[styles.black, { height: layout.video.y + layout.video.h }]} />}
       <View key="video" style={player ? [at(player), styles.video] : styles.gone}>
         {player && pictures(pages).map(({ page: number, video }) => <Leaf key={number} page={number} height={player.h} turning={turning}><Still video={video} /></Leaf>)}
+        {player && <Roll pages={pages} me={me} mine={may.steer ? myself : null} waits={state.queue.length > 0} width={player.w} height={player.h} turning={turning} />}
         {player && <Leaf key="player" page={pages.lies} height={player.h} turning={turning}><VideoPlace session={session} state={state} place={player} docked={layout.dock !== null || layout.kind === 'phone'} onAdd={add} /></Leaf>}
       </View>
       {!bare && layout.strip && (
@@ -347,7 +350,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
           strip={layout.strip}
           page={layout.video.h}
           at={pages.at}
-          pill={pillOf(state, { notice: notice?.kind === 'film' ? { ...notice, at: onPhone(session, notice.at) } : notice, brought: pages.brought, people, reaction: [...reacted.values()].at(-1) ?? null, ...rowWords })}
+          pill={pillOf(state, { notice: notice?.kind === 'film' ? { ...notice, at: onPhone(session, notice.at) } : notice, brought, people, reaction: [...reacted.values()].at(-1) ?? null, ...rowWords })}
           people={people}
           me={me}
           lit={lit}
@@ -383,7 +386,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
           <Faces layout={layout} people={people} me={me} lit={lit} waiting={state.waiting} reactions={reactions} seating={seating} onPress={() => show('people')} onInvite={lost ? null : () => show('invite')} />
         </View>
       )}
-      {!bare && short && <Tools layout={layout} next={state.queue.length > 0} words={broughtWords(pages.brought, me, true)} onTurn={turn} onAdd={mayAdd ? add : null} />}
+      {!bare && short && <Tools layout={layout} next={state.queue.length > 0} words={broughtWords(brought, me, true)} onTurn={turn} onAdd={mayAdd ? add : null} />}
       {!bare && layout.grip && !short && <Fold place={layout.grip} onPress={() => { setHeld(null); setReading(false); }} />}
       {!bare && layout.grip && short && <Grip place={layout.grip} onClose={() => { Keyboard.dismiss(); setHeld(null); setChoosing(false); setChatting(false); }} />}
       {!bare && layout.dock && (

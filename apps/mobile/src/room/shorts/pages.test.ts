@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { QueueItem } from '@swm/shared/protocol';
 import type { RoomState, Way } from '../../core/room-store.ts';
-import { meantBefore, NO_PAGES, pictures, sureBack, swipeOf, turned, type Pages } from './pages.ts';
+import { meantBefore, mover, NO_PAGES, pictures, seams, sureBack, swipeOf, turned, type Pages } from './pages.ts';
 
 const short = (n: number): QueueItem => ({ id: `i${n}`, title: null, by: 'Sam', media: { kind: 'youtube', id: `video-000${String(n).padStart(2, '0')}`, short: true } });
 const long = (n: number): QueueItem => ({ ...short(n), media: { kind: 'youtube', id: `video-000${String(n).padStart(2, '0')}` } });
@@ -73,6 +73,17 @@ describe('turning pages', () => {
     expect(pictures(pages)).toEqual([{ page: pages.here, video: video(1) }]);
   });
 
+  it('my move from a Short to a film: the page has turned, so the film comes by a jump and does not slide back', () => {
+    const first = walk(room(short(1), null, null, [long(2)]));
+    const away = turned(first, room(short(1), 'next', null, [long(2)]));
+    expect(steps(away, first)).toEqual([1, 0]);
+    const film = turned(away, room(long(2)));
+    expect(Math.abs(film.at - away.at)).toBeGreaterThan(1);
+    expect([film.here, film.lies]).toEqual([film.at, film.at]);
+    // Somebody else's move: the window has not moved, and nothing does.
+    expect(turned(first, room(long(2))).at).toBe(first.at);
+  });
+
   it('the player stays where it is until it has let go of the video before', () => {
     const showing = (state: RoomState, n: number | null, problem: string | null = null) => ({ ...state, player: { ...state.player, shows: n && video(n), problem } }) as RoomState;
     const first = walk(showing(room(short(1)), 1));
@@ -112,6 +123,60 @@ describe('turning pages', () => {
     expect(turned(pages, room(short(1)))).toBe(pages);
     const none = walk(room(null));
     expect(turned(none, room(null))).toBe(none);
+  });
+});
+
+describe('the roll: between two Shorts stands who went across', () => {
+  const me = { id: 'me', name: 'Alex' };
+  const load = { action: 'load', by: sam } as const;
+  const go = (by: typeof sam | null) => ({ action: 'next', by }) as RoomState['last'];
+  /** Over the window's page and under it, in the short words of the test: "sam next". */
+  const said = (pages: Pages, turns: boolean, mine: typeof me | null = me, waits = pages.ahead !== null) => {
+    const all = seams(pages, turns, mine, waits);
+    expect(all.map(({ page }) => page)).toEqual([pages.at, pages.at + 1]);
+    return all.map(({ who }) => (who && typeof who === 'object' ? `${who.by.id} ${who.how}` : who));
+  };
+  const first = walk(room(short(1), null, null, [short(2), short(3)]));
+
+  it('at rest: what my finger would do, on the side where something is known to lie', () => {
+    expect(said(first, false)).toEqual([null, 'me next']);
+    const second = turned(first, room(short(2), null, go(sam), [short(3)]));
+    expect(said(second, false)).toEqual(['me prev', 'me next']);
+    expect(said(turned(first, room(short(2), null, go(sam))), false)).toEqual(['me prev', null]);
+    // A film that waits has no picture, but my swipe goes to it all the same.
+    expect(said(walk(room(short(1), null, null, [long(2)])), false, me, true)).toEqual([null, 'me next']);
+    // Only the host may move the room.
+    expect(said(second, false, null)).toEqual(['host', 'host']);
+    expect(said(first, false, null, false)).toEqual([null, null]);
+  });
+
+  it('somebody else goes on, picks one or goes back: their name on the strip that goes by', () => {
+    const on = turned(first, room(short(2), null, go(sam), [short(3)]));
+    expect(said(on, true)).toEqual(['sam next', 'me next']);
+    expect(said(turned(first, room(short(3), null, load)), true)).toEqual(['sam pick', null]);
+    expect(said(turned(on, room(short(1), null, load, [short(2)])), true)).toEqual([null, 'sam prev']);
+    // Whoever may not move the room reads it too.
+    expect(said(on, true, null)).toEqual(['sam next', 'host']);
+  });
+
+  it('my own move says so at once, not only when the room has answered', () => {
+    const on = turned(first, room(short(2), null, go(sam), [short(3)]));
+    const away = turned(on, room(short(2), 'next', go(sam), [short(3)]));
+    expect(said(away, true)[0]).toBe('me next');
+    // The words under the video come from the same place, so both change together.
+    expect([mover(on, me), mover(away, me)]).toEqual([{ by: sam, how: 'next' }, { by: me, how: 'next' }]);
+    expect(said(turned(away, room(short(3), 'next', go(me))), true)[0]).toBe('me next');
+    const back = turned(on, room(short(2), 'prev', go(sam), [short(3)]));
+    expect(said(back, true)[1]).toBe('me prev');
+    expect(said(turned(back, room(short(1), 'prev', { action: 'load', by: me })), true)[1]).toBe('me prev');
+  });
+
+  it('a Short that was over: nobody went, nobody is named', () => {
+    expect(said(turned(first, room(short(2), null, go(null), [short(3)])), true)).toEqual(['over', 'me next']);
+  });
+
+  it('beside a film there is no roll', () => {
+    expect(seams(walk(room(long(1), null, null, [short(2)])), false, me, true)).toEqual([]);
   });
 });
 

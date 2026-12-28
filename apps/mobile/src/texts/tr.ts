@@ -158,6 +158,8 @@ export const tr: Record<TextKey, string> = {
   'shorts.waiting': '{name} bekleniyor',
   'shorts.write': 'Yazmak için dokun',
   'shorts.invite': 'Davet etmek için dokun',
+  'shorts.over': 'Sıradaki',
+  'shorts.host': 'Burada sadece yönetici geçer',
   'shorts.hint': 'Sonraki için burada yukarı kaydır',
   'shorts.chat': 'Sohbeti aç',
   'shorts.chat.close': 'Sohbeti kapat',
