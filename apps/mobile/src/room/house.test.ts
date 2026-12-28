@@ -11,6 +11,11 @@ const room = (over: Partial<RoomState> = {}): RoomState => ({ ...createRoomStore
 const hold = (why: string) => room({ playback: playback({ hold: { why, by: 'Sam' } } as Partial<PlaybackState>) });
 
 describe('the lights of the house', () => {
+  it('stay as they are while somebody chooses a video with cards', () => {
+    const both = { round: { id: 'r1', by: 'Sam', cards: [], in: ['s'] }, mine: '--' };
+    expect(houseLit(room({ both }), false, null)).toBe(houseLit(room(), false, null));
+  });
+
   it('come on when somebody pauses, says why, or the film is over or still to come', () => {
     expect(houseLit(room(), false, null)).toBe(true);
     expect(houseLit(hold('tea'), false, null)).toBe(true);

@@ -937,6 +937,20 @@ describe('what I write', () => {
   });
 });
 
+describe('choosing a video together', () => {
+  it('my yes goes to the room and is kept here; without a line it is not', () => {
+    start();
+    line.says(welcome(playing(null)));
+    line.says({ t: 'both', both: { id: 'r1', by: 'Sam', cards: [{ id: A, title: 'One' }, { id: B, title: 'Two' }], in: ['a', 's'] }, mine: '--' });
+    expect(session.answer(0, true)).toBe(true);
+    expect(line.sent.at(-1)).toEqual({ t: 'both', op: 'say', id: 'r1', card: 0, yes: true });
+    expect(session.store.get().both?.mine).toBe('y-');
+    line.open = false;
+    expect(session.answer(1, true)).toBe(false);
+    expect(session.store.get().both?.mine).toBe('y-');
+  });
+});
+
 describe('another name', () => {
   it('is said to the room and kept for every later line, also while there is none', async () => {
     await watching();

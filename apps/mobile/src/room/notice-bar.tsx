@@ -12,7 +12,7 @@ import type { Notice } from './notice.ts';
 import { actsOf } from './notice-acts.ts';
 import { noticeWords } from './words.ts';
 
-export interface NoticeBarProps { notice: Notice; me: string | null; session: RoomSession; wide: boolean; /** Without it nobody is asked to add a video. */ onAdd: (() => void) | null; onSay(words: string): void }
+export interface NoticeBarProps { notice: Notice; me: string | null; session: RoomSession; wide: boolean; /** Without it nobody is asked to add a video. */ onAdd: (() => void) | null; onSay(words: string): void; onBoth(): void; onLater(round: string): void }
 
 /** What is left until the film; it counts by itself, and a screen reader is not told every second. */
 export function Left({ at }: { at: number }) {
@@ -39,7 +39,7 @@ function Paused({ session, own, wide }: { session: RoomSession; own: boolean; wi
 }
 
 /** The one thing to say right now, between video and faces, with what can be done about it. */
-export function NoticeBar({ notice, me, session, wide, onAdd, onSay }: NoticeBarProps) {
+export function NoticeBar({ notice, me, session, wide, onAdd, onSay, onBoth, onLater }: NoticeBarProps) {
   if (notice.kind === 'lost') {
     return (
       <View style={styles.card}>
@@ -49,9 +49,9 @@ export function NoticeBar({ notice, me, session, wide, onAdd, onSay }: NoticeBar
       </View>
     );
   }
-  const acts = actsOf(notice, { session, me, onAdd, onSay }).map(({ icon, label, say, quiet, onPress }) => (
+  const acts = actsOf(notice, { session, me, onAdd, onSay, onBoth, onLater }).map(({ icon, label, say, quiet, onPress }) => (
     // "No" and "Let them in" say enough; the others have their drawing too.
-    <Button key={icon} small {...(quiet ? { look: 'raise' as const } : {})} {...(notice.kind === 'door' ? {} : { icon })} label={label} {...(say ? { say } : {})} onPress={onPress} />
+    <Button key={icon} small {...(quiet ? { look: 'raise' as const } : {})} {...(notice.kind === 'door' || notice.kind === 'both' ? {} : { icon })} label={label} {...(say ? { say } : {})} onPress={onPress} />
   ));
   const line = (buttons: React.ReactNode) => (
     <View style={[styles.line, !wide && styles.stack]}>
@@ -61,6 +61,7 @@ export function NoticeBar({ notice, me, session, wide, onAdd, onSay }: NoticeBar
   );
   switch (notice.kind) {
     case 'door':
+    case 'both':
     case 'sound':
     case 'friend':
     case 'held':

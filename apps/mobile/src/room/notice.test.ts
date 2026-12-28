@@ -17,6 +17,21 @@ describe('what is said above the chat', () => {
     expect(noticeOf(room({ last: { action: 'seek', by: sam } }), false)).toMatchObject({ by: null });
   });
 
+  it('says that somebody chooses a video with cards, and that mine wait', () => {
+    const round = { id: 'r1', by: 'Sam', cards: [{ id: 'aaaaaaaaaaa', title: 'One' }, { id: 'bbbbbbbbbbb', title: 'Two' }], in: ['s'] };
+    const both = { round, mine: null };
+    expect(noticeOf(room({ both }), false)).toEqual({ kind: 'both', id: 'r1', by: sam, more: 0 });
+    expect(noticeOf(room({ both, playback: playback({ paused: false }) }), false)).toMatchObject({ kind: 'both' });
+    expect(noticeOf(room({ both, playback: null }), false)).toMatchObject({ kind: 'both' });
+    // Not now: then the room says what it says otherwise.
+    expect(noticeOf(room({ both }), false, null, 'r1')).toMatchObject({ kind: 'paused' });
+    expect(noticeOf(room({ both: { round: { ...round, in: ['m', 's'] }, mine: 'y-' } }), false)).toEqual({ kind: 'both', id: 'r1', by: null, more: 0 });
+    expect(noticeOf(room({ both: { round: { ...round, in: ['m', 's'] }, mine: 'yn' } }), false)).toMatchObject({ kind: 'paused' });
+    // A start, a door and a tap for the sound come first.
+    expect(noticeOf(room({ both }), false, 2)).toMatchObject({ kind: 'count' });
+    expect(noticeOf(room({ both, playback: playback({ paused: false }), player: { ...room().player, blocked: true } }), false)).toEqual({ kind: 'sound' });
+  });
+
   it('my own pause may get a reason, a friend\'s may not', () => {
     const me: Member = { id: 'm', name: 'Kim', avatar: 'chef' };
     expect(noticeOf(room({ last: { action: 'pause', by: me } }), false)).toMatchObject({ kind: 'paused', own: true });

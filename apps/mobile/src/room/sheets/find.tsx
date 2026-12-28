@@ -22,9 +22,9 @@ import type { SheetPart } from './types.ts';
 interface Choice { id: string; short: boolean; title: string | null }
 interface Results { words: string; short: boolean; items: readonly SearchResult[]; next: string | null }
 
-const WHY: Record<SearchError, TextKey> = { quota: 'find.quota', off: 'find.failed', busy: 'find.busy', failed: 'find.failed' };
+export const WHY: Record<SearchError, TextKey> = { quota: 'find.quota', off: 'find.failed', busy: 'find.busy', failed: 'find.failed' };
 /** For whoever does not know what to watch. The same words for everybody: the site remembers their answers, so they cost its search next to nothing. */
-const IDEAS = ['find.idea.party', 'find.idea.karaoke', 'find.idea.standup', 'find.idea.animals', 'find.idea.shortfilm', 'find.idea.calm'] as const satisfies readonly TextKey[];
+export const IDEAS = ['find.idea.party', 'find.idea.karaoke', 'find.idea.standup', 'find.idea.animals', 'find.idea.shortfilm', 'find.idea.calm'] as const satisfies readonly TextKey[];
 const forWords = (n: number) => (n <= 1 ? t('find.for.one') : n === 2 ? t('find.for.two') : t('find.for.many', { n }));
 
 /** One field for words and links. Searching costs the site a part of its day, so it starts only when somebody asks for it. */
@@ -155,7 +155,7 @@ export function Find({ session, state, place, whole, floating, safe, start, stil
         </>
       )}
     >
-      <AddTabs now="find" whole={whole} onOpen={onOpen} />
+      <AddTabs now="find" both={may.steer || state.both !== null} whole={whole} onOpen={onOpen} />
       {!low && top}
       <FlatList
         key={columns}
@@ -224,7 +224,7 @@ export function Find({ session, state, place, whole, floating, safe, start, stil
 const open = (address: string) => void Linking.openURL(address).catch(() => {});
 
 /** Whose results these are, with YouTube's own logo and terms. The clear space around the logo is inside the picture, as YouTube asks. */
-const Source = () => (
+export const Source = () => (
   <View style={styles.source}>
     <Pressable accessibilityRole="link" accessibilityLabel="YouTube" onPress={() => open('https://www.youtube.com')}>
       <Image source={require('../../../assets/brand/youtube.png')} style={styles.logo} fadeDuration={0} />

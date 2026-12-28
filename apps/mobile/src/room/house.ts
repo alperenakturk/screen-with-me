@@ -7,6 +7,6 @@ import { noticeOf } from './notice.ts';
  * video loads or the room waits for somebody: that is not a pause, and it can come and go within a second.
  */
 export function houseLit(state: RoomState, lost: boolean, count: Count | null): boolean {
-  const kind = noticeOf({ ...state, knocks: [] }, lost, count)?.kind;
+  const kind = noticeOf({ ...state, knocks: [], both: null }, lost, count)?.kind;
   return kind === 'paused' || kind === 'held' || kind === 'over' || kind === 'film';
 }

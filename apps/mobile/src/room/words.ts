@@ -27,6 +27,9 @@ export function timeWords(seconds: number): string {
   return h > 0 ? `${h}:${two(m)}:${two(s)}` : `${m}:${two(s)}`;
 }
 
+/** Who chooses a video with cards; nobody is named when I do already. */
+export const bothWords = ({ by, more }: { by: { name: string } | null; more: number }): string => (by === null ? t('say.both.mine') : t(more > 0 ? 'say.both.many' : 'say.both', { name: by.name, n: more }));
+
 /** Who stands at the door. */
 export const doorWords = ({ name, more }: { name: string; more: number }): string => t(more > 0 ? 'say.door.more' : 'say.door', { name, n: more });
 
@@ -37,6 +40,7 @@ export function noticeWords(notice: Notice, me: string | null): string {
     case 'door': return doorWords(notice);
     case 'sound': return t('say.sound');
     case 'count': return t(notice.left === 'load' ? 'say.count.load' : 'say.count');
+    case 'both': return bothWords(notice);
     case 'friend': return t('say.friend');
     case 'held': return notice.by !== null && notice.by.id === me ? t(`say.held.${notice.why}.you`) : t(`say.held.${notice.why}`, { name: notice.name });
     case 'paused': return !notice.by ? t('say.paused.room') : notice.by.id === me ? t('say.paused.you') : t('say.paused', { name: notice.by.name });

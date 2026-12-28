@@ -1,5 +1,6 @@
 import type { HoldWhy, Member } from '@swm/shared/protocol';
 import type { RoomState } from '../core/room-store.ts';
+import { bothView } from './both.ts';
 import type { Count } from './count.ts';
 
 /** The one thing said above the chat. Only the most urgent one: a second one waits until the first is done. */
@@ -11,6 +12,8 @@ export type Notice =
   | { kind: 'sound' }
   /** The video starts for everybody in a moment. */
   | { kind: 'count'; left: Count }
+  /** Somebody (and `more` others) chooses a video with cards, and I can too. `by`: `null` = I do already, and cards of mine have no answer. */
+  | { kind: 'both'; id: string; by: Member | null; more: number }
   /** A new video stands ready until the friend I have invited is in. */
   | { kind: 'friend'; mine: boolean }
   /** Somebody said why the room stands still. `by`: `null` = not known here any more; the name still is. */
@@ -22,14 +25,20 @@ export type Notice =
   /** The video ended and the room does not go on by itself. */
   | { kind: 'over'; next: boolean; mine: boolean };
 
-/** `lost`: the line has been gone for longer than a moment. */
-export function noticeOf(state: RoomState, lost: boolean, count: Count | null = null): Notice | null {
+/** `lost`: the line has been gone for longer than a moment. `later`: the round I do not want to choose in. */
+export function noticeOf(state: RoomState, lost: boolean, count: Count | null = null, later: string | null = null): Notice | null {
   const { playback, player, last, hostId, me, settings, members } = state;
   if (lost) return { kind: 'lost' };
   const knock = state.knocks[0];
   if (knock) return { kind: 'door', id: knock.id, name: knock.name, more: state.knocks.length - 1 };
   if (count !== null) return { kind: 'count', left: count };
   const film = settings.startsAt;
+  const silent = player.blocked && playback?.item != null && !playback.paused;
+  if (state.both && state.both.round.id !== later && !silent) {
+    const view = bothView(state);
+    if (view.kind === 'join') return { kind: 'both', id: state.both.round.id, by: view.who[0]!, more: view.who.length - 1 };
+    if (view.kind === 'cards') return { kind: 'both', id: state.both.round.id, by: null, more: 0 };
+  }
   if (!playback?.item) return film === undefined ? null : { kind: 'film', at: film, mine: false };
   const mine = settings.hostOnly !== true || hostId === me;
   if (player.over || state.finished) return { kind: 'over', next: state.queue.length > 0, mine };

@@ -19,10 +19,14 @@ export interface ActsAbout {
   /** Without it nobody is asked to add a video. */
   onAdd: (() => void) | null;
   onSay(words: string): void;
+  /** To the cards of "Pick together". */
+  onBoth(): void;
+  /** Not in this round. */
+  onLater(round: string): void;
 }
 
 /** What can be done about a notice: the same buttons under the video and beside it. */
-export function actsOf(notice: Notice, { session, me, onAdd, onSay }: ActsAbout): Act[] {
+export function actsOf(notice: Notice, { session, me, onAdd, onSay, onBoth, onLater }: ActsAbout): Act[] {
   const go = () => { session.send({ t: 'go' }); };
   switch (notice.kind) {
     case 'lost': return [{ icon: 'again', label: t('say.lost.now'), onPress: session.retry }];
@@ -33,6 +37,14 @@ export function actsOf(notice: Notice, { session, me, onAdd, onSay }: ActsAbout)
       return [
         { icon: 'x', label: t('say.door.no'), say: say(t('say.door.no')), quiet: true, onPress: () => answer(false) },
         { icon: 'check', label: t('say.door.yes'), say: say(t('say.door.yes')), onPress: () => answer(true) },
+      ];
+    }
+    case 'both': {
+      const { id, by } = notice;
+      const join = () => { if (by === null || session.send({ t: 'both', op: 'join', id })) onBoth(); };
+      return [
+        { icon: 'x', label: t('both.later'), quiet: true, onPress: () => onLater(id) },
+        { icon: 'check', label: t(by === null ? 'say.go' : 'both.join'), onPress: join },
       ];
     }
     case 'friend': return notice.mine ? [{ icon: 'play', label: t('say.friend.now'), quiet: true, onPress: go }] : [];

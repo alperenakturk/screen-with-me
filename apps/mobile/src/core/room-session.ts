@@ -53,6 +53,8 @@ export interface RoomSession {
   play(): void;
   /** An invitation is on its way: the next video waits for the friend. */
   invited(): void;
+  /** Yes or no to a card of "Pick together"; it can be changed. `false`: nothing was sent. */
+  answer(card: number, yes: boolean): boolean;
   /** On, for everyone. The video here stops at once; without an answer from the room it soon plays on. `false`: nothing was sent. */
   next(): boolean;
   /** Back. The room says nothing where there is nothing to go back to: unless I am `sure`, the video plays on until it answers. */
@@ -376,6 +378,12 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
       const over = finished || (length > 0 && playback.position >= length - 1);
       // The room first: everybody starts at the same moment, however long this phone needs to load.
       line.send({ t: 'play', position: over ? 0 : playback.position, at: clock.now() });
+    },
+    answer(card, yes) {
+      const id = store.get().both?.round.id;
+      if (gone || !id || !line.send({ t: 'both', op: 'say', id, card, yes })) return false;
+      store.answered(id, card, yes);
+      return true;
     },
     invited() {
       // A film time is a start of its own.

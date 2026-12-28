@@ -12,7 +12,7 @@ export function Games({ desk, state, place, whole, floating, safe, still, onClos
   const { steer, queue } = mayOf(state);
   return (
     <Sheet title={t('add.play')} place={place} whole={whole} floating={floating} safe={safe} still={still} onClose={onClose}>
-      {(steer || queue) && <AddTabs now="games" whole={whole} onOpen={onOpen} />}
+      {(steer || queue) && <AddTabs now="games" both={steer || state.both !== null} whole={whole} onOpen={onOpen} />}
       <Hall tables={state.tables} members={state.members} width={place.w} busy={opening} onStart={desk.start} onJoin={desk.join} />
     </Sheet>
   );

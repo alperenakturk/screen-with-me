@@ -275,6 +275,35 @@ describe('the rest', () => {
   });
 });
 
+describe('choosing a video together', () => {
+  const round = { id: 'r1', by: 'Sam', cards: [{ id: 'aaaaaaaaaaa', title: 'One' }, { id: 'bbbbbbbbbbb', title: 'Two' }], in: ['s'] };
+  beforeEach(() => store.receive(welcome()));
+
+  it('keeps the round and what I said, which the room does not repeat', () => {
+    store.receive({ t: 'both', both: round });
+    expect(store.get().both).toEqual({ round, mine: null });
+    store.receive({ t: 'both', both: { ...round, in: ['s', 'a'] }, mine: '--' });
+    store.answered('r1', 1, true);
+    expect(store.get().both?.mine).toBe('-y');
+    store.answered('r1', 1, false);
+    store.answered('another', 0, true);
+    store.answered('r1', 7, true);
+    expect(store.get().both?.mine).toBe('-n');
+  });
+
+  it('is over with the card everybody wanted, and with a new line until the room says it again', () => {
+    store.receive({ t: 'both', both: round, mine: '--' });
+    store.receive({ t: 'both', both: null, found: round.cards[1]! });
+    expect(store.get()).toMatchObject({ both: null, agreed: { card: round.cards[1] } });
+    const first = store.get().agreed!.key;
+    store.receive({ t: 'both', both: null, found: round.cards[1]! });
+    expect(store.get().agreed!.key).not.toBe(first);
+    store.receive({ t: 'both', both: round, mine: '--' });
+    store.receive(welcome());
+    expect(store.get().both).toBeNull();
+  });
+});
+
 describe('people I blocked', () => {
   const plain = () => { const data = new Map<string, string>(); return { get: (k: string) => data.get(k) ?? null, set: (k: string, v: string) => void data.set(k, v), clear: () => data.clear() }; };
   const setup = () => {

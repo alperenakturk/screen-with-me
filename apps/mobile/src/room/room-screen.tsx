@@ -57,6 +57,7 @@ import { Games } from './sheets/games.tsx';
 import { Film } from './sheets/film.tsx';
 import { Invite, shareTicket } from './sheets/invite.tsx';
 import { People } from './sheets/people.tsx';
+import { BothSheet } from './sheets/both.tsx';
 import { Picture } from './sheets/picture.tsx';
 import { Person } from './sheets/person.tsx';
 import { Queue } from './sheets/queue.tsx';
@@ -75,7 +76,7 @@ import { VideoPlace } from './video-place.tsx';
 import { Waiting } from './waiting.tsx';
 import { doorWords, mayOf, noWords } from './words.ts';
 
-const SHEETS: Record<SheetName, (part: SheetPart) => React.ReactNode> = { queue: Queue, find: Find, invite: Invite, about: About, people: People, person: Person, report: Report, removed: Removed, games: Games, film: Film, picture: Picture };
+const SHEETS: Record<SheetName, (part: SheetPart) => React.ReactNode> = { queue: Queue, find: Find, invite: Invite, about: About, people: People, person: Person, report: Report, removed: Removed, games: Games, both: BothSheet, film: Film, picture: Picture };
 
 /** Android 13 and later show by themselves what was copied, at the very place of our own line. */
 const TELLS_COPIES = Platform.OS === 'android' && Platform.Version >= 33;
@@ -196,6 +197,23 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
     Keyboard.dismiss();
     ask(t('chat.link.ask', { site: siteOf(address) }), address.length > 200 ? `${address.slice(0, 200)}…` : address, { text: t('chat.link.yes'), onPress: () => { Linking.openURL(address).catch(() => say(t('chat.link.no'))); } });
   }, [session, desk, show, say]);
+  /** The round of "Pick together" I said "not now" to. */
+  const [later, setLater] = useState<string | null>(null);
+  const { agreed, both } = state;
+  const heardCard = useRef(agreed?.key);
+  useEffect(() => {
+    if (!agreed || agreed.key === heardCard.current) return;
+    heardCard.current = agreed.key;
+    // Whoever has the cards open sees their ticket come together.
+    if (opened !== 'both') say(t('both.found', { title: agreed.card.title }));
+  }, [agreed, opened, say]);
+  const ended = both?.round.over === true && both.mine !== null ? both.round.id : null;
+  const heardEnd = useRef(ended);
+  useEffect(() => {
+    if (ended === heardEnd.current) return;
+    heardEnd.current = ended;
+    if (ended !== null && opened !== 'both') say(t('both.over'));
+  }, [ended, opened, say]);
   const code = no?.code;
   const key = no?.key;
   // What was said before this screen stood is old.
@@ -263,7 +281,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   const mayAdd = may.steer || may.queue;
   const item = playback?.item;
   const short = item != null && isShortMedia(item.media);
-  const notice = noticeOf(state, lost, count);
+  const notice = noticeOf(state, lost, count, later);
   const alone = people.length === 1 && !state.lines.some((line) => line.kind === 'said');
   // An upright phone has nothing to read before somebody else is here; the chat opened while lying is folded again.
   if (reading && alone && !sideways) setReading(false);
@@ -281,7 +299,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   const withRow = (l: RoomLayout) => (games ? rowPlace(l, fontScale) : { row: null, chat: l.chat, alone: l.alone });
   const { layout, ...places } = roomWithRow(input, !games ? null : notice?.kind === 'lost' || notice?.kind === 'door' ? 'first' : 'may give way');
   // The whole window for a sheet: nothing to see behind it, or no room left beside the video.
-  const whole = open !== null && (layout.apart || !layout.sheet || ((open === 'find' || open === 'games') && !item));
+  const whole = open !== null && (layout.apart || !layout.sheet || ((open === 'find' || open === 'games' || open === 'both') && !item));
   const page: Rect = { x: insets.left, y: insets.top, w: width - insets.left - insets.right, h: height - insets.top - keyboard };
   // Somebody writes and the field does not fit under the video: words only, until the keyboard goes.
   const apart = layout.apart && !open;
@@ -391,7 +409,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   );
   const door = notice?.kind === 'door' ? notice : null;
   const noticeIn = (r: Rect, what: NonNullable<typeof notice>) => (
-    <View style={at(r)}><NoticeBar notice={what} me={me} session={session} wide={besideWords(r.w, fontScale)} onAdd={mayAdd ? add : null} onSay={say} /></View>
+    <View style={at(r)}><NoticeBar notice={what} me={me} session={session} wide={besideWords(r.w, fontScale)} onAdd={mayAdd ? add : null} onSay={say} onBoth={() => show('both')} onLater={setLater} /></View>
   );
   /** The chat as a table shows it: whoever stands at the door can be answered there too. */
   const chatAtTable = (r: Rect) => {
@@ -485,7 +503,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
         </View>
       )}
       {!bare && layout.notice && notice && (layout.opener || (lying && !layout.panel)
-        ? <NoticeBeside notice={notice} place={layout.notice} button={layout.button} who={about} session={session} me={me} onAdd={mayAdd ? add : null} onSay={say} />
+        ? <NoticeBeside notice={notice} place={layout.notice} button={layout.button} who={about} session={session} me={me} onAdd={mayAdd ? add : null} onSay={say} onBoth={() => show('both')} onLater={setLater} />
         : noticeIn(layout.notice, notice))}
       {!bare && layout.said && unread.last && <Said place={layout.said} line={unread.last} onPress={openChat} />}
       {!bare && layout.opener && <Opener place={layout.opener} count={unread.count} game={rowWords.mine ? (rowWords.mine.turn ? `${rowWords.mine.title}: ${rowWords.mine.line}` : null) : games ? rowWords.opened?.line ?? null : null} onPress={openChat} />}
