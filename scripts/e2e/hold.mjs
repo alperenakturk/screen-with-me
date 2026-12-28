@@ -53,7 +53,8 @@ const waiting = async () => {
   ok(ahead(a.state) > 2300 && a.state.updatedAt === b.state.updatedAt && a.state.position === 0, `Both loaded: 3-2-1 for both at the same moment (${ahead(a.state)} ms)`);
 
   // The invitation is used up: alone again, a new video starts as always.
-  sam.ws.close();
+  // 4100 = "I left": any other close keeps the seat for ten seconds.
+  sam.ws.close(4100);
   await alex.wait((m) => m.t === 'members' && m.members.length === 1, 'sam left');
   alex.send({ t: 'load', media: video('aqz-KE-bpKQ') });
   const next = await alex.state((s) => s.item?.media.id === 'aqz-KE-bpKQ', 'next');

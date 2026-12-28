@@ -2006,7 +2006,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         void applyState(message.state);
         // QUIET-START: the "3, 2, 1" only over the video's place showing the video (or "Join in?"), never over a game, a
         // stream or the cameras (a table with my video docked beside it included), so never in a quiet full screen.
-        if (['video', 'none'].includes(frameOwner.current())) showCountdown(message.state);
+        showCountdown(message.state);
         pins.reset(message.state.item?.id ?? null);
         const { action, by, state } = message;
         // QA6 (1): the video ended with nothing queued: everyone gets "Video ended" (not only the one whose player
@@ -4795,14 +4795,16 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     // Card SH1 (2): a Short's short lead-in is silent (nothing of ours over the YouTube player); only a countdown
     // video shows the numbers.
     // Card VS1: alone the hold is a silent lead-in (my player loads), not a "3-2-1".
+    // Only over the video: a table or cameras that take its place meanwhile take the numbers away too.
+    const inPlace = () => ['video', 'none'].includes(frameOwner.current());
     const people = () => members.filter((m) => !m.tv && !m.away).length;
-    runCountdown(() => (state.paused || !state.item || !countdownMedia(state.item.media) || roomSettings.countdown === false || people() < 2 ? 0 : state.updatedAt - clock.now()));
+    runCountdown(() => (state.paused || !state.item || !countdownMedia(state.item.media) || roomSettings.countdown === false || people() < 2 || !inPlace() ? -Infinity : state.updatedAt - clock.now()));
   }
   /** Card APP16: somebody came in or back while the room is about to start: whoever learns of the start or of them only now counts too. */
   function countAlong(): void {
-    if (roomState && !countdownEl && roomState.updatedAt > clock.now() && ['video', 'none'].includes(frameOwner.current())) showCountdown(roomState);
+    if (roomState && !countdownEl && roomState.updatedAt > clock.now()) showCountdown(roomState);
   }
-  /** The 3-2-1 over the video's place until `left()` (ms) reaches 0; shown over the video's place. */
+  /** The 3-2-1 over the video's place until `left()` (ms) reaches 0, then "Together!" for a moment; `-Infinity`: gone at once. */
   function runCountdown(left: () => number): void {
     const stop = () => {
       if (countdownTimer !== null) clearInterval(countdownTimer);

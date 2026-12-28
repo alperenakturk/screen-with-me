@@ -1,6 +1,6 @@
 import type { Member } from '@swm/shared/protocol';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeInDown, FadeOut, ZoomIn } from 'react-native-reanimated';
 import type { ChatLine } from '../core/room-store.ts';
 import type { RoomSession } from '../core/room-session.ts';
@@ -24,7 +24,10 @@ const SAID_MS = 8000;
 
 export interface News { count: number; last: Extract<ChatLine, { kind: 'said' }> | null }
 
-/** What others wrote while the chat was closed, and the newest of it for a moment. `here`: I am in the room; what stood there when I came in is no news. */
+/**
+ * What others wrote while the chat was closed, and the newest of it for a moment. A sheet over the closed chat leaves it closed.
+ * `here`: I am in the room; what stood there when I came in is no news.
+ */
 export function useNews(me: string | null, lines: readonly ChatLine[], closed: boolean, here: boolean): News {
   const newest = lines.at(-1)?.id ?? null;
   const [seen, setSeen] = useState<string | null | undefined>(undefined);
@@ -40,6 +43,12 @@ export function useNews(me: string | null, lines: readonly ChatLine[], closed: b
     return () => clearTimeout(wait);
   }, [id]);
   return { count: unread.length, last: last && last.id !== gone ? last : null };
+}
+
+/** Stands in the chat of a table: while it is on the screen, what is written is read. */
+export function Reads({ onRead }: { onRead(on: boolean): void }) {
+  useEffect(() => { onRead(true); return () => onRead(false); }, [onRead]);
+  return null;
 }
 
 /** The last words beside the video of a lying phone; a tap opens the chat. */
@@ -83,16 +92,20 @@ export function NoticeBeside({ notice, place, button, who, ...about }: NoticeBes
     );
   }
   const acts = actsOf(notice, about);
+  const letters = Math.min(1.3, Math.max(1, useWindowDimensions().fontScale));
+  // Several answers stand under each other here. Where their words have no room as well, the drawings say it alone.
+  const answers = acts.length * (button + 14 + 19 * letters);
+  const worded = acts.length < 2 || place.h >= 60 * letters + answers;
   return (
-    <View style={[at(place), styles.column]}>
+    <View style={[at(place), styles.column, styles.cut]}>
       {who && place.h >= 226 && <Face avatar={who.avatar} name={who.name} size={48} lit />}
-      <Words kind="smallStrong" center lines={place.h >= 226 ? 4 : 3} max={1.3} live>{words}</Words>
+      <Words kind="smallStrong" center lines={(acts.length < 2 ? place.h >= 226 : !worded || place.h >= 80 * letters + answers) ? 4 : 3} max={1.3} live>{words}</Words>
       {notice.kind === 'film' && <Left at={onPhone(about.session, notice.at)} />}
       <View style={styles.acts}>
         {acts.map(({ icon, label, say, quiet, onPress }) => (
           <Pressable key={icon} accessibilityRole="button" accessibilityLabel={say ?? label} onPress={onPress} style={({ pressed }) => [styles.act, pressed && styles.pressed]}>
             <View pointerEvents="none"><Round icon={icon} look={quiet ? 'raise' : 'gold'} size={acts.length > 1 ? button : button + 6} label={label} onPress={onPress} /></View>
-            <Words kind="smallest" center lines={2} max={1.2}>{label}</Words>
+            {worded && <Words kind="smallest" center lines={acts.length > 1 ? 1 : 2} max={1.2}>{label}</Words>}
           </Pressable>
         ))}
       </View>
@@ -108,6 +121,7 @@ const styles = StyleSheet.create({
   number: { fontSize: 13, lineHeight: 17 },
   die: { minWidth: 24, height: 24, borderRadius: 12, paddingHorizontal: 0 },
   column: { alignItems: 'center', justifyContent: 'center', gap: 10 },
+  cut: { overflow: 'hidden' },
   digit: { fontFamily: font.title, fontSize: 64, lineHeight: 70 },
   acts: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 10 },
   act: { alignItems: 'center', gap: 4, maxWidth: '100%' },
