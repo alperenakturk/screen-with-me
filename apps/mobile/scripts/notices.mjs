@@ -7,7 +7,7 @@ const LINE = '-'.repeat(114);
 /** In the app's Android part, not in the bundle. The names come from the finished file (META-INF/*.version, lib/*.so). */
 const ANDROID = `Android libraries under the Apache License, Version 2.0 (its text is below):
 
-- AndroidX (activity, annotation, appcompat, autofill, biometric, cardview, coordinatorlayout, core, customview,
+- AndroidX (activity, annotation, appcompat, autofill, biometric, browser, cardview, coordinatorlayout, core, customview,
   documentfile, drawerlayout, dynamicanimation, emoji2, fragment, graphics, lifecycle, loader, profileinstaller,
   recyclerview, savedstate, startup, swiperefreshlayout, tracing, transition, vectordrawable, viewpager, webkit, window)
   and Material Components for Android, Copyright The Android Open Source Project

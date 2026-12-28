@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { inviteLink, readLink, readRoom } from './links.ts';
+import { inviteLink, readLink, readRoom, youtubePage } from './links.ts';
 
 const ORIGIN = 'https://rooms.example.com';
 
@@ -74,5 +74,16 @@ describe('readLink', () => {
 
   it('has nothing to say to an empty box', () => {
     for (const text of ['', '   ', '\u200b\n']) expect(readLink(text, ORIGIN)).toBeNull();
+  });
+});
+
+describe('where somebody begins to look around on YouTube', () => {
+  it('its first page, or what they had typed already', () => {
+    expect(youtubePage('')).toBe('https://m.youtube.com/');
+    expect(youtubePage('  cats & dogs ', ORIGIN)).toBe('https://m.youtube.com/results?search_query=cats%20%26%20dogs');
+  });
+
+  it('a link in the field is not searched for', () => {
+    for (const text of ['https://youtu.be/aqz-KE-bpKQ', 'https://example.com/film', `${ORIGIN}/r/bp985er44q`]) expect(youtubePage(text, ORIGIN)).toBe('https://m.youtube.com/');
   });
 });

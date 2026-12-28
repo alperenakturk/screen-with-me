@@ -28,6 +28,9 @@ class PhoneModule : Module() {
     Function("takeSharedText") { SharedText.take() }
     Function("takeDoor") { Door.take() }
 
+    Function("canBrowse") { Browse.can(context) }
+    AsyncFunction("browse") { address: String, add: String, none: String -> Browse.open(appContext.throwingActivity, address, add, none) }.runOnQueue(Queues.MAIN)
+
     // "Hold a hand": "hum", "beat", or anything else to be still.
     Function("hold") { what: String -> Hand.play(context, what) }
 

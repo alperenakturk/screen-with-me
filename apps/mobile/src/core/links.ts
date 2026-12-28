@@ -61,3 +61,9 @@ export function readLink(text: string, origin: string): Found | null {
   const words = cleanText(text, WORDS_MAX);
   return words ? { kind: 'words', text: words } : null;
 }
+
+/** Where somebody begins to look around on YouTube itself: its first page, or a search for the words they had typed. */
+export function youtubePage(typed: string, origin = ''): string {
+  const found = readLink(typed, origin);
+  return `https://m.youtube.com/${found?.kind === 'words' ? `results?search_query=${encodeURIComponent(found.text)}` : ''}`;
+}

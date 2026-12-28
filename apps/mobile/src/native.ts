@@ -6,6 +6,8 @@ import type { Door, Outside } from './core/outside.ts';
 interface PhonePart {
   takeSharedText?(): string | null;
   takeDoor?(): Door | null;
+  canBrowse?(): boolean;
+  browse?(address: string, add: string, none: string): Promise<void>;
   showOutside?(what: string): void;
   mayNotify?(): boolean;
   sharePicture?(view: number, words: string): Promise<void>;
@@ -18,6 +20,13 @@ const part = requireOptionalNativeModule<PhonePart>('MoviemigoPhone');
 
 /** What another app shared with us since the last time we asked (Android). */
 export const takeSharedText = (): string | null => part?.takeSharedText?.() ?? null;
+
+/** Can the phone's own browser open a page over the app, with our button under it? (Android, and not every browser.) */
+export const canBrowse = (): boolean => part?.canBrowse?.() ?? false;
+/** Opens it. A tap on the button (`add`) brings the address of the open page back like a shared text; `none` is said when there is nothing to play on it. */
+export async function browse(address: string, words: { add: string; none: string }): Promise<boolean> {
+  try { await part?.browse?.(address, words.add, words.none); return true; } catch { return false; }
+}
 
 /** Which door outside the app somebody came through since the last time we asked (Android: the held icon, the widget, a reminder). */
 export const takeDoor = (): Door | null => part?.takeDoor?.() ?? null;

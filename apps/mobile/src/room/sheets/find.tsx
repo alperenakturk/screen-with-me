@@ -4,8 +4,9 @@ import * as Clipboard from 'expo-clipboard';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Image, Linking, Pressable, StyleSheet, View } from 'react-native';
 import { checkVideo } from '../../core/link-check.ts';
-import { readLink, type Found } from '../../core/links.ts';
+import { readLink, youtubePage, type Found } from '../../core/links.ts';
 import { fits } from '../../core/pour.ts';
+import { browse, canBrowse } from '../../native.ts';
 import { isOff, ORIGIN, site } from '../../phone.ts';
 import { getLanguage, t, type TextKey } from '../../texts/index.ts';
 import { Button, Round } from '../../ui/button.tsx';
@@ -131,6 +132,11 @@ export function Find({ session, state, place, whole, floating, safe, start, stil
     setChoice(null);
   };
 
+  /** YouTube itself, in the phone's browser: what is picked there comes back like something shared. */
+  const [browses] = useState(canBrowse);
+  const lookAround = async () => { if (!await browse(youtubePage(text, ORIGIN), { add: t('find.browse.add'), none: t('find.browse.none') })) onSay(t('find.browse.failed')); };
+  const around = browses && <Button small look={whole ? 'raise' : 'night'} icon="look" label={t('find.browse')} say={t('find.browse.say')} onPress={() => void lookAround()} style={styles.start} />;
+
   const topics = may.feed && !isOff('shorts');
   const begun = () => { onSay(cameWords(short ? 'shorts' : 'videos', state.queue)); onClose(); };
   /** Shorts were searched for: more of them can come by themselves. The site has the first page already. */
@@ -252,8 +258,9 @@ export function Find({ session, state, place, whole, floating, safe, start, stil
         contentContainerStyle={[styles.tiles, { width: wide, paddingBottom: (choice || all ? 0 : safe) + 16 }]}
         columnWrapperStyle={{ gap }}
         extraData={choice?.id}
-        ListEmptyComponent={busy || why || linked || links ? undefined : (
+        ListEmptyComponent={busy || linked ? undefined : why || links ? around || undefined : (
           <View style={styles.ideas}>
+            {around}
             {!(short && topics) && (
               <View style={styles.idea}>
                 <Words kind="small" tone="soft">{t('find.ideas')}</Words>
@@ -274,7 +281,7 @@ export function Find({ session, state, place, whole, floating, safe, start, stil
           <View onLayout={({ nativeEvent: { layout } }) => { head.current = layout.height; }} style={styles.head}>
             {low && <View style={styles.tabs}>{tabs}</View>}
             {low && top}
-            {keep !== null && !why && <Button small look={whole ? 'raise' : 'night'} icon="again" label={t('find.keep')} say={t('find.keep.say', { words: keep })} onPress={() => keepComing(keep)} style={styles.keep} />}
+            {keep !== null && !why && <Button small look={whole ? 'raise' : 'night'} icon="again" label={t('find.keep')} say={t('find.keep.say', { words: keep })} onPress={() => keepComing(keep)} style={styles.start} />}
             {why
               ? <Words tone="soft" live>{t(why)}</Words>
               : results?.all?.skipped ? <Words kind="small" tone="soft" live>{t(results.all.skipped === 1 ? 'find.skipped.one' : 'find.skipped', { n: results.all.skipped })}</Words> : linked && <Image source={{ uri: thumbnail(choice.id) }} style={[styles.picture, styles.linked, linkPicture(wide, low || space === null ? null : space - 28)]} fadeDuration={0} />}
@@ -285,6 +292,7 @@ export function Find({ session, state, place, whole, floating, safe, start, stil
           : results && results.items.length > 0 ? (
             <View>
               {results.next && <Button small look="bare" label={t('find.more')} onPress={() => void search(results.words, results.short, results)} />}
+              {!results.all && around}
               <Source />
             </View>
           ) : undefined}
@@ -338,7 +346,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   wrap: { flexWrap: 'wrap' },
   head: { paddingBottom: 12 },
-  keep: { alignSelf: 'flex-start' },
+  start: { alignSelf: 'flex-start' },
   /** They bring their own way to the edges. */
   tabs: { marginHorizontal: -22 },
   paste: { marginLeft: 'auto', paddingRight: 4 },

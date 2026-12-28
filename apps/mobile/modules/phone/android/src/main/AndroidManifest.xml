@@ -1,6 +1,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <!-- For a reminder before a film. Asked for when somebody wants one, never before. -->
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+  <!-- Which browsers can open a page over the app (Browse.kt). -->
+  <queries>
+    <intent>
+      <action android:name="android.support.customtabs.action.CustomTabsService" />
+    </intent>
+  </queries>
   <application>
     <!-- "Share" in another app: takes the text, opens the app and is gone. It stands apart from the app's own page, so the phone
          never keeps the shared text as the reason the app was opened and never brings yesterday's link back. -->
@@ -20,6 +26,14 @@
     <!-- Behind the held icon, the widget and a reminder. Other apps cannot start it. -->
     <activity
       android:name=".DoorActivity"
+      android:exported="false"
+      android:excludeFromRecents="true"
+      android:noHistory="true"
+      android:taskAffinity=""
+      android:theme="@android:style/Theme.NoDisplay" />
+    <!-- Behind our button under YouTube's page in the phone's browser (Browse.kt). Other apps cannot start it. -->
+    <activity
+      android:name=".BrowsedActivity"
       android:exported="false"
       android:excludeFromRecents="true"
       android:noHistory="true"
