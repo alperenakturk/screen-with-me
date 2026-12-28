@@ -22,6 +22,8 @@ class FakeEngine implements VoiceEngine {
   refuses: Error | null = null;
   camera: MediaStream | null = null;
   noCamera = false;
+  /** It opens, but a friend's line does not take the picture. */
+  halfCamera = false;
   readonly wires: Wires;
   constructor(wires: Wires) { this.wires = wires; }
   async join(mic = true, listen = false) {
@@ -38,6 +40,7 @@ class FakeEngine implements VoiceEngine {
     if (!this.active || on === (this.camera !== null)) return;
     if (on && this.noCamera) throw Object.assign(new Error('busy'), { name: 'NotReadableError' });
     this.camera = on ? picture('mine') : null;
+    if (on && this.halfCamera) throw new Error('no line takes it');
     this.did.push(`cam:${on}`);
     this.wires.announce(true, this.micEnabled, on);
   }
@@ -340,6 +343,13 @@ describe('cameras', () => {
     phone.camAnswer = 'yes';
     engine.noCamera = true;
     await voice.cam(true);
+    expect(voice.get()).toMatchObject({ on: 'yes', cam: 'no', problem: { code: 'cam_failed' } });
+    // Even if it was open for a moment, nothing films when I am told that it does not work.
+    engine.noCamera = false;
+    engine.halfCamera = true;
+    await voice.cam(true);
+    await later(0);
+    expect(engine.camera).toBeNull();
     expect(voice.get()).toMatchObject({ on: 'yes', cam: 'no', problem: { code: 'cam_failed' } });
     engine.noCamera = false;
     await voice.cam(true);

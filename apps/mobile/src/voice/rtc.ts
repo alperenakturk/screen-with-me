@@ -62,19 +62,25 @@ let facing: 'user' | 'environment' = 'user';
 /** In a browser a stopped microphone or camera is gone; here it is only switched off until somebody lets go of it. */
 const letGo = (stream: globalThis.MediaStream | null) => (stream as unknown as MediaStream | null)?.release();
 
+/** The last camera that opened. Whoever leaves meanwhile never gets it, so it must be let go of here. */
+let opened: globalThis.MediaStream | null = null;
+async function openCam(): Promise<globalThis.MediaStream> {
+  return (opened = await mediaDevices.getUserMedia({ audio: false, video: { ...PICTURE, facingMode: facing } }) as unknown as globalThis.MediaStream);
+}
+
 class PhoneVoice extends P2pVoice {
-  constructor(options: P2pVoiceOptions) {
-    super({ ...options, getCam: () => mediaDevices.getUserMedia({ audio: false, video: { ...PICTURE, facingMode: facing } }) as unknown as Promise<globalThis.MediaStream> });
-  }
+  constructor(options: P2pVoiceOptions) { super({ ...options, getCam: openCam }); }
   override async setCam(on: boolean): Promise<void> {
     const before = this.camera;
-    await super.setCam(on);
-    if (before !== this.camera) letGo(before);
+    try { await super.setCam(on); } finally {
+      for (const one of new Set([before, opened])) if (one !== this.camera) letGo(one);
+      opened = null;
+    }
   }
   override leave(): void {
     const [mic, cam] = [this.microphone, this.camera];
     super.leave();
-    if (!this.active) { letGo(mic); letGo(cam); }
+    if (!this.active) for (const one of [mic, cam]) letGo(one);
   }
 }
 

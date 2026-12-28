@@ -172,6 +172,8 @@ export function createRoomVoice({ store, send, phone }: { store: RoomStore; send
         try { await engine.setCam(on); } catch {
           if (wanted && on) change(problem('cam_failed'));
           wanted = false;
+          // It may have opened before something went wrong.
+          if (engine.camera) await engine.setCam(false).catch(() => {});
         }
       }
       if (state.on === 'yes') show();
