@@ -4,6 +4,8 @@
  * Numbers come from the approved pictures (docs/internal/design/mobile-app/screens.html). The window's size decides, never
  * the name of the device: split screen, a foldable and a tablet are just windows.
  */
+import { gridOf, gridUpTo, TILE_GAP } from './cam-grid.ts';
+
 export type View = 'room' | 'short' | 'short-chat';
 
 export interface LayoutInput {
@@ -20,6 +22,8 @@ export interface LayoutInput {
   view: View;
   /** Microphone and camera: how many of the two buttons this version has. */
   voice: 0 | 1 | 2;
+  /** So many people stand in pictures while cameras are on, at most four (`room/stage.ts`). Left out: no camera is on. */
+  cams?: number;
   /** Something to say above the chat: one line with a button, or a card that takes the faces' place. */
   notice: 'none' | 'line' | 'card';
   /** Nobody else is here: the invitation stands where buttons and chat would be. */
@@ -34,7 +38,8 @@ export interface Rect { x: number; y: number; w: number; h: number }
 
 export interface RoomLayout {
   kind: 'phone' | 'phone-side' | 'tablet-wide' | 'tablet-tall';
-  faces: 'big' | 'small' | 'strip' | 'column' | 'none';
+  /** `cams`: large pictures instead of faces. Where faces stand beside a video, the pictures take their place if they fit (`gridOf`). */
+  faces: 'big' | 'small' | 'strip' | 'column' | 'cams' | 'none';
   /** Diameter of the biggest face. */
   faceSize: number;
   /** So many cinema seats stand beside each other, the free ones too; 0 = the faces stand without them. */
@@ -85,6 +90,8 @@ export const BIG_FACES_MAX = 3;
 export const SEAT = { w: 1.5, h: 1.58, low: 1.3 } as const;
 /** Smaller, and nobody knows a face in its seat any more. */
 const SEAT_FACE_MIN = 38;
+/** Under a phone's video one row of pictures is so high, two are so high; what they do not need is the chat's. */
+const CAMS = { one: 188, two: 288 } as const;
 /** The button that closes all messages, with its words. */
 const CLOSE = 148;
 /** Between two buttons of the dock. */
@@ -135,6 +142,7 @@ interface Frame {
   field: number;
   people: number;
   voice: number;
+  cams: number;
   notice: LayoutInput['notice'];
   alone: boolean;
   reading: boolean;
@@ -190,7 +198,7 @@ function place(input: LayoutInput, bare: boolean): RoomLayout {
   const frame = (margin: number): Frame => ({
     width, typing, bigText, bare, button, line: LINE * Math.max(1, input.textScale), top: insets.top, field: bigText ? 62 : 52, people: input.people,
     floor: height - (typing ? keyboard + 8 : insets.bottom + margin), end: height - (typing ? keyboard : 0), sheet: input.sheet,
-    scale: Math.max(1, input.textScale), voice: input.voice,
+    scale: Math.max(1, input.textScale), voice: input.voice, cams: input.cams ?? 0,
     // While typing every point goes to the chat.
     notice: typing ? 'none' : input.notice, alone: input.alone && !typing, reading: input.reading === true && !typing && !input.alone,
   });
@@ -365,6 +373,18 @@ function phoneRoom(f: Frame): Placed {
   const dockAt = (from: number) => rect(16, from, wide, dockHeight(f));
   const line = f.notice === 'line' ? lineHeight(f, wide) : 0;
   const notice = line ? rect(16, below + 12, wide, line) : null;
+  if (!lean && f.cams > 0) {
+    const from = notice ? bottom(notice) + 10 : below + 12;
+    const rest = 10 + dockHeight(f) + 16 + (f.alone ? 118 : 2 * f.line);
+    const high = Math.min(until - from - rest, f.cams > 3 ? CAMS.two : CAMS.one);
+    const grid = gridOf(f.cams, wide, high);
+    if (grid) {
+      const faceArea = rect(16, from, wide, grid.rows * (grid.h + TILE_GAP) - TILE_GAP);
+      const dock = dockAt(bottom(faceArea) + 10);
+      const alone = aloneFor(bottom(dock) + 12);
+      return { ...base, faces: 'cams', faceSize: 46, notice, faceArea, dock, alone, chat: alone ? null : chatFor(bottom(dock) + 16) };
+    }
+  }
   if (!lean && !f.bigText && f.people <= BIG_FACES_MAX && f.width >= 320) {
     // Three seats beside each other, whoever is in them.
     const seat = Math.floor(wide / BIG_FACES_MAX / SEAT.w);
@@ -415,7 +435,7 @@ function phoneRoom(f: Frame): Placed {
   // A low window: what there is to say goes before the faces.
   if (line && at + row > lowest) return { ...base, ...size, faces: 'none', notice: rect(16, below + 10, wide, Math.min(line, composer.y - 18 - below)) };
   // Faces and buttons share one row, the buttons as drawings only.
-  const count = Math.min(3 + f.voice, Math.floor((wide - row - 8 + 6) / (f.button + 6)));
+  const count = Math.min(3 + Math.min(1, f.voice), Math.floor((wide - row - 8 + 6) / (f.button + 6)));
   const w2 = count * (f.button + 6) - 6;
   const alone = aloneFor(at + row + 16);
   return {
@@ -508,9 +528,12 @@ function tabletWide(f: Frame): Placed {
     };
   }
   const toolsWidth = f.voice * (f.button + 8) - 8;
+  const wide = f.voice ? left - toolsWidth - 10 : left;
+  // Pictures are worth all the room under the film, faces only a line.
+  const pictures = f.cams > 0 && gridUpTo(f.cams, wide, rest - 10) !== null;
   return {
-    ...base, faces: 'small', faceSize: 48,
-    faceArea: rect(20, f.floor - f.button, f.voice ? left - toolsWidth - 10 : left, f.button),
+    ...base, faces: pictures ? 'cams' : 'small', faceSize: 48,
+    faceArea: pictures ? rect(20, below + 10, wide, rest - 10) : rect(20, f.floor - f.button, wide, f.button),
     tools: f.voice ? rect(20 + left - toolsWidth, f.floor - f.button, toolsWidth, f.button) : null,
   };
 }

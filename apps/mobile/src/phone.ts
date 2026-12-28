@@ -80,6 +80,8 @@ function flag(key: string) {
 export const swiped = flag('swiped');
 /** Whoever has read once what voice shows of them (an internet address) goes in with one tap. */
 export const knowsVoice = flag('knows-voice');
+/** The same for the first camera. */
+export const knowsCam = flag('knows-cam');
 /** No light ticks in the hand. */
 export const unfelt = flag('unfelt');
 /** A board game takes the whole screen, the video rests meanwhile. */

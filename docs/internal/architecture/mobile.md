@@ -372,6 +372,21 @@ The voices go from phone to phone with the site's own engine (`packages/shared/s
 - **Tried on the emulator with the website in a browser:** sound arrives on both sides, also with the screen locked, and a friend who leaves and comes back is connected anew while it is. **Only a real phone can show:** how a voice sounds beside a film, headphones, mobile data, the battery (`../research/mobile-app/device-test.md` 1, 2, 5).
 - **iPhone:** none of it yet (`canTalk` is false, the button is not shown).
 
+## Cameras in voice (card APP38)
+The pictures go the same way as the voices, in the same lines, so app and browser see each other. At most six cameras in a room (the server says `cam_full`; voice goes on), at most four pictures on the screen.
+- **`core/voice.ts`** (`cam`, `turn`, `pictures`): a camera opens only in voice and only by the tap that wants it. Out of sight it closes (`away`), back in the app it opens again unless I turned it off or left voice; nothing films while nobody looks.
+  A friend is seen only while the room says their camera is on and only if I have not blocked them. `pictures` = whom the screen can draw now, me too, by member; the map stays the same one while nothing changes.
+- **`voice/rtc.ts`**: 640 x 480, 24 pictures a second at most (the engine makes it smaller for a weak line). Turning round keeps the line and the picture (`applyConstraints` on the same track). Whether it looks at me, and so whether I see a mirror, is
+  read from what the phone really opened: a tablet may have only a back camera. **A stopped camera is only paused in this library** until `release()`; `PhoneVoice` does that after the engine has let go.
+- **Who is seen** (`room/stage.ts`): one row of three; a second row only with a fourth camera, because it is the chat's place. My own camera always has a place, then cameras, then faces; whoever begins to talk takes the place of whoever has been silent longest, nobody after less than five
+  seconds. The rest is a number on the last picture.
+- **Where** (`layout/cam-grid.ts` `gridOf`; `faces: 'cams'` in `room-layout.ts`): on an upright phone under the video, which never gets smaller for them; two lines of the chat always stay. Beside a lying phone's film and on a tablet they take the faces' place, as many as fit (`gridUpTo`: at least two; one alone of several would say less than the faces); under a lying tablet's film they have all the room there is. While somebody types, reads all
+  messages or watches a Short, the drawn faces stay. **Never more pictures than places** (`cams.tsx`): one too many would stand on YouTube's player.
+- **How** (`room/cams.tsx`): the phone draws a moving picture in a surface of its own under the window, with sharp corners; a frame 5 wide with round corners covers them and is gold for whoever talks. `voice/picture.tsx` is loaded late: it brings the library along.
+- **The button:** in voice "Camera" stands in the dock where "Invite" was (four buttons stay as large as they are); friends are still asked in from the list of people and the free seats. The list has the camera too. `cameras` in the app's switches from afar (`isOff`) turns only this off. Under a Short and while I type nothing shows me my picture, so the microphone carries a small camera (`mic.seen`).
+- **Tried on the emulator with the website in a browser** (28 Dec 2026): both see each other; asked, refused, refused for good, allowed; round and back; four cameras; lying, tablet both ways, a Short; the phone itself says the camera is free (`dumpsys media.camera`) after camera off, leaving voice, leaving the room, another app and a locked screen; a new text size in the phone's settings meanwhile changes nothing.
+  **Only a real phone can show:** heat, battery, mobile data (`../research/mobile-app/device-test.md` 4).
+
 ## The sounds of the foyer (card APP21)
 The twelve sounds the owner picked (`docs/internal/design/mobile-app/choices/sounds`, made in code). `core/chimes.ts` says what one step of the room sounds like (`chimeOf`), how loud beside a
 film (`loudOf`) and how often (`createRing`: each its own gap, at most three in two seconds); `chime` in `phone.ts` plays it. My turn, a win and a wrong guess come with what the hand feels (`feel`), a ticket with its tearing.
@@ -408,4 +423,4 @@ In a room of exactly two (`handOf` in `packages/shared/src/hand.ts`, shared with
 - `com.moviemigo.devclient` is a stand-in; the owner picks the final app id before the first public file (spec §14). Then change it in
   `app.config.ts`, `scripts/check-apk.mjs` and `src/app/dev.tsx`. The last word must not be a real internet ending.
 - A web link that opens the app at its ticket, "Share" on the iPhone, the room's other rules for the host (only on the site
-  so far), own names for the two danger reasons on the server, pictures and games of the site (the chat says where to see them), cameras, who talks as faces during a Short.
+  so far), own names for the two danger reasons on the server, pictures and games of the site (the chat says where to see them), who talks as faces during a Short.

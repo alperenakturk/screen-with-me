@@ -1,5 +1,5 @@
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { knowsVoice } from '../../phone.ts';
+import { knowsCam, knowsVoice } from '../../phone.ts';
 import { t } from '../../texts/index.ts';
 import { Button } from '../../ui/button.tsx';
 import { Icon } from '../../ui/icon.tsx';
@@ -25,6 +25,26 @@ export function Voice({ place, whole, floating, safe, onClose, onTalk }: SheetPa
       <ScrollView contentContainerStyle={styles.body}>
         <Words>{t('voice.body')}</Words>
         <View style={styles.tip}><Icon name="note" size={20} tint={color.soft} /><Words kind="small" tone="soft" style={styles.words}>{t('voice.tip')}</Words></View>
+      </ScrollView>
+    </Sheet>
+  );
+}
+
+/** The same before the first camera. */
+export function Cam({ place, whole, floating, safe, onClose, onCam }: SheetPart) {
+  return (
+    <Sheet
+      title={t('cam.title')} place={place} whole={whole} floating={floating} safe={safe} onClose={onClose}
+      foot={(
+        <View style={styles.foot}>
+          <Button icon="cam" label={t('cam.go')} onPress={() => { knowsCam.set(true); onClose(); onCam(true); }} />
+          <Button look="bare" small label={t('cam.not')} onPress={onClose} />
+        </View>
+      )}
+    >
+      <ScrollView contentContainerStyle={styles.body}>
+        <Words>{t('cam.body')}</Words>
+        <View style={styles.tip}><Icon name="moon" size={20} tint={color.soft} /><Words kind="small" tone="soft" style={styles.words}>{t('cam.tip')}</Words></View>
       </ScrollView>
     </Sheet>
   );

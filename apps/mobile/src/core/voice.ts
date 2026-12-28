@@ -5,11 +5,15 @@ import type { RoomStore } from './room-store.ts';
 /**
  * Talking in the room (card APP37). The voices go straight from phone to phone with the site's own engine
  * (`shared/voice-p2p.ts`), so app and browser hear each other. Here is what the app decides around it: when the phone is
- * asked for its microphone, who is heard and how loud, who talks. Nothing here knows a phone; `VoicePhone` is that part.
+ * asked for its microphone, who is heard and how loud, who talks, and who is seen (cameras, card APP38). Nothing here
+ * knows a phone; `VoicePhone` is that part.
  */
 export interface VoiceEngine {
   readonly active: boolean;
   readonly micEnabled: boolean;
+  /** My camera while it is on. */
+  readonly camera: MediaStream | null;
+  setCam(on: boolean): Promise<void>;
   join(mic?: boolean, listen?: boolean): Promise<void>;
   setMic(on: boolean): void;
   leave(): void;
@@ -21,14 +25,23 @@ export interface VoiceEngine {
 /** What the engine needs from us. */
 export interface Wires {
   signal(to: string, data: Signal): void;
-  announce(on: boolean, mic?: boolean): void;
+  announce(on: boolean, mic?: boolean, cam?: boolean): void;
   onRemote(id: string, stream: MediaStream | null): void;
+  onRemoteVideo(id: string, stream: MediaStream | null): void;
   onFailed(id: string): void;
 }
 export interface VoicePhone {
   /** May the app use the microphone? The phone asks the first time. `never`: only its settings can change that now. */
   allow(): Promise<'yes' | 'no' | 'never'>;
   engine(wires: Wires): Promise<VoiceEngine>;
+  /** The same question for the camera. */
+  allowCam(): Promise<'yes' | 'no' | 'never'>;
+  /** What the screen needs to draw a picture. */
+  address(stream: MediaStream): string;
+  /** From the camera that looks at me to the one on the back, or back again; the next one opens the same way. */
+  turn(camera: MediaStream): Promise<void>;
+  /** Does it look at me? A tablet may have only one, and not that one. */
+  front(camera: MediaStream): boolean;
   /** 1 = as it comes, 0 = silent. */
   volume(stream: MediaStream, how: number): void;
   /** How loud I am right now, 0 to 1. */
@@ -39,7 +52,7 @@ export interface VoicePhone {
 }
 
 /** `no` / `never`: the phone does not let us use the microphone. `full`: eight are in. `off`: the room has none right now. `failed`: it did not start. */
-export type VoiceProblem = 'no' | 'never' | 'full' | 'off' | 'failed';
+export type VoiceProblem = 'no' | 'never' | 'full' | 'off' | 'failed' | 'cam_no' | 'cam_never' | 'cam_full' | 'cam_failed' | 'cam_turn';
 
 export interface VoiceState {
   /** This room has voice. */
@@ -47,6 +60,12 @@ export interface VoiceState {
   on: 'no' | 'coming' | 'yes';
   /** `none`: I only listen. */
   mic: 'on' | 'off' | 'none';
+  /** My camera. */
+  cam: 'no' | 'coming' | 'yes';
+  /** It looks at me, not away from me. */
+  front: boolean;
+  /** Who is seen now, me too: what the screen needs to draw them, by their place in the room. */
+  pictures: ReadonlyMap<string, string>;
   /** Who talks now; whoever began first stands first and keeps the light. */
   talking: readonly string[];
   /** Friends in voice this phone found no way to. */
@@ -64,6 +83,10 @@ export interface RoomVoice {
   join(talk: boolean): Promise<void>;
   /** Opens or closes my microphone; whoever only listened is asked for it now. */
   mic(on: boolean): Promise<void>;
+  /** Shows me to everybody in voice, or not any more. Out of sight the app films nobody; it goes on when somebody looks again. */
+  cam(on: boolean): Promise<void>;
+  /** The other camera of the phone. */
+  turn(): Promise<void>;
   leave(): void;
   volume(who: Member, how: number): void;
   volumeOf(who: Member): number;
@@ -79,7 +102,8 @@ const LOOK_MS = 250;
 /** Two loud looks within a moment are a word, one is a click; between two words nobody loses the light. */
 const SPEECH = { threshold: 0.02, minLoud: 2, window: 800, hold: 1000 };
 
-const START: VoiceState = { offered: false, on: 'no', mic: 'none', talking: [], unreached: [], problem: null, volumes: new Map() };
+const NOBODY: ReadonlyMap<string, string> = new Map();
+const START: VoiceState = { offered: false, on: 'no', mic: 'none', cam: 'no', front: true, pictures: NOBODY, talking: [], unreached: [], problem: null, volumes: new Map() };
 const same = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((one, i) => one === b[i]);
 
 export function createRoomVoice({ store, send, phone }: { store: RoomStore; send(message: ClientMessage): boolean; phone: VoicePhone }): RoomVoice {
@@ -98,6 +122,14 @@ export function createRoomVoice({ store, send, phone }: { store: RoomStore; send
   let looking: ReturnType<typeof setInterval> | undefined;
   let speech = new SpeechDetector(SPEECH);
   const streams = new Map<string, MediaStream>();
+  /** A friend's line for pictures is open from the start; there is something on it only while their camera is on. */
+  const videos = new Map<string, MediaStream>();
+  /** I want to be seen, and the phone allows it. */
+  let wanted = false;
+  let asking = false;
+  let rounding = false;
+  /** One thing at a time for the camera too. */
+  let fitting: Promise<void> = Promise.resolve();
   const listeners = new Set<() => void>();
 
   const change = (part: Partial<VoiceState>) => {
@@ -121,6 +153,31 @@ export function createRoomVoice({ store, send, phone }: { store: RoomStore; send
     if (stream) phone.volume(stream, isBlocked(id) ? 0 : who ? volumeOf(who) : 1);
   }
 
+  function show() {
+    const { members, me } = store.get();
+    const now = new Map<string, string>();
+    if (me !== null && engine?.camera) now.set(me, phone.address(engine.camera));
+    for (const [id, stream] of videos) if (!isBlocked(id) && members.some((m) => m.id === id && m.voice?.cam)) now.set(id, phone.address(stream));
+    const cam = engine?.camera ? 'yes' : asking || (wanted && !hidden) ? 'coming' : 'no';
+    const before = state.pictures;
+    const pictures = now.size === before.size && [...now].every(([id, at]) => before.get(id) === at) ? before : now;
+    const front = engine?.camera ? phone.front(engine.camera) : state.front;
+    if (cam !== state.cam || pictures !== before || front !== state.front) change({ cam, pictures, front });
+  }
+  /** Opens or closes my camera until it is as it should be now. */
+  function fit(): Promise<void> {
+    return (fitting = fitting.then(async () => {
+      const on = wanted && !hidden && state.on === 'yes';
+      if (engine?.active && on !== (engine.camera !== null)) {
+        try { await engine.setCam(on); } catch {
+          if (wanted && on) change(problem('cam_failed'));
+          wanted = false;
+        }
+      }
+      if (state.on === 'yes') show();
+    }));
+  }
+
   /** The engine hears who is in voice. Somebody I blocked is not, as far as it knows: it lets go of them within seconds. */
   function sync() {
     const { members, me, blocked } = store.get();
@@ -129,6 +186,7 @@ export function createRoomVoice({ store, send, phone }: { store: RoomStore; send
     engine.sync(members.map((m) => { if (!blocked.includes(m.id)) return m; const { voice: _, ...rest } = m; return rest; }), me);
     const gone = state.unreached.filter((id) => members.some((m) => m.id === id && m.voice));
     if (!same(gone, state.unreached)) change({ unreached: gone });
+    show();
   }
 
   function look() {
@@ -153,10 +211,14 @@ export function createRoomVoice({ store, send, phone }: { store: RoomStore; send
 
   const wires: Wires = {
     signal: (to, data) => void send({ t: 'signal', to, data }),
-    announce: (on, mic) => void send(on ? { t: 'voice', on, mic: mic === true } : { t: 'voice', on }),
+    announce: (on, mic, cam) => void send(on ? { t: 'voice', on, mic: mic === true, ...(cam === undefined ? {} : { cam }) } : { t: 'voice', on }),
     onRemote(id, stream) {
       if (stream) streams.set(id, stream); else streams.delete(id);
       loud(id);
+    },
+    onRemoteVideo(id, stream) {
+      if (stream) videos.set(id, stream); else videos.delete(id);
+      if (state.on === 'yes') show();
     },
     onFailed: (id) => { if (!state.unreached.includes(id)) change({ unreached: [...state.unreached, id] }); },
   };
@@ -165,10 +227,12 @@ export function createRoomVoice({ store, send, phone }: { store: RoomStore; send
   function out(why?: VoiceProblem) {
     turn++;
     const was = state.on;
+    wanted = asking = false;
     engine?.leave();
     streams.clear();
+    videos.clear();
     speech = new SpeechDetector(SPEECH);
-    if (was !== 'no' || why) change({ on: 'no', mic: 'none', talking: [], unreached: [], ...(why ? problem(why) : {}) });
+    if (was !== 'no' || why) change({ on: 'no', mic: 'none', cam: 'no', pictures: NOBODY, talking: [], unreached: [], ...(why ? problem(why) : {}) });
     watch();
     rest();
   }
@@ -191,6 +255,7 @@ export function createRoomVoice({ store, send, phone }: { store: RoomStore; send
       change({ on: 'yes', mic: !talk ? 'none' : engine.micEnabled ? 'on' : 'off', problem: null });
       sync();
       watch();
+      void fit();
     } catch {
       if (mine === turn) out('failed');
     }
@@ -232,6 +297,27 @@ export function createRoomVoice({ store, send, phone }: { store: RoomStore; send
       engine.leave();
       await enter(true, true);
     },
+    async cam(on) {
+      if (state.on !== 'yes') return;
+      if (!on) { wanted = false; return fit(); }
+      if (wanted || asking) return;
+      const mine = turn;
+      asking = true;
+      change({ cam: 'coming', problem: null });
+      const said = await phone.allowCam().catch(() => 'no' as const);
+      if (mine !== turn) return;
+      asking = false;
+      wanted = said === 'yes';
+      if (said !== 'yes') change({ cam: 'no', ...problem(said === 'never' ? 'cam_never' : 'cam_no') });
+      return fit();
+    },
+    async turn() {
+      if (!engine?.camera || rounding) return;
+      rounding = true;
+      const mine = turn;
+      try { await phone.turn(engine.camera); } catch { if (mine === turn) change(problem('cam_turn')); } finally { rounding = false; }
+      if (mine === turn) show();
+    },
     leave: () => out(),
     volume(who, how) {
       change({ volumes: new Map([...state.volumes, [personOf(who), how]]) });
@@ -257,11 +343,12 @@ export function createRoomVoice({ store, send, phone }: { store: RoomStore; send
           return;
         case 'error':
           if (message.code === 'voice_full') out('full');
+          else if (message.code === 'cam_full') { wanted = false; change(problem('cam_full')); void fit(); }
           else if (message.code === 'voice_unavailable') out('off');
           else if (store.get().place === 'ended') out();
       }
     },
-    away(on) { hidden = on; watch(); },
+    away(on) { hidden = on; watch(); void fit(); },
     close() {
       out();
       unwatch();

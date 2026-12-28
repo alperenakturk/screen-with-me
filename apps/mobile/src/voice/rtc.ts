@@ -1,4 +1,4 @@
-import { P2pVoice } from '@swm/shared/voice-p2p';
+import { P2pVoice, type P2pVoiceOptions } from '@swm/shared/voice-p2p';
 import { MediaStream, mediaDevices, RTCPeerConnection, RTCRtpReceiver, type MediaStreamTrack } from 'react-native-webrtc';
 import Logger from 'react-native-webrtc/src/Logger';
 import type { VoiceEngine, Wires } from '../core/voice.ts';
@@ -54,7 +54,49 @@ export function mine(): number {
 Object.assign(globalThis, { RTCPeerConnection: Line, MediaStream });
 Object.assign(globalThis.navigator, { mediaDevices });
 
-export const createEngine = ({ signal, announce, onRemote, onFailed }: Wires): VoiceEngine => new P2pVoice({ signal, announce, onRemote, onFailed });
+/** What a friend gets at most; the engine makes it smaller for a weak line. */
+const PICTURE = { width: 640, height: 480, frameRate: 24 };
+/** The camera on the front looks at me ("user"), the one on the back does not. */
+let facing: 'user' | 'environment' = 'user';
+
+/** In a browser a stopped microphone or camera is gone; here it is only switched off until somebody lets go of it. */
+const letGo = (stream: globalThis.MediaStream | null) => (stream as unknown as MediaStream | null)?.release();
+
+class PhoneVoice extends P2pVoice {
+  constructor(options: P2pVoiceOptions) {
+    super({ ...options, getCam: () => mediaDevices.getUserMedia({ audio: false, video: { ...PICTURE, facingMode: facing } }) as unknown as Promise<globalThis.MediaStream> });
+  }
+  override async setCam(on: boolean): Promise<void> {
+    const before = this.camera;
+    await super.setCam(on);
+    if (before !== this.camera) letGo(before);
+  }
+  override leave(): void {
+    const [mic, cam] = [this.microphone, this.camera];
+    super.leave();
+    if (!this.active) { letGo(mic); letGo(cam); }
+  }
+}
+
+/** Every room begins with the camera that looks at me. */
+export function createEngine({ signal, announce, onRemote, onRemoteVideo, onFailed }: Wires): VoiceEngine {
+  facing = 'user';
+  return new PhoneVoice({ signal, announce, onRemote, onRemoteVideo, onFailed });
+}
+
+export const address = (stream: globalThis.MediaStream): string => (stream as unknown as MediaStream).toURL();
+
+const picture = (camera: globalThis.MediaStream) => (camera.getVideoTracks() as unknown as MediaStreamTrack[])[0];
+/** What the phone really opened, not what it was asked for. */
+export const front = (camera: globalThis.MediaStream): boolean => picture(camera)?.getSettings().facingMode !== 'environment';
+
+/** The picture goes on in every line while it turns round. */
+export async function turn(camera: globalThis.MediaStream): Promise<void> {
+  const next = front(camera) ? 'environment' : 'user';
+  await picture(camera)?.applyConstraints({ ...PICTURE, facingMode: next });
+  if (front(camera) !== (next === 'user')) throw new Error('no other camera');
+  facing = next;
+}
 
 /** 1 = as it comes. */
 export function volume(stream: globalThis.MediaStream, how: number): void {

@@ -17,13 +17,13 @@ it('lets a good file pass', () => {
   // A reminder before a film; the phone asks for it when somebody wants one.
   expect(problems({ ...good, permissions: ['android.permission.INTERNET', 'android.permission.ACCESS_NETWORK_STATE', 'android.permission.POST_NOTIFICATIONS'] })).toEqual([]);
   // Voice in the room (card APP37): the microphone, the loudspeaker, and a phone that goes on with it while it is locked.
-  expect(problems({ ...good, permissions: ['ACCESS_NETWORK_STATE', 'RECORD_AUDIO', 'MODIFY_AUDIO_SETTINGS', 'FOREGROUND_SERVICE', 'FOREGROUND_SERVICE_MICROPHONE', 'FOREGROUND_SERVICE_MEDIA_PLAYBACK', 'WAKE_LOCK'].map((p) => `android.permission.${p}`) })).toEqual([]);
+  expect(problems({ ...good, permissions: ['ACCESS_NETWORK_STATE', 'RECORD_AUDIO', 'MODIFY_AUDIO_SETTINGS', 'FOREGROUND_SERVICE', 'FOREGROUND_SERVICE_MICROPHONE', 'FOREGROUND_SERVICE_MEDIA_PLAYBACK', 'WAKE_LOCK', 'CAMERA'].map((p) => `android.permission.${p}`) })).toEqual([]);
 });
 
 it('finds every single thing that must not be', () => {
   const add = (line) => ({ manifest: `${good.manifest}\n A: x:${line}` });
   for (const bad of [
-    { permissions: ['android.permission.ACCESS_NETWORK_STATE', 'android.permission.CAMERA'] }, { permissions: ['android.permission.ACCESS_NETWORK_STATE', 'android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION'] }, { permissions: ['android.permission.ACCESS_NETWORK_STATE', 'android.permission.BLUETOOTH_CONNECT'] }, { permissions: ['android.permission.ACCESS_NETWORK_STATE', 'android.permission.READ_CONTACTS'] },
+    { permissions: ['android.permission.ACCESS_NETWORK_STATE', 'android.permission.ACCESS_FINE_LOCATION'] }, { permissions: ['android.permission.ACCESS_NETWORK_STATE', 'android.permission.FOREGROUND_SERVICE_CAMERA'] }, { permissions: ['android.permission.ACCESS_NETWORK_STATE', 'android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION'] }, { permissions: ['android.permission.ACCESS_NETWORK_STATE', 'android.permission.BLUETOOTH_CONNECT'] }, { permissions: ['android.permission.ACCESS_NETWORK_STATE', 'android.permission.READ_CONTACTS'] },
     { appId: 'com.moviemigo.other' }, add('debuggable(0x0101000f)=true'), add('usesCleartextTraffic(0x010104ec)=true'), add('networkSecurityConfig(0x01010527)=@0x7f150001'),
     { manifest: good.manifest.replace('=false', '=true') }, { manifest: good.manifest.replace('dataExtractionRules', 'other') },
     { backupRules: '' }, { backupRules: good.backupRules.replace(part('device-transfer'), '') }, { backupRules: good.backupRules.replace(part('cloud-backup'), '    E: cloud-backup (line=3)\n') },
@@ -44,7 +44,7 @@ it('lets other apps open only the doors somebody decided', () => {
 });
 
 it('a development build may ask for more, and must hold the diagnostics page', () => {
-  expect(problems({ ...good, dev: true, script: DEV_MARK, permissions: ['android.permission.ACCESS_NETWORK_STATE', 'android.permission.CAMERA'] })).toEqual([]);
+  expect(problems({ ...good, dev: true, script: DEV_MARK, permissions: ['android.permission.ACCESS_NETWORK_STATE', 'android.permission.ACCESS_FINE_LOCATION'] })).toEqual([]);
   expect(problems({ ...good, dev: true })).toHaveLength(1);
 });
 

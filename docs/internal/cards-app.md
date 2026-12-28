@@ -20,6 +20,7 @@ without waiting for a phone on the cable; what only a real phone can prove is sa
 - What: my camera on, off and turned round; others' cameras in the seats, at most four live (`design/mobile-app.md` "Cameras"), never over a video; off when the app goes to the back.
 - Done when: app and site see each other on the emulator; heat and battery on a real phone (`device-test.md` 4).
 - Tests: as APP37.
+- State (28 Dec 2026): built and tried on the emulator with the website (`architecture/mobile.md` "Cameras in voice"). Missing for "done": a real phone (heat, battery, mobile data, a real face in the picture).
 
 ### APP1. A real phone and tablet app: research, design direction, first designs (owner, 23 Dec 2026; 🔎 Research + 🎨 Design)
 - Why: the owner wants a real app for the App Store and Google Play ("not the web in an app version"), phone and tablet, Shorts full

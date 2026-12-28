@@ -5,11 +5,13 @@ export const PERMISSIONS = [
   'INTERNET', 'POST_NOTIFICATIONS', 'VIBRATE',
   // Voice in the room (modules/phone, Talk.kt).
   'ACCESS_NETWORK_STATE', 'RECORD_AUDIO', 'MODIFY_AUDIO_SETTINGS', 'FOREGROUND_SERVICE', 'FOREGROUND_SERVICE_MICROPHONE', 'FOREGROUND_SERVICE_MEDIA_PLAYBACK', 'WAKE_LOCK',
+  // Cameras in voice (src/voice/rtc.ts); only while somebody looks at the app, so never the service's kind for it.
+  'CAMERA',
 ].map((name) => `android.permission.${name}`);
 /** What a library brings along and the app does not use. */
 const UNUSED = ['com.oney.WebRTCModule.MediaProjectionService'];
 /** For the hostile page: it must fail although the app itself may use them. */
-const DEV_PERMISSIONS = ['android.permission.CAMERA', 'android.permission.ACCESS_FINE_LOCATION', 'android.permission.ACCESS_COARSE_LOCATION'];
+const DEV_PERMISSIONS = ['android.permission.ACCESS_FINE_LOCATION', 'android.permission.ACCESS_COARSE_LOCATION'];
 /** What another app may start: the app itself, "Share" (modules/phone), and Android's own part that only the system's tools may call. */
 export const doors = (appId) => [`${appId}.MainActivity`, 'com.moviemigo.phone.ShareActivity', 'androidx.profileinstaller.ProfileInstallReceiver'];
 /** Stands in every page of src/dev, so its absence shows that a file has no test tools. */

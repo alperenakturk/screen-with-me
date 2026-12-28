@@ -8,6 +8,7 @@ const alex: Member = { id: 'a', name: 'Alex' };
 const sam: Member = { id: 's', name: 'Sam', pk: 'ps' };
 const robin: Member = { id: 'r', name: 'Robin', pk: 'pr' };
 const inVoice = (m: Member, mic = true): Member => ({ ...m, voice: { mic } });
+const seen = (m: Member): Member => ({ ...m, voice: { mic: true, cam: true } });
 const ask: Signal = { ask: true };
 
 /** The shared engine as the app sees it: it tells the room what it does, like the real one. */
@@ -19,6 +20,8 @@ class FakeEngine implements VoiceEngine {
   got: string[] = [];
   loud = new Map<string, number>();
   refuses: Error | null = null;
+  camera: MediaStream | null = null;
+  noCamera = false;
   readonly wires: Wires;
   constructor(wires: Wires) { this.wires = wires; }
   async join(mic = true, listen = false) {
@@ -30,18 +33,28 @@ class FakeEngine implements VoiceEngine {
     this.wires.announce(true, this.micEnabled);
   }
   setMic(on: boolean) { this.micEnabled = on; this.did.push(`mic:${on}`); this.wires.announce(true, on); }
-  leave() { if (!this.active) return; this.active = false; this.did.push('leave'); this.wires.announce(false); }
-  resume() { this.did.push('resume'); this.wires.announce(true, this.micEnabled); }
+  async setCam(on: boolean) {
+    await Promise.resolve();
+    if (!this.active || on === (this.camera !== null)) return;
+    if (on && this.noCamera) throw Object.assign(new Error('busy'), { name: 'NotReadableError' });
+    this.camera = on ? picture('mine') : null;
+    this.did.push(`cam:${on}`);
+    this.wires.announce(true, this.micEnabled, on);
+  }
+  leave() { if (!this.active) return; this.active = false; this.camera = null; this.did.push('leave'); this.wires.announce(false); }
+  resume() { this.did.push('resume'); this.wires.announce(true, this.micEnabled, this.camera !== null); }
   sync(members: Member[]) { this.known = members; }
   async receive(from: string) { this.got.push(from); }
   levels() { return this.loud; }
 }
 
+const picture = (name: string) => ({ name }) as unknown as MediaStream;
+
 let store: RoomStore;
 let voice: RoomVoice;
 let engine: FakeEngine;
 let sent: ClientMessage[];
-let phone: VoicePhone & { answer: 'yes' | 'no' | 'never'; asked: number; did: string[]; loud: number; volumes: [unknown, number][]; made: number };
+let phone: VoicePhone & { answer: 'yes' | 'no' | 'never'; camAnswer: 'yes' | 'no' | 'never'; back: boolean; oneCamera: boolean; asked: number; did: string[]; loud: number; volumes: [unknown, number][]; made: number };
 let blocked: Set<string>;
 let tellBlocks: () => void;
 
@@ -62,8 +75,12 @@ beforeEach(() => {
   const blocks = { has: (who: Member) => blocked.has(who.id), meet: () => {}, subscribe: (one: () => void) => { heard.add(one); return () => void heard.delete(one); } } as unknown as RoomBlocks;
   store = createRoomStore(() => Date.now(), blocks);
   phone = {
-    answer: 'yes', asked: 0, did: [], loud: 0, volumes: [], made: 0,
+    answer: 'yes', camAnswer: 'yes', back: false, oneCamera: false, asked: 0, did: [], loud: 0, volumes: [], made: 0,
     async allow() { this.asked++; return this.answer; },
+    async allowCam() { this.did.push('allowCam'); return this.camAnswer; },
+    address: (stream) => `at:${(stream as unknown as { name: string }).name}`,
+    async turn() { this.did.push('turn'); if (this.oneCamera) throw new Error('no other'); this.back = !this.back; },
+    front() { return !this.back; },
     async engine(wires) { this.made++; engine = new FakeEngine(wires); return engine; },
     volume(stream, how) { this.volumes.push([stream, how]); },
     mine() { return this.loud; },
@@ -183,7 +200,7 @@ describe('while I am in', () => {
   it('a lost line that comes back with my seat changes nothing for my friends', () => {
     says(welcome([alex, inVoice(sam)]));
     expect(engine.did).toEqual(['join:true:false', 'resume']);
-    expect(sent).toEqual([{ t: 'voice', on: true, mic: true }]);
+    expect(sent).toEqual([{ t: 'voice', on: true, mic: true, cam: false }]);
   });
 
   it('with another seat it goes in anew, the microphone as it was', async () => {
@@ -288,5 +305,138 @@ describe('one friend', () => {
     expect(voice.get().unreached).toEqual(['s']);
     says(members([alex, sam]));
     expect(voice.get().unreached).toEqual([]);
+  });
+});
+
+describe('cameras', () => {
+  const talking = async (list: Member[] = [alex, inVoice(sam)]) => { says(welcome(list)); await voice.join(true); sent.length = 0; phone.did.length = 0; };
+
+  it('mine opens only in voice, asks the phone first and shows me myself', async () => {
+    says(welcome([alex, sam]));
+    await voice.cam(true);
+    expect(voice.get().cam).toBe('no');
+    await talking();
+    const going = voice.cam(true);
+    expect(voice.get().cam).toBe('coming');
+    await going;
+    expect(voice.get()).toMatchObject({ cam: 'yes', front: true });
+    expect(voice.get().pictures.get('a')).toBe('at:mine');
+    expect(phone.did).toEqual(['allowCam']);
+    expect(sent).toEqual([{ t: 'voice', on: true, mic: true, cam: true }]);
+    await voice.cam(false);
+    expect(voice.get()).toMatchObject({ cam: 'no' });
+    expect(voice.get().pictures.size).toBe(0);
+    expect(sent.at(-1)).toEqual({ t: 'voice', on: true, mic: true, cam: false });
+  });
+
+  it('says it when the phone, the camera or the room says no, and voice goes on', async () => {
+    await talking();
+    phone.camAnswer = 'never';
+    await voice.cam(true);
+    expect(voice.get()).toMatchObject({ on: 'yes', cam: 'no', problem: { code: 'cam_never' } });
+    phone.camAnswer = 'no';
+    await voice.cam(true);
+    expect(voice.get()).toMatchObject({ cam: 'no', problem: { code: 'cam_no' } });
+    phone.camAnswer = 'yes';
+    engine.noCamera = true;
+    await voice.cam(true);
+    expect(voice.get()).toMatchObject({ on: 'yes', cam: 'no', problem: { code: 'cam_failed' } });
+    engine.noCamera = false;
+    await voice.cam(true);
+    says({ t: 'error', code: 'cam_full' });
+    await later(0);
+    expect(voice.get()).toMatchObject({ on: 'yes', cam: 'no', problem: { code: 'cam_full' } });
+    expect(engine.camera).toBeNull();
+  });
+
+  it('nobody films me while the app is out of sight; back in it, my camera is on again', async () => {
+    await talking();
+    await voice.cam(true);
+    voice.away(true);
+    await later(0);
+    expect(engine.camera).toBeNull();
+    expect(voice.get().cam).toBe('no');
+    voice.away(false);
+    await later(0);
+    expect(voice.get().cam).toBe('yes');
+    expect(phone.did).toEqual(['allowCam']);
+    voice.away(true);
+    await voice.cam(false);
+    voice.away(false);
+    await later(0);
+    expect(voice.get().cam).toBe('no');
+  });
+
+  it('the app out of sight while the phone still asks: the camera waits until somebody looks again', async () => {
+    await talking();
+    const going = voice.cam(true);
+    voice.away(true);
+    await going;
+    expect(engine.camera).toBeNull();
+    voice.away(false);
+    await later(0);
+    expect(voice.get().cam).toBe('yes');
+  });
+
+  it('shows a friend\'s picture only while their camera is on, and never one of somebody I blocked', async () => {
+    await talking([alex, inVoice(sam), seen(robin)]);
+    engine.wires.onRemoteVideo('s', picture('sam'));
+    engine.wires.onRemoteVideo('r', picture('robin'));
+    expect([...voice.get().pictures]).toEqual([['r', 'at:robin']]);
+    says(members([alex, seen(sam), seen(robin)]));
+    expect([...voice.get().pictures.keys()].sort()).toEqual(['r', 's']);
+    blocked.add('r');
+    tellBlocks();
+    expect([...voice.get().pictures.keys()]).toEqual(['s']);
+    engine.wires.onRemoteVideo('s', null);
+    expect(voice.get().pictures.size).toBe(0);
+  });
+
+  it('the state stays the same one while no picture changes', async () => {
+    await talking([alex, seen(sam)]);
+    engine.wires.onRemoteVideo('s', picture('sam'));
+    const { pictures } = voice.get();
+    says(members([alex, seen(sam), robin]));
+    expect(voice.get().pictures).toBe(pictures);
+  });
+
+  it('turns round, and stays turned when it opens again', async () => {
+    await talking();
+    await voice.turn();
+    expect(phone.did).toEqual([]);
+    await voice.cam(true);
+    await voice.turn();
+    expect(voice.get().front).toBe(false);
+    // The other one does not open: it is said, and mine goes on as it was.
+    phone.oneCamera = true;
+    await voice.turn();
+    expect(voice.get()).toMatchObject({ cam: 'yes', front: false, problem: { code: 'cam_turn' } });
+    voice.away(true);
+    await later(0);
+    voice.away(false);
+    await later(0);
+    expect(voice.get()).toMatchObject({ cam: 'yes', front: false });
+  });
+
+  it('a phone whose only camera looks away from me shows me no mirror', async () => {
+    await talking();
+    phone.back = true;
+    await voice.cam(true);
+    expect(voice.get()).toMatchObject({ cam: 'yes', front: false });
+  });
+
+  it('leaving voice closes it for good; another seat in the room opens it again', async () => {
+    await talking();
+    await voice.cam(true);
+    says(welcome([{ ...alex, id: 'a2' }, inVoice(sam)], { you: 'a2' }));
+    await later(0);
+    expect(engine.did.slice(-3)).toEqual(['leave', 'join:true:false', 'cam:true']);
+    expect([...voice.get().pictures.keys()]).toEqual(['a2']);
+    voice.leave();
+    expect(voice.get()).toMatchObject({ on: 'no', cam: 'no' });
+    expect(voice.get().pictures.size).toBe(0);
+    await voice.join(true);
+    await later(0);
+    expect(engine.camera).toBeNull();
   });
 });

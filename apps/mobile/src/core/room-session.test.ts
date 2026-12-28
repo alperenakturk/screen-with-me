@@ -33,12 +33,12 @@ class FakeLine implements Line {
 /** Somebody who talks in the room, or only sits in it. What voice itself does is tested in voice.test.ts. */
 let voiced: { did: string[]; end(): void };
 const talks = (on: boolean): RoomSessionOptions['voice'] => ({ send }) => {
-  let state: VoiceState = { offered: true, on: on ? 'yes' : 'no', mic: 'on', talking: [], unreached: [], problem: null, volumes: new Map() };
+  let state: VoiceState = { offered: true, on: on ? 'yes' : 'no', mic: 'on', cam: 'no', front: true, pictures: new Map(), talking: [], unreached: [], problem: null, volumes: new Map() };
   let heard = () => {};
   const leave = () => { state = { ...state, on: 'no' }; heard(); };
   voiced = { did: [], end: leave };
   return {
-    get: () => state, subscribe: (one) => { heard = one; return () => {}; }, join: async () => {}, mic: async () => {}, leave, volume: () => {}, volumeOf: () => 1,
+    get: () => state, subscribe: (one) => { heard = one; return () => {}; }, join: async () => {}, mic: async () => {}, cam: async () => {}, turn: async () => {}, leave, volume: () => {}, volumeOf: () => 1,
     message: (m) => { voiced.did.push(m.t); }, away: (away) => { voiced.did.push(`away:${away}`); },
     close: () => { voiced.did.push('close'); send({ t: 'voice', on: false }); },
   } satisfies RoomVoice;

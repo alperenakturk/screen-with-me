@@ -6,7 +6,7 @@ import type { Shared } from '../../core/shared-link.ts';
 import type { Desk } from '../../games/desk.ts';
 import type { Rect } from '../../layout/room-layout.ts';
 
-export type SheetName = 'queue' | 'find' | 'invite' | 'about' | 'people' | 'person' | 'report' | 'removed' | 'games' | 'both' | 'film' | 'picture' | 'trouble' | 'flow' | 'voice';
+export type SheetName = 'queue' | 'find' | 'invite' | 'about' | 'people' | 'person' | 'report' | 'removed' | 'games' | 'both' | 'film' | 'picture' | 'trouble' | 'flow' | 'voice' | 'cam';
 
 /** What every sheet of a room gets. */
 export interface SheetPart {
@@ -37,6 +37,8 @@ export interface SheetPart {
   onTalk(talk: boolean, told?: boolean): void;
   /** Opens or closes my microphone, or goes into voice. */
   onMic(): void;
+  /** Turns my camera on or off. `told`: I have just read who sees me. */
+  onCam(told?: boolean): void;
   /** One short sentence that goes by itself. */
   onSay(words: string): void;
 }

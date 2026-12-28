@@ -16,7 +16,7 @@ import { lineUp, rowOf, seatsOf } from './people.ts';
 import { REACTION_MS, type Reaction } from './use-room.ts';
 
 /** A reaction lands on the face of whoever sent it, at its right edge; `over`: so much of it stands beside the face, in widths of the emoji. Never higher than the face: the video is there. */
-function Jump({ reaction, size, over }: { reaction: Reaction; size: number; over: number }) {
+export function Jump({ reaction, size, over }: { reaction: Reaction; size: number; over: number }) {
   const still = useReducedMotion();
   const grown = useSharedValue(still ? 1 : 0);
   const seen = useSharedValue(1);

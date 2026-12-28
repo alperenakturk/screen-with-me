@@ -9,15 +9,21 @@ let rtc: typeof import('./rtc.ts') | null = null;
 // Android stops our clocks when nobody sees the app, except while a task runs. This one ends when voice does (Talk.kt).
 AppRegistry.registerHeadlessTask('MoviemigoTalk', () => () => new Promise(() => {}));
 
+async function ask(what: 'RECORD_AUDIO' | 'CAMERA'): Promise<'yes' | 'no' | 'never'> {
+  const said = await PermissionsAndroid.request(`android.permission.${what}`);
+  return said === 'granted' ? 'yes' : said === 'never_ask_again' ? 'never' : 'no';
+}
+
 export const phoneVoice: VoicePhone = {
-  async allow() {
-    const said = await PermissionsAndroid.request('android.permission.RECORD_AUDIO');
-    return said === 'granted' ? 'yes' : said === 'never_ask_again' ? 'never' : 'no';
-  },
+  allow: () => ask('RECORD_AUDIO'),
+  allowCam: () => ask('CAMERA'),
   async engine(wires) {
     rtc ??= await import('./rtc.ts');
     return rtc.createEngine(wires);
   },
+  address: (stream) => rtc?.address(stream) ?? '',
+  turn: (camera) => rtc!.turn(camera),
+  front: (camera) => rtc?.front(camera) !== false,
   volume: (stream, how) => rtc?.volume(stream, how),
   mine: () => rtc?.mine() ?? 0,
   begin: (mic) => beginTalk(mic, { channel: t('voice.channel'), title: t('voice.note'), text: t('voice.note.body'), leave: t('voice.leave') }),

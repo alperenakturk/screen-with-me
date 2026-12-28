@@ -12,18 +12,24 @@ export interface Mic {
   count: number;
   /** I am heard: the button stands in the light. */
   open: boolean;
+  /** My camera is on: said here too, because under a Short nothing else shows it. */
+  seen: boolean;
   busy: boolean;
 }
 
 /** `null`: this phone or this room has no voice. `others`: how many friends are in it. */
 export function micOf(voice: VoiceState | null, others: number): Mic | null {
   if (!voice?.offered) return null;
-  const { on, mic } = voice;
-  if (on === 'yes') return mic === 'on'
-    ? { icon: 'mic', word: t('voice.on'), say: t('voice.on.say'), count: 0, open: true, busy: false }
-    : { icon: 'mute', word: t('voice.off'), say: t('voice.off.say'), count: 0, open: false, busy: false };
+  const { on, mic, cam } = voice;
+  if (on === 'yes') {
+    const seen = cam === 'yes';
+    const say = (now: string) => (seen ? `${now}. ${t('cam.on')}` : now);
+    return mic === 'on'
+      ? { icon: 'mic', word: t('voice.on'), say: say(t('voice.on.say')), count: 0, open: true, seen, busy: false }
+      : { icon: 'mute', word: t('voice.off'), say: say(t('voice.off.say')), count: 0, open: false, seen, busy: false };
+  }
   const busy = on === 'coming';
-  return { icon: 'mic', word: t('voice.talk'), say: others > 0 ? t('voice.talk.say.n', { n: others }) : t('voice.talk.say'), count: busy ? 0 : others, open: false, busy };
+  return { icon: 'mic', word: t('voice.talk'), say: others > 0 ? t('voice.talk.say.n', { n: others }) : t('voice.talk.say'), count: busy ? 0 : others, open: false, seen: false, busy };
 }
 
 /** How loud I can have a friend; 1 = as they come. */

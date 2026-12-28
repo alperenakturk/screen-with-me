@@ -11,7 +11,7 @@ import { stateWords } from '../words.ts';
 import type { SheetPart } from './types.ts';
 
 /** Everybody who is here and what they are busy with; a tap on somebody shows what can be done, on me the settings. */
-export function People({ session, state, voice, place, whole, floating, safe, onClose, onOpen, onTalk, onMic }: SheetPart) {
+export function People({ session, state, voice, place, whole, floating, safe, onClose, onOpen, onTalk, onMic, onCam }: SheetPart) {
   const { members, me, waiting, blocked } = state;
   const people = everyone(members, me);
   const others = inVoice(people, me);
@@ -22,11 +22,18 @@ export function People({ session, state, voice, place, whole, floating, safe, on
         {mic && (
           <View style={styles.voice}>
             <Button small icon={mic.icon} look="night" label={voice?.on === 'yes' ? t(mic.open ? 'voice.close' : 'voice.go') : mic.word} say={mic.say} busy={mic.busy} onPress={onMic} style={styles.half} />
-            {voice?.on === 'yes' && <Button small icon="out" look="night" label={t('voice.leave')} onPress={() => session.voice?.leave()} style={styles.half} />}
+            {voice?.on === 'yes' && <Button small icon="cam" look="night" label={t(voice.cam === 'no' ? 'cam.go' : 'cam.close')} onPress={() => onCam()} style={styles.half} />}
             {voice?.on === 'no' && others > 0 && <Button small look="night" label={t('voice.listen')} onPress={() => onTalk(false)} style={styles.half} />}
           </View>
         )}
-        <Button icon="ticket" label={t('people.invite')} onPress={() => onOpen('invite')} />
+        {voice?.on === 'yes'
+          ? (
+            <View style={styles.voice}>
+              <Button small icon="out" look="night" label={t('voice.leave')} onPress={() => session.voice?.leave()} style={styles.half} />
+              <Button small icon="ticket" label={t('room.invite')} onPress={() => onOpen('invite')} style={styles.half} />
+            </View>
+          )
+          : <Button icon="ticket" label={t('people.invite')} onPress={() => onOpen('invite')} />}
       </>
     )}>
       <ScrollView contentContainerStyle={styles.list}>

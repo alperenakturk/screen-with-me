@@ -11,8 +11,12 @@
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
   <uses-permission android:name="android.permission.WAKE_LOCK" />
-  <!-- A tablet without a microphone can still watch, and listen. -->
+  <!-- Cameras in voice (src/voice/rtc.ts): asked for by the tap that needs it. Only while the app is seen, so the service above has nothing to do with it. -->
+  <uses-permission android:name="android.permission.CAMERA" />
+  <!-- A tablet without a microphone or a camera can still watch, and listen. -->
   <uses-feature android:name="android.hardware.microphone" android:required="false" />
+  <uses-feature android:name="android.hardware.camera" android:required="false" />
+  <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
   <!-- Which browsers can open a page over the app (Browse.kt). -->
   <queries>
     <intent>

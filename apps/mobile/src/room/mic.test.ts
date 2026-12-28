@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import type { VoiceState } from '../core/voice.ts';
 import { louder, micOf, quieter } from './mic.ts';
 
-const out: VoiceState = { offered: true, on: 'no', mic: 'none', talking: [], unreached: [], problem: null, volumes: new Map() };
+const out: VoiceState = { offered: true, on: 'no', mic: 'none', cam: 'no', front: true, pictures: new Map(), talking: [], unreached: [], problem: null, volumes: new Map() };
 
 it('the one button of voice says what a tap does, and shows how my microphone is', () => {
   expect(micOf(null, 0)).toBeNull();
@@ -13,6 +13,14 @@ it('the one button of voice says what a tap does, and shows how my microphone is
   expect(micOf({ ...out, on: 'yes', mic: 'on' }, 2)).toMatchObject({ icon: 'mic', word: 'On', say: 'Your microphone is on. Turn it off', open: true, count: 0 });
   expect(micOf({ ...out, on: 'yes', mic: 'off' }, 2)).toMatchObject({ icon: 'mute', word: 'Off', say: 'Your microphone is off. Turn it on', open: false });
   expect(micOf({ ...out, on: 'yes' }, 2)).toMatchObject({ icon: 'mute', word: 'Off' });
+});
+
+it('while my camera is on the button shows it, wherever I do not see myself', () => {
+  const seen: VoiceState = { ...out, on: 'yes', mic: 'on', cam: 'yes' };
+  expect(micOf(seen, 1)).toMatchObject({ seen: true, say: 'Your microphone is on. Turn it off. Your camera is on' });
+  expect(micOf({ ...seen, mic: 'off' }, 1)).toMatchObject({ seen: true, icon: 'mute' });
+  expect(micOf({ ...seen, cam: 'no' }, 1)).toMatchObject({ seen: false, say: 'Your microphone is on. Turn it off' });
+  expect(micOf(out, 1)!.seen).toBe(false);
 });
 
 it('a friend is made louder or quieter in steps, from silent to twice as loud', () => {
