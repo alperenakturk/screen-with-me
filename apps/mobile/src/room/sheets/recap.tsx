@@ -1,6 +1,7 @@
-import { RECAP_READY_MS, type Recap } from '@swm/shared/recap';
+import { RECAP_READY_MS } from '@swm/shared/recap';
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
+import { dayWords } from '../../core/evening-words.ts';
 import { stageOf } from '../../core/recap.ts';
 import { getLanguage, t } from '../../texts/index.ts';
 import { Button, Round } from '../../ui/button.tsx';
@@ -32,8 +33,6 @@ function Photo({ shot, width, onSay }: { shot: Shot; width: number; onSay(words:
     </View>
   );
 }
-
-const dayOf = ({ from }: Recap) => new Date(from).toLocaleDateString(getLanguage(), { weekday: 'long', day: 'numeric', month: 'long' });
 
 /** The evening so far, its photo, and what earlier evenings of this room left behind (card APP45). */
 export function RecapSheet({ session, state, shot, watching, place, whole, floating, safe, onClose, onOpen, onRecap, onPlay, onSay }: SheetPart) {
@@ -68,7 +67,7 @@ export function RecapSheet({ session, state, shot, watching, place, whole, float
           <View>
             <Words kind="bold" tone="gold" header>{t('recap.earlier')}</Words>
             <Words kind="small" tone="soft">{t('recap.earlier.body')}</Words>
-            <Rows>{state.earlier.map((recap) => <Row key={recap.id} icon="ticket" title={dayOf(recap)} body={`${longWords(recap.watchSec)}, ${crowdWords(recap)}`} more onPress={is === 'runs' ? undefined : () => { onPlay(recap); onClose(); }} />)}</Rows>
+            <Rows>{state.earlier.map((recap) => <Row key={recap.id} icon="ticket" title={dayWords(recap.from, getLanguage())} body={`${longWords(recap.watchSec)}, ${crowdWords(recap)}`} more onPress={is === 'runs' ? undefined : () => { onPlay(recap); onClose(); }} />)}</Rows>
           </View>
         )}
       </ScrollView>

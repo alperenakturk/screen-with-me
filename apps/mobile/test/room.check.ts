@@ -4,6 +4,8 @@ import { ServerClock } from '@swm/shared/clock';
 import { expectedPosition, type ClientMessage, type ServerMessage } from '@swm/shared/protocol';
 import { createBlocks } from '../src/core/blocks.ts';
 import { letGo } from '../src/core/forget.ts';
+import { momentsOf } from '../src/core/moments.ts';
+import { partOf, stageOf } from '../src/core/recap.ts';
 import { createRoomSession, type RoomSession, type RoomSessionOptions } from '../src/core/room-session.ts';
 import { pinsNow, type RoomState } from '../src/core/room-store.ts';
 import { FakePage } from './fake-page.ts';
@@ -114,6 +116,49 @@ describe('phones in a room', () => {
     kim.session.leave();
     await until('Kim is gone at once', () => alex.room.members.length === 2, 2000);
     expect(alex.lines().at(-1)).toBe('left Kim');
+  });
+
+  // Needs a server with the lab's powers: two hours together would be too long for a test.
+  it('the evening\'s recap: asked for, shown to everybody with the same scenes, with a photo on the room\'s clock, and kept', async () => {
+    const id = `app${random()}`;
+    const alex = phone(id, 'Alex');
+    await inside(alex);
+    const kim = phone(id, 'Kim');
+    await inside(kim);
+    const sam = site(id, 'Sam');
+    await until('three people', () => alex.room.members.length === 3 && kim.room.members.length === 3);
+    for (const text of ['one', 'two', 'three']) sam.send({ t: 'chat', text });
+    await until('the chat', () => kim.lines().includes('Sam: three'));
+    kim.session.send({ t: 'chat', text: 'four' });
+    await until('Kim too', () => alex.lines().includes('Kim: four'));
+    kim.session.send({ t: 'recap-ask' });
+    await until('the host hears it, nobody else', () => alex.room.asked?.name === 'Kim');
+    expect(kim.room.asked).toBeNull();
+    alex.session.send({ t: 'recap-show' });
+    await until('too early', () => alex.lines().length > 0 && alex.room.recap === null);
+    sam.send({ t: 'lab', op: 'recap-together' } as ClientMessage);
+    await until('two hours together', () => stageOf(kim.room, Date.now()).is === 'ready');
+    alex.session.send({ t: 'recap-show' });
+    await until('it runs for both', () => alex.room.recap && kim.room.recap);
+    expect(kim.room.recap!.facts).toEqual(alex.room.recap!.facts);
+    expect([kim.room.recap!.by, kim.room.recap!.facts.at(-1)!.kind, stageOf(kim.room, Date.now()).is]).toEqual([alex.seat, 'summary', 'runs']);
+    expect(momentsOf(kim.room.recap!.facts, [])).toContainEqual({ kind: 'talker', name: 'Sam', n: 3 });
+    sam.send({ t: 'lab', op: 'recap-photo' } as ClientMessage);
+    kim.session.send({ t: 'recap-pose', pose: 'out' });
+    await until('Kim does not want to be in it', () => alex.room.recap?.photo?.poses?.[kim.seat] === 'out');
+    const now = (p: Phone) => Date.now() + p.session.facts().offset;
+    const part = (p: Phone) => partOf(p.room.recap!, { now: now(p), mine: null, crowd: 3 });
+    await until('everybody is asked', () => part(alex).kind === 'ready' && part(kim).kind === 'ready');
+    await until('the click', () => part(alex).kind === 'photo' && part(kim).kind === 'photo', 16_000);
+    alex.session.send({ t: 'recap-end' });
+    await until('over', () => !alex.room.recap && !kim.room.recap);
+    expect(stageOf(kim.room, Date.now()).is).toBe('shown');
+    expect(kim.room.earlier).toEqual([]);
+    // Four hours without a word: the next one begins a new evening, and this one is among the earlier ones.
+    sam.send({ t: 'lab', op: 'recap-gap' } as ClientMessage);
+    sam.send({ t: 'chat', text: 'good morning' });
+    await until('it is kept', () => kim.room.earlier.length === 1 && alex.room.earlier.length === 1);
+    expect(kim.room.earlier[0]).toMatchObject({ chat: 4, shown: true });
   });
 
   it('a pinned moment is one for everybody, and at film time the room starts by itself', async () => {
@@ -239,6 +284,7 @@ describe('phones in a room', () => {
     expect(await letGo(id, { origin: SERVER, cid: kim.cid, name: 'Kim', avatar: 'fairy' })).toBe(true);
     expect(alex.room.settings.saved).toBe(true);
     const sam = site(id, 'Sam');
+    await until('Sam is in', () => sam.id() !== '');
     alex.session.leave();
     expect(await letGo(id, { origin: SERVER, cid: alex.cid, name: 'Alex', avatar: 'chef' })).toBe(true);
     await until('Sam hears it', () => sam.got.some((m) => m.t === 'settings' && m.settings.saved === false));

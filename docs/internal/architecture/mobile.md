@@ -272,6 +272,22 @@ The owner's pick of 23 Dec 2026: a ticket with the date, the people and what was
   that view into one PNG in the cache (always the same file, gone with "Delete my Moviemigo data") and lends it to the app somebody picks. Without the video's thumbnail: that is YouTube's, not ours to hand on.
 - **What YouTube's page told us (a video's title and id) is dropped after 30 days** (YouTube's developer policies, III.E.4.d); the ticket then says how many videos it was. "Delete my Moviemigo data" clears the tickets too.
 - Diagnostics → "Write three tickets" makes some to look at.
+- **The back of a ticket** (card APP45; `core/moments.ts`, `ui/evening-back.tsx`, `ui/evening-paper.tsx`): when the evening's recap was shown while this phone was there, up to four of its lines ("Chattiest: Sam, 7 messages") are kept
+  with the ticket (`Evening.loud`), never one of a person I blocked, never a video's title. A tap on the ticket or "Turn it over" turns it; with less motion asked for it changes at once. What is shared stays the front.
+
+## The evening's recap (card APP45, `src/room/recap/`)
+The website's recap (`reference.md` "Session recap") in the app's own drawing. The server, the facts (`chooseFacts`) and the group photo's timeline are the same code, so both say the same of the same evening.
+- **Where:** in the video's place, instead of the player (the room pauses for it), so nothing of ours lies over YouTube. `use-recap.ts` says what runs, `core/recap.ts` `partOf` which part of it (3-2-1, scene, get ready, smile, photo) from the
+  room's clock alone: whoever comes late is where everybody is. `show.tsx` draws it, `sign.tsx` the cinema sign, `backs.tsx` what moves behind it. A tap goes on or back **only for me**, a resting finger holds it; the photo brings everybody together again.
+- **The page** (`sheets/recap.tsx`, from "About this room"; a small gold light on its button once it is ready): the time together, "Show it to everyone" for the host, "Ask the host" for the others, the photo, and earlier evenings, which play only for me. The app never starts it by itself.
+- **The group photo:** Premiere only (`packages/shared/src/recap-photo-art.ts`: its lines and places, one drawing for the website and the app; the website's other two designs stay there). Ten seconds before it everybody is asked: camera, drawn face, not me.
+  The first choice is the website's (a camera that is already on), with one difference: **a camera is only used when its owner had the question on the screen.** Another page open, the recap closed, the phone in the pocket: the app answers "drawn face" for them (`unasked`).
+  `photo.ts`: one picture of every camera I see (`onePicture` in `modules/phone`), taken once a second while everybody smiles and at the click; a camera too slow for the click is there as it was a second before. **After the click no camera is read any more**
+  (`isLate`): who opens the recap later sees drawn faces. People I blocked are not in my copy.
+- **Where the photo stays:** in this phone's memory until I leave the room. "Share" and "Save" (`print.tsx`) draw it once at 1680 × 945 beside the screen, a moment after the click, because that drawing holds the phone for about a second; `Picture.toGallery` puts it into
+  `Pictures/Moviemigo` (Android 10 and later, no permission; below that the button is not there).
+- **What waits:** titles in earlier recaps older than 30 days are left out (`aged`; the server drops them too, `freshenTitles`).
+- **Checked by** `npm run room` (asked for, too early, shown, the same facts for two phones, "not me", the click, kept as an earlier evening) on a server with the lab's powers, and by hand on an emulator: upright, lying, tablet, small phone with the largest letters, over an open game.
 
 ## What it is for, privacy, thanks (card APP28)
 - **"What is this?"** (`app/about.tsx`, texts `what.*`; from the first screen and the settings) shows it instead of telling it: two little phones, a tap on

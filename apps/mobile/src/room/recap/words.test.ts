@@ -12,11 +12,19 @@ describe('what the sign says', () => {
   it('says the same as the website, person by person', () => {
     expect(sign({ kind: 'time' })).toEqual({ kicker: 'Now showing', big: 'Our movie night', sub: '2 h 5 min, 3 people' });
     expect(sign({ kind: 'talker', person: sam })).toEqual({ kicker: 'Chattiest', big: 'Sam', sub: '7 messages', who: { name: 'Sam', avatar: sam.avatar } });
-    expect(sign({ kind: 'reactor', person: sam })).toEqual({ kicker: 'Emoji storm', big: 'Sam', sub: '4 reactions, and this was the favorite', who: { name: 'Sam', avatar: sam.avatar }, emoji: '😂' });
+    expect(sign({ kind: 'reactor', person: sam })).toEqual({ kicker: 'Emoji storm', big: 'Sam', sub: '4 reactions, mostly this', who: { name: 'Sam', avatar: sam.avatar }, emoji: '😂' });
     expect(sign({ kind: 'sad', person: sam })).toMatchObject({ kicker: 'Most emotional', sub: 'Got sad 2 times', emoji: '😢' });
     expect(sign({ kind: 'laugh', person: sam })).toMatchObject({ kicker: 'Cracked up', sub: 'Laughed 3 times', emoji: '😂' });
     expect(sign({ kind: 'pauser', person: sam })).toMatchObject({ kicker: 'Pause master', big: 'Sam', sub: 'Paused 3 times' });
     expect(sign({ kind: 'seeker', person: sam })).toMatchObject({ kicker: 'Back and forth', sub: 'Skipped around 5 times' });
+  });
+
+  it('what stands under a name fits on one line, in both languages', () => {
+    const busy: RecapPerson = { ...sam, chat: 240, reactions: 120, pauses: 40, seeks: 40, sad: 30, laugh: 30 };
+    for (const language of ['en', 'tr'] as const) {
+      setLanguage(language);
+      for (const kind of ['talker', 'reactor', 'sad', 'laugh', 'pauser', 'seeker'] as const) expect(sign({ kind, person: busy }).sub.length).toBeLessThanOrEqual(28);
+    }
   });
 
   it('and about the room', () => {

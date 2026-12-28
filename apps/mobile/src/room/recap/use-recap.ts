@@ -1,14 +1,15 @@
 import type { Member } from '@swm/shared/protocol';
 import { chooseFacts, type Recap } from '@swm/shared/recap';
 import { PHOTO_COUNT_MS, PHOTO_POSE_GAP_MS, PHOTO_READY_MS, shotAt, type PhotoPose } from '@swm/shared/recap-photo';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { dayWords } from '../../core/evening-words.ts';
 import { aged, hiddenNames, veiled, type Show } from '../../core/recap.ts';
 import type { RoomSession } from '../../core/room-session.ts';
 import type { RoomState } from '../../core/room-store.ts';
 import { onePicture } from '../../native.ts';
 import { getLanguage, t } from '../../texts/index.ts';
 import type { Evening } from '../notice.ts';
-import { inFrame, poseOf, shotOf, type Asked, type Shot } from './photo.ts';
+import { inFrame, isLate, poseOf, shotOf, type Asked, type Shot } from './photo.ts';
 import { photoWordsOf } from './words.ts';
 
 /** So long a camera may take while everybody smiles, and at the click itself. */
@@ -67,7 +68,8 @@ export function useRecap(session: RoomSession, state: RoomState, { people, cams,
   const poses = photo?.poses;
   const asked: Asked = { people, members, me, mine: mine !== null && mine.id === shown?.id ? mine.pose : null, poses: poses ?? {}, cams, blocked };
   const latest = useRef(asked);
-  useEffect(() => { latest.current = asked; });
+  // In the layout step: the recap's own first effect, which may take the photo at once, comes after it.
+  useLayoutEffect(() => { latest.current = asked; });
 
   // The room hears one answer a second; the last one always reaches it.
   const told = useRef(0);
@@ -96,8 +98,9 @@ export function useRecap(session: RoomSession, state: RoomState, { people, cams,
     const words = last.current?.words.at === recap.from ? last.current.words : photoWordsOf(recap, state.settings.name ?? null);
     const at = `${recap.from}:${take}`;
     if (kept.current.take !== at) kept.current = { take: at, pictures: new Map() };
-    void shotOf(inFrame(latest.current), onePicture, done ? LAST_MS : SMILE_MS, kept.current.pictures).then((framed) => { if (mark === taking.current) setShot({ take, done, people: framed, words }); });
-  }, [show, state.settings.name]);
+    const late = show.photo ? isLate(shotAt(show.photo), roomNow()) : false;
+    void shotOf(inFrame(latest.current, late), onePicture, done ? LAST_MS : SMILE_MS, kept.current.pictures).then((framed) => { if (mark === taking.current) setShot({ take, done, people: framed, words }); });
+  }, [show, state.settings.name, roomNow]);
 
   const run = useMemo((): Run | null => {
     if (shown && show) return closed === shown.id ? null : { id: shown.id, show, by: blocked.includes(shown.by) ? null : members.find((m) => m.id === shown.by) ?? null, now: roomNow, crowd: Math.max(people.length, shot?.done && shot.words.at === shown.recap.from ? 2 : 0) };
@@ -117,7 +120,7 @@ export function useRecap(session: RoomSession, state: RoomState, { people, cams,
 
   const onPlay = useCallback((recap: Recap) => {
     const old = aged(recap, Date.now());
-    const day = new Date(old.from).toLocaleDateString(getLanguage(), { weekday: 'long', day: 'numeric', month: 'long' });
+    const day = dayWords(old.from, getLanguage());
     setAlone({ id: `alone:${old.id}`, day, show: { at: Date.now(), recap: old, facts: chooseFacts(old) } });
   }, []);
   const onRecap = useCallback((what: 'open' | 'close' | 'later', key?: number) => {

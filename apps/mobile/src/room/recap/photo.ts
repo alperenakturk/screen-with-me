@@ -31,10 +31,17 @@ export function poseOf(who: Member, { members, me, mine, poses, cams }: Asked): 
   return CAREFUL.find((pose) => said.includes(pose)) ?? defaultPose(cams.has(who.id));
 }
 
-/** A camera I do not see (off, covered by me, or I am not in voice) is their drawn face. */
-export function inFrame(asked: Asked): Framed[] {
+/** So long after the click a camera still shows the person who smiled for it. */
+const FRESH_MS = 2500;
+export const isLate = (clickedAt: number, now: number): boolean => now - clickedAt > FRESH_MS;
+
+/**
+ * A camera I do not see (off, covered by me, or I am not in voice) is their drawn face. So is every camera when the click
+ * is long over (`late`: I opened the recap, or came in, after it): nobody is smiling for me any more, or knows.
+ */
+export function inFrame(asked: Asked, late = false): Framed[] {
   const seen = asked.people.filter((m) => !asked.blocked.includes(m.id));
-  return framePeople([...seen], (m) => poseOf(m, asked)).spots.map(({ id, name, avatar, pose }) => ({ id, name, avatar, cam: pose === 'cam' ? asked.cams.get(id) ?? null : null }));
+  return framePeople([...seen], (m) => poseOf(m, asked)).spots.map(({ id, name, avatar, pose }) => ({ id, name, avatar, cam: pose === 'cam' && !late ? asked.cams.get(id) ?? null : null }));
 }
 
 /** One picture of every camera. One that does not come in time is there as it was a second before (`kept`), or a face. */

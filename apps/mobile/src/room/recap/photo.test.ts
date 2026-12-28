@@ -1,6 +1,6 @@
 import type { Member } from '@swm/shared/protocol';
 import { describe, expect, it, vi } from 'vitest';
-import { fitted, inFrame, poseOf, shotOf, type Asked } from './photo.ts';
+import { fitted, inFrame, isLate, poseOf, shotOf, type Asked } from './photo.ts';
 
 const me: Member = { id: 'm', name: 'Kim', avatar: 'chef' };
 const sam: Member = { id: 's', name: 'Sam', avatar: 'elf', pk: 'sam' };
@@ -22,6 +22,11 @@ describe('who is in the group photo, and how', () => {
 
   it('a camera I do not see is no picture in my copy', () => {
     expect(names(asked({ cams: new Map([['m', 'at-m']]), poses: { s: 'cam' } }))).toEqual(['Kim:at-m', 'Sam:face', 'Jo:face']);
+  });
+
+  it('nobody\'s camera is used once the moment everybody smiled for is over: who opens the recap later sees faces', () => {
+    expect([isLate(10_000, 9_000), isLate(10_000, 10_900), isLate(10_000, 13_000)]).toEqual([false, false, true]);
+    expect(inFrame(asked({ poses: { m: 'cam', s: 'cam', j: 'out' } }), true).map((p) => `${p.name}:${p.cam ?? 'face'}`)).toEqual(['Kim:face', 'Sam:face']);
   });
 
   it('whom I blocked is not in it', () => {

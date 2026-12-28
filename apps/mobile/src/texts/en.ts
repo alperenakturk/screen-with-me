@@ -820,7 +820,7 @@ export const en = {
   'recap.talker.one': '{n} message',
   'recap.talker.sub': '{n} messages',
   'recap.reactor': 'Emoji storm',
-  'recap.reactor.sub': '{n} reactions, and this was the favorite',
+  'recap.reactor.sub': '{n} reactions, mostly this',
   'recap.sad': 'Most emotional',
   'recap.sad.sub': 'Got sad {n} times',
   'recap.laugh': 'Cracked up',
