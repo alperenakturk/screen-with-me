@@ -1,32 +1,11 @@
 # Cards of the phone and tablet app (`apps/mobile`)
 
 Part of the card board (`CARDS.md`), split out on 27 Dec 2026 to keep each file small. Same rules: a finished card moves verbatim to
-`docs/internal/archive/cards-done.md`. The picks APP11 to APP21 and APP24 to APP30 are built (28 Dec 2026). Now, by the owner's word of 28 Dec 2026: APP34 to APP36, then voice (APP37) and cameras (APP38)
+`docs/internal/archive/cards-done.md`. The picks APP11 to APP21 and APP24 to APP30 are built (28 Dec 2026). Now, by the owner's word of 28 Dec 2026: voice (APP37) and cameras (APP38)
 without waiting for a phone on the cable; what only a real phone can prove is said as open. What the owner reports from the phone goes first.
 
 ## In progress
 (built and tried on an emulator; each says what is missing for "done", mostly a real phone)
-
-### APP34. The chat of the upright room: only messages, the older ones above (owner, 28 Dec 2026; 🔨 Developer, main session)
-- Why: the owner likes the app, but the upright room mixes "Sam came" and "X opened this" with the messages, and a new message pushes the others the wrong way for him.
-- What: the upright room shows only what people wrote, the older above, the newest below it and large; who came, what was added, what was opened stands in "All messages". Look at the room with six people on a phone and repair what is bad.
-- Done when: seen on the emulator on a small phone and a normal one, with one, two and many messages and with six people; both languages.
-- Tests: `room/titles.test.ts`, `room/chat-lines.test.ts`; pictures from the emulator (instead of a Test Lab hook).
-- Owner's pick: his own words, nothing open.
-
-### APP35. Shorts: "Add" in the place of "Next", and tags (owner, 28 Dec 2026; 🔨 Developer, main session)
-- Why: a swipe already goes on, so the button for it only takes room; and a row of Shorts could only be started by one of six topics (own words were hidden on a second page).
-- What: the strip under a Short has "Add"; a screen reader keeps "next" and "back" as actions. In "Add", under the topics, a row of tags; one tap keeps Shorts of that tag coming. After a search for Shorts, "Keep these coming". No server change.
-- Done when: both ways start a row on the emulator, and a tag costs at most one search of the day for everybody (the site's day cache).
-- Tests: unit tests of the tags and of what is asked for; emulator with the search stand-in.
-- Owner's pick: his own words, nothing open.
-
-### APP36. YouTube beside the room (owner, 28 Dec 2026: "why can't we do what that other app does?"; 🔨 Developer, main session)
-- Why: another app lets people walk through YouTube itself and start watching together from there; ours asked for a search or a link.
-- What: "Look on YouTube" in "Add" opens YouTube's own site in a tab of the phone's browser over our app, with a button of ours in the browser's bar: it takes the address of the video that is open there into the room's "Add" page.
-  Never a web view of our own with YouTube's site, never a script in it (YouTube's and Google Play's rules: `research/mobile-app/outside-films.md`, `google-play.md`). Android; an iPhone has no such button.
-- Done when: tried on the emulator with Chrome: open, choose, our button, the video stands in "Add"; without a browser that can do it the way by "Share" is said.
-- Tests: unit tests of what is taken from an address; emulator.
 
 ### APP37. Voice in the app: step 3 (owner, 28 Dec 2026: "let's add voice and camera to the phone now"; 🔨 Developer, main session)
 - Why: the second core feature after watching together; the site has it, the app does not.
@@ -34,6 +13,7 @@ without waiting for a phone on the cable; what only a real phone can prove is sa
   phone's microphone is asked for only by the tap that needs it; what others see of me is said before the first talk; the privacy page in both languages.
 - Done when: app and site hear each other on the emulator, locked too; the owner has heard a friend beside a film on a real phone (`research/mobile-app/device-test.md` 1, 2, 5).
 - Tests: unit tests, `npm run room` with a real server, emulator with a browser.
+- State (28 Dec 2026): built (`architecture/mobile.md` "Voice"). On the emulator app and website hear each other, also with a locked screen; mute, listen only, a friend's volume, block, leaving from the note and by leaving the room are tried. Missing for "done": a real phone (how a voice sounds beside a film, headphones, mobile data, battery).
 
 ### APP38. Cameras in the app: step 5 (owner, 28 Dec 2026, same words; 🔨 Developer, main session)
 - Why: the site has faces, the app only drawings of them.

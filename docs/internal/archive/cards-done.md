@@ -4967,3 +4967,27 @@ leaves room; check at 1366, 1920 and a phone. Each card: Test Lab hook, harness 
 - Owner's go: 28 Dec 2026 ("yes, add it to the site").
 - Done: 28 Dec 2026, in the pull request that brought this line. The site can start a pick, too, and hold a hand by pressing a face. `reference.md` "Pick together" and "Hold a hand"; harness `scripts/harness/pick-together` (CI `site`), Test Lab `both.*`, `hand.*`, `friends.pick`, `friends.hand`.
   Found on the way and repaired: a round that had found nothing opened again when one of the people left it. Tried with the app (emulator) and a fresh browser in one local room, both ways round; no real phone.
+
+### APP34. The chat of the upright room: only messages, the older ones above (owner, 28 Dec 2026; 🔨 Developer, main session)
+- Why: the owner likes the app, but the upright room mixes "Sam came" and "X opened this" with the messages, and a new message pushes the others the wrong way for him.
+- What: the upright room shows only what people wrote, the older above, the newest below it and large; who came, what was added, what was opened stands in "All messages". Look at the room with six people on a phone and repair what is bad.
+- Done when: seen on the emulator on a small phone and a normal one, with one, two and many messages and with six people; both languages.
+- Tests: `room/titles.test.ts`, `room/chat-lines.test.ts`; pictures from the emulator (instead of a Test Lab hook).
+- Owner's pick: his own words, nothing open.
+- Done: 28 Dec 2026, in the pull request that brought this line (`lastWords` in `room/chat-lines.ts`, `room/titles.tsx`). Six people and more: five seats of the usual size, from the sixth on the faces stand closer. Tried on an emulator only.
+
+### APP35. Shorts: "Add" in the place of "Next", and tags (owner, 28 Dec 2026; 🔨 Developer, main session)
+- Why: a swipe already goes on, so the button for it only takes room; and a row of Shorts could only be started by one of six topics (own words were hidden on a second page).
+- What: the strip under a Short has "Add"; a screen reader keeps "next" and "back" as actions. In "Add", under the topics, a row of tags; one tap keeps Shorts of that tag coming. After a search for Shorts, "Keep these coming". No server change.
+- Done when: both ways start a row on the emulator, and a tag costs at most one search of the day for everybody (the site's day cache).
+- Tests: unit tests of the tags and of what is asked for; emulator with the search stand-in.
+- Owner's pick: his own words, nothing open.
+- Done: 28 Dec 2026, in the pull request that brought this line (`tagFlow`, `sheets/find.tsx`, `room/shorts/tools.tsx`). Tried on an emulator with a stand-in for the search.
+
+### APP36. YouTube beside the room (owner, 28 Dec 2026: "why can't we do what that other app does?"; 🔨 Developer, main session)
+- Why: another app lets people walk through YouTube itself and start watching together from there; ours asked for a search or a link.
+- What: "Look on YouTube" in "Add" opens YouTube's own site in a tab of the phone's browser over our app, with a button of ours in the browser's bar: it takes the address of the video that is open there into the room's "Add" page.
+  Never a web view of our own with YouTube's site, never a script in it (YouTube's and Google Play's rules: `research/mobile-app/outside-films.md`, `google-play.md`). Android; an iPhone has no such button.
+- Done when: tried on the emulator with Chrome: open, choose, our button, the video stands in "Add"; without a browser that can do it the way by "Share" is said.
+- Tests: unit tests of what is taken from an address; emulator.
+- Done: 28 Dec 2026, in the pull request that brought this line (`Browse.kt`, `youtubePage`). Tried on an emulator with Chrome: search on YouTube's own site, open a video, our button, the video stands in "Add"; on a page without a video our button says so. Not tried: another browser than Chrome.
