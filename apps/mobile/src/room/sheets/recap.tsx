@@ -59,7 +59,7 @@ export function RecapSheet({ session, state, shot, watching, place, whole, float
           {is === 'early' && <View style={styles.way} accessible={false}><View style={[styles.gone, { width: `${part * 100}%` }]} /></View>}
           <Words tone="soft">{words}</Words>
           {is === 'ready' && host && <Button icon="play" label={t('recap.show.all')} onPress={() => { if (session.send({ t: 'recap-show' })) onClose(); }} />}
-          {is === 'ready' && !host && <Button look="night" icon={told ? 'check' : 'bell'} disabled={told} label={t(told ? 'recap.asked' : 'recap.ask')} onPress={() => { if (session.send({ t: 'recap-ask' })) { asked = evening; setTold(true); } }} />}
+          {is === 'ready' && !host && <Button look={told ? 'night' : 'gold'} icon={told ? 'check' : 'bell'} disabled={told} label={t(told ? 'recap.asked' : 'recap.ask')} onPress={() => { if (session.send({ t: 'recap-ask' })) { asked = evening; setTold(true); } }} />}
           {is === 'runs' && !watching && <Button icon="play" label={t('live.watch')} say={t('recap.watch.say')} onPress={() => { onRecap('open'); onClose(); }} />}
         </View>
         {shot?.done && <Photo shot={shot} width={Math.min(480, place.w - 44)} onSay={onSay} />}

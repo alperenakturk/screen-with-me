@@ -9,6 +9,8 @@ export interface Sign {
   kicker: string;
   big: string;
   sub: string;
+  /** `sub` with its emoji, as it is drawn; a screen reader says `sub`. */
+  line?: string;
   /** Whom it is about: their face stands beside the name. */
   who?: Pick<RecapPerson, 'name' | 'avatar'>;
   emoji?: string;
@@ -35,9 +37,11 @@ export const crowdWords = (recap: Recap) => many('recap.person', 'recap.people',
 /** Who did something most, or the emoji everybody sent. The show says it, and the back of the ticket. */
 export function momentSign({ kind, name = '', avatar, n, emoji }: Moment): Sign {
   if (kind === 'emoji') return { kicker: t('recap.emoji'), big: emoji ?? '', sub: t('recap.emoji.sub', { n }) };
-  const sub = kind === 'talker' ? many('recap.talker.one', 'recap.talker.sub', n) : t(`recap.${kind}.sub`, { n });
-  const sign = kind === 'sad' ? '😢' : kind === 'laugh' ? '😂' : kind === 'reactor' ? (emoji && emoji !== STICKER_MARK ? emoji : '🎉') : null;
-  return { kicker: t(`recap.${kind}`), big: name, sub, who: { name, ...(avatar ? { avatar } : {}) }, ...(sign ? { emoji: sign } : {}) };
+  const top = kind === 'reactor' && emoji && emoji !== STICKER_MARK ? emoji : null;
+  const sub = kind === 'talker' ? many('recap.talker.one', 'recap.talker.sub', n) : kind !== 'reactor' ? t(`recap.${kind}.sub`, { n }) : top ? t('recap.reactor.sub', { n, emoji: top }) : many('recap.reaction', 'recap.reactions', n);
+  const sign = kind === 'sad' ? '😢' : kind === 'laugh' ? '😂' : null;
+  const rain = sign ?? (kind === 'reactor' ? top ?? '🎉' : null);
+  return { kicker: t(`recap.${kind}`), big: name, sub, who: { name, ...(avatar ? { avatar } : {}) }, ...(sign ? { line: `${sign} ${sub}` } : {}), ...(rain ? { emoji: rain } : {}) };
 }
 
 export function signOf(fact: Fact, recap: Recap): Sign {

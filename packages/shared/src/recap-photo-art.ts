@@ -169,6 +169,9 @@ function popcorn(x: number, y: number, s: number): string {
   return `${g}</g>`;
 }
 
+/** The screen above the seats, for `n` people: what stands on it, or counts down on it before the click. */
+export const premiereScreen = (n: number) => ({ x: 300, y: 124, w: W - 600, h: n <= 4 ? 270 : 232 });
+
 /** `plaques`: how wide each one's plaque is (`plaqueWide`). */
 export function premiere(spots: readonly Spot[], plaques: readonly number[]): { base: string; top: string } {
   const id = uid();
@@ -189,11 +192,8 @@ export function premiere(spots: readonly Spot[], plaques: readonly number[]): { 
     s += `<path d="M${sbx} ${sby} L${sbx + Math.cos(a1) * 1400} ${sby + Math.sin(a1) * 1400} L${sbx + Math.cos(a2) * 1400} ${sby + Math.sin(a2) * 1400} Z" fill="${P.gold}" opacity=".045"/>`;
   }
   s += `<path d="M120 -10 L200 -10 L760 ${H} L360 ${H} Z" fill="url(#${id}spot)"/><path d="M${W - 120} -10 L${W - 200} -10 L${W - 760} ${H} L${W - 360} ${H} Z" fill="url(#${id}spot)"/>`;
-  const sx = 300;
-  const sw = W - 600;
-  const sy = 124;
-  const sh = one ? 270 : 232;
-  s += decoScreen(sx, sy, sw, sh, id);
+  const screen = premiereScreen(spots.length);
+  s += decoScreen(screen.x, screen.y, screen.w, screen.h, id);
   s += valance(id) + drape('l', id) + drape('r', id);
   spots.forEach((sp, i) => (s += seatBase(sp, plaques[i] ?? 0, id)));
   s += ticketBase(36, H - 168, -5);

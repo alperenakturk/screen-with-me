@@ -23,14 +23,14 @@ describe('the recap, in the one line above the chat', () => {
   it('says who shows it, instead of anything about the paused film', () => {
     const notice = say(room(), running);
     expect(notice).toEqual({ kind: 'recap', by: sam, open: true, day: null, host: false });
-    expect(noticeWords(notice!, 'm')).toBe('Sam is showing the evening’s recap');
+    expect(noticeWords(notice!, 'm')).toBe('Sam is showing the recap');
     expect(say(room(), running, 2)).toMatchObject({ kind: 'recap' });
-    expect(noticeWords(say(room({ hostId: 'm' }), { ...running, by: me })!, 'm')).toBe('You are showing the evening’s recap');
+    expect(noticeWords(say(room({ hostId: 'm' }), { ...running, by: me })!, 'm')).toBe('You are showing the recap');
   });
 
   it('a guest leaves it for themselves, the host ends it for everybody', () => {
     const guest = buttons(say(room(), running));
-    expect(guest.acts.map((a) => a.label)).toEqual(['Close']);
+    expect(guest.acts.map((a) => a.label)).toEqual(['Close for me']);
     guest.acts[0]!.onPress();
     expect(guest.onRecap).toHaveBeenCalledWith('close');
     const host = buttons(say(room({ hostId: 'm' }), { ...running, by: me }));

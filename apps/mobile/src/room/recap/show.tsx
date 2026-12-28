@@ -1,4 +1,6 @@
 import { PHOTO_AGAIN_GAP_MS, PHOTO_TAKES, shotAt, type PhotoPose } from '@swm/shared/recap-photo';
+import { FRAME_H, FRAME_W } from '@swm/shared/recap-photo';
+import { premiereScreen } from '@swm/shared/recap-photo-art';
 import { RECAP_SCENE_MS } from '@swm/shared/recap';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -69,8 +71,8 @@ function Lines({ run, scene, mine }: { run: Run; scene: number; mine: Mine | nul
 }
 
 /** 3, 2, 1. */
-function Digit({ left, size }: { left: number; size: number }) {
-  return <Animated.View key={left} entering={ZoomIn.duration(200)}><Words tone="gold" center max={1} style={{ fontFamily: font.title, fontSize: size, lineHeight: size * 1.15 }}>{left}</Words></Animated.View>;
+function Digit({ left, size, ink }: { left: number; size: number; ink?: boolean }) {
+  return <Animated.View key={left} entering={ZoomIn.duration(200)}><Words tone={ink ? 'ink' : 'gold'} center max={1} style={{ fontFamily: font.title, fontSize: size, lineHeight: size * 1.15 }}>{left}</Words></Animated.View>;
 }
 
 const POSES: readonly { pose: PhotoPose; icon: IconName }[] = [{ pose: 'cam', icon: 'cam' }, { pose: 'avatar', icon: 'smile' }, { pose: 'out', icon: 'hide' }];
@@ -95,12 +97,28 @@ function Poses({ left, w, h, pose, mayCam, cam, me, onPose }: { left: number; w:
                   ? <View style={{ width: inside * 0.84, height: inside }}><Suspense fallback={null}><Picture at={cam} mirror={false} /></Suspense></View>
                   : one === 'avatar' && me ? <Face avatar={me.avatar} name={me.name} size={inside * 0.86} /> : <Icon name={icon} size={inside * 0.6} tint={on ? color.gold : color.soft} />}
               </View>
+              {on && <View pointerEvents="none" style={styles.tick}><Icon name="check" size={14} tint={color.ink} /></View>}
               {!low && <Words kind="smallStrong" tone={on ? 'gold' : 'cream'} center lines={1} max={1.2}>{t(`recap.pose.${one}`)}</Words>}
             </Pressable>
           );
         })}
       </View>
       {h >= 180 && <Words kind="smallest" tone="soft" center lines={2} max={1.1}>{t(`recap.pose.${pose}.body`)}</Words>}
+    </View>
+  );
+}
+
+/** The last seconds before the click, on the cinema's own screen: no face is covered. */
+function Smile({ left, people, w, h }: { left: number; people: number; w: number; h: number }) {
+  const k = Math.min(w / FRAME_W, h / FRAME_H);
+  const screen = premiereScreen(people);
+  const high = screen.h * k;
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="none" accessible accessibilityLiveRegion="assertive" accessibilityLabel={t('recap.photo.smile')}>
+      <View style={[styles.screen, { left: (w - FRAME_W * k) / 2 + screen.x * k, top: (h - FRAME_H * k) / 2 + screen.y * k, width: screen.w * k, height: high, gap: high * 0.24 }]}>
+        <Words tone="ink" max={1} lines={1} style={{ fontFamily: font.title, fontSize: high * 0.4, lineHeight: high * 0.54 }}>{t('recap.photo.smile')}</Words>
+        <Digit left={left} size={high * 0.74} ink />
+      </View>
     </View>
   );
 }
@@ -134,9 +152,9 @@ function Taken({ shot, place, again, onAgain, onSay }: { shot: Shot; place: Rect
       <Pressable accessible accessibilityRole="image" accessibilityLabel={photoSaid(shot)} style={StyleSheet.absoluteFill} onPress={() => setTouched((now) => ({ on: !now.on, n: now.n + 1 }))} />
       {shown && (
         <Animated.View entering={FadeIn.duration(140)} exiting={FadeOut.duration(180)} pointerEvents="box-none" style={[styles.foot, place.h >= EDGE && styles.edge]}>
-          <Round look="gold" icon="share" label={t('recap.photo.share')} onPress={stay(share)} />
+          <Round look="raise" icon="share" label={t('recap.photo.share')} onPress={stay(share)} />
           {save && <Round look="raise" icon="save" label={t('recap.photo.save')} onPress={stay(save)} />}
-          {again && <Round look="raise" icon="again" label={t('recap.photo.again')} onPress={stay(onAgain)} />}
+          {again && <Round look="raise" icon="snap" label={t('recap.photo.again')} onPress={stay(onAgain)} />}
         </Animated.View>
       )}
       {sheet}
@@ -179,19 +197,13 @@ export function RecapPlace({ run, place, me, cam, pose, mayCam, shot, onPose, on
   }, [mayAgain, taken, now]);
 
   if (part.kind === 'photo' || part.kind === 'smile') {
-    const big = Math.min(76, h * 0.34);
     return (
       <View style={[styles.place, styles.middle]}>
         {!shot && <BackDrop kind="poster" w={w} h={h} emoji="" recap={show.recap} />}
         {shot && (part.kind === 'photo' && shot.done
           ? <Taken shot={shot} place={place} again={again} onAgain={onAgain} onSay={onSay} />
           : <GroupPhoto shot={shot} width={Math.min(w, (h * 16) / 9)} />)}
-        {part.kind === 'smile' && (
-          <View style={[StyleSheet.absoluteFill, styles.smile]} pointerEvents="none" accessible accessibilityLiveRegion="assertive" accessibilityLabel={t('recap.photo.smile')}>
-            <View style={[styles.big, { width: big * 1.3, height: big * 1.3, borderRadius: big }]}><Digit left={part.left} size={big} /></View>
-            <View style={styles.said}><Words kind="bold" tone="ink" max={1.2}>{t('recap.photo.smile')}</Words></View>
-          </View>
-        )}
+        {part.kind === 'smile' && <Smile left={part.left} people={shot?.people.length ?? 0} w={w} h={h} />}
       </View>
     );
   }
@@ -256,14 +268,13 @@ const styles = StyleSheet.create({
   half: { flex: 1 },
   poses: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 12 },
   tiles: { flexDirection: 'row', gap: 10 },
-  tile: { borderRadius: 18, borderWidth: 3, borderColor: color.seam, backgroundColor: color.raise, alignItems: 'center', justifyContent: 'center', gap: 2, padding: 3 },
+  tile: { borderRadius: 18, borderWidth: 3, borderColor: color.seam, backgroundColor: color.raise, alignItems: 'center', justifyContent: 'center', gap: 2, padding: 3, paddingBottom: 7 },
   chosen: { borderColor: color.gold },
   pressed: { opacity: 0.8 },
   see: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   flash: { backgroundColor: color.white },
-  smile: { alignItems: 'center', justifyContent: 'center' },
-  big: { alignItems: 'center', justifyContent: 'center', backgroundColor: color.night },
-  said: { position: 'absolute', top: 10, right: 12, paddingHorizontal: 14, paddingVertical: 4, borderRadius: 18, backgroundColor: color.gold },
+  screen: { position: 'absolute', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', borderRadius: 3, backgroundColor: color.cream },
+  tick: { position: 'absolute', top: 6, right: 6, width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: color.gold },
   foot: { position: 'absolute', right: 8, bottom: 8, flexDirection: 'row', gap: 8 },
-  edge: { right: 6, top: 0, bottom: 0, flexDirection: 'column', justifyContent: 'center', gap: 6 },
+  edge: { right: 6, top: 8, bottom: undefined, flexDirection: 'column', gap: 6 },
 });

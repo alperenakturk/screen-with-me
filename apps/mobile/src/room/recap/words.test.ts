@@ -1,4 +1,4 @@
-import type { Fact, Recap, RecapPerson } from '@swm/shared/recap';
+import { STICKER_MARK, type Fact, type Recap, type RecapPerson } from '@swm/shared/recap';
 import { afterEach, describe, expect, it } from 'vitest';
 import { setLanguage, t } from '../../texts/index.ts';
 import { backOf, numbersOf, photoWordsOf, signOf } from './words.ts';
@@ -12,8 +12,9 @@ describe('what the sign says', () => {
   it('says the same as the website, person by person', () => {
     expect(sign({ kind: 'time' })).toEqual({ kicker: 'Now showing', big: 'Our movie night', sub: '2 h 5 min, 3 people' });
     expect(sign({ kind: 'talker', person: sam })).toEqual({ kicker: 'Chattiest', big: 'Sam', sub: '7 messages', who: { name: 'Sam', avatar: sam.avatar } });
-    expect(sign({ kind: 'reactor', person: sam })).toEqual({ kicker: 'Emoji storm', big: 'Sam', sub: '4 reactions, mostly this', who: { name: 'Sam', avatar: sam.avatar }, emoji: '😂' });
-    expect(sign({ kind: 'sad', person: sam })).toMatchObject({ kicker: 'Most emotional', sub: 'Got sad 2 times', emoji: '😢' });
+    expect(sign({ kind: 'reactor', person: sam })).toEqual({ kicker: 'Emoji storm', big: 'Sam', sub: '4 reactions, mostly 😂', who: { name: 'Sam', avatar: sam.avatar }, emoji: '😂' });
+    expect(sign({ kind: 'reactor', person: { ...sam, top: STICKER_MARK } })).toMatchObject({ sub: '4 reactions' });
+    expect(sign({ kind: 'sad', person: sam })).toMatchObject({ kicker: 'Most emotional', sub: 'Got sad 2 times', line: '😢 Got sad 2 times', emoji: '😢' });
     expect(sign({ kind: 'laugh', person: sam })).toMatchObject({ kicker: 'Cracked up', sub: 'Laughed 3 times', emoji: '😂' });
     expect(sign({ kind: 'pauser', person: sam })).toMatchObject({ kicker: 'Pause master', big: 'Sam', sub: 'Paused 3 times' });
     expect(sign({ kind: 'seeker', person: sam })).toMatchObject({ kicker: 'Back and forth', sub: 'Skipped around 5 times' });
@@ -31,7 +32,7 @@ describe('what the sign says', () => {
     expect(sign({ kind: 'videos' })).toEqual({ kicker: 'Different videos', big: '2', sub: 'Six scoops, Night Train' });
     expect(sign({ kind: 'speed', rate: 1.25 })).toEqual({ kicker: 'Your average speed', big: '1.25×', sub: 'Watching faster saved you 31 min' });
     expect(sign({ kind: 'speed', rate: 0.8 })).toEqual({ kicker: 'Slow and steady', big: '0.8×', sub: 'You savored every moment' });
-    expect(sign({ kind: 'emoji', emoji: '😂', count: 4 })).toEqual({ kicker: 'The room\'s emoji', big: '😂', sub: 'Sent 4 times' });
+    expect(sign({ kind: 'emoji', emoji: '😂', count: 4 })).toEqual({ kicker: 'The room’s emoji', big: '😂', sub: 'Sent 4 times' });
     expect(sign({ kind: 'pins', person: sam })).toEqual({ kicker: 'Moments pinned', big: '1', sub: 'Sam pinned the most (1)' });
     expect(sign({ kind: 'crowd' })).toEqual({ kicker: 'Quite the crowd!', big: '3', sub: 'At one point there were 3 of you' });
     expect(sign({ kind: 'summary' })).toEqual({ kicker: 'Now showing', big: 'In short', sub: '' });

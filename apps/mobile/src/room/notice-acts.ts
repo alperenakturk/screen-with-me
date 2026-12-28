@@ -62,7 +62,7 @@ export function actsOf(notice: Notice, { session, me, asks, onAdd, onSay, onBoth
     case 'recap':
       if (!notice.open) return [{ icon: 'play', label: t('live.watch'), say: t('recap.watch.say'), onPress: () => onRecap('open') }];
       if (notice.host) return [{ icon: 'undo', label: t('live.back'), say: t('recap.back.say'), onPress: () => { session.send({ t: 'recap-end' }); } }];
-      return [{ icon: 'x', label: t('recap.close'), say: t('recap.close.say'), quiet: true, onPress: () => onRecap('close') }];
+      return [{ icon: 'x', label: t(notice.day === null ? 'recap.close.mine' : 'recap.close'), say: t('recap.close.say'), quiet: true, onPress: () => onRecap('close') }];
     case 'asked': return [
       { icon: 'x', label: t('both.later'), quiet: true, onPress: () => onRecap('later', notice.key) },
       { icon: 'check', label: t('recap.show'), say: t('recap.show.say'), onPress: () => { session.send({ t: 'recap-show' }); } },

@@ -13,13 +13,15 @@ import type { Back } from './words.ts';
 const luck = (i: number) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 const some = (n: number) => Array.from({ length: n }, (_, i) => i);
 
-function Stars({ w, h }: { w: number; h: number }) {
+/** `aside`: only near the edges, for words stand in the middle. */
+function Stars({ w, h, aside }: { w: number; h: number; aside?: boolean }) {
+  const across = (at: number) => (aside ? (at < 0.5 ? at * 0.36 : 1 - (1 - at) * 0.36) : at) * w;
   return (
     <>
       {[0, 1].map((group) => (
         <Loop key={group} way="twinkle" ms={1500 + group * 700} delay={group * 600} style={StyleSheet.absoluteFill}>
           <Svg width={w} height={h}>
-            {some(18).map((i) => { const k = i * 2 + group; return <Circle key={i} cx={luck(k) * w} cy={luck(k + 60) * h * 0.9} r={0.8 + luck(k + 120) * 1.5} fill={luck(k + 9) > 0.7 ? color.gold : color.cream} />; })}
+            {some(18).map((i) => { const k = i * 2 + group; return <Circle key={i} cx={across(luck(k))} cy={luck(k + 60) * h * 0.9} r={0.8 + luck(k + 120) * 1.5} fill={luck(k + 9) > 0.7 ? color.gold : color.cream} />; })}
           </Svg>
         </Loop>
       ))}
@@ -139,7 +141,7 @@ export const BackDrop = memo(function BackDrop({ kind, w, h, emoji, recap }: Bac
       {kind === 'reel' && <Reels w={w} h={h} />}
       {kind === 'seats' && <Seats w={w} h={h} recap={recap} />}
       {kind === 'popcorn' && <Popcorn w={w} h={h} />}
-      {kind === 'poster' && <><Stars w={w} h={h} /><Curtains w={w} h={h} /></>}
+      {kind === 'poster' && <><Stars w={w} h={h} aside /><Curtains w={w} h={h} /></>}
     </View>
   );
 });

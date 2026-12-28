@@ -50,7 +50,7 @@ export function About({ session, state, roomId, place, whole, floating, safe, on
   const { watching, rights } = rulesOf(state);
   const gap = settings.reactionGap ?? 0;
   const evening = stageOf(state, Date.now() + session.facts().offset);
-  const soFar = evening.is === 'ready' ? t('recap.ready') : evening.is === 'shown' ? t('recap.shown') : evening.sec >= 60 ? longWords(evening.sec) : '';
+  const soFar = evening.is === 'runs' ? t('recap.on') : evening.is === 'ready' ? t('recap.ready') : evening.is === 'shown' ? t('recap.shown') : evening.sec >= 60 ? longWords(evening.sec) : '';
   const gapWords = (seconds: number) => (seconds === 0 ? t('about.gap.none') : t('about.gap.s', { n: seconds }));
   const switches = (rules: Rule[]) => rules.map(({ key, on, may }) => <Toggle key={key} title={t(RULE[key].title)} body={t(RULE[key].body)} value={on} disabled={!may} onChange={(next) => { session.send(change(key, next)); }} />);
   const part = (title: TextKey, open: boolean) => (
