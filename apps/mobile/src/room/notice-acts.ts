@@ -1,0 +1,48 @@
+import type { RoomSession } from '../core/room-session.ts';
+import { t } from '../texts/index.ts';
+import type { IconName } from '../ui/icon.tsx';
+import type { Notice } from './notice.ts';
+
+export interface Act {
+  icon: IconName;
+  label: string;
+  /** Said instead of the label, where the label alone is not clear. */
+  say?: string;
+  /** Not the one thing to do here. */
+  quiet?: boolean;
+  onPress(): void;
+}
+
+export interface ActsAbout {
+  session: Pick<RoomSession, 'send' | 'play' | 'next' | 'retry'>;
+  me: string | null;
+  /** Without it nobody is asked to add a video. */
+  onAdd: (() => void) | null;
+  onSay(words: string): void;
+}
+
+/** What can be done about a notice: the same buttons under the video and beside it. */
+export function actsOf(notice: Notice, { session, me, onAdd, onSay }: ActsAbout): Act[] {
+  const go = () => { session.send({ t: 'go' }); };
+  switch (notice.kind) {
+    case 'lost': return [{ icon: 'again', label: t('say.lost.now'), onPress: session.retry }];
+    case 'door': {
+      const { id, name } = notice;
+      const answer = (allow: boolean) => { if (session.send({ t: 'knock-answer', id, allow }) && !allow) onSay(t('say.door.refused', { name })); };
+      const say = (word: string) => `${t('say.door', { name })}. ${word}`;
+      return [
+        { icon: 'x', label: t('say.door.no'), say: say(t('say.door.no')), quiet: true, onPress: () => answer(false) },
+        { icon: 'check', label: t('say.door.yes'), say: say(t('say.door.yes')), onPress: () => answer(true) },
+      ];
+    }
+    case 'friend': return notice.mine ? [{ icon: 'play', label: t('say.friend.now'), quiet: true, onPress: go }] : [];
+    case 'held': return notice.mine ? [{ icon: 'play', label: t(notice.by !== null && notice.by.id === me ? 'say.back' : 'say.go'), onPress: go }] : [];
+    case 'paused': return notice.mine ? [{ icon: 'play', label: t('say.play'), onPress: session.play }] : [];
+    case 'film': return notice.mine ? [{ icon: 'play', label: t('say.film.now'), say: t('say.play'), quiet: true, onPress: session.play }] : [];
+    case 'over':
+      if (notice.next) return notice.mine ? [{ icon: 'next', label: t('say.over.next'), onPress: session.next }] : [];
+      return onAdd ? [{ icon: 'plus', label: t('say.over.add'), onPress: onAdd }] : [];
+    case 'sound':
+    case 'count': return [];
+  }
+}

@@ -18,13 +18,16 @@ export interface ReactTrayProps extends Pick<Tray, 'columns'> {
   /** Whose line in the chat it is for; `null`: for the room, it jumps out of my face. */
   line: string | null;
   onPick(emoji: Reaction): void;
+  /** One row where there is little height: every page becomes two. */
+  rows?: 1 | 2;
   /** The room's party lights; `null`: not for me to switch, or no room for the row. */
   party: { on: boolean; onFlip(): void } | null;
 }
 
 /** Every reaction of the site, eight to a page; a swipe brings the next eight. */
-export function ReactTray({ columns, width, look, line, onPick, party }: ReactTrayProps) {
-  const pages = line === null ? REACTION_PAGES : LINE_PAGES;
+export function ReactTray({ columns, rows = 2, width, look, line, onPick, party }: ReactTrayProps) {
+  const eight = line === null ? REACTION_PAGES : LINE_PAGES;
+  const pages = rows === 1 ? eight.flatMap((page) => [page.slice(0, columns), page.slice(columns)]).filter((page) => page.length > 0) : eight;
   const [page, setPage] = useState(0);
   return (
     <Animated.View entering={FadeInDown.duration(160)} style={[styles.tray, { backgroundColor: color[look] }]}>

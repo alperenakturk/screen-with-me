@@ -88,6 +88,10 @@ bridge to the player. Screens read `session.store` and call the session; no scre
   "Getting it ready for everyone", then a large 3, 2, 1 on the room's clock, with a light tap of the phone; never on the video, never before a Short. After my own pause it offers "Say why": tea, the door,
   one minute; everybody reads it, and "I'm back" / "Go on" counts 3-2-1. Sending or copying the invitation (`session.invited`) tells the room; the next video then says "Starts when your friend is here" with
   "Start now". With a film time set nothing waits. The ticket says "The video starts when you are in".
+- **A phone lying down** (card APP29; `lying` in `room-layout.ts`, `room/beside.tsx`): the video as large as the window allows, and beside it, never on it, a column: the faces, or the one thing to say with its button
+  (`NoticeBeside`; what can be done comes from `notice-acts.ts`, for the bar under an upright video too), the last words for eight seconds (`Said`), and the way to the chat with how much is new (`Opener`; a die on it: a game waits for me).
+  The chat, every sheet and every question open to the right (`besideWidth`, `questionWidth`), the video gets smaller (never under 356 × 200) and under it stand the faces and Leave, Add, Queue, Invite. Where a question has no place beside the video (half a screen, a very low window) it takes the lower edge and there is no video meanwhile. A sheet over the closed chat reads nothing: the number on `Opener` stays. A game's row takes the place of the room's words only where it fits then (`roomWithRow`). Nobody types lying down: where the message field would be there is
+  one row of reactions and "Turn the phone upright to write". A Short has its chat beside it all the time, the buttons on its left, back and on at its right.
 - **People sit in cinema seats** (`faces.tsx`, `ui/seat.tsx`): up to three in large ones with names, four and five in a row of small ones, from six on faces that
   overlap. `RoomLayout.seats` says how many stand beside each other. **Everybody keeps their seat while they are here** (`people.ts` `seatsOf`, mine is the second), so the light moves, not the
   people. Empty seats show somebody with a plus: the invitation.
@@ -211,6 +215,15 @@ The owner's pick of 23 Dec 2026: a ticket with the date, the people and what was
 - **Share** sends words, never the room's address (`evening-words.ts` `toSend`, held by a test). Sharing it as a picture needs a native part and is open.
 - **What YouTube's page told us (a video's title and id) is dropped after 30 days** (YouTube's developer policies, III.E.4.d); the ticket then says how many videos it was. "Delete my Moviemigo data" clears the tickets too.
 - Diagnostics → "Write three tickets" makes some to look at.
+
+## What it is for, privacy, thanks (card APP28)
+- **"What is this?"** (`app/about.tsx`, texts `what.*`; from the first screen and the settings) shows it instead of telling it: two little phones, a tap on
+  one stops both (`ui/same-moment.tsx`, our own drawing, nothing is loaded), seats, a ticket (`SlipPaper` in `ui/slip.tsx`, shared with the evening's stub).
+- **The settings' group "About Moviemigo"** opens help, privacy, terms and the thanks on the site, in the app's language.
+- **`privacy.html#phone-app`** says what the app does differently from the site. Whatever the app starts to keep or send changes that section first (both languages).
+- **Thanks** (`apps/web/public/app-notices.txt`): the licences of everything in the app, written by `node scripts/notices.mjs` from the bundle
+  (needs the development server). A test fails when `package.json` has a library the page does not name.
+- **Search says whose results they are** (`Source` in `sheets/find.tsx`: YouTube's own logo, unchanged, and a link to its terms).
 
 ## Settings and "Delete my Moviemigo data"
 - Plain rows in the phone's own colours and font, light or dark (`plain` in `theme.ts`); the rest of the app is always dark. From the first screen

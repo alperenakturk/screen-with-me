@@ -9,12 +9,13 @@ import { color, font } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
 import { leftWords, onPhone } from './film-words.ts';
 import type { Notice } from './notice.ts';
+import { actsOf } from './notice-acts.ts';
 import { noticeWords } from './words.ts';
 
 export interface NoticeBarProps { notice: Notice; me: string | null; session: RoomSession; wide: boolean; /** Without it nobody is asked to add a video. */ onAdd: (() => void) | null; onSay(words: string): void }
 
 /** What is left until the film; it counts by itself, and a screen reader is not told every second. */
-function Left({ at }: { at: number }) {
+export function Left({ at }: { at: number }) {
   const [words, setWords] = useState(() => leftWords(at - Date.now()));
   useEffect(() => {
     const say = () => setWords(leftWords(at - Date.now()));
@@ -48,7 +49,10 @@ export function NoticeBar({ notice, me, session, wide, onAdd, onSay }: NoticeBar
       </View>
     );
   }
-  const go = () => { session.send({ t: 'go' }); };
+  const acts = actsOf(notice, { session, me, onAdd, onSay }).map(({ icon, label, say, quiet, onPress }) => (
+    // "No" and "Let them in" say enough; the others have their drawing too.
+    <Button key={icon} small {...(quiet ? { look: 'raise' as const } : {})} {...(notice.kind === 'door' ? {} : { icon })} label={label} {...(say ? { say } : {})} onPress={onPress} />
+  ));
   const line = (buttons: React.ReactNode) => (
     <View style={[styles.line, !wide && styles.stack]}>
       <Words kind="strong" max={1.5} lines={wide ? 2 : 1} live style={wide ? styles.words : undefined}>{noticeWords(notice, me)}</Words>
@@ -56,17 +60,11 @@ export function NoticeBar({ notice, me, session, wide, onAdd, onSay }: NoticeBar
     </View>
   );
   switch (notice.kind) {
-    case 'door': {
-      const { name } = notice;
-      const answer = (allow: boolean) => { if (session.send({ t: 'knock-answer', id: notice.id, allow }) && !allow) onSay(t('say.door.refused', { name })); };
-      return line((
-        <>
-          <Button small look="raise" label={t('say.door.no')} say={`${t('say.door', { name })}. ${t('say.door.no')}`} onPress={() => answer(false)} />
-          <Button small label={t('say.door.yes')} say={`${t('say.door', { name })}. ${t('say.door.yes')}`} onPress={() => answer(true)} />
-        </>
-      ));
-    }
-    case 'sound': return line(null);
+    case 'door':
+    case 'sound':
+    case 'friend':
+    case 'held':
+    case 'over': return line(acts);
     case 'count': return (
       <View style={styles.count}>
         <View accessible accessibilityLiveRegion="polite" accessibilityLabel={noticeWords(notice, me)} style={styles.counted}>
@@ -75,8 +73,6 @@ export function NoticeBar({ notice, me, session, wide, onAdd, onSay }: NoticeBar
         </View>
       </View>
     );
-    case 'friend': return line(notice.mine && <Button small look="raise" icon="play" label={t('say.friend.now')} onPress={go} />);
-    case 'held': return line(notice.mine && <Button small icon="play" label={t(notice.by !== null && notice.by.id === me ? 'say.back' : 'say.go')} onPress={go} />);
     case 'paused': {
       const buttons = notice.mine && <Paused session={session} own={notice.own} wide={wide} />;
       // Beside two buttons there is no room for "You paused", and I know it.
@@ -90,13 +86,10 @@ export function NoticeBar({ notice, me, session, wide, onAdd, onSay }: NoticeBar
             <Words kind="strong" max={1.5} lines={1}>{noticeWords({ ...notice, at }, me)}</Words>
             <Left at={at} />
           </View>
-          {notice.mine && <Button small look="raise" icon="play" label={t('say.film.now')} say={t('say.play')} onPress={session.play} />}
+          {acts}
         </View>
       );
     }
-    case 'over': return line(notice.next
-      ? notice.mine && <Button small icon="next" label={t('say.over.next')} onPress={session.next} />
-      : onAdd && <Button small icon="plus" label={t('say.over.add')} onPress={onAdd} />);
   }
 }
 

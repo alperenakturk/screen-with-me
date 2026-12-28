@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ChatLine } from '../core/room-store.ts';
-import { begins, newFor, onlyEmoji } from './chat-lines.ts';
+import { begins, newFor, onlyEmoji, unreadBy } from './chat-lines.ts';
 
 const said = (id: string, at: number, over: object = {}): ChatLine => ({ kind: 'said', id: `${id}${at}`, at, who: { id, name: id }, text: 'hi', picture: false, deleted: false, to: null, ...over });
 
@@ -27,6 +27,13 @@ describe('the lines of the chat', () => {
     expect(newFor('me', [said('sam', 0), said('me', 1), said('alex', 2, { deleted: true }), { kind: 'came', id: 'x', at: 3, who: { id: 'kim', name: 'Kim' } }], 'sam0')).toBe(false);
     // I have looked at an empty chat, and at a line that is no longer kept.
     expect([newFor('me', [], null), newFor('me', lines, null), newFor('me', lines, 'long gone')]).toEqual([false, true, true]);
+  });
+
+  it('how much is new beside the video of a lying phone, the newest last', () => {
+    const lines = [said('sam', 0), said('me', 1), said('alex', 2), said('sam', 3, { deleted: true }), said('sam', 4)];
+    expect(unreadBy('me', lines, 'sam0').map((l) => l.id)).toEqual(['alex2', 'sam4']);
+    expect(unreadBy('me', lines, 'sam4')).toEqual([]);
+    expect(unreadBy('me', lines, null)).toHaveLength(3);
   });
 
   it('up to three emoji alone are big', () => {
