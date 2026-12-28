@@ -284,6 +284,7 @@ const en = {
   joinWaitingOne: '🍿 {name} is waiting for you',
   joinWaitingMany: '🍿 {name} and {n} more are waiting for you',
   joinPlaying: 'Now playing: {title}',
+  joinWaits: 'The video starts when you are in',
   extensionArrived: '✓ The extension is installed! You can go to the film now.',
   mediaPlaceholder: 'Search YouTube or paste a link',
   'sources.button': 'Search with: {source}. Change the source',

@@ -1801,6 +1801,17 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   again once the chunk is in): a card centred in the video's place, left of the rail ("The room paused while everyone
   was away." + a 44 px button; a guest in a host-only room gets "The host can continue it." instead); a press sends
   `play` at the paused place, for everyone. It shows only while paused, so it is never over a playing YouTube player.
+  **A pause with a reason, and waiting for a friend (card APP16, 28 Dec 2026; asked for from the phone app, shown on the site too):**
+  `PlaybackState.hold` = `{ why, by }` on a paused state. `{ t: 'hold', why: 'tea' | 'door' | 'minute' }` sets it, `{ t: 'go' }` plays
+  on from the same second `COUNTDOWN_MS` later (alone, or with the countdown off: at once); play or a new item drops it, a
+  seek does not. Both need the right to steer. `{ t: 'expect' }` = "I have just sent an invitation": `expecting` (stored,
+  `EXPECT_MS`, only when nobody else is here); while it lasts `countdown()` lets a new video that would get the 3-2-1 stand at 0:00 with `why:
+  'friend'` (nobody can send that one). `settleHold` (somebody joins or comes back from another app): with two people
+  watching the room plays `FRIEND_LEAD_MS` (8 s) ahead, and `primed` from everybody makes it 3 s (`lead.margin`); an old page that never says so
+  only costs the 8 s. `/info` says `waits: true` (not with a door). A reason nobody came back from is an ordinary pause for whoever is
+  alone there after `HOLD_STALE_MS`. The engine primes a player that stood in place while the room was paused (`prime()`, once per item).
+  Site: `idle-card.ts` says why, with "Go on" / "I'm back" / "Start now"; the join screen says "The video starts when you are in";
+  `runCountdown` shows numbers only for the last 3 s. Tests: e2e `hold.mjs`; harness `room-idle` (4); unit `room-logic`, `protocol`, `sync-engine`.
   Known leftovers: a saved room's `history` for a dropped silent connection keeps the drop time; a knocker who was
   never let in still keeps the room from counting as empty. Lab: `room.idle` (`ui/lab-room.ts`, registered by the lab: `idle-now` pauses the
   room as the alarm would; `past` = `idle-past`, the playing room's place moves 12 h on; `fast` = `idle-fast`; writes

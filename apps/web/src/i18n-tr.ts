@@ -664,6 +664,7 @@ export const tr: Record<I18nKey, string> = {
   joinWaitingOne: '🍿 {name} seni bekliyor',
   joinWaitingMany: '🍿 {name} ve {n} kişi daha seni bekliyor',
   joinPlaying: 'Şu an: {title}',
+  joinWaits: 'Video sen gelince başlıyor',
   extensionArrived: '✓ Eklenti kuruldu! Şimdi filme gidebilirsin.',
   'tips.invite': '🔗 Arkadaşlarını buradan çağır: link, QR kod ve paylaşma burada.',
   'tips.add': '▶ Buraya bir YouTube ya da TikTok linki yapıştır (ya da kelime yazıp ara): herkeste aynı anda açılır.',

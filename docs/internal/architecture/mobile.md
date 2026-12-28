@@ -84,6 +84,10 @@ bridge to the player. Screens read `session.store` and call the session; no scre
   room page with a second player. Two quick taps open or make a room once (`go.ts`, 700 ms).
 - **One thing is said at a time** (`notice.ts`, the bar under the video): line lost, somebody at the door, "tap the video for
   sound", paused, over. A lost line is said after two seconds.
+- **3-2-1 and waiting** (`count.ts`, `useCount`; card APP16, the room's side in `reference.md` "A pause with a reason"): when the room starts a video for two or more, the same bar says
+  "Getting it ready for everyone", then a large 3, 2, 1 on the room's clock, with a light tap of the phone; never on the video, never before a Short. After my own pause it offers "Say why": tea, the door,
+  one minute; everybody reads it, and "I'm back" / "Go on" counts 3-2-1. Sending or copying the invitation (`session.invited`) tells the room; the next video then says "Starts when your friend is here" with
+  "Start now". With a film time set nothing waits. The ticket says "The video starts when you are in".
 - **People sit in cinema seats** (`faces.tsx`, `ui/seat.tsx`): up to three in large ones with names, four and five in a row of small ones, from six on faces that
   overlap. `RoomLayout.seats` says how many stand beside each other. **Everybody keeps their seat while they are here** (`people.ts` `seatsOf`, mine is the second), so the light moves, not the
   people. Empty seats show somebody with a plus: the invitation.

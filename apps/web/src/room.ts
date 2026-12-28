@@ -12,6 +12,7 @@ import { isKickPage, isTikTokShortLink, parseMediaInput, parseMediaList, parsePl
 import { ALT_VOICE_COMMANDS, cleanAltVoice, EXT_COMPAT, holePath, mergeRects, type AltVoice, type AltVoiceCommand, type FilmBlocked, type Rect, type ShellLayout } from '@swm/shared/shell';
 import { boxAspect, type PlayerAdapter } from '@swm/shared/player';
 import {
+  COUNTDOWN_MS,
   countdownMedia,
   avatarText,
   SYSTEM_MEMBER_ID,
@@ -259,7 +260,7 @@ export function renderRoom(app: HTMLElement, roomId: string, waited = false): vo
 
   const roomCode = app.querySelector<HTMLElement>('#room-code')!;
   let roomName: string | null = null;
-  let info: { people?: string[]; count?: number; playing?: string | null } | null = null;
+  let info: { people?: string[]; count?: number; playing?: string | null; waits?: boolean } | null = null;
   const renderCode = () => {
     roomCode.textContent = roomName ? `💾 ${roomName}` : friendlyRoomName(roomId, lang());
     const people = (info?.people ?? []).filter(Boolean);
@@ -270,13 +271,13 @@ export function renderRoom(app: HTMLElement, roomId: string, waited = false): vo
       app.querySelector('#join-waiting')!.textContent = others > 0 ? t('joinWaitingMany', { name: people[0]!, n: others }) : t('joinWaitingOne', { name: people[0]! });
     }
     const playing = app.querySelector<HTMLElement>('#join-playing')!;
-    playing.hidden = !info?.playing;
-    playing.textContent = info?.playing ? t('joinPlaying', { title: info.playing }) : '';
+    playing.hidden = !info?.playing && !info?.waits;
+    playing.textContent = info?.waits ? t('joinWaits') : info?.playing ? t('joinPlaying', { title: info.playing }) : '';
   };
   renderCode();
   // Saved room's name, who is inside and what is on (the room answers without a connection).
   void fetch(`/api/rooms/${roomId}/info`)
-    .then((r) => (r.ok ? (r.json() as Promise<{ saved: boolean; name: string | null; people?: string[]; count?: number; playing?: string | null }>) : null))
+    .then((r) => (r.ok ? (r.json() as Promise<{ saved: boolean; name: string | null; people?: string[]; count?: number; playing?: string | null; waits?: boolean }>) : null))
     .then((answer) => {
       if (!answer) return;
       if (answer.saved && answer.name) {
@@ -2454,9 +2455,9 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   let idleShown = false;
   function idleCard(): void {
     // Read again once the chunk is in: the room may have moved on meanwhile (no card left over a playing room).
-    const on = () => !!roomState?.idle && roomState.paused && !!roomState.item && roomState.item.media.kind !== 'page' && !away && !isShell;
+    const on = () => (!!roomState?.idle || !!roomState?.hold) && roomState.paused && !!roomState.item && roomState.item.media.kind !== 'page' && !away && !isShell;
     // A guest in a host-only room gets the note without the button (their play would be refused).
-    if (on() || idleShown) void loadChunk(() => import('./ui/idle-card.ts')).then((m) => m?.show($('.player-wrap'), (idleShown = on()), roomSettings.hostOnly && !amHost() ? null : () => send({ t: 'play', position: roomState!.position, at: clock.now() })));
+    if (on() || idleShown) void loadChunk(() => import('./ui/idle-card.ts')).then((m) => m?.show($('.player-wrap'), (idleShown = on()), roomSettings.hostOnly && !amHost() ? null : () => send(roomState!.hold ? { t: 'go' } : { t: 'play', position: roomState!.position, at: clock.now() }), roomState?.hold, roomState?.hold?.by === members.find((m) => m.id === myId)?.name));
   }
   function renderFrame(): void {
     idleCard();
@@ -4809,7 +4810,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     let shown = '';
     const draw = () => {
       const ms = left();
-      const text = ms > 0 ? String(Math.ceil(ms / 1000)) : t('countdown.go');
+      // APP16: a longer hold (a friend's player still loads) counts only its last three seconds.
+      const text = ms > COUNTDOWN_MS ? '…' : ms > 0 ? String(Math.ceil(ms / 1000)) : t('countdown.go');
       if (text !== shown) {
         shown = text;
         number.textContent = text;
