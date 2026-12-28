@@ -7,7 +7,7 @@ import { broughtWords, pillOf, type PillAbout } from './pill.ts';
 const me: Member = { id: 'me', name: 'Kim' };
 const sam: Member = { id: 'sam', name: 'Sam' };
 const alex: Member = { id: 'alex', name: 'Alex' };
-const said = (who: Member, text: string, at = 1, more: Partial<Extract<ChatLine, { kind: 'said' }>> = {}): ChatLine => ({ kind: 'said', id: `${at}`, at, who, text, picture: false, deleted: false, to: null, ...more });
+const said = (who: Member, text: string, at = 1, more: Partial<Extract<ChatLine, { kind: 'said' }>> = {}): ChatLine => ({ kind: 'said', id: `${at}`, at, who, text, picture: null, deleted: false, to: null, ...more });
 const nothing: PillAbout = { notice: null, brought: { by: sam, how: 'next' }, people: [me, sam, alex], reaction: null, mine: null, opened: null };
 const pill = (about: Partial<PillAbout> = {}, lines: ChatLine[] = [], waiting: string[] = []) => {
   const { title, line, urgent } = pillOf({ lines, members: [me, sam, alex], me: 'me', waiting }, { ...nothing, ...about });
@@ -20,8 +20,8 @@ describe('the words under a Short', () => {
   it('who brought it, and what was said last', () => {
     expect(pill({}, [said(sam, 'look'), said(alex, 'six?!', 2)])).toEqual(['Sam swiped', 'Alex: six?!', false]);
     expect(pill({}, [said(me, 'no way')])[1]).toBe('You: no way');
-    expect(pill({}, [said(sam, 'look'), said(alex, '', 2, { deleted: true })])[1]).toBe('Sam: look');
-    expect(pill({}, [said(sam, '', 1, { picture: true })])[1]).toMatch(/^Sam: sent a picture/);
+    expect(pill({}, [said(sam, 'look'), said(alex, '', 2, { deleted: 'self' })])[1]).toBe('Sam: look');
+    expect(pill({}, [said(sam, '', 1, { picture: 'abc' })])[1]).toMatch(/^Sam: sent a picture/);
     expect(pill()).toEqual(['Sam swiped', 'Tap to write', false]);
   });
 

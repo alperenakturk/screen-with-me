@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import type { Member } from '@swm/shared/protocol';
 import type { ChatLine } from '../core/room-store.ts';
 import { roomLayout } from '../layout/room-layout.ts';
-import { lastWords, titlesFit, wordsAt } from './titles.ts';
+import { lastWords, pictureHigh, titlesFit, wordsAt } from './titles.ts';
 
 const who = (name: string): Member => ({ id: name, name, avatar: 'x', pk: name }) as unknown as Member;
-const said = (id: string, over: object = {}): ChatLine => ({ kind: 'said', id, at: 0, who: who('Sam'), text: id, picture: false, deleted: false, to: null, ...over });
+const said = (id: string, over: object = {}): ChatLine => ({ kind: 'said', id, at: 0, who: who('Sam'), text: id, picture: null, deleted: false, to: null, ...over });
 const came = (id: string): ChatLine => ({ kind: 'came', id, at: 0, who: who('Kim') });
 const ids = (lines: readonly ChatLine[]) => lines.map((line) => line.id);
 
@@ -22,7 +22,7 @@ describe('the last words', () => {
   });
 
   it('a deleted message is not shown; no more lines than anybody could see are handed on', () => {
-    expect(ids(lastWords([said('a'), said('b'), said('c', { deleted: true })]).before)).toEqual(['a']);
+    expect(ids(lastWords([said('a'), said('b'), said('c', { deleted: 'self' })]).before)).toEqual(['a']);
     expect(lastWords(Array.from({ length: 100 }, (_, i) => said(`${i}`))).before.length).toBeLessThanOrEqual(12);
   });
 });
@@ -60,6 +60,13 @@ describe('how large they are', () => {
     }
     expect(shown).toBeGreaterThan(40);
     expect(titlesFit(70, 1)).toBe(false);
+  });
+
+  it('a picture stands under the name where there is room for it, else it is told', () => {
+    expect(pictureHigh(300, false, 1)).toBe(180);
+    expect(pictureHigh(200, true, 1)).toBeGreaterThan(96);
+    expect(pictureHigh(200, true, 1)).toBeLessThan(200 - 27 - 50 + 1);
+    expect([pictureHigh(150, true, 1), pictureHigh(110, false, 1)]).toEqual([0, 0]);
   });
 
   it('in a low place the words go before the button: a tap on them does the same', () => {

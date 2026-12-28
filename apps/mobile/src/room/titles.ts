@@ -62,5 +62,11 @@ export function wordsAt(text: string, { w, h }: { w: number; h: number }, scale:
   return { ...large, lines: Math.max(1, large.lines) };
 }
 
+/** So high a picture may stand under the name (and one line of its words) in a place this high; 0: it is too low, so it is only told. */
+export function pictureHigh(height: number, worded: boolean, scale: number): number {
+  const left = height - NAME.line * Math.min(scale, NAME.max) - (worded ? 2 * SIZES[1][2] * Math.min(scale, GROW) : 0);
+  return left < 96 ? 0 : Math.min(180, Math.floor(left));
+}
+
 /** The name and two lines of any words fit; in a lower place the chat stays a list. */
 export const titlesFit = (height: number, scale: number): boolean => SIZES.every(([, size, line]) => placed(size, line, height, scale, 0).lines >= 2);

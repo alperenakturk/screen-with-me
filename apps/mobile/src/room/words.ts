@@ -50,7 +50,13 @@ export function lineWords(line: Exclude<ChatLine, { kind: 'said' }>, me: string 
   if (line.kind === 'opened') {
     const key = !line.who ? 'chat.opened.next' : line.who.id === me ? 'chat.opened.you' : 'chat.opened';
     const name = line.who?.name ?? '';
-    return line.title ? t(key, { name, title: line.title }) : t(`${key}.some`, { name });
+    const words = line.title ? t(key, { name, title: line.title }) : t(`${key}.some`, { name });
+    return line.from === null ? words : `${words}. ${t('chat.from', { time: timeWords(line.from) })}`;
+  }
+  if (line.kind === 'queued') {
+    const key: `chat.queue.${typeof line.what}` = `chat.queue.${line.what}`;
+    const about = line.what === 'move' ? '' : line.count > 1 ? '.many' : line.title ? '' : '.some';
+    return t(`${key}${about}${line.who.id === me ? '.you' : ''}` as TextKey, { name: line.who.name, title: line.title ?? '', n: line.count });
   }
   if (line.kind === 'pin') return t(`chat.pin${line.note ? '.note' : ''}${line.who.id === me ? '.you' : ''}`, { name: line.who.name, time: timeWords(line.second), note: line.note ?? '' });
   if (line.kind === 'film') return line.start !== null ? t('say.film', { when: whenWords(line.start, Date.now()) }) : t(line.begun ? 'chat.film.now' : 'chat.film.off');

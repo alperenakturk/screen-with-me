@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { FadeIn, FadeInUp, LayoutAnimationConfig, LinearTransition } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -10,12 +10,15 @@ import { t } from '../texts/index.ts';
 import { Icon } from '../ui/icon.tsx';
 import { color, font, names } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
+import { addressIn } from './chat-parts.ts';
 import { onlyEmoji } from './chat-lines.ts';
+import { ChatPicture } from './chat-picture.tsx';
 import type { ChatProps } from './chat.tsx';
 import { isMine, tintOf } from './people.ts';
 import { at } from './place.ts';
 import { reactWords, Reacts, seenOf } from './reacts.tsx';
-import { lastWords, wordsAt, type Said } from './titles.ts';
+import { peopleOf, SaidText } from './said-text.tsx';
+import { lastWords, pictureHigh, wordsAt, type Said } from './titles.ts';
 import { lineWords } from './words.ts';
 
 const MOVE_MS = 240;
@@ -27,13 +30,15 @@ interface RowProps {
   label: string;
   onPress(): void;
   onHold: (() => void) | undefined;
+  /** Opens the address in it. */
+  onOpen: (() => void) | undefined;
   /** The newest one, large. */
   large?: boolean;
   under?: ReactNode;
   children: ReactNode;
 }
 
-function Row({ room, chosen, label, onPress, onHold, large, under, children }: RowProps) {
+function Row({ room, chosen, label, onPress, onHold, onOpen, large, under, children }: RowProps) {
   const [end, setEnd] = useState(0);
   const seen = end <= room;
   return (
@@ -47,7 +52,9 @@ function Row({ room, chosen, label, onPress, onHold, large, under, children }: R
       <Pressable
         accessibilityLabel={label}
         accessibilityHint={t('chat.all')}
-        {...(onHold ? { accessibilityActions: [{ name: 'react', label: t('chat.react.line') }], onAccessibilityAction: onHold, onLongPress: onHold } : {})}
+        accessibilityActions={[...(onHold ? [{ name: 'more', label: t('chat.react.line') }] : []), ...(onOpen ? [{ name: 'open', label: t('chat.link') }] : [])]}
+        onAccessibilityAction={({ nativeEvent }) => (nativeEvent.actionName === 'open' ? onOpen : onHold)?.()}
+        onLongPress={onHold}
         delayLongPress={280}
         onPress={onPress}
         style={({ pressed }) => [styles.row, (chosen || pressed) && styles.chosen, !seen && styles.unseen]}
@@ -68,8 +75,9 @@ export interface TitlesProps extends Omit<ChatProps, 'onOlder' | 'onJump' | 'gro
 }
 
 /** The last words large under the faces, like the line under a film; what was said before them smaller below. A tap, a pull or the button opens all messages. */
-export function Titles({ state, dim, sheer, low, width, height, scale, chosen, onAll, onPerson, onChoose, onReact }: TitlesProps) {
-  const { lines, me, members, reacts, older } = state;
+export function Titles({ state, dim, sheer, low, width, height, scale, chosen, onAll, onPerson, onChoose, onReact, onLink, onPicture }: TitlesProps) {
+  const { lines, me, members, reacts, older, pictures } = state;
+  const people = useMemo(() => peopleOf(members, me), [members, me]);
   const { now, before } = useMemo(() => lastWords(lines), [lines]);
   // On the party lights the lines stand on a pane, and not at its very edge.
   const edge = sheer ? 8 : 0;
@@ -79,15 +87,22 @@ export function Titles({ state, dim, sheer, low, width, height, scale, chosen, o
   const secretOf = (line: Said) => (line.to ? ` (${isMine(line.who, members, me) ? t('chat.private.mine', { name: line.to.name }) : t('chat.private')})` : '');
   const textOf = (line: Said) => [line.text, line.picture && t('chat.picture')].filter(Boolean).join(' ');
   const inkOf = (line: Said) => { const tint = tintOf(line.who, members); return tint === null ? {} : { color: names[tint] }; };
+  const openerOf = (line: ChatLine) => { const address = line.kind === 'said' && onLink ? addressIn(line.text) : null; return address === null ? undefined : () => onLink?.(address); };
   const rowOf = (line: ChatLine, rest: string): Omit<RowProps, 'children' | 'room' | 'large' | 'under'> => ({
-    chosen: chosen === line.id, onPress: onAll, onHold: line.kind === 'said' && !line.to && onChoose ? () => onChoose(line) : undefined,
+    chosen: chosen === line.id, onPress: onAll, onHold: line.kind === 'said' && onChoose ? () => onChoose(line) : undefined,
+    onOpen: openerOf(line),
     label: line.kind === 'said' ? `${nameOf(line)}${secretOf(line)}: ${textOf(line)}${rest}` : lineWords(line, me),
   });
 
   const under = now ? seenOf(reacts.get(now.id) ?? []) : [];
   const emoji = now !== null && !now.picture && onlyEmoji(now.text);
   const more = now !== null && !low && (before.length > 0 || older !== null);
-  const large = now && wordsAt(textOf(now), { w: width - 16, h: height - edge - (under.length > 0 ? 40 : 0) }, scale, more);
+  const free = height - edge - (under.length > 0 ? 40 : 0);
+  // The newest picture stands there itself where it has room beside its words and the name.
+  const picture = now && now.picture !== null && onPicture ? pictures.get(now.picture) : undefined;
+  const high = picture === undefined || !now ? 0 : pictureHigh(free, now.text !== '', scale);
+  const spoken = now && (high > 0 ? now.text : textOf(now));
+  const large = now && wordsAt(spoken ?? '', { w: width - 16, h: free - high }, scale, more);
   const bar = large?.bar ?? 0;
   const room = height - edge - bar;
   return (
@@ -103,7 +118,8 @@ export function Titles({ state, dim, sheer, low, width, height, scale, chosen, o
                 </Words>
                 {emoji
                   ? <Words center lines={1} max={1.5} style={styles.emoji}>{now.text}</Words>
-                  : <Words kind="bold" center lines={large.lines} max={large.max} style={{ fontSize: large.size, lineHeight: large.line }}>{textOf(now)}</Words>}
+                  : spoken !== '' && <Words kind="bold" center lines={large.lines} max={large.max} style={{ fontSize: large.size, lineHeight: large.line }}><SaidText text={now.text} people={people} onLink={onLink} />{now.picture !== null && high === 0 && <Text style={styles.told}>{`${now.text ? ' ' : ''}${t('chat.picture')}`}</Text>}</Words>}
+                {high > 0 && picture !== undefined && <View style={styles.sent}><ChatPicture uri={picture} name={now.who.name} width={width - 40} height={high - 8} onPress={() => onPicture?.(now)} onLongPress={onChoose && (() => onChoose(now))} /></View>}
               </Row>
             )}
             {before.map((line, i) => {
@@ -152,6 +168,8 @@ const styles = StyleSheet.create({
   chosen: { backgroundColor: color.raise },
   unseen: { opacity: 0 },
   name: { fontSize: 16, lineHeight: 21 },
+  sent: { alignItems: 'center', paddingTop: 6 },
+  told: { color: color.soft, fontFamily: font.text },
   who: { fontFamily: font.bold },
   emoji: { fontSize: 40, lineHeight: 52 },
   bar: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 22 },

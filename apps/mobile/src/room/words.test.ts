@@ -11,11 +11,24 @@ describe('the words of a room', () => {
 
   it('writes the small lines, with "you" where it is me', () => {
     const at = { id: 'l', at: 1 };
-    const opened = { ...at, kind: 'opened', item: 'i1', title: 'Night train' } as const;
+    const opened = { ...at, kind: 'opened', item: 'i1', title: 'Night train', from: null } as const;
     expect([
       lineWords({ ...at, kind: 'came', who: sam }, 'me'), lineWords({ ...at, kind: 'host', who: sam }, 'sam'), lineWords({ ...at, kind: 'host', who: sam }, 'me'),
       lineWords({ ...opened, who: sam }, 'me'), lineWords({ ...opened, who: sam }, 'sam'), lineWords({ ...opened, who: null }, 'me'), lineWords({ ...opened, who: sam, title: null }, 'me'),
     ]).toEqual(['Sam came in', 'You are the host now', 'Sam is the host now', 'Sam started “Night train”', 'You started “Night train”', 'Next from the queue: “Night train”', 'Sam started a video']);
+  });
+
+  it('says from where a video goes on, and who changed the queue', () => {
+    const at = { id: 'l', at: 1, who: sam, item: 'i1', title: 'Night train' } as const;
+    expect(lineWords({ ...at, kind: 'opened', from: 2470 }, 'me')).toBe('Sam started “Night train”. It goes on from 41:10.');
+    const q = { ...at, kind: 'queued', count: 1 } as const;
+    expect([
+      lineWords({ ...q, what: 'add' }, 'me'), lineWords({ ...q, what: 'add' }, 'sam'), lineWords({ ...q, what: 'add', title: null }, 'me'), lineWords({ ...q, what: 'add', count: 4 }, 'me'),
+      lineWords({ ...q, what: 'remove' }, 'me'), lineWords({ ...q, what: 'remove', title: null }, 'sam'), lineWords({ ...q, what: 'move' }, 'me'), lineWords({ ...q, what: 'move' }, 'sam'),
+    ]).toEqual([
+      'Sam put “Night train” in the queue', 'You put “Night train” in the queue', 'Sam put a video in the queue', 'Sam put 4 videos in the queue',
+      'Sam took “Night train” out of the queue', 'You took a video out of the queue', 'Sam changed the order of the queue', 'You changed the order of the queue',
+    ]);
   });
 
   it('says who pinned which moment', () => {
