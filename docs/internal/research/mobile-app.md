@@ -253,5 +253,6 @@ proof shows how often it is needed); the domain; the $5 server plan with a spend
 | `mobile-app/login-backend.md` | Identity levels, libraries, push, server cost, reports |
 | `mobile-app/security.md` | Threat model, web view, dependencies, privacy, MUST / NEVER |
 | `mobile-app/apple.md`, `mobile-app/google-play.md` | Store rules, calendars, checklists |
+| `mobile-app/platforms.md` | What differs between Android and iPhone / iPad, what can be built now, what waits, review risks (28 Dec 2026) |
 | `mobile-app/users-and-ideas.md` | 1,445 reviews counted, rivals, 22 ideas, what not to build |
 | `../design/mobile-app.md` | Platform patterns, layout arithmetic, five design directions, questions |

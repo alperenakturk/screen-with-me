@@ -153,3 +153,15 @@ A comparison of the code of both (28 Dec) found the list below. Order: APP28 (1)
   the tickets and the room list on the phone, one id per room from a key in the phone's key store, "away" is seen by others, the clipboard only on "Paste", what a message to us carries, how to delete all of it; the app's agreement line names 13+;
   (3) app texts that disagree with it ("only your rooms see it", "even when everyone leaves"); (4) help and the licences of third parties reachable from the settings; (5) one screen that says in three pictures what Moviemigo is for.
 - Done when: every sentence of the privacy page about the app is checked against its code; both languages match (help harness); a dated "Changes" line stands in both.
+
+### APP29. A phone lying down (🔨 Developer; app)
+- What: step 6 of the app, drawn and approved long ago (`design/mobile-app/phone-10-sideways.png`, `design/mobile-app.md` "Lying down"), never built: a lying phone shows the video and nothing else, so nobody sees who is here, who paused, the 3-2-1 or
+  that the line is lost. Beside the video: the faces and the button for the chat; a notice (paused, lost, waiting, 3-2-1) with its one button in the same column; the chat opens as a panel, the video gives way down to its smallest size, and the way
+  out, the queue and the invitation stand under it. Writing needs the phone upright, reactions do not.
+- Done when: nothing touches the video at any window size (tests of the layout); every notice of the upright room can be read and answered; a Short keeps its place; large letters and Turkish fit.
+
+### APP30. What Android gives (🔨 Developer; app)
+- What: from `research/mobile-app/platforms.md` part B, each its own small change: (1) the phone's own "back" picture (predictive back) in a room, a sheet and a game; (2) the ticket shared as a picture; (3) a code to scan on the invitation (QR), for
+  a friend in the same room; (4) hold the app's icon: "New room" and the last rooms; a link shared to a room directly (Direct Share); (5) a reminder of the phone itself at film time, asked for with one tap, off by default; (6) a small window on the home screen
+  with the next film time. iPhone keeps what it has (same page, part A and C) until there is a Mac or a paid account.
+- Done when: no new permission is asked before the tap that needs it; the merged manifest is read after each new library; room names leave the app only where the owner of the phone sees them, never an invitation key.

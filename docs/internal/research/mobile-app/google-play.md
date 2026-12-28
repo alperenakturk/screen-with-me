@@ -79,18 +79,18 @@ worth it if the $25 account is delayed.
 
 | Rule | Date | Status | What we build |
 |---|---|---|---|
-| New apps and updates target **Android 16 (API 36)** | since 31 Aug 2026 | [READ] S16 | `targetSdk 36` minimum; **go straight to 37** if the framework allows |
+| New apps and updates target **Android 16 (API 36)** | since 31 Aug 2026 | [READ] S16 | `targetSdk 36` minimum; **stay on 36 until voice is tested**: 37 blocks the local network by default and tightens background sound (corrected 28 Dec 2026, see platforms.md) |
 | Target **Android 17 (API 37)** | "August 2027" | [READ] in Google's Nov 2026 blog (S17). The Help page has no day yet | Plan for 31 Aug 2027 [GUESS] |
 | **16 KB memory pages** for native code | Required for API 35+; **from 1 Feb 2027 updates without it cannot be released** (S18, 9 Dec 2026) [READ] | WebRTC, Hermes, image and database libraries must be current builds; check in the App bundle explorer |
 | **Edge-to-edge**, no opt-out at API 36 | now | [READ] S19 | Every screen handles status bar, gesture bar, cut-out, keyboard insets. Shorts view needs this anyway |
-| **Predictive back** on by default at API 36; `onBackPressed` is not called | now | [READ] S19 | Use the new back API: leaving a room, closing a sheet, leaving a game each need a defined back step |
+| **Predictive back** on by default at API 36; `onBackPressed` is not called | now | [READ] S19 | Use the new back API: leaving a room, closing a sheet, leaving a game each need a defined back step. Expo switches it off unless `android.predictiveBackGestureEnabled` is set (corrected 28 Dec 2026, see platforms.md) |
 | Screens **≥ 600 dp ignore portrait lock and "not resizable"** | API 36 (opt-out possible), API 37 (no opt-out) | [READ] S19, S20. Exception: games by category | No "portrait only" tablet app. Shorts on a tablet = tall video centred + chat beside it |
 | **Memory limits** | 15 Feb 2027 | [READ] S21. P90 e.g. 4 GB phones: 2 GB in front, 1 GB in a foreground service; background bitmaps 200 MB | Easy if we release video views; check 6 cameras + WebView. WebView processes are counted |
 | **R8 shrinking**: apps with > 10 MB DEX need 25 % shrink / optimize / obfuscate | 15 Feb 2027 | [READ] S21 | Switch R8 on in the first release build, not later |
 | **Foldables: adaptive Tier 3 mandatory** | **April 2027**: failing apps can no longer publish or update | [READ] S17 | See below |
 | **3 foldable screenshots** besides 2 phone ones (1:1 inner, 4:3 inner, 10:16 outer) | April 2027 | [READ] S17 | Take them on Google's emulators, explicitly accepted |
 | Zero-tap sign-in after changing phone (Restore Credentials) | April 2027 | [READ] S22 | **Not for account-free apps.** The day we add login, it is part of the job |
-| Local-network permission needs a Play declaration at API 37 | 25 Aug 2027 | [READ] S23 | Only if we cast to a TV or find devices ourselves; use system pickers |
+| Local-network permission needs a Play declaration at API 37 | 25 Aug 2027 | [READ] S23 | If we cast to a TV or find devices ourselves (use system pickers), and probably for direct voice between two phones on one Wi-Fi [GUESS] (corrected 28 Dec 2026, see platforms.md) |
 
 **Tiers (S24, S25) [READ].** *Tier 3 (must):* fills the window, no letterbox; survives rotate / fold / split-screen with scroll, typed text and **playback position kept**; works in
 multi-window and when not focused; camera preview upright in every posture; keyboard, mouse and stylus basics. *Tier 2 (badge, better placement):* two-pane layouts, no
@@ -181,7 +181,7 @@ Nicknames without a login are not "accounts" by Google's definition.
 
 ## 6. Age signals and ratings
 - **Play Age Signals API** (beta) returns 0-12 / 13-15 / 16-17 / 18+; optional sharing worldwide; Google does not force developers to use it, the laws do (S54, S55) [READ].
-- **US:** Texas active; California mandatory signals from Jan 2027; Alabama expected mid-2027 (S56) [READ]. Utah and Louisiana moved to 2027 [WEAK]. **Brazil** mandatory from Jan 2027 (S56) [READ].
+- **US:** Texas active; California mandatory signals from Jan 2027; Alabama: expected mid-2027 (S56) [READ], but Apple's page gives 1 Jan 2027 with its own rollout paused (corrected 28 Dec 2026, see platforms.md). Utah and Louisiana moved to 2027 [WEAK]. **Brazil** mandatory from Jan 2027 (S56) [READ].
   **Turkey is not in Google's table**: Play gives us no tool for the Turkish law.
 - → *Do:* release in Turkey (once cleared) + a small set of countries first; **leave out the US and Brazil** at launch. Google offers no per-state block (S55) [READ].
 - **Rating (IARC questionnaire, unrated apps are not allowed):** Turkey uses **PEGI** (S57) [READ].

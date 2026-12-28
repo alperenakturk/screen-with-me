@@ -109,7 +109,7 @@ room state, and no position polling crosses the bridge.
 
 ## 3. Behaviour in phone web views
 - **Inline:** iOS needs `allowsInlineMediaPlayback = true` **and** `playsinline=1` ([parameters](https://developers.google.com/youtube/player_parameters), 3 Dec 2026 [READ]).
-- **Sound without a tap:** an app may lift the gesture requirement, a website cannot: iOS `mediaTypesRequiringUserActionForPlayback = []`, Android `setMediaPlaybackRequiresUserGesture(false)` (Apple / Android docs [READ]). A real gain over the site. Still listen to `onAutoplayBlocked`.
+- **Sound without a tap:** an app may lift the gesture requirement, a website cannot: iOS `mediaTypesRequiringUserActionForPlayback = []`, Android `setMediaPlaybackRequiresUserGesture(false)` (Apple / Android docs [READ]). A real gain over the site. Still listen to `onAutoplayBlocked`: in Low Power Mode an iPhone wants a tap in the player all the same, by WebKit's source, not tried (corrected 28 Dec 2026, see platforms.md).
 - **`seekTo`:** goes to the nearest keyframe unless that part is already loaded, up to about 2 s off [READ]. **Rates** 0.25-2 [TEST], change not guaranteed. On iOS volume belongs to the hardware buttons (mute works).
 - **Ads:** they play per person and must not be blocked, so people drift; keep the current "someone has an ad" logic. No account in the web view: Google refuses sign-in there, so no Premium. Discord says the same of its own version [WEAK].
 - **"Sign in to confirm you're not a bot":** reported in embeds and app web views in 2026 [WEAK, GitHub issues]. Keep the web view's cookies between starts, keep the default user agent, and always offer "Open in YouTube".

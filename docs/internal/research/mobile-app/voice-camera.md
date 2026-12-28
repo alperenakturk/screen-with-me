@@ -191,6 +191,10 @@ data [GUESS]; without TURN those pairs hear nothing.** The 20 % in `costs.md` ma
 **Cheapest path:** mesh + Cloudflare STUN (free) + Cloudflare TURN only for pairs that fail. Our own notes say this needs a card and has no spending
 cap, so the server must cap it: short-lived relay passwords, handed out only after a failed direct try, a monthly counter, voice before camera.
 
+**Local network permission** (corrected 28 Dec 2026, see platforms.md): two phones on one Wi-Fi connect over local addresses, so an iPhone
+probably asks for local network access and needs a purpose text (`NSLocalNetworkUsageDescription`), and Android does once we target 37
+(`ACCESS_LOCAL_NETWORK`). Refused, the call probably needs the relay. Neither page names WebRTC [GUESS].
+
 ## 5. Privacy
 - Direct voice shows each friend's IP address to the others. Say it in one plain line at the first "Join voice".
 - **"Hide my address" switch:** `iceTransportPolicy: 'relay'` works in the library [READ, S1]. One person choosing it is enough to hide *his* address.
