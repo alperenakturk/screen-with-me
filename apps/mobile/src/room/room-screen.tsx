@@ -63,6 +63,7 @@ import { Person } from './sheets/person.tsx';
 import { Queue } from './sheets/queue.tsx';
 import { Removed } from './sheets/removed.tsx';
 import { Report } from './sheets/report.tsx';
+import { Trouble } from './sheets/trouble.tsx';
 import type { SheetName, SheetPart } from './sheets/types.ts';
 import { Grip } from './shorts/grip.tsx';
 import { Leaf, Roll, Still, useTurning } from './shorts/pager.tsx';
@@ -76,7 +77,7 @@ import { VideoPlace } from './video-place.tsx';
 import { Waiting } from './waiting.tsx';
 import { doorWords, mayOf, noWords } from './words.ts';
 
-const SHEETS: Record<SheetName, (part: SheetPart) => React.ReactNode> = { queue: Queue, find: Find, invite: Invite, about: About, people: People, person: Person, report: Report, removed: Removed, games: Games, both: BothSheet, film: Film, picture: Picture };
+const SHEETS: Record<SheetName, (part: SheetPart) => React.ReactNode> = { queue: Queue, find: Find, invite: Invite, about: About, people: People, person: Person, report: Report, removed: Removed, games: Games, both: BothSheet, film: Film, picture: Picture, trouble: Trouble };
 
 /** Android 13 and later show by themselves what was copied, at the very place of our own line. */
 const TELLS_COPIES = Platform.OS === 'android' && Platform.Version >= 33;

@@ -5,7 +5,7 @@ const KEY = '0123456789abcdef0123456789abcdef';
 const ORIGIN = 'https://com.moviemigo.devclient';
 let clock = 1_000_000;
 let gate: MessageGate;
-const state = { t: 'state', video: 'aqz-KE-bpKQ', state: 1, time: 12.5, duration: 60, rate: 1, loaded: 0.5, at: clock, done: 3 };
+const state = { t: 'state', video: 'aqz-KE-bpKQ', state: 1, time: 12.5, duration: 60, rate: 1, loaded: 0.5, at: clock, done: 3, quiet: false };
 const text = (message: object, key: unknown = KEY) => JSON.stringify({ key, ...message });
 
 beforeEach(() => { clock = 1_000_000; gate = createMessageGate({ key: KEY, origin: ORIGIN, now: () => clock }); });
@@ -18,6 +18,9 @@ describe('messages from the player\'s page', () => {
     expect(gate.read(text({ t: 'blocked' }), ORIGIN)).toEqual({ t: 'blocked' });
     expect(gate.read(text({ t: 'opens', video: 'M7lc1UVf-VE', more: 1 }), ORIGIN)).toEqual({ t: 'opens', video: 'M7lc1UVf-VE' });
     expect(gate.refused).toBe(0);
+    // A page that says nothing about its sound, or nonsense, counts as one with sound.
+    for (const quiet of [undefined, 1, 'yes']) expect(gate.read(text({ ...state, quiet }), ORIGIN)).toEqual(state);
+    expect(gate.read(text({ ...state, quiet: true }), ORIGIN)).toEqual({ ...state, quiet: true });
     for (const video of ['../evil', 5, undefined]) expect(gate.read(text({ t: 'opens', video }), ORIGIN)).toBeNull();
   });
 

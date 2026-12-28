@@ -550,7 +550,7 @@ describe('watching along', () => {
   it('the late word about the video before moves nobody', async () => {
     await watching();
     line.says({ t: 'state', state: playing(item('i2', B)), action: 'next', by: sam });
-    session.message({ t: 'state', video: A, state: 0, time: 600, duration: 600, rate: 1, loaded: 1, at: Date.now(), done: 99 });
+    session.message({ t: 'state', video: A, state: 0, time: 600, duration: 600, rate: 1, loaded: 1, at: Date.now(), done: 99, quiet: false });
     await later(3000);
     expect(line.kinds()).toEqual([]);
   });

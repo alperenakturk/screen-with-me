@@ -41,7 +41,7 @@ function run(options = good) {
     next: null as null | { videoId: string; startSeconds: number },
     cueVideoById: vi.fn(), setPlaybackRate: vi.fn(), getVideoLoadedFraction: () => 0.4,
     playVideo: vi.fn(), pauseVideo: vi.fn(), seekTo: vi.fn(),
-    muted: false, mute: vi.fn(() => { player.muted = true; }), unMute: vi.fn(() => { player.muted = false; }), isMuted: () => player.muted,
+    muted: false, mute: vi.fn(() => { player.muted = true; }), unMute: vi.fn(() => { player.muted = false; }), isMuted: () => player.muted, volume: 100, getVolume: () => player.volume,
     getVideoUrl: () => player.url, getCurrentTime: () => player.time, getDuration: () => 100, getPlaybackRate: () => 1, getPlayerState: () => player.state,
   };
   let tick = () => {};
@@ -64,6 +64,20 @@ it('a video asked for before YouTube is ready is not lost', () => {
   const again = run();
   again.ready();
   expect(again.player.loadVideoById).not.toHaveBeenCalled();
+});
+
+it('tells that somebody switched the sound off, but not when it was ourselves', () => {
+  const page = run();
+  page.ready();
+  page.change(1);
+  expect(page.sent.at(-1)).toMatchObject({ quiet: false });
+  page.player.muted = true;
+  page.change(1);
+  expect(page.sent.at(-1)).toMatchObject({ quiet: true });
+  page.player.muted = false;
+  page.player.volume = 0;
+  page.change(1);
+  expect(page.sent.at(-1)).toMatchObject({ quiet: true });
 });
 
 it('every state says which video it is about, as YouTube names it', () => {

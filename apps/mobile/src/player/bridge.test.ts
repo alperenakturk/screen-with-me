@@ -13,7 +13,7 @@ let page: FakePage;
 /** Off: the page is still there, but its words do not arrive. */
 let line = true;
 const heard = { opened: vi.fn(), lost: vi.fn(), refused: vi.fn(), shows: vi.fn(), events: [] as string[] };
-const state = (part: Partial<Extract<PlayerMessage, { t: 'state' }>>): PlayerMessage => ({ t: 'state', video: A, state: 1, time: 10, duration: 600, rate: 1, loaded: 0.1, at: Date.now(), done: 99, ...part });
+const state = (part: Partial<Extract<PlayerMessage, { t: 'state' }>>): PlayerMessage => ({ t: 'state', video: A, state: 1, time: 10, duration: 600, rate: 1, loaded: 0.1, at: Date.now(), done: 99, quiet: false, ...part });
 
 beforeEach(() => {
   vi.useFakeTimers();

@@ -86,6 +86,9 @@ export function About({ session, state, roomId, place, whole, floating, safe, on
           {host && <Row title={t('removed.title')} more end={bans.length ? String(bans.length) : ''} onPress={() => onOpen('removed')} />}
         </Rows>
         {host && !owner && <Words kind="small" tone="soft">{t('about.stand')}</Words>}
+        <Rows>
+          <Row title={t('trouble.title')} body={t('trouble.body')} more onPress={() => onOpen('trouble')} />
+        </Rows>
       </ScrollView>
     </Sheet>
   );

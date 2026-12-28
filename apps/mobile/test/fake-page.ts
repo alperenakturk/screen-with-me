@@ -72,7 +72,7 @@ export class FakePage implements PlayerView {
 
   report(): void {
     if (this.warming || Date.now() < this.quietUntil) return;
-    this.say({ t: 'state', video: this.video, state: this.state, time: this.readySaysZero && this.state === 5 ? 0 : this.time, duration: this.length, rate: this.rateNow, loaded: 1, at: Date.now(), done: this.done });
+    this.say({ t: 'state', video: this.video, state: this.state, time: this.readySaysZero && this.state === 5 ? 0 : this.time, duration: this.length, rate: this.rateNow, loaded: 1, at: Date.now(), done: this.done, quiet: false });
   }
   /** Something happens in the player itself: a tap on YouTube's own buttons, an advert, the end. */
   become(state: State): void {

@@ -7,8 +7,8 @@ import { MAX_SECONDS, VIDEO_ID } from './page.ts';
  */
 export type PlayerMessage =
   | { t: 'ready' }
-  /** `state` is YouTube's own number (-1 not started, 0 ended, 1 playing, 2 paused, 3 loading, 5 ready to start); `at` = `Date.now()` in the page; `loaded` = the part of the video that has arrived, 0 to 1; `video` = the one YouTube talks about, which after a change is still the old one for a moment; `done` = the number of the last of the app's commands this page has carried out. */
-  | { t: 'state'; video: string; state: -1 | 0 | 1 | 2 | 3 | 5; time: number; duration: number; rate: number; loaded: number; at: number; done: number }
+  /** `state` is YouTube's own number (-1 not started, 0 ended, 1 playing, 2 paused, 3 loading, 5 ready to start); `at` = `Date.now()` in the page; `loaded` = the part of the video that has arrived, 0 to 1; `video` = the one YouTube talks about, which after a change is still the old one for a moment; `quiet` = somebody switched its sound off in the player; `done` = the number of the last of the app's commands this page has carried out. */
+  | { t: 'state'; video: string; state: -1 | 0 | 1 | 2 | 3 | 5; time: number; duration: number; rate: number; loaded: number; at: number; done: number; quiet: boolean }
   /** YouTube has let go of the video before and begins with this one. */
   | { t: 'opens'; video: string }
   | { t: 'error'; code: number; done: number }
@@ -57,7 +57,7 @@ export function createMessageGate({ key, origin, now }: { key: string; origin: s
         if (typeof video !== 'string' || !VIDEO_ID.test(video)) return null;
         if (!STATES.includes(state) || !inside(time, 0, MAX_SECONDS) || !inside(duration, 0, MAX_SECONDS) || !inside(rate, 0.05, 16) || !inside(loaded, 0, 1) || !whole(done, MAX_DONE)) return null;
         if (!inside(at, now() - MAX_CLOCK_GAP_MS, now() + MAX_CLOCK_GAP_MS)) return null;
-        return { t: 'state', video, state: state as 1, time, duration, rate, loaded, at, done };
+        return { t: 'state', video, state: state as 1, time, duration, rate, loaded, at, done, quiet: m.quiet === true };
       }
       default:
         return null;
