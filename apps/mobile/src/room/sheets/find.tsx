@@ -326,23 +326,27 @@ export function Find({ session, state, place, whole, floating, safe, start, stil
           ) : undefined}
         renderItem={({ item }) => {
           const chosen = item.id === choice?.id;
+          const long = item.live ? t('find.live') : item.duration !== null ? timeWords(item.duration) : '';
           return (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={item.title ? `${item.title}. ${item.channel}` : t('find.link')}
+              accessibilityLabel={item.title ? [item.title, item.channel, long].filter(Boolean).join('. ') : t('find.link')}
               accessibilityState={{ selected: chosen }}
               onPress={() => { field.current?.blur(); setChoice(chosen && results?.all ? null : { id: item.id, short: results?.all ? item.short === true : tall, title: item.title || null }); }}
               style={({ pressed }) => [{ width: tile }, pressed && styles.pressed]}
             >
               <View style={[styles.picture, { height: Math.round(tall ? tile * 0.96 : (tile * 9) / 16) }]}>
                 <Image source={{ uri: thumbnail(item.id) }} style={StyleSheet.absoluteFill} fadeDuration={0} />
-                {(item.live || item.duration !== null) && (
-                  <View style={styles.time}><Words kind="smallest" max={1.2}>{item.live ? t('find.live') : timeWords(item.duration!)}</Words></View>
-                )}
                 {chosen && <View style={styles.ring} />}
               </View>
               {item.title !== '' && <Words kind="smallStrong" lines={2} max={1.4} style={styles.title}>{item.title}</Words>}
-              {item.channel !== '' && <Words kind="smallest" tone="soft" lines={1} max={1.4}>{item.channel}</Words>}
+              {/* Below the picture: YouTube's pictures stay whole, with nothing on them. */}
+              {(item.channel !== '' || long !== '') && (
+                <View style={styles.under}>
+                  <Words kind="smallest" tone="soft" lines={1} max={1.4} style={styles.channel}>{item.channel}</Words>
+                  <Words kind="smallest" max={1.4}>{long}</Words>
+                </View>
+              )}
             </Pressable>
           );
         }}
@@ -387,7 +391,8 @@ const styles = sheet(() => ({
   ideas: { gap: 22, paddingTop: 6 },
   idea: { gap: 12 },
   ring: { ...StyleSheet.absoluteFill, borderWidth: 4, borderColor: color.gold, borderRadius: 16 },
-  time: { position: 'absolute', right: 6, bottom: 6, backgroundColor: color.night, borderRadius: 8, paddingHorizontal: 6 },
+  under: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
+  channel: { flexShrink: 1 },
   title: { marginTop: 6 },
   chosen: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   grow: { flex: 1 },

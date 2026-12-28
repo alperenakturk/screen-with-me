@@ -1,5 +1,50 @@
-import { describe, expect, it } from 'vitest';
-import { titleSize } from './fit.ts';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { afterEach, describe, expect, it } from 'vitest';
+import { en } from '../texts/en.ts';
+import { tr } from '../texts/tr.ts';
+import { titleSize, titleWide, titleWidth } from './fit.ts';
+import { letters, LETTERS } from './looks.ts';
+import { wear } from './theme.ts';
+
+/** How far the letters of a font file reach, in parts of its size (`cmap` format 4 and `hmtx`). */
+function reach(file: string): (word: string) => number {
+  const b = readFileSync(fileURLToPath(new URL(`../../assets/fonts/${file}.ttf`, import.meta.url)));
+  const table = (tag: string) => { for (let i = 0; i < b.readUInt16BE(4); i++) if (b.toString('latin1', 12 + i * 16, 16 + i * 16) === tag) return b.readUInt32BE(20 + i * 16); throw new Error(tag); };
+  const [cmap, hmtx, em, last] = [table('cmap'), table('hmtx'), b.readUInt16BE(table('head') + 18), b.readUInt16BE(table('hhea') + 34) - 1];
+  let o = 0;
+  for (let i = 0; i < b.readUInt16BE(cmap + 2); i++) { const at = cmap + b.readUInt32BE(cmap + 8 + i * 8); if (b.readUInt16BE(at) === 4) o = at; }
+  const n = b.readUInt16BE(o + 6);
+  const glyph = (c: number) => {
+    for (let s = 0; s < n; s += 2) {
+      if (c > b.readUInt16BE(o + 14 + s)) continue;
+      const [from, delta, far] = [b.readUInt16BE(o + 16 + n + s), b.readUInt16BE(o + 16 + n * 2 + s), b.readUInt16BE(o + 16 + n * 3 + s)];
+      if (c < from) return 0;
+      return ((far ? b.readUInt16BE(o + 16 + n * 3 + s + far + (c - from) * 2) : c) + delta) & 0xffff;
+    }
+    return 0;
+  };
+  return (word) => [...word].reduce((sum, c) => sum + b.readUInt16BE(hmtx + Math.min(glyph(c.codePointAt(0)!), last) * 4) / em, 0);
+}
+
+afterEach(() => wear('own', 'own'));
+
+describe('titles in every font', () => {
+  const words = [...new Set(`${Object.values(en).join(' ')} ${Object.values(tr).join(' ')}`.match(/[\p{L}’]{5,}/gu))];
+  // The phone's own font is not a file of ours.
+  it.each(LETTERS.filter((id) => id !== 'device'))('%s: no word of the app is wider than what is reckoned with', (id) => {
+    wear('own', id);
+    const wide = reach(letters[id].title);
+    expect(words.length).toBeGreaterThan(1500);
+    expect(words.filter((word) => wide(word) > titleWidth(word) * titleWide() * 1.015)).toEqual([]);
+  });
+  it('makes a title smaller where the letters are wider', () => {
+    const own = titleSize('Lighthouse club', 172, how);
+    wear('own', 'easy');
+    expect(titleSize('Lighthouse club', 172, how)).toBeLessThan(own);
+    expect(titleSize('Lighthouse club', 172, { ...how, wide: 1 })).toBe(own);
+  });
+});
 
 const how = { most: 41, least: 18, lines: 3 };
 

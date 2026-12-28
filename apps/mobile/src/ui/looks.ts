@@ -119,7 +119,7 @@ export const looks: Readonly<Record<Look, Dress>> = {
     },
     beam: { core: '#fff3d6', warm: '#ffc65a', edge: '#ff9b45' },
     board: ownBoard,
-    names: ['#b3200f', '#17640e', '#145a8c', '#7c1fd8', '#6e3c14', '#a5107d', '#5b2378', '#00625e'],
+    names: ['#a63a00', '#17640e', '#00665f', '#7c1fd8', '#5c5200', '#a5107d', '#1a5494', '#a3123f'],
     lights: 0.5,
     light: true,
   },
@@ -129,14 +129,14 @@ export const looks: Readonly<Record<Look, Dress>> = {
   gunbatimi: dress({ hall: [350, 0.6], seats: [15, 0.8], lit: [45, 0.9], cream: '#ffeee6', gold: '#ff9b70', amber: '#ff6f7d', name: '#ff9478', lights: 0.78 }),
   /** Neon: magenta light, cyan at its edge. */
   neon: dress({ hall: [296, 1.12], lit: [335, 1.3], cream: '#f8f0ff', gold: '#ff7ae4', amber: '#2fd6ee', name: '#ffb3e6', lights: 0.65 }),
-  /** Moonlit Nights: a blue night over the water, a lantern. */
-  lokum: dress({ hall: [268, 0.8], lit: [30, 0.7], cream: '#f6eedf', gold: '#f0bd66', amber: '#ee7f5c' }),
-  /** Arabian Nights: purple dunes, golden sand. */
-  binbirgece: dress({ hall: [308, 0.72], seats: [22, 0.95], lit: [60, 0.7], cream: '#f8efdc', gold: '#eecb88', amber: '#d99a55' }),
+  /** Moonlit Nights: a blue night over the water, from the lantern to the moon. */
+  lokum: dress({ hall: [268, 0.8], lit: [30, 0.7], cream: '#f6eedf', gold: '#f0bd66', amber: '#9db4ec' }),
+  /** Arabian Nights: golden sand, the dunes behind it turn purple. */
+  binbirgece: dress({ hall: [308, 0.72], seats: [22, 0.95], lit: [60, 0.7], cream: '#f8efdc', gold: '#eecb88', amber: '#c987b8' }),
   /** Picture Palace: nearly black, red velvet, brass. */
   sinema: dress({ hall: [272, 0.34], seats: [20, 1], lit: [40, 1], cream: '#f6efdd', gold: '#efc25a', amber: '#d98f3d' }),
-  /** Drive-In: a violet evening, coral lamps. */
-  acikhava: dress({ hall: [291, 0.96], seats: [320, 0.8], lit: [20, 0.9], cream: '#f4eeff', gold: '#ff9d82', amber: '#ff7399', name: '#ff9478', lights: 0.85 }),
+  /** Drive-In: coral lamps in a violet evening. */
+  acikhava: dress({ hall: [291, 0.96], seats: [320, 0.8], lit: [20, 0.9], cream: '#f4eeff', gold: '#ff9d82', amber: '#a58bff', name: '#ff9478', lights: 0.85 }),
   /** Night Express: steel blue, green leather, the signal is green. */
   tren: dress({ hall: [262, 0.5], seats: [172, 0.55], lit: [85, 0.6], cream: '#eef1f8', gold: '#7cdcb1', amber: '#e3b55c', name: '#6fdc94' }),
 };
@@ -153,4 +153,6 @@ export const letters = {
   device: { title: 'sans-serif-black', text: 'sans-serif', strong: 'sans-serif-medium', bold: 'sans-serif-medium' },
 } as const;
 export type Letters = keyof typeof letters;
+/** How much wider their titles run than our own font's (`fit.ts` has its letters one by one; fit.test.ts measures the files). */
+export const wider: Record<Letters, number> = { own: 1, poster: 1.16, polished: 1, readable: 1.08, rounded: 1.03, easy: 1.2, device: 1.12 };
 export const LETTERS = Object.keys(letters) as readonly Letters[];

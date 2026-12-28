@@ -402,7 +402,7 @@ function phoneRoom(f: Frame): Placed {
   if (!lean && !f.bigText && f.people <= BIG_FACES_MAX && f.width >= 320) {
     // Three seats beside each other, whoever is in them.
     const seat = Math.floor(wide / BIG_FACES_MAX / SEAT.w);
-    const faceArea = line ? rect(16, below + 20 + line, wide, 110) : rect(16, below, wide, 162);
+    const faceArea = line ? rect(16, below + 24 + line, wide, 110) : rect(16, below, wide, 162);
     const dock = dockAt(bottom(faceArea) + 12);
     const big = { ...base, faces: 'big' as const, seats: BIG_FACES_MAX, faceSize: Math.min(seat, line ? 66 : 76), notice, faceArea, dock };
     const alone = aloneFor(bottom(dock) + 12);

@@ -26,7 +26,7 @@ export const drawn = families.own;
 export const dim = 0.8;
 
 /** The light on a face, from its middle (0) to its edge (1): colour and strength (`torch-shape.ts`). */
-const torchOf = ({ core, warm, edge }: Beam): [number, string, number][] => [[0, core, 1], [0.4, core === own.cream ? '#ffdc92' : warm, 0.95], [0.56, warm, 0.66], [0.78, edge, 0.24], [1, edge, 0]];
+const torchOf = ({ core, warm, edge }: Beam, strong = 1): [number, string, number][] => [[0, core, 1], [0.4, core === own.cream ? '#ffdc92' : warm, 0.95], [0.56, warm, 0.66 * strong], [0.78, edge, 0.24 * strong], [1, edge, 0]];
 export const torch: [number, string, number][] = torchOf(beam);
 
 /** The lights of the house, on while the film stands still: a warm lamp on each wall, and how strong it gets (theme.test.ts). */
@@ -103,7 +103,7 @@ export function wear(look: Look, letters: Letters): void {
   Object.assign(boards, next.board);
   Object.assign(font, families[letters]);
   names.splice(0, names.length, ...next.names);
-  torch.splice(0, torch.length, ...torchOf(next.beam));
+  torch.splice(0, torch.length, ...torchOf(next.beam, /* By day a lamp reaches less far. */ next.light ? 0.4 : 1));
   house.light = HOUSE * next.lights;
   for (const gel of ['gold', 'rose', 'teal', 'plum'] as const) party.light[gel] = PARTY[gel] * next.lights;
   for (const again of sheets) again();

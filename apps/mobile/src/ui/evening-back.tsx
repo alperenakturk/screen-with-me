@@ -3,7 +3,7 @@ import type { Moment } from '../core/moments.ts';
 import { momentSign } from '../room/recap/words.ts';
 import { t } from '../texts/index.ts';
 import { Face } from './face.tsx';
-import { color, font, sheet } from './theme.ts';
+import { font, sheet } from './theme.ts';
 import { TicketFoot, TicketTop } from './ticket.tsx';
 import { Words } from './words.tsx';
 
@@ -57,5 +57,5 @@ const styles = sheet(() => ({
   words: { flex: 1 },
   foot: { marginTop: -1 },
   end: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  name: { fontFamily: font.title, fontSize: 25, lineHeight: 32, color: color.ink },
+  name: { fontFamily: font.title, fontSize: 25, lineHeight: 32 },
 }));

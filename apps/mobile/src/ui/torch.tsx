@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { beam, torch as stops } from './theme.ts';
+import { beam, torch as stops, worn } from './theme.ts';
 import { NEAR, torchOf } from './torch-shape.ts';
 
 /** What floats in the light: from its middle, in face widths, and how large. It stands still, a phone in a quiet room draws nothing. */
@@ -36,8 +36,9 @@ export function Torch({ size, down, reach = 1, pool }: { size: number; down: num
 /** How high the waiting light is, its glow included. */
 const REST = 30;
 
-/** The light at rest: a thin line under the film and what falls from it. */
+/** The light at rest: a thin line under the film and what falls from it. By day nobody sees it. */
 function Line({ width }: { width: number }) {
+  if (worn.light()) return null;
   return (
     <Svg width={width} height={REST} accessible={false}>
       <Defs>

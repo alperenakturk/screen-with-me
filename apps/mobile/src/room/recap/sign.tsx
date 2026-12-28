@@ -62,7 +62,7 @@ export function SignBoard({ sign, w, h, numbers }: SignProps) {
   // An emoji is taller than a letter of its size: with a number's line it loses its feet.
   const tall = drawn && /\p{Extended_Pictographic}/u.test(sign.big) ? 1.36 : 1.1;
   const lines = drawn || face || numbers ? 1 : 2;
-  const big = titleSize(sign.big, inside.w - (face ? face + 12 : 0), { most: Math.round((tall > 1.2 ? 36 : drawn ? 46 : 32) * k), least: 15, lines, high: inside.h * 0.56 });
+  const big = titleSize(sign.big, inside.w - (face ? face + 12 : 0), { most: Math.round((tall > 1.2 ? 36 : drawn ? 46 : 32) * k), least: 15, lines, high: inside.h * 0.56, wide: 1 });
   const words = (size: number) => ({ fontSize: Math.max(11, size * k), lineHeight: Math.max(11, size * k) * 1.28 });
   return (
     <View style={{ width: w, height: h }} accessible accessibilityLiveRegion="polite" accessibilityLabel={[sign.kicker, sign.big, sign.sub, ...(numbers ?? []).map((n) => n.words)].filter(Boolean).join('. ')}>

@@ -13,7 +13,7 @@ export function Page({ onBack, foot, behind, top = 56, whole, children }: { onBa
   return (
     <Ground>
       <ScrollView
-        contentContainerStyle={[styles.scroll, { paddingTop: insets.top + top, paddingLeft: insets.left + 22, paddingRight: insets.right + 22 }]}
+        contentContainerStyle={[styles.scroll, { paddingTop: insets.top + top, paddingBottom: foot ? 16 : insets.bottom + 16, paddingLeft: insets.left + 22, paddingRight: insets.right + 22 }]}
         keyboardShouldPersistTaps="handled"
         alwaysBounceVertical={false}
       >
@@ -31,7 +31,7 @@ export function Page({ onBack, foot, behind, top = 56, whole, children }: { onBa
 }
 
 const styles = StyleSheet.create({
-  scroll: { flexGrow: 1, alignItems: 'center', paddingBottom: 16 },
+  scroll: { flexGrow: 1, alignItems: 'center' },
   column: { width: '100%', maxWidth: 460, gap: 12, alignSelf: 'center' },
   whole: { maxWidth: 1100 },
   foot: { paddingTop: 10 },

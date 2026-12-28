@@ -37,6 +37,11 @@ describe('a look is changed while the app runs', () => {
   it('so nobody keeps a colour or a font from the start of the app (`sheet`, not StyleSheet.create)', () => expect(kept).toEqual([]));
   it('so a part that draws only when its own things change listens (`useWorn`)', () => expect(asleep).toEqual([]));
   it('so no colour is copied into a movement', () => expect(moving).toEqual([]));
+  it('so nothing on a ticket takes a colour of the look: its paper is gold in all of them', () => {
+    const paper = ['ui/evening-back.tsx', 'ui/evening-paper.tsx', 'ui/evening-stub.tsx', 'ui/slip.tsx', 'ui/ticket.tsx'];
+    expect(paper.filter((f) => !files.includes(f))).toEqual([]);
+    expect(paper.filter((f) => /\bcolor\.\w/.test(readFileSync(SRC + f, 'utf8')))).toEqual([]);
+  });
   it('and every screen listens', () => {
     const screens = files.filter((f) => /^app\/[a-z]+\.tsx$/.test(f) && !/^app\/dev\.tsx$/.test(f));
     expect(screens.length).toBeGreaterThan(9);

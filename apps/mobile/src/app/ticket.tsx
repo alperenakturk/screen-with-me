@@ -152,7 +152,7 @@ const styles = sheet(() => ({
   ticket: { alignSelf: 'center', marginTop: 10 },
   upper: { flex: 1, paddingHorizontal: 26, paddingTop: 28, paddingBottom: 18, justifyContent: 'space-between' },
   people: { flexDirection: 'row', gap: 8 },
-  you: { width: 52, height: 52, borderRadius: 26, borderWidth: 2.5, borderStyle: 'dashed', borderColor: color.ink, alignItems: 'center', justifyContent: 'center' },
+  you: { width: 52, height: 52, borderRadius: 26, borderWidth: 2.5, borderStyle: 'dashed', borderColor: paper.ink, alignItems: 'center', justifyContent: 'center' },
   youWord: { fontSize: 15, lineHeight: 20 },
   stub: { position: 'absolute', right: 10, top: 12 },
   /** Beside the mascot. */

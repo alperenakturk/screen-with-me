@@ -18,7 +18,7 @@ import { Face, FaceRow } from '../ui/face.tsx';
 import { FadingList } from '../ui/fading-list.tsx';
 import { fanOf, lampAbove, lineBelow, MOST } from '../ui/fan.ts';
 import { FirstLight, lightReach } from '../ui/first-light.tsx';
-import { titleSize, titleWidth } from '../ui/fit.ts';
+import { titleSize, titleWide, titleWidth } from '../ui/fit.ts';
 import { Ground } from '../ui/ground.tsx';
 import { Playing } from '../ui/playing.tsx';
 import { SharedCard } from '../ui/shared-card.tsx';
@@ -151,12 +151,12 @@ export default function Home() {
   const extras = (tickets.length > 0 ? EVENING_STUB.h + 24 : 0) + (waiting ? CARD : 0);
   const fan = under ? null : fanOf({
     width, scale, left, top: insets.top + 58, bottom: lowest - extras, count: list.length, list: wide ? 0 : 56,
-    words: Math.min(room, Math.max(0, ...list.slice(0, MOST).map((one) => titleWidth(nameOf(one)) * NAME_SIZE * scale))),
+    words: Math.min(room, Math.max(0, ...list.slice(0, MOST).map((one) => titleWidth(nameOf(one)) * titleWide() * NAME_SIZE * scale))),
   });
   const around = fan ? list.slice(0, fan.count) : [];
   const turned = Math.max(0, around.findIndex((one) => one.id === lit?.id));
 
-  const words = <Words header max={1} style={{ color: color.ink, fontFamily: font.title, fontSize: title, lineHeight: Math.round(title * 1.02), letterSpacing: -title / 80 }}>{name}</Words>;
+  const words = <Words header max={1} tone="print" style={{ fontFamily: font.title, fontSize: title, lineHeight: Math.round(title * 1.02), letterSpacing: -title / 80 }}>{name}</Words>;
   const heading = last ? (
     <Pressable
       accessibilityRole="header"

@@ -34,8 +34,7 @@ function Hall({ look, w, h }: { look: Look; w: number; h: number }) {
   );
 }
 
-function LookCard({ look, on, w, onPress }: { look: Look; on: boolean; w: number; onPress(): void }) {
-  const h = Math.round(w * 0.92);
+function LookCard({ look, on, w, h, onPress }: { look: Look; on: boolean; w: number; h: number; onPress(): void }) {
   const stands = h * 0.84;
   return (
     <Pressable accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={t(`look.${look}`)} onPress={onPress} style={({ pressed }) => [styles.card, { width: w }, pressed && styles.pressed]}>
@@ -49,10 +48,10 @@ function LookCard({ look, on, w, onPress }: { look: Look; on: boolean; w: number
   );
 }
 
-function LettersRow({ id, on, onPress }: { id: Letters; on: boolean; onPress(): void }) {
+function LettersRow({ id, on, w, onPress }: { id: Letters; on: boolean; w: number; onPress(): void }) {
   const { title, text } = families[id];
   return (
-    <Pressable accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={t(`letters.${id}`)} onPress={onPress} style={({ pressed }) => [styles.row, on && styles.rowOn, pressed && styles.pressed]}>
+    <Pressable accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={t(`letters.${id}`)} onPress={onPress} style={({ pressed }) => [styles.row, { width: w }, on && styles.rowOn, pressed && styles.pressed]}>
       <View style={styles.grow}>
         <Words tone={on ? 'gold' : 'cream'} lines={1} max={1.4} style={{ fontFamily: title, fontSize: 20, lineHeight: 26 }}>{t(`letters.${id}`)}</Words>
         <Words tone="soft" lines={1} max={1.4} style={{ fontFamily: text, fontSize: sizes.small, lineHeight: 21 }}>{t('looks.sample')}</Words>
@@ -67,40 +66,47 @@ export default function Looks() {
   useLanguage();
   const now = useWorn();
   const [tab, setTab] = useState<'colors' | 'letters'>('colors');
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const place = Math.min(720, width - insets.left - insets.right - 44);
+  const whole = width - insets.left - insets.right - 44;
+  const place = Math.min(900, whole);
+  /** The way back stands beside the title or, on a wide screen, out at the edge. */
+  const apart = whole - place > 100;
   const columns = place > 640 ? 6 : place > 460 ? 4 : 3;
   const w = Math.floor((place - GAP * (columns - 1)) / columns);
+  /** All eleven stand on the smallest phone without scrolling. */
+  const h = Math.round(w * (height < 760 ? 0.76 : 0.92));
   return (
     <Page onBack={() => router.back()} top={10} whole>
-      <Words kind="title" header lines={1} least={0.7} max={1.3} style={styles.title}>{t('looks.title')}</Words>
-      <View style={styles.tabs}><Tabs<'colors' | 'letters'> look="raise" now={tab} onChange={setTab} tabs={[{ name: 'colors', label: t('looks.colors') }, { name: 'letters', label: t('looks.letters') }]} /></View>
-      {tab === 'colors' ? (
-        <View accessibilityRole="radiogroup" accessibilityLabel={t('looks.colors')} style={[styles.cards, { width: place }]}>
-          {LOOKS.map((look) => <LookCard key={look} look={look} on={look === now.look} w={w} onPress={() => { feel('tick'); wardrobe.look(look); }} />)}
-        </View>
-      ) : (
-        <View accessibilityRole="radiogroup" accessibilityLabel={t('looks.letters')} style={[styles.rows, { width: Math.min(460, place) }]}>
-          {LETTERS.filter((id) => id !== 'device' || Platform.OS === 'android').map((id) => <LettersRow key={id} id={id} on={id === now.letters} onPress={() => { feel('tick'); wardrobe.letters(id); }} />)}
-        </View>
-      )}
-      <Words kind="small" tone="soft" center>{t('looks.mine')}</Words>
+      <View style={[styles.all, { width: place }]}>
+        <Words kind="title" header lines={1} least={0.7} max={1.3} style={[styles.title, !apart && styles.beside]}>{t('looks.title')}</Words>
+        <View style={{ width: Math.min(460, place) + 44, marginLeft: -22 }}><Tabs<'colors' | 'letters'> look="raise" now={tab} onChange={setTab} tabs={[{ name: 'colors', label: t('looks.colors') }, { name: 'letters', label: t('looks.letters') }]} /></View>
+        {tab === 'colors' ? (
+          <View accessibilityRole="radiogroup" accessibilityLabel={t('looks.colors')} style={styles.cards}>
+            {LOOKS.map((look) => <LookCard key={look} look={look} on={look === now.look} w={w} h={h} onPress={() => { feel('tick'); wardrobe.look(look); }} />)}
+          </View>
+        ) : (
+          <View accessibilityRole="radiogroup" accessibilityLabel={t('looks.letters')} style={styles.rows}>
+            {LETTERS.filter((id) => id !== 'device' || Platform.OS === 'android').map((id) => <LettersRow key={id} id={id} on={id === now.letters} w={place > 640 ? (place - GAP) / 2 : place} onPress={() => { feel('tick'); wardrobe.letters(id); }} />)}
+          </View>
+        )}
+        <Words kind="small" tone="soft" center>{t('looks.mine')}</Words>
+      </View>
     </Page>
   );
 }
 
 const styles = sheet(() => ({
-  title: { fontFamily: font.title, marginLeft: 44, marginBottom: 4 },
-  // The row brings a margin of its own.
-  tabs: { marginHorizontal: -22 },
-  cards: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP, alignSelf: 'center' },
+  all: { alignSelf: 'center', gap: 12 },
+  title: { fontFamily: font.title, marginBottom: 4 },
+  beside: { marginLeft: 44 },
+  cards: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP },
   card: { gap: 4 },
   hall: { borderRadius: 16, borderWidth: 3, borderColor: 'transparent', overflow: 'hidden' },
   on: { borderColor: color.gold },
   tick: { position: 'absolute', right: 5, bottom: 5, width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: color.gold },
   name: { lineHeight: 18 },
-  rows: { gap: 8, alignSelf: 'center' },
+  rows: { flexDirection: 'row', flexWrap: 'wrap', columnGap: GAP, rowGap: 8 },
   row: { minHeight: 62, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 18, paddingVertical: 6, borderRadius: 18, backgroundColor: color.raise, borderWidth: 2, borderColor: 'transparent' },
   rowOn: { borderColor: color.gold },
   grow: { flex: 1 },
