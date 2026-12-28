@@ -1,5 +1,5 @@
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { knowsCam, knowsVoice } from '../../phone.ts';
+import { knowsCam, knowsShare, knowsVoice, knowsWatch } from '../../phone.ts';
 import { t } from '../../texts/index.ts';
 import { Button } from '../../ui/button.tsx';
 import { Icon } from '../../ui/icon.tsx';
@@ -45,6 +45,44 @@ export function Cam({ place, whole, floating, safe, onClose, onCam }: SheetPart)
       <ScrollView contentContainerStyle={styles.body}>
         <Words>{t('cam.body')}</Words>
         <View style={styles.tip}><Icon name="moon" size={20} tint={color.soft} /><Words kind="small" tone="soft" style={styles.words}>{t('cam.tip')}</Words></View>
+      </ScrollView>
+    </Sheet>
+  );
+}
+
+/** Before the first shown screen I watch: it comes straight from them, so they see where I am on the internet. */
+export function Watch({ who, live, place, whole, floating, safe, onClose, onWatch }: SheetPart) {
+  const name = who?.name ?? '';
+  return (
+    <Sheet
+      title={t(live?.what === 'camera' ? 'live.shown.cam' : 'live.shown', { name })} place={place} whole={whole} floating={floating} safe={safe} onClose={onClose}
+      foot={(
+        <View style={styles.foot}>
+          <Button icon="screen" label={t('live.first.go')} onPress={() => { knowsWatch.set(true); onClose(); onWatch(true); }} />
+          <Button look="bare" small label={t('cam.not')} onPress={onClose} />
+        </View>
+      )}
+    >
+      <ScrollView contentContainerStyle={styles.body}><Words>{t('live.first.body', { name })}</Words></ScrollView>
+    </Sheet>
+  );
+}
+
+/** Before the first time I show mine: what of it others see. The phone asks by itself after this, every time. */
+export function Share({ place, whole, floating, safe, onClose, onShare }: SheetPart) {
+  return (
+    <Sheet
+      title={t('live.share')} place={place} whole={whole} floating={floating} safe={safe} onClose={onClose}
+      foot={(
+        <View style={styles.foot}>
+          <Button icon="screen" label={t('live.mine.go')} onPress={() => { knowsShare.set(true); onClose(); onShare(true); }} />
+          <Button look="bare" small label={t('cam.not')} onPress={onClose} />
+        </View>
+      )}
+    >
+      <ScrollView contentContainerStyle={styles.body}>
+        <Words>{t('live.mine.body')}</Words>
+        <View style={styles.tip}><Icon name="bell" size={20} tint={color.soft} /><Words kind="small" tone="soft" style={styles.words}>{t('live.mine.tip')}</Words></View>
       </ScrollView>
     </Sheet>
   );

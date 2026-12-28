@@ -4,6 +4,7 @@ import type { Avatar, ClientMessage, Member, PlaybackState, QueueItem, ServerMes
 import { WaitTracker } from '@swm/shared/waiting';
 import { FakePage } from '../../test/fake-page.ts';
 import { createRoomSession, type Line, type RoomSession, type RoomSessionOptions } from './room-session.ts';
+import type { RoomLive } from './live.ts';
 import type { RoomVoice, VoiceState } from './voice.ts';
 
 const A = 'aqz-KE-bpKQ';
@@ -1056,6 +1057,22 @@ describe('away and back', () => {
     expect(line.did).toEqual(['connect', 'away:true', 'close:4101']);
     session.away(false);
     expect(line.did.slice(3)).toEqual(['away:false', 'connect']);
+  });
+
+  it('my screen is seen by others: the line stays although I look at something else; ended there, I am away like everybody', async () => {
+    let shown = true;
+    let told = () => {};
+    const did: string[] = [];
+    const live = { get: () => ({}), subscribe: (one: () => void) => { told = one; return () => {}; }, message: (m: ServerMessage) => { did.push(m.t); }, away: (on: boolean) => { did.push(`away:${on}`); }, holds: () => shown, close: () => { did.push('close'); } } as unknown as RoomLive;
+    await watching({ live: () => live });
+    session.away(true);
+    expect([did.at(-1), line.did]).toEqual(['away:true', ['connect', 'away:true']]);
+    shown = false;
+    told();
+    expect(line.did.at(-1)).toBe('close:4101');
+    did.length = 0;
+    session.leave();
+    expect(did).toEqual(['close']);
   });
 
   it('voice hears what the room says, and ends before the line does', async () => {

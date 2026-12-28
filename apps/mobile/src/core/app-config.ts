@@ -5,7 +5,7 @@ import type { PlainStore } from './stores.ts';
  * system, and parts we have switched off because they broke. An app in a store cannot be repaired within minutes, this file can. It only ever
  * takes away; it can never switch anything on. A file that does not arrive or is not what we expect changes nothing.
  */
-export const PARTS = ['voice', 'cameras', 'shorts', 'search'] as const;
+export const PARTS = ['voice', 'cameras', 'screens', 'shorts', 'search'] as const;
 export type Part = (typeof PARTS)[number];
 export type System = 'android' | 'ios';
 export interface AppConfig { min: Record<System, number>; off: readonly Part[] }

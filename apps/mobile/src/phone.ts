@@ -18,13 +18,15 @@ import { createRoomSession } from './core/room-session.ts';
 import { savedRooms, type SavedRoom } from './core/saved-rooms.ts';
 import { createSiteApi } from './core/site-api.ts';
 import { createVisits } from './core/visits.ts';
+import { createRoomLive } from './core/live.ts';
 import { createRoomVoice } from './core/voice.ts';
 import { createDesk } from './games/desk.ts';
 import { setHand, type Feel } from './games/feel.ts';
 import { sitAt } from './games/sit.ts';
 import { onHand } from './hand.ts';
-import { canTalk, clearTraces, onTalkEnd, playChime, showOutside } from './native.ts';
+import { canTalk, clearTraces, onShowEnd, onTalkEnd, playChime, showOutside } from './native.ts';
 import { getLanguage, onLanguage, setLanguage, t, type Language } from './texts/index.ts';
+import { phoneLive } from './voice/phone-live.ts';
 import { phoneVoice } from './voice/phone-voice.ts';
 
 /** The one place where the app's logic meets this phone. The screens take from here, the logic never does. */
@@ -68,7 +70,7 @@ export const visits = createVisits({
   cid,
   session: createRoomSession,
   desk: (room, who) => createDesk({ room, sit: sitAt(ORIGIN, who) }),
-  ...(canTalk ? { voice: (room) => createRoomVoice({ ...room, phone: phoneVoice }) } : {}),
+  ...(canTalk ? { voice: (room) => createRoomVoice({ ...room, phone: phoneVoice }), live: (room) => createRoomLive({ ...room, phone: phoneLive }) } : {}),
   flying: flying.get,
   quieter: quieter.get,
   feed: (source, kind, page) => site.feed(source, { kind, page, language: getLanguage() }),
@@ -76,6 +78,7 @@ export const visits = createVisits({
 });
 
 onTalkEnd(() => visits.current()?.session.voice?.leave());
+onShowEnd(() => visits.current()?.session.live?.unshare());
 
 /** Yes or no, kept on this phone. */
 function flag(key: string) {
@@ -90,6 +93,9 @@ export const swiped = flag('swiped');
 export const knowsVoice = flag('knows-voice');
 /** The same for the first camera. */
 export const knowsCam = flag('knows-cam');
+/** The same for a friend's shown screen, and for my own. */
+export const knowsWatch = flag('knows-watch');
+export const knowsShare = flag('knows-share');
 /** No light ticks in the hand. */
 export const unfelt = flag('unfelt');
 /** A board game takes the whole screen, the video rests meanwhile. */

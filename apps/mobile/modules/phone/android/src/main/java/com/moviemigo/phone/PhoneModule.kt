@@ -22,6 +22,8 @@ import java.io.IOException
 
 private class NoPictureException(why: String) : CodedException("ERR_NO_PICTURE", why, null)
 
+private const val STREAM = "stream"
+
 class PhoneModule : Module() {
   private val context get() = appContext.reactContext ?: throw Exceptions.ReactContextLost()
 
@@ -30,14 +32,22 @@ class PhoneModule : Module() {
     Function("takeSharedText") { SharedText.take() }
     Function("takeDoor") { Door.take() }
 
-    // Voice in the room. "talkEnd": it was ended from outside our pages.
-    Events("talkEnd")
+    // Voice in the room, and my screen shown to it. "talkEnd", "showEnd": ended from outside our pages.
+    Events("talkEnd", "showEnd")
     AsyncFunction("talk") { mic: Boolean, words: Map<String, String> ->
       Talk.onEnd = { sendEvent("talkEnd") }
       Talk.begin(context, context as? ReactContext, mic, words)
     }.runOnQueue(Queues.MAIN)
     AsyncFunction("hush") { -> Talk.end(context) }.runOnQueue(Queues.MAIN)
-    OnDestroy { appContext.reactContext?.let { context -> Handler(Looper.getMainLooper()).post { Talk.onEnd = null; Talk.end(context) } } }
+    OnDestroy { appContext.reactContext?.let { context -> Handler(Looper.getMainLooper()).post { Talk.onEnd = null; Show.onEnd = null; Talk.end(context); Show.end(); Loud.end(STREAM) } } }
+    // The sound of a friend's screen, which comes the way voices do.
+    AsyncFunction("hear") { on: Boolean -> if (on) Loud.begin(context, STREAM) else Loud.end(STREAM) }.runOnQueue(Queues.MAIN)
+    AsyncFunction("show") { channel: String ->
+      Show.onEnd = { sendEvent("showEnd") }
+      Show.begin(context, context as? ReactContext, channel)
+    }.runOnQueue(Queues.MAIN)
+    AsyncFunction("showNote") { words: Map<String, String> -> Show.note(context, words) }.runOnQueue(Queues.MAIN)
+    AsyncFunction("showOver") { -> Show.end() }.runOnQueue(Queues.MAIN)
 
     Function("canBrowse") { Browse.can(context) }
     AsyncFunction("browse") { address: String, add: String, none: String -> Browse.open(appContext.throwingActivity, address, add, none) }.runOnQueue(Queues.MAIN)

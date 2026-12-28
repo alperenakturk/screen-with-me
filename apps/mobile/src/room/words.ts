@@ -43,6 +43,8 @@ export function noticeWords(notice: Notice, me: string | null): string {
     case 'sound': return t('say.sound');
     case 'count': return t(notice.left === 'load' ? 'say.count.load' : 'say.count');
     case 'both': return bothWords(notice);
+    case 'shown': return t(notice.what === 'camera' ? 'live.shown.cam' : 'live.shown', { name: notice.by.name });
+    case 'showing': return notice.viewers > 0 ? t('live.showing.n', { n: notice.viewers }) : t('live.showing');
     case 'friend': return t('say.friend');
     case 'held': return notice.by !== null && notice.by.id === me ? t(`say.held.${notice.why}.you`) : t(`say.held.${notice.why}`, { name: notice.name });
     case 'paused': return !notice.by ? t('say.paused.room') : notice.by.id === me ? t('say.paused.you') : t('say.paused', { name: notice.by.name });
@@ -82,6 +84,7 @@ export function stateWords(member: Member, { waiting, hostId, blocked }: Pick<Ro
   else if (member.ad) all.push('people.ad');
   else if (member.slow || waiting.includes(member.id)) all.push('people.waiting');
   if (member.voice && !mine) all.push(voice?.unreached.includes(member.id) ? 'people.unreached' : voice?.talking.includes(member.id) ? 'people.talking' : member.voice.mic ? 'people.voice' : 'people.mute');
+  if (member.live && !mine) all.push(member.live === 'camera' ? 'people.live' : 'people.screen');
   if (member.first) all.push('people.first');
   return all.map((key) => t(key)).join(', ');
 }

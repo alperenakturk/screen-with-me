@@ -3,7 +3,7 @@ import type { Notice } from './notice.ts';
 import { actsOf } from './notice-acts.ts';
 
 const session = { send: vi.fn(() => true), play: vi.fn(), next: vi.fn(), retry: vi.fn(), jump: vi.fn() };
-const about = { session: session as never, me: 'me', onAdd: null, onSay: vi.fn(), onBoth: vi.fn(), onLater: vi.fn() };
+const about = { session: session as never, me: 'me', onAdd: null, onSay: vi.fn(), onBoth: vi.fn(), onLater: vi.fn(), onShow: vi.fn() };
 const press = (notice: unknown, i = 0, over = {}) => actsOf(notice as Notice, { ...about, ...over })[i]!.onPress();
 
 describe('what can be done about a notice', () => {
@@ -57,5 +57,16 @@ describe('what can be done about a notice', () => {
     press({ kind: 'lost' });
     expect(session.retry).toHaveBeenCalledTimes(1);
     expect([actsOf({ kind: 'sound' } as Notice, about), actsOf({ kind: 'count', left: 2 } as Notice, about)]).toEqual([[], []]);
+  });
+
+  it('a shown screen is watched or not now; my own is ended', () => {
+    const shown = { kind: 'shown', by: { id: 's', name: 'Sam' }, what: 'screen' };
+    expect(actsOf(shown as Notice, about).map((a) => [a.icon, a.quiet === true])).toEqual([['x', true], ['screen', false]]);
+    press(shown, 0);
+    expect(about.onShow).toHaveBeenLastCalledWith('later');
+    press(shown, 1);
+    expect(about.onShow).toHaveBeenLastCalledWith('watch');
+    press({ kind: 'showing', viewers: 0 });
+    expect(about.onShow).toHaveBeenLastCalledWith('end');
   });
 });

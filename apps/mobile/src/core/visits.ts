@@ -31,6 +31,7 @@ export interface VisitsOptions {
   desk(room: RoomSession, who: Who): Desk;
   /** Talking in the room, where this phone can. */
   voice?: NonNullable<RoomSessionOptions['voice']>;
+  live?: NonNullable<RoomSessionOptions['live']>;
   /** Does this phone show the emojis others send? */
   flying?(): boolean;
   /** Does the film get quieter here while somebody talks? */
@@ -47,7 +48,7 @@ export function noteOf(state: RoomState): { name: string | null; face?: NonNulla
   return { name: state.settings.name ?? null, ...(friend?.avatar ? { face: friend.avatar } : {}) };
 }
 
-export function createVisits({ origin, rooms, blocks, evenings, cid, session, desk, voice, flying, quieter, feed, now }: VisitsOptions): Visits {
+export function createVisits({ origin, rooms, blocks, evenings, cid, session, desk, voice, live, flying, quieter, feed, now }: VisitsOptions): Visits {
   let visit: Visit | null = null;
   let seat: Who | null = null;
   let unwatch = () => {};
@@ -106,7 +107,7 @@ export function createVisits({ origin, rooms, blocks, evenings, cid, session, de
         going = null;
         const prev = saved(roomId)?.me;
         const made = session({
-          origin, roomId, name: who.name, avatar: who.avatar, cid: id, blocks: blocks.room(roomId), feed, onSeat: () => {}, ...(voice ? { voice } : {}), ...(flying ? { flying } : {}), ...(quieter ? { quieter } : {}),
+          origin, roomId, name: who.name, avatar: who.avatar, cid: id, blocks: blocks.room(roomId), feed, onSeat: () => {}, ...(voice ? { voice } : {}), ...(live ? { live } : {}), ...(flying ? { flying } : {}), ...(quieter ? { quieter } : {}),
           ...(prev ? { prev } : {}), ...(create === undefined ? {} : { create }),
         });
         seat = { name: who.name, avatar: who.avatar, cid: id };

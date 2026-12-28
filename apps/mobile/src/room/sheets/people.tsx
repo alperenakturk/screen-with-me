@@ -1,3 +1,4 @@
+import { LIVE_MAX_VIEWERS } from '@swm/shared/protocol';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { toSettings } from '../../go.ts';
 import { canSoften } from '../../native.ts';
@@ -15,7 +16,7 @@ import { stateWords } from '../words.ts';
 import type { SheetPart } from './types.ts';
 
 /** Everybody who is here and what they are busy with; a tap on somebody shows what can be done, on me the settings. */
-export function People({ session, state, voice, place, whole, floating, safe, onClose, onOpen, onTalk, onMic, onCam }: SheetPart) {
+export function People({ session, state, voice, live, place, whole, floating, safe, onClose, onOpen, onTalk, onMic, onCam, onShare }: SheetPart) {
   const { members, me, waiting, blocked } = state;
   const people = everyone(members, me);
   const others = inVoice(people, me);
@@ -64,6 +65,7 @@ export function People({ session, state, voice, place, whole, floating, safe, on
           ))}
           {voice?.on === 'yes' && canSoften && <Toggle title={t('settings.quieter')} value={softer} onChange={quieter.set} />}
           {voice?.on === 'yes' && <Toggle title={t('settings.pushed')} value={pushes} onChange={pushed.set} />}
+          {live && live.may !== 'no' && <Row icon="screen" title={t(live.mine === 'no' ? 'live.share' : 'live.end.say')} body={live.mine === 'no' && t('live.share.body', { n: LIVE_MAX_VIEWERS })} onPress={() => { onClose(); onShare(); }} />}
         </Rows>
         {tight && <View style={styles.end}>{buttons}</View>}
       </ScrollView>

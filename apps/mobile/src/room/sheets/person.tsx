@@ -61,7 +61,7 @@ function Camera({ name, large, covered, onSize, onCover }: { name: string; large
 }
 
 /** What can be done about one person. Somebody who has left can still be blocked and reported. */
-export function Person({ who, session, state, voice, roomId, place, whole, floating, safe, big, onBig, onClose, onOpen, onWrite, onSay }: SheetPart) {
+export function Person({ who, session, state, voice, live, roomId, place, whole, floating, safe, big, onBig, onClose, onOpen, onWrite, onWatch, onSay }: SheetPart) {
   // Beside the button there is no room left for large letters.
   const roomless = useWindowDimensions().fontScale > 1.3;
   if (!who) return null;
@@ -89,10 +89,12 @@ export function Person({ who, session, state, voice, roomId, place, whole, float
         {here?.voice && voice?.on === 'yes' && !blocked && here.id !== state.me && <Loud session={session} who={here} />}
         {films && <Camera name={name} large={large} covered={covered} onSize={onBig && (() => { onBig(large ? null : here.id); onClose(); })} onCover={() => { session.voice?.cover(here, !covered); onClose(); }} />}
         <Rows>
+          {here && live?.who === here.id && live.on === 'no' && live.mine === 'no' && <Row icon="screen" title={t(live.what === 'camera' ? 'person.watch.cam' : 'person.watch')} onPress={() => { onClose(); onWatch(); }} />}
           {here && !blocked && <Row icon="lock" title={t('person.message')} onPress={() => onWrite(here)} />}
           {!blocked && <Row icon="hide" title={t('person.block')} body={t('person.block.body', { name })} onPress={() => mine.add(person)} />}
           <Row icon="flag" more title={t('person.report')} onPress={() => onOpen('report', person)} />
           {here && host && state.owner && !here.away && !blocked && <Row icon="crown" title={t('person.host')} onPress={handOver} />}
+          {here?.live && host && here.id !== state.me && <Row icon="x" title={t('person.live.stop')} onPress={() => { session.send({ t: 'live-stop' }); onClose(); }} />}
           {here && host && mayRemove(here) && <Row icon="out" title={t('person.remove')} onPress={() => askRemove(session, here, onClose, onSay)} />}
         </Rows>
       </ScrollView>

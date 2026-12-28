@@ -1,13 +1,14 @@
 import type { Member } from '@swm/shared/protocol';
 import type { RoomSession } from '../../core/room-session.ts';
 import type { RoomState } from '../../core/room-store.ts';
+import type { LiveState } from '../../core/live.ts';
 import type { VoiceState } from '../../core/voice.ts';
 import type { Shared } from '../../core/shared-link.ts';
 import type { Desk } from '../../games/desk.ts';
 import type { Rect } from '../../layout/room-layout.ts';
 import type { MicPress } from '../use-press.ts';
 
-export type SheetName = 'queue' | 'find' | 'invite' | 'about' | 'people' | 'person' | 'report' | 'removed' | 'games' | 'both' | 'film' | 'picture' | 'trouble' | 'flow' | 'voice' | 'cam';
+export type SheetName = 'queue' | 'find' | 'invite' | 'about' | 'people' | 'person' | 'report' | 'removed' | 'games' | 'both' | 'film' | 'picture' | 'trouble' | 'flow' | 'voice' | 'cam' | 'watch' | 'share';
 
 /** What every sheet of a room gets. */
 export interface SheetPart {
@@ -16,6 +17,8 @@ export interface SheetPart {
   state: RoomState;
   /** `null`: this phone has no voice. */
   voice: VoiceState | null;
+  /** Shown screens. `null`: this phone has none. */
+  live: LiveState | null;
   roomId: string;
   place: Rect;
   whole: boolean;
@@ -40,6 +43,10 @@ export interface SheetPart {
   onMic: MicPress;
   /** Turns my camera on or off. `told`: I have just read who sees me. */
   onCam(told?: boolean): void;
+  /** Watches the screen somebody shows. `told`: I have just read what they see of me. */
+  onWatch(told?: boolean): void;
+  /** Shows mine, or ends that. */
+  onShare(told?: boolean): void;
   /** Whose camera stands large, by their place in the list of people. */
   big: string | null;
   /** Makes one large, or all as large as each other again. `null`: there is no room for a large one, or no camera is on. */
