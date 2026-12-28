@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boardDone, boardSolved, duelGuess, duelOutcome, duelPlace, duelPoints, duelRanks, duelTimeUp, duelWordsVisible, parseDuelMessage, practiceWord, type DuelBoard } from './duel.ts';
+import { boardDone, boardSolved, duelGuess, duelHoldsUp, duelOutcome, duelPlace, duelPoints, duelRanks, duelTimeUp, duelWordsVisible, parseDuelMessage, practiceWord, type DuelBoard } from './duel.ts';
 import { MAX_TRIES } from './five-frames.ts';
 
 const ANSWER = 'crane';
@@ -200,5 +200,23 @@ describe('who sees the letters', () => {
   });
   it('everyone sees every board at the end', () => {
     expect(duelWordsVisible(1, 0, false, true)).toBe(true);
+  });
+});
+
+describe('G9-5: a game without a time limit never waits for good', () => {
+  const full: DuelBoard = { guesses: wrong };
+  const open: DuelBoard = { guesses: ['slate'] };
+  it('while everybody still guesses nobody is hurried', () => {
+    expect(duelHoldsUp([open, { guesses: [] }], [true, true], ANSWER)).toEqual([false, false]);
+  });
+  it('somebody has finished and is here: the others hold them up', () => {
+    expect(duelHoldsUp([full, open], [true, true], ANSWER)).toEqual([false, true]);
+    expect(duelHoldsUp([{ guesses: ['crane'] }, open, null, { guesses: [] }], [true, true, false, true], ANSWER)).toEqual([false, true, false, true]);
+  });
+  it('whoever has finished and left waits for nobody', () => {
+    expect(duelHoldsUp([full, open], [false, true], ANSWER)).toEqual([false, false]);
+  });
+  it('the lab\'s "this minute is over"', () => {
+    expect(parseDuelMessage(JSON.stringify({ t: 'lab', op: 'idle' }))).toEqual({ t: 'lab', op: 'idle' });
   });
 });

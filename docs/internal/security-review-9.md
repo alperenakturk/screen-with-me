@@ -35,7 +35,7 @@ No High findings. **Two Medium findings, both fixed with tests before this repor
 | G9-2 | The Duel's daily first word can be worked out ahead of time | Low | `duel.ts`, `five-frames.ts` | card |
 | G9-3 | Draw's undo / redo limit is per connection, not per person | Low | `draw.ts` | card |
 | G9-4 | Table ids are bearer tokens: someone kicked from the room keeps playing and keeps the watcher view | Info | `index.ts` | noted (as review 8) |
-| G9-5 | Sea Battle and Duel have no turn timer for a connected player who stalls | Info | `sea.ts`, `duel.ts` | card |
+| G9-5 | Sea Battle and Duel have no turn timer for a connected player who stalls | Info | `sea.ts`, `duel.ts` | fixed 28 Dec 2026: one minute (owner's pick) |
 | G9-6 | No e2e for SEC8-1's `isGone` drop in the game objects | Info | game objects | card |
 | W9-1 | The hidden-click guard (`shell-visible.ts`) should fail closed | Low | `ui/shell-visible.ts` | fixed (#1092) |
 | W9-2 | `isShell` still accepts any `chrome-extension://` parent (now needs a token) | Low | `storage.ts` | as R8-14 |
@@ -74,7 +74,7 @@ No High findings. **Two Medium findings, both fixed with tests before this repor
 | R8-15 move merge | **Closed** | `move-device.ts`, `move.ts`; `move.test.ts` |
 | R8-16 YouTube script host | **Closed** (e2e `preview.mjs`, W9-4) | `_headers` |
 | R8-17 static pages framed | **Closed** (e2e `preview.mjs`, W9-4) | `_headers` |
-| R8-18 stuck Sea / Duel seats | **Closed** for players who leave (G9-5 for one who stalls) | e2e `game-seats.mjs` |
+| R8-18 stuck Sea / Duel seats | **Closed** for players who leave, and since 28 Dec 2026 for one who stalls (G9-5) | e2e `game-seats.mjs`, `game-idle.mjs` |
 | R8-19 Stub on a bare timer | **Closed** | `botAt` from the alarm |
 | R8-20 Duel wins inherited | **Closed** | e2e `game-seats.mjs` |
 | R8-21 watcher view, second identity | **Open by the owner's decision** (1 Dec 2026, option B) | |

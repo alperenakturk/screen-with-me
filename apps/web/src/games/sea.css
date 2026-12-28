@@ -118,6 +118,10 @@
 .sea-ref-mascot.cheer { animation: sea-cheer 0.6s ease-in-out 3; }
 @keyframes sea-cheer { 50% { transform: translateY(-6px) rotate(8deg); } }
 .sea-status { margin: 0; min-width: 0; text-align: center; font-size: 15px; }
+/* G9-5: the last seconds of a turn somebody waits for (gold when it is mine). */
+.sea-clock { flex: none; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sea-clock.mine { background: var(--sb-gold); border-color: var(--sb-gold); color: #1b1408; }
+.sea-clock[hidden] { display: none; }
 .sea-actions { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
 .sea-actions:empty { display: none; }
 

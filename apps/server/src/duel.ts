@@ -7,11 +7,13 @@ import { RateLimiter } from './rate-limit.ts';
 import type { Avatar } from '@swm/shared/protocol';
 import {
   DUEL_DEFAULT_TIME,
+  DUEL_IDLE_MS,
   DUEL_MAX_SEATS,
   DUEL_PROTOCOL_VERSION,
   boardDone,
   boardSolved,
   duelGuess,
+  duelHoldsUp,
   duelOutcome,
   duelPlace,
   duelPoints,
@@ -86,6 +88,8 @@ interface Seat {
   points?: number;
   /** SEC8-9: since when nobody of this seat is connected (never sent to clients). */
   awaySince?: number;
+  /** G9-5: without a time limit: when this board counts as finished, because somebody waits and no guess comes. */
+  idleAt?: number;
 }
 
 interface Saved {
@@ -240,7 +244,9 @@ export class Duel extends DurableObject<Env> {
       this.data = fresh();
       return;
     }
-    if (await this.freeAwaySeats(now)) {
+    const idle = this.endIdleBoards(now);
+    if ((await this.freeAwaySeats(now)) || idle) {
+      this.idleClocks();
       await this.save();
       this.broadcast();
     }
@@ -302,6 +308,31 @@ export class Duel extends DurableObject<Env> {
     return true;
   }
 
+  /** G9-5: in a game without a time limit a board that keeps a finished player waiting has a minute (`duelHoldsUp`); true if any clock started or stopped. */
+  private idleClocks(except?: WebSocket): boolean {
+    const d = this.data;
+    const holds = d.phase === 'play' && d.endsAt === null ? duelHoldsUp(this.boards(), d.seats.map((s) => !!s && this.online(s.key, except)), d.answer) : [];
+    let changed = false;
+    d.seats.forEach((s, i) => {
+      if (!s || !!holds[i] === (s.idleAt !== undefined)) return;
+      changed = true;
+      if (holds[i]) s.idleAt = Date.now() + DUEL_IDLE_MS;
+      else delete s.idleAt;
+    });
+    return changed;
+  }
+
+  /** G9-5: boards whose minute is over count as finished, and the game ends once every board is. */
+  private endIdleBoards(now: number): boolean {
+    const d = this.data;
+    const late = d.seats.filter((s): s is Seat => s?.idleAt !== undefined && now >= s.idleAt);
+    if (d.phase !== 'play' || !late.length) return false;
+    for (const s of late) s.timeUp = true;
+    const outcome = duelOutcome(this.boards(), d.answer, -1, d.solved);
+    if (outcome !== null) this.finish(outcome);
+    return true;
+  }
+
   private async hello(ws: WebSocket, me: Attachment, message: Extract<DuelClientMessage, { t: 'hello' }>): Promise<void> {
     if (message.v !== DUEL_PROTOCOL_VERSION) {
       this.sendTo(ws, { t: 'error', code: 'version' });
@@ -325,6 +356,7 @@ export class Duel extends DurableObject<Env> {
     me.key = key;
     ws.serializeAttachment(me);
     this.noteAway();
+    this.idleClocks();
     await this.save();
     this.sendTo(ws, { t: 'welcome', you: person.pid, now: Date.now() });
     this.broadcast();
@@ -499,6 +531,8 @@ export class Duel extends DurableObject<Env> {
         }
         const error = duelGuess(board, message.word, d.answer, d.lang, (w) => wordList(d.lang).allowed.has(w));
         if (error) return this.sendTo(ws, { t: 'error', code: error });
+        // G9-5: a guess: a new minute.
+        delete board.idleAt;
         const boards = this.boards();
         if (boardSolved(boards[seat]!, d.answer) && !d.solved.includes(seat)) d.solved.push(seat);
         const outcome = duelOutcome(boards, d.answer, seat, d.solved);
@@ -529,27 +563,34 @@ export class Duel extends DurableObject<Env> {
           this.timeUp();
           break;
         }
+        // G9-5: the minute is over now for every board somebody waits for (the alarm ends them, as it would).
+        if (message.op === 'idle') {
+          for (const s of d.seats) if (s?.idleAt !== undefined) s.idleAt = Date.now();
+          break;
+        }
         return this.sendTo(ws, { t: 'reveal', answer: d.answer });
       }
       default:
         return;
     }
+    const clocks = this.idleClocks();
     await this.save();
     this.broadcast();
-    // FW2: a game started or ended: the alarm follows its time limit.
-    if (d.phase !== phaseBefore) await this.scheduleAlarm();
+    // FW2: a game started or ended: the alarm follows its time limit (G9-5: or a board's minute).
+    if (d.phase !== phaseBefore || clocks || d.seats.some((s) => s?.idleAt !== undefined)) await this.scheduleAlarm();
   }
 
   private async left(ws: WebSocket): Promise<void> {
     // SEC8-9: the seat's player is gone from now on (the alarm frees the seat after the grace).
     const away = this.noteAway(ws);
+    const clocks = this.idleClocks(ws);
     if (this.sockets(ws).length === 0) {
       this.data.emptySince = Date.now();
       await this.save();
       await this.scheduleAlarm();
       return;
     }
-    if (away) {
+    if (away || clocks) {
       await this.save();
       await this.scheduleAlarm();
     }
@@ -560,6 +601,8 @@ export class Duel extends DurableObject<Env> {
     const times: number[] = [];
     if (this.data.emptySince !== null) times.push(this.data.emptySince + EMPTY_TTL_MS);
     if (this.data.phase === 'play' && this.data.endsAt !== null) times.push(this.data.endsAt);
+    // G9-5: the first board whose minute ends.
+    if (this.data.phase === 'play') for (const s of this.data.seats) if (s?.idleAt !== undefined) times.push(s.idleAt);
     const due = this.polls.nextDue();
     if (due !== null) times.push(due);
     const ghost = nextGhostCheck(this.sockets(), this.heard);
@@ -584,6 +627,9 @@ export class Duel extends DurableObject<Env> {
     const over = d.phase === 'over';
     // GMP: a watcher (said hello, no seat) sees every board's letters live (`duelWordsVisible`).
     const watcher = !!key && mine < 0 && !!d.people[key];
+    // G9-5: without a limit my own minute, or the longest one while I wait or watch.
+    const idle = (d.seats[mine]?.idleAt !== undefined ? [d.seats[mine]!] : d.seats).flatMap((s) => (s?.idleAt !== undefined ? [s.idleAt] : []));
+    const endsAt = d.phase !== 'play' ? null : (d.endsAt ?? (idle.length ? Math.max(...idle) : null));
     const players: (DuelPlayer | null)[] = d.seats.map((s, i) => {
       if (!s) return null;
       const person = d.people[s.key];
@@ -625,7 +671,7 @@ export class Duel extends DurableObject<Env> {
       hard: d.hard,
       time: d.time,
       level: d.level,
-      ...(d.phase === 'play' && d.endsAt !== null ? { left: Math.max(0, d.endsAt - Date.now()) } : {}),
+      ...(endsAt !== null ? { left: Math.max(0, endsAt - Date.now()) } : {}),
       match: { games: d.matchGames, wins: [...d.matchWins], over: this.matchDone(), winner: this.matchDone() && d.matchGames ? matchWinner(d.matchWins) : null },
       watchers,
     };

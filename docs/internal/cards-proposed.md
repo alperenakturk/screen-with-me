@@ -39,22 +39,20 @@ owner decide whether a card here becomes Ready; then it moves back to `CARDS.md`
   harness `tv/run.cjs`.
 - Owner's pick: none needed (part of the TV version after 1.0).
 
-### Security: game tables from review 9 (G9-1, G9-2, G9-3, G9-5, G9-6; Game Studio)
+### Security: game tables from review 9 (G9-1, G9-2, G9-3, G9-6; Game Studio)
 - Severity: low / info
 - Why: smaller game gaps:
   - Quiz still sends a question id with the question (card SEC8-11 meant to remove it);
   - the Duel's daily first word can be worked out ahead of time;
   - Draw's undo limit counts per connection, not per person;
-  - a connected Sea Battle / Duel player can stall a turn for ever;
   - SEC8-1's closed-socket drop has no e2e in the games.
 - Done when:
   - Quiz sends no `qid` until the reveal;
   - the daily word's seed is secret on the server;
   - Draw's `undoLimit` is keyed by person;
-  - an idle turn ends after a set time (owner picks the time);
   - an e2e checks that a closed game socket's move is dropped.
 - Tests: the games e2e and harnesses; Test Lab hook per game where it applies.
-- Owner's pick: the idle-turn time.
+- Owner's pick: none open. G9-5 (a player who stalls) is done: one minute, his answer of 28 Dec 2026 (`architecture/reference.md` "the idle minute").
 
 ### More players without the extension: which services and how (Research first; owner's idea, 2 Nov 2026)
 - Why: Watch2Gether's search box has a source picker (YouTube, Vimeo, Dailymotion, SoundCloud-like audio, podcasts,

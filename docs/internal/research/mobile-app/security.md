@@ -247,14 +247,24 @@ Skip apkleaks (2.6.3, Oct 2024: stale, MobSF covers it). (Versions S45 [READ].) 
 
 ---
 
+## 12. The finished app under MobSF (28 Dec 2026, owner's yes)
+MobSF 4.7.1 in Docker on our own computer, container without a network, the same file the owner has on the phone (arm64, 28 Dec). **43 of 100, 3 high, 17 warnings, no trackers, nothing to repair in our own code.** Each finding was
+followed to the code it points at:
+- **High, twice the key:** signed with the public test key, SHA-1 with it. Known and meant for the owner's own file only; both go with the owner's keys (list below, 1), before anybody else gets a file.
+- **High, an old way to encrypt (AES-CBC):** in a library a dependency brings along (by its shape androidx.biometric, which we never call); our own keys use the phone's Keystore.
+- **Looked at and right:** messages from web views (random key and origin checked), the open share door (text only, 2,000 characters, decides nothing), opening links (our own addresses, or asked first), two places that run text as code (Expo's
+  loader for parts of the app, Reanimated's own functions; no text of a person reaches them), `http://` addresses (only the development server and remarks), the permissions (each belongs to a feature).
+- **Kept:** Android 8 as the oldest version (the scanner wants 10); one library built without a stack check (`libc++_shared.so`, from the NDK).
+- Again after: the first file with the owner's own keys, and every new native part.
+
 ## Lists for the owner
 
 ### MUST before the first external tester
-State on 24 Dec 2026 (card APP6), evidence in `../../architecture/mobile.md`: ✔ 2, 4, 5, 6, 8, 9. **Open: 1** (owner), the MobSF look in **3** (a download: owner's yes), the IP note in **7** (comes
-with voice; without voice friends see no address).
+State on 24 Dec 2026 (card APP6), evidence in `../../architecture/mobile.md`: ✔ 2, 4, 5, 6, 8, 9. **Open: 1** (owner). The MobSF look in
+**3** and the IP note in **7** (with voice) came on 28 Dec 2026.
 1. App id chosen (last word not a real internet ending); two-factor on every account; keys in KeePass.
 2. ✔ Own YouTube wrapper with the section 3 settings, **mic and camera refused inside it on Android**, and tests for hostile messages and look-alike addresses.
-3. ✔ Room connection outside the web view; ✔ no secret in the bundle (`check-apk.mjs` on every build); open: the same look with MobSF.
+3. ✔ Room connection outside the web view; ✔ no secret in the bundle (`check-apk.mjs` on every build); ✔ the same look with MobSF (§12).
 4. ✔ Keys in Keychain / Keystore; backups off for keys and rooms; no room links in logs (release build, whole system log of a visit searched for name, room, chat line and address).
 5. ✔ `.npmrc` waiting time + no install scripts; lock file; dev server not open to Wi-Fi.
 6. ✔ Minimum version + kill switch working on the server.

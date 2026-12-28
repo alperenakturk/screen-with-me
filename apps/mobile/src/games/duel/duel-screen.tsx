@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Animated, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { DUEL_IDLE_MS } from '@swm/shared/games/duel';
 import { letters, upper, WORD_LENGTH } from '@swm/shared/games/five-frames';
 import type { Rect } from '../../layout/room-layout.ts';
 import { at } from '../../room/place.ts';
@@ -49,7 +50,7 @@ function title(table: DuelTable, state: DuelState): string {
 
 function Head({ place, session, state, table, still }: { place: Rect; session: DuelSession; state: DuelState; table: DuelTable; still: boolean }) {
   if (state.endsAt === null) return <View style={[at(place), styles.head]}><Words kind="smallStrong" tone="soft" center lines={1} max={1.3}>{title(table, state)}</Words></View>;
-  return <TimeBar place={place} title={title(table, state)} left={session.left} endsAt={state.endsAt} total={table.time * 1000} still={still} waiting={writing(state)} />;
+  return <TimeBar place={place} title={table.time > 0 ? title(table, state) : say(writing(state) ? 'minute' : 'minute.they')} left={session.left} endsAt={state.endsAt} total={table.time * 1000 || DUEL_IDLE_MS} still={still} waiting={writing(state)} />;
 }
 
 /** Why my last word did not count. */

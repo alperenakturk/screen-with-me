@@ -95,9 +95,9 @@ export function createDuelStore(now: () => number): DuelStore {
     const part: Partial<DuelState> = { table };
     if (table.phase !== 'play' || table.left === undefined) part.endsAt = null;
     else {
-      // A message is always late, so the earliest end it speaks of is the truest.
+      // A message is always late, so the earliest end it speaks of is the truest. Without a limit it is somebody's minute: a word gives a new one.
       const ends = now() + table.left;
-      part.endsAt = same && state.endsAt !== null ? Math.min(state.endsAt, ends) : ends;
+      part.endsAt = same && state.endsAt !== null && table.time > 0 ? Math.min(state.endsAt, ends) : ends;
     }
     const judged = state.typed !== '' && table.seat >= 0 && table.players[table.seat]?.words?.includes(state.typed);
     if (!same || judged) Object.assign(part, { typed: '', sent: false, ...(same ? {} : { no: null }) });

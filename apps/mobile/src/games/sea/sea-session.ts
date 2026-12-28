@@ -2,7 +2,7 @@ import { GAME_CLOCK_EVERY } from '@swm/shared/keepalive';
 import { SEA_PROTOCOL_VERSION, type SeaBotLevel, type SeaClientMessage, type SeaServerMessage, type ShipPlace } from '@swm/shared/games/sea';
 import { createLine, type Line, type LineOptions } from '../line.ts';
 import type { Seat } from '../match/match-session.ts';
-import { canShoot, createSeaStore, mayFire, mayPlace, mayReady, maySit, myself, seatedAt, targetOf, type SeaStore } from './sea-store.ts';
+import { canShoot, createSeaStore, mayFire, mayPlace, mayReady, maySit, mayWake, myself, seatedAt, targetOf, type SeaStore } from './sea-store.ts';
 
 export interface SeaOptions extends Seat {
   /** I have just opened this table; `bot`: against the computer. */
@@ -26,6 +26,10 @@ export interface SeaSession {
   fire(cell: number): boolean;
   again(): void;
   sit(): void;
+  /** The clock sleeps: start it for whoever is on turn. */
+  wake(): void;
+  /** Milliseconds until the turn passes on; 0 while nobody waits. */
+  left(): number;
   away(on: boolean): void;
   retry(): void;
   leave(): void;
@@ -35,7 +39,7 @@ const AIM_EVERY = 160;
 
 export function createSea(options: SeaOptions): SeaSession {
   const { name, avatar, cid, now = Date.now } = options;
-  const store = createSeaStore();
+  const store = createSeaStore(now);
   let begin = options.begin;
   let aimed: { cell: number | null; at: number } = { cell: null, at: -AIM_EVERY };
 
@@ -82,6 +86,8 @@ export function createSea(options: SeaOptions): SeaSession {
     },
     again() { if (myself(store.get()) && store.get().table?.phase === 'over') line.send({ t: 'rematch' }); },
     sit() { if (maySit(store.get())) line.send({ t: 'sit' }); },
+    wake() { if (mayWake(store.get())) line.send({ t: 'wake' }); },
+    left() { const { turnEndsAt } = store.get(); return turnEndsAt === null ? 0 : Math.max(0, turnEndsAt - now()); },
     away: (on) => line.away(on),
     retry: () => line.retry(),
     leave: () => line.close(),

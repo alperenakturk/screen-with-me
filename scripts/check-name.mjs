@@ -31,8 +31,15 @@ const KEEP = [
 const files = execFileSync('git', ['ls-files', 'apps', 'packages', 'store', 'README.md', 'README.tr.md', 'SECURITY.md', '.github', 'changelog/next', 'docs/internal/web-store.md', 'docs/internal/store-checklist.md'], { encoding: 'utf8' })
   .split('\n')
   .filter((f) => /\.(ts|mjs|cjs|js|html|css|json|jsonc|webmanifest|md|txt|svg|yml)$/.test(f));
+// One search over everything first: a program per file took over a minute on Windows. No match at all is git grep's exit code 1.
+let found = [];
+try {
+  found = execFileSync('git', ['grep', '--cached', '-l', '-i', '-E', OLD.source, '--', 'apps', 'packages', 'store', '*.md', '.github', 'changelog/next', 'docs/internal'], { encoding: 'utf8', maxBuffer: 64 << 20 }).split('\n');
+} catch (e) {
+  if (e.status !== 1) throw e;
+}
 const hits = [];
-for (const file of files) {
+for (const file of files.filter((f) => found.includes(f))) {
   const text = execFileSync('git', ['show', `:${file}`], { encoding: 'utf8', maxBuffer: 64 << 20 });
   text.split('\n').forEach((line, i) => {
     if (!OLD.test(line)) return;

@@ -86,6 +86,20 @@ export function TimeBar({ place, title, left, endsAt, total, still, waiting, nex
   );
 }
 
+/** Only the end of a time that otherwise says nothing: the seconds alone, once fewer than `from` are left. */
+export function LastSeconds({ left, endsAt, from, waiting }: Pick<TimeBarProps, 'left' | 'endsAt' | 'waiting'> & { from: number }) {
+  const seconds = useSeconds(left, endsAt);
+  const on = endsAt !== null && seconds * 1000 <= from;
+  useEffect(() => { if (on && waiting && seconds > 0 && seconds <= 3) feel('tick'); }, [on, waiting, seconds]);
+  if (!on) return null;
+  return (
+    <View collapsable={false} style={[styles.short, waiting && styles.last]} accessible accessibilityRole="timer" accessibilityLabel={say('seconds', { n: seconds })}>
+      <Words kind="smallStrong" tone={waiting ? 'ink' : 'cream'} center lines={1} max={1.1} style={styles.digits}>{say('s', { n: seconds })}</Words>
+      {waiting && <Words live style={styles.said}>{say('last', { n: from / 1000 })}</Words>}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   fill: { flex: 1, gap: 8 },
@@ -93,6 +107,7 @@ const styles = StyleSheet.create({
   bar: { height: BAR, borderRadius: BAR / 2, backgroundColor: color.gold },
   figure: { width: FIGURE, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   last: { backgroundColor: color.cream },
+  short: { minWidth: 46, height: 24, borderRadius: 12, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: color.raise },
   digits: { fontVariant: ['tabular-nums'] },
   said: { position: 'absolute', width: 1, height: 1, opacity: 0 },
 });

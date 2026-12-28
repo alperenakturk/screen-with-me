@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { checkFleet, SEA_RULES, type SeaClientMessage, type SeaPlayer, type SeaServerMessage, type ShipPlace } from '@swm/shared/games/sea';
 import type { Line, LineOptions } from '../line.ts';
 import { createSea, type SeaOptions } from './sea-session.ts';
-import { canShoot, holdFor, mayFire, mayPlace, maySit, momentOf, playing, ranksOf, seaShown, shipsOf, targetOf, waitsForMe } from './sea-store.ts';
+import { canShoot, holdFor, mayFire, mayPlace, maySit, mayWake, momentOf, playing, ranksOf, seaShown, shipsOf, targetOf, waitsForMe } from './sea-store.ts';
 
 type State = Extract<SeaServerMessage, { t: 'state' }>;
 /** 5, 4, 3, 3, 2 lying in every second row from the left. */
@@ -259,5 +259,55 @@ describe('what the screen reads', () => {
     expect(maySit(get())).toBe(true);
     says(three({ phase: 'over', winner: 2, ranks: [2, 3, 1] }));
     expect(ranksOf(get()).map((r) => [r.place, r.player.name])).toEqual([[1, 'Robin'], [2, 'Alex'], [3, 'Sam']]);
+  });
+});
+
+describe('a turn has a minute while somebody waits', () => {
+  const [mine, sams] = [{ turn: 0, turnLeft: 60_000 }, { turn: 1, turnLeft: 60_000 }];
+  it('it runs from what the table said was left; a later message about the same turn gives nothing back', () => {
+    const { session, open, says, get, at } = game();
+    open(battle(mine));
+    at(21_000);
+    expect(session.left()).toBe(40_000);
+    says(battle({ ...mine, turnLeft: 45_000 }));
+    expect(session.left()).toBe(40_000);
+    says(battle({ ...mine, turnLeft: 30_000 }));
+    expect(session.left()).toBe(30_000);
+    says(battle(sams));
+    expect(session.left()).toBe(60_000);
+    says(battle({ turn: 1 }));
+    expect(get().turnEndsAt).toBeNull();
+    expect(session.left()).toBe(0);
+  });
+  it('a hit is a new minute though the turn stays', () => {
+    const { session, open, says, at } = game();
+    open(battle(mine));
+    at(41_000);
+    says(battle({ ...mine, last: { by: 0, cell: 5, result: 'hit', target: 1 } }));
+    expect(session.left()).toBe(60_000);
+  });
+  it('my turn has passed: the shot on its way is forgotten', () => {
+    const { session, open, says, get } = game();
+    open(battle(mine));
+    session.fire(5);
+    says(battle({ ...sams, late: 0 }));
+    expect(get().sent).toBeNull();
+    expect(mayFire(get())).toBe(false);
+  });
+  it('the clock sleeps: whoever still plays and is not on turn may start it again', () => {
+    const { session, sent, open, says, get } = game();
+    open(battle({ turn: 1, asleep: true }));
+    expect(mayWake(get())).toBe(true);
+    session.wake();
+    expect(sent.at(-1)).toEqual({ t: 'wake' });
+    const before = sent.length;
+    says(battle({ turn: 0, asleep: true }));
+    expect(mayWake(get())).toBe(false);
+    says(battle({ turn: 1, asleep: true, seat: -1 }));
+    expect(mayWake(get())).toBe(false);
+    says(battle({ turn: 1, asleep: true, players: [player('a', 'Alex', { left: 0, out: true }), player('s', 'Sam'), player('r', 'Robin')], seas: [sea(), sea(), sea()] }));
+    expect(mayWake(get())).toBe(false);
+    session.wake();
+    expect(sent).toHaveLength(before);
   });
 });

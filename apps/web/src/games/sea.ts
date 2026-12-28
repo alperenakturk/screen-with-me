@@ -9,6 +9,7 @@ import {
   SEA_MAX_SEATS,
   SEA_PROTOCOL_VERSION,
   SEA_RULES,
+  SEA_WARN_MS,
   checkFleet,
   knownEmpty,
   nearestPlace,
@@ -56,6 +57,12 @@ const TEXT = {
     theirTurn: '{name} is aiming…',
     botTurn: 'Stub is aiming…',
     watchTurn: "{name}'s turn",
+    late: '{name} took too long.',
+    lateMe: 'Your minute is over.',
+    hurry: 'Time is running out.',
+    asleep: 'Nobody has played for a while.',
+    wake: 'Give them a minute',
+    timeLeft: 'Time left: {t}',
     miss: 'Splash, a miss.',
     hit: 'Hit! Shoot again.',
     hitOnce: 'Hit!',
@@ -99,7 +106,7 @@ const TEXT = {
     how1: 'Place your fleet',
     how1Line: 'Drag your ships where you like (tap one, or press R, to turn it) or shuffle them; they can’t touch. Then press Ready.',
     how2: 'Call your shots',
-    how2Line: 'Tap a cell on their sea. A hit shoots again; a miss passes the turn.',
+    how2Line: 'Tap a cell on their sea. A hit shoots again; a miss passes the turn, and so does a minute without a shot while a friend waits.',
     how3: 'Sink them all',
     how3Line: 'A sunk ship shows the water around it. Sink the whole fleet first to win.',
     how4: 'Three or more players',
@@ -142,7 +149,13 @@ const TEXT = {
     yourTurn: 'Sıra sende: onun denizinden bir kare seç',
     theirTurn: '{name} nişan alıyor…',
     botTurn: 'Stub nişan alıyor…',
-    watchTurn: 'Sıra {name} oyuncusunda',
+    watchTurn: 'Sıra: {name}',
+    late: '{name} geç kaldı.',
+    lateMe: 'Süren doldu.',
+    hurry: 'Süre bitiyor.',
+    asleep: 'Bir süredir oynayan yok.',
+    wake: 'Ona bir dakika ver',
+    timeLeft: 'Kalan süre: {t}',
     miss: 'Suya düştü, ıska.',
     hit: 'İsabet! Bir daha at.',
     hitOnce: 'İsabet!',
@@ -186,7 +199,7 @@ const TEXT = {
     how1: 'Filonu yerleştir',
     how1Line: 'Gemilerini istediğin yere sürükle (döndürmek için dokun ya da R’ye bas) ya da karıştır; birbirine değemezler. Sonra Hazır’a bas.',
     how2: 'Atışını yap',
-    how2Line: 'Onların denizinde bir kareye dokun. İsabet edersen yine atarsın; ıskalarsan sıra geçer.',
+    how2Line: 'Onların denizinde bir kareye dokun. İsabet edersen yine atarsın; ıskalarsan ya da arkadaşın beklerken bir dakika atış yapmazsan sıra geçer.',
     how3: 'Hepsini batır',
     how3Line: 'Batan geminin çevresindeki su görünür. Bütün filoyu ilk batıran kazanır.',
     how4: 'Üç ya da daha fazla oyuncu',
@@ -352,6 +365,10 @@ export function mountSea(app: HTMLElement, gameId: string, name: string, avatar:
   }
   const referee = stubArt('referee', 'sea-ref-mascot');
   const status = el('p', { class: 'sea-status', role: 'status', 'aria-live': 'polite' });
+  // G9-5: the end of a turn's minute (the server's `turnLeft`, counted down here); before that nothing hurries anybody.
+  const clock = el('span', { class: 'sea-clock', role: 'timer', hidden: '' });
+  let turnEnds = 0;
+  let hurry = false;
   const actions = el('div', { class: 'sea-actions' });
   // GL3 (owner, 28 Nov 2026: "the score and Play vs bot look amateur; put the ship picking in the empty area on the
   // right"): while I place my fleet in the video's place, the side column is one panel (`.sea-dock-bg` behind it): a
@@ -360,7 +377,7 @@ export function mountSea(app: HTMLElement, gameId: string, name: string, avatar:
   const dockBg = el('div', { class: 'sea-dock-bg', 'aria-hidden': 'true' });
   const scoreBoard = el('div', { class: 'sea-scoreboard' });
   const sideThemes = el('div', { class: 'sea-side-themes' });
-  root.append(dockBg, scoreBoard, bar, switcher, seas, el('div', { class: 'sea-ref' }, referee, status), sideThemes, actions);
+  root.append(dockBg, scoreBoard, bar, switcher, seas, el('div', { class: 'sea-ref' }, referee, status, clock), sideThemes, actions);
 
   // ---- Helpers ----
   const mySeat = () => state?.seat ?? -1;
@@ -843,11 +860,15 @@ export function mountSea(app: HTMLElement, gameId: string, name: string, avatar:
       else if (many() && last.target !== undefined && last.target !== me) said = tx('shotAt', { name: nameOfSeat(last.by), target: nameOfSeat(last.target), what: tx(last.result === 'miss' ? 'shotMiss' : last.result === 'sunk' ? 'shotSunk' : 'shotHit') });
       else if (me >= 0) said = tx(last.result === 'miss' ? 'theyMiss' : last.result === 'sunk' ? 'theySunk' : 'theyHit', { name: nameOfSeat(last.by) });
     }
+    // G9-5: whose minute ran out, that mine is running out, or that everybody's has.
+    if (s.late !== undefined) said = s.late === me ? tx('lateMe') : tx('late', { name: nameOfSeat(s.late) });
+    if (s.asleep) said = tx('asleep');
+    if (hurry && s.turn === me) said = tx('hurry');
     if (me >= 0 && isOut(me)) said = `${tx('youOut')} ${said}`.trim();
     if (aimAt !== null && s.turn === me) return tx('aimed', { cell: cellName(aimAt) });
     // SB2: with three or more, who the shooter aims at (live).
     const aiming = following() && follow ? (follow.target === me ? tx('aimsAtMe', { name: nameOfSeat(s.turn) }) : tx('aimsAt', { name: nameOfSeat(s.turn), target: nameOfSeat(follow.target) })) : '';
-    const turn = aiming ? aiming : s.turn === me ? tx(many() ? 'yourTurnMany' : 'yourTurn') : s.players[s.turn]?.bot ? tx('botTurn') : me < 0 || isOut(me) ? tx('watchTurn', { name: nameOfSeat(s.turn) }) : tx('theirTurn', { name: nameOfSeat(s.turn) });
+    const turn = aiming ? aiming : s.turn === me ? tx(many() ? 'yourTurnMany' : 'yourTurn') : s.players[s.turn]?.bot ? tx('botTurn') : me < 0 || isOut(me) || s.asleep ? tx('watchTurn', { name: nameOfSeat(s.turn) }) : tx('theirTurn', { name: nameOfSeat(s.turn) });
     return said ? `${said} ${turn}` : turn;
   }
 
@@ -996,12 +1017,32 @@ export function mountSea(app: HTMLElement, gameId: string, name: string, avatar:
       const at = aimAt;
       button(`🎯 ${tx('fire', { cell: cellName(at) })}`, 'sea-fire', () => fire(at), true);
     }
+    // G9-5: nobody played for a while, so nothing counts down: whoever waits starts it again.
+    if (me >= 0 && s.asleep && s.turn !== me && !isOut(me)) button(`⏱ ${tx('wake')}`, 'sea-wake', () => send({ t: 'wake' }), true);
     if (me >= 0 && s.phase === 'over') button(tx('rematch'), 'sea-rematch', () => send({ t: 'rematch' }), true);
     // GMP b: a watcher may also take a new seat before the battle (up to six), unless Stub plays.
     const room = s.phase !== 'play' && s.players.length < SEA_MAX_SEATS && !s.players.some((p) => p?.bot);
     if (me < 0 && (room || s.players.some((p) => !p || (!p.bot && !p.online)))) button(tx('sit'), 'sea-sit', () => send({ t: 'sit' }), true);
     actions.replaceChildren(...buttons);
   }
+
+  /** G9-5: the last seconds of the turn; the line beside it says so once (a screen reader hears that, not every second). */
+  function drawClock(): void {
+    const left = turnEnds - Date.now();
+    const on = state?.phase === 'play' && turnEnds > 0 && left <= SEA_WARN_MS;
+    clock.hidden = !on;
+    if (on) {
+      const text = `⏱ 0:${String(Math.max(0, Math.ceil(left / 1000))).padStart(2, '0')}`;
+      if (clock.textContent !== text) clock.textContent = text;
+      clock.setAttribute('aria-label', tx('timeLeft', { t: text.slice(2) }));
+      clock.classList.toggle('mine', state!.turn === mySeat());
+    }
+    if (on !== hurry) {
+      hurry = on;
+      if (state) status.textContent = statusText();
+    }
+  }
+  const clockTimer = window.setInterval(drawClock, 250);
 
   function render(): void {
     if (!state) return;
@@ -1133,6 +1174,8 @@ export function mountSea(app: HTMLElement, gameId: string, name: string, avatar:
         const sunkNow = prev && m.last?.result === 'sunk' && `${m.last.by}:${m.last.target ?? ''}:${m.last.cell}` !== lastShot;
         const gone = prev && prev.phase === 'play' ? m.players.flatMap((p, i) => (p && prev.players[i]?.id === p.id && prev.players[i]!.left > 0 && p.left === 0 ? [i] : [])) : [];
         state = m;
+        turnEnds = m.phase === 'play' && m.turnLeft !== undefined ? Date.now() + m.turnLeft : 0;
+        drawClock();
         if (sunkNow && m.last) {
           const seat = m.last.target ?? 1 - m.last.by;
           const ship = m.seas[seat]?.sunk.find((cells) => cells.includes(m.last!.cell));
@@ -1203,6 +1246,7 @@ export function mountSea(app: HTMLElement, gameId: string, name: string, avatar:
       { id: 'sea.theme', title: { en: 'Sea Battle: next ship theme', tr: 'Amiral Battı: sonraki gemi teması' }, help: { en: 'Draws every ship in the next theme (Navy → Pirates → Bath toys → Vikings → Snack boats), as the picker in my sea’s head does while placing.', tr: 'Bütün gemileri sıradaki temayla çizer (Donanma → Korsanlar → Banyo oyuncakları → Vikingler → Atıştırmalık tekneler); yerleştirirken denizimin başlığındaki seçici gibi.' }, tab: 'games' as const, available: () => !!state || { en: 'open a Sea Battle table first', tr: 'önce bir Amiral Battı masası aç' }, where: { en: 'at a Sea Battle table', tr: 'Amiral Battı masasında' }, run: () => { setTheme(SEA_THEMES[(SEA_THEMES.indexOf(theme) + 1) % SEA_THEMES.length]!); return theme; } },
       { id: 'sea.bot', title: { en: 'Sea Battle: Stub takes the other seat', tr: 'Amiral Battı: Stub diğer koltuğa otursun' }, help: { en: 'As the “Play vs bot” button; only while the other seat is free.', tr: '“Bota karşı oyna” düğmesi gibi; sadece diğer koltuk boşken.' }, tab: 'games' as const, available: () => (!!state && state.seat >= 0) || { en: 'take a seat at the table first', tr: 'önce masada bir koltuğa otur' }, where: { en: 'at a Sea Battle table, seated', tr: 'Amiral Battı masasında, oturmuşken' }, run: () => send({ t: 'bot', level: 2 }) },
       { id: 'sea.oneLeft', title: { en: 'Sea Battle: one ship left each', tr: 'Amiral Battı: herkese tek gemi kalsın' }, help: { en: 'Local lab server only: everything but the last ship of each fleet is sunk, my turn.', tr: 'Sadece yerel test sunucusunda: iki filonun da son gemisi dışında hepsi batar, sıra bende.' }, tab: 'games' as const, available: () => !labServerHere() ? LOCAL_ONLY : (!!state && state.seat >= 0 && state.phase === 'play') || { en: 'only during the battle (both fleets ready)', tr: 'sadece savaş sırasında (iki filo da hazır)' }, where: { en: 'at a Sea Battle table, seated', tr: 'Amiral Battı masasında, oturmuşken' }, run: () => send({ t: 'lab', op: 'oneLeft' }) },
+{ id: 'sea.idle', title: { en: 'Sea Battle: this turn’s minute is over', tr: 'Amiral Battı: bu sıranın süresi dolsun' }, help: { en: 'Local lab server only: the turn passes on as if nobody had shot for a minute; once everybody’s has, the clock sleeps and whoever waits gets “Give them a minute”.', tr: 'Sadece yerel test sunucusunda: bir dakika atış yapılmamış gibi sıra geçer; herkesinki dolunca süre durur ve bekleyen “Ona bir dakika ver” düğmesini görür.' }, tab: 'games' as const, available: () => !labServerHere() ? LOCAL_ONLY : (state?.turnLeft !== undefined && state.seat >= 0) || { en: 'only while somebody waits for the turn', tr: 'sadece biri sırayı beklerken' }, run: () => send({ t: 'lab', op: 'idle' }) },
       { id: 'sea.zoom', title: { en: 'Sea Battle: zoom into the next quarter (phone view)', tr: 'Amiral Battı: sonraki çeyreğe yakınlaş (telefon görünümü)' }, help: { en: 'Shows the phone zoom on any screen: each run aims at the middle of the next quarter of their sea; Whole sea goes back.', tr: 'Telefondaki yakınlaşmayı her ekranda gösterir: her çalıştırmada rakibin denizinin sonraki çeyreğinin ortasına nişan alır; Bütün deniz geri döner.' }, tab: 'games' as const, available: () => (!!state && state.phase === 'play') || { en: 'only during the battle (both fleets ready)', tr: 'sadece savaş sırasında (iki filo da hazır)' }, where: { en: 'at a Sea Battle table, during the battle', tr: 'Amiral Battı masasında, savaş sırasında' }, run: () => { const q = zoomQ === null ? 0 : (zoomQ + 1) % 4; const half = size / 2; zoomQ = q; aimAt = (Math.floor(q / 2) * half + Math.floor(half / 2)) * size + (q % 2) * half + Math.floor(half / 2); render(); } },
       // GL7: placing (or the battle) in the video's place: the game box's real size (with "Now playing" over it or not), my
       // board's size and whether the buttons stand beside it. A wide enough box (≥ 6 : 5, 320 px tall or more) must
@@ -1244,6 +1288,7 @@ export function mountSea(app: HTMLElement, gameId: string, name: string, avatar:
     setGameLive(false);
     close();
     clearInterval(ping);
+    clearInterval(clockTimer);
     link.stop();
     removeEventListener('pagehide', close);
     removeEventListener('langchange', onLang);

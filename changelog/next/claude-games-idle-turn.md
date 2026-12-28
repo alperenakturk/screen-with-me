@@ -1,0 +1,2 @@
+- Sea Battle: a player who is there but does not shoot no longer holds everybody up. After a minute the turn passes on; the last 20 seconds show a small clock. When nobody has played for a while the clock rests until somebody shoots or presses "Give them a minute".
+- Five Frames Duel without a time limit: once somebody has finished and waits, the others have a minute for each word.

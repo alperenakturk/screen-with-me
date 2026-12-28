@@ -11,12 +11,14 @@ import {
   SEA_MAX_SEATS,
   SEA_PROTOCOL_VERSION,
   SEA_RULES,
+  SEA_TURN_MS,
   botShot,
   checkFleet,
   fleetSunk,
   nextAlive,
   parseSeaMessage,
   randomFleet,
+  seaClock,
   seaRanks,
   seaShipsVisible,
   shotResult,
@@ -90,6 +92,10 @@ interface Saved {
   emptySince: number | null;
   /** SEC8-9 (R8-19): when Stub plays its turn, run from the alarm (an eviction never loses the move). */
   botAt?: number | null;
+  /** G9-5: when the turn passes on (null: no clock), how many turns in a row ended without a shot, and whose the last one was. */
+  turnEndsAt?: number | null;
+  passed?: number;
+  late?: number;
 }
 
 const fresh = (): Saved => ({ seats: [null, null], phase: 'place', shots: [[], []], turn: 0, first: 0, winner: null, out: [], ranks: [], people: {}, emptySince: null });
@@ -212,6 +218,8 @@ export class Sea extends DurableObject<Env> {
       await this.botPlays();
     }
     if (await this.freeAwaySeats(now)) await this.changed();
+    // G9-5: the turn's minute is over and somebody waits.
+    if (this.data.turnEndsAt && now >= this.data.turnEndsAt) await this.turnPasses();
     await this.scheduleAlarm();
   }
 
@@ -264,11 +272,50 @@ export class Sea extends DurableObject<Env> {
             d.seats[winner]!.wins++;
             d.ranks = seaRanks(d.seats.length, winner, d.out);
           }
-        } else if (d.turn === i) d.turn = nextAlive(alive, i);
+        } else if (d.turn === i) this.newTurn(nextAlive(alive, i));
       }
     });
     if (changed) this.startIfReady();
     return changed;
+  }
+
+  /** Whose turn it is from now on (the same seat again after a hit), with a new minute. */
+  private newTurn(seat: number): void {
+    this.data.turn = seat;
+    this.data.turnEndsAt = null;
+  }
+
+  /** Somebody has played, or a battle begins: nobody is late. */
+  private played(): void {
+    this.data.passed = 0;
+    delete this.data.late;
+  }
+
+  private turnState(except?: WebSocket): ReturnType<typeof seaClock> {
+    const d = this.data;
+    if (d.phase !== 'play') return 'off';
+    const alive = this.alive();
+    return seaClock(d.seats.map((s, i) => (s ? { bot: !!s.bot, afloat: alive[i]!, here: this.online(s.key, except) } : null)), d.turn, d.passed ?? 0);
+  }
+
+  /** G9-5: the turn's clock runs only while another person waits (`seaClock`); true if it started or stopped. */
+  private turnClock(except?: WebSocket): boolean {
+    const d = this.data;
+    const before = d.turnEndsAt ?? null;
+    d.turnEndsAt = this.turnState(except) === 'run' ? (before ?? Date.now() + SEA_TURN_MS) : null;
+    return d.turnEndsAt !== before;
+  }
+
+  /** G9-5: whoever is on turn has let their minute go by: the next one shoots. */
+  private async turnPasses(): Promise<void> {
+    const d = this.data;
+    d.turnEndsAt = null;
+    if (this.turnState() === 'run') {
+      d.passed = (d.passed ?? 0) + 1;
+      d.late = d.turn;
+      this.newTurn(nextAlive(this.alive(), d.turn));
+    }
+    await this.changed();
   }
 
   /** GMP b: two to six seated, every one of them ready: the battle starts. */
@@ -281,7 +328,8 @@ export class Sea extends DurableObject<Env> {
     d.ranks = [];
     while (d.shots.length < d.seats.length) d.shots.push([]);
     if (!d.seats[d.first]) d.first = nextAlive(d.seats.map((x) => !!x), d.first);
-    d.turn = d.first;
+    this.newTurn(d.first);
+    this.played();
   }
 
   private async hello(ws: WebSocket, me: Attachment, message: Extract<SeaClientMessage, { t: 'hello' }>): Promise<void> {
@@ -307,6 +355,7 @@ export class Sea extends DurableObject<Env> {
     me.key = key;
     ws.serializeAttachment(me);
     this.noteAway();
+    this.turnClock();
     await this.save();
     this.sendTo(ws, { t: 'welcome', you: person.pid, now: Date.now() });
     this.broadcast();
@@ -355,7 +404,8 @@ export class Sea extends DurableObject<Env> {
     d.out = [];
     d.ranks = [];
     delete d.last;
-    d.turn = d.first;
+    this.newTurn(d.first);
+    this.played();
     for (const s of d.seats) {
       if (!s) continue;
       s.places = randomFleet(SEA_RULES, secureRandom);
@@ -448,12 +498,24 @@ export class Sea extends DurableObject<Env> {
         this.newGame(true);
         break;
       }
+      case 'wake': {
+        // G9-5: the clock sleeps; somebody who still plays wants the game to go on.
+        if (seat < 0) return this.sendTo(ws, { t: 'error', code: 'not_player' });
+        if (!this.alive()[seat] || this.turnState() !== 'asleep') return;
+        d.passed = 0;
+        break;
+      }
       case 'lab': {
         this.lab ||= await labRemembered(this.ctx.storage, this.env);
         if (!this.lab) return this.sendTo(ws, { t: 'error', code: 'lab_off' });
         if (seat < 0) return this.sendTo(ws, { t: 'error', code: 'not_player' });
         const other = nextAlive(d.seats.map((x) => !!x), seat);
         if (message.op === 'reveal') return this.sendTo(ws, { t: 'reveal', seat: other, ships: this.ships(other) });
+        // G9-5: the turn's minute is over now (the alarm passes it on, as it would).
+        if (message.op === 'idle') {
+          if (d.turnEndsAt) d.turnEndsAt = Date.now();
+          break;
+        }
         // One ship left on each side: everything else already sunk.
         if (d.seats.filter(Boolean).length < 2) return this.sendTo(ws, { t: 'error', code: 'too_few' });
         for (const s of d.seats) if (s) s.ready = true;
@@ -462,7 +524,8 @@ export class Sea extends DurableObject<Env> {
         d.out = [];
         d.ranks = [];
         delete d.last;
-        d.turn = seat;
+        this.newTurn(seat);
+        this.played();
         d.shots = d.seats.map((_, i) => this.ships(i).slice(0, -1).flat());
         break;
       }
@@ -501,6 +564,7 @@ export class Sea extends DurableObject<Env> {
     const result = shotResult(ships, shots, cell);
     shots.push(cell);
     d.last = { by: seat, cell, result, target };
+    this.played();
     if (fleetSunk(ships, shots) && !d.out.includes(target)) d.out.push(target);
     const alive = this.alive();
     if (alive.filter(Boolean).length <= 1) {
@@ -508,12 +572,13 @@ export class Sea extends DurableObject<Env> {
       d.winner = seat;
       d.seats[seat]!.wins++;
       d.ranks = seaRanks(d.seats.length, seat, d.out);
-    } else if (result === 'miss' || !SEA_RULES.again) d.turn = nextAlive(alive, seat);
+    } else this.newTurn(result === 'miss' || !SEA_RULES.again ? nextAlive(alive, seat) : seat);
     return true;
   }
 
   private async changed(): Promise<void> {
     this.botTurn();
+    this.turnClock();
     await this.save();
     this.broadcast();
     await this.scheduleAlarm();
@@ -550,13 +615,15 @@ export class Sea extends DurableObject<Env> {
   private async left(ws: WebSocket): Promise<void> {
     // SEC8-9: the seat's player is gone from now on (the alarm frees the seat after the grace).
     const away = this.noteAway(ws);
+    // G9-5: whoever is left may have nobody to wait for any more.
+    const clock = this.turnClock(ws);
     if (this.sockets(ws).length === 0) {
       this.data.emptySince = Date.now();
       await this.save();
       await this.scheduleAlarm();
       return;
     }
-    if (away) {
+    if (away || clock) {
       await this.save();
       await this.scheduleAlarm();
     }
@@ -572,6 +639,7 @@ export class Sea extends DurableObject<Env> {
     if (ghost !== null) times.push(ghost);
     // SEC8-9: Stub's turn and the first seat whose grace ends (only while that can still hold the table up).
     if (this.data.botAt) times.push(this.data.botAt);
+    if (this.data.turnEndsAt) times.push(this.data.turnEndsAt);
     if (this.data.phase !== 'over' && this.sockets().length) {
       const grace = await this.seatGrace();
       // A fleet already out in battle holds nothing up (its seat stays for the result).
@@ -633,6 +701,9 @@ export class Sea extends DurableObject<Env> {
       players,
       seas,
       turn: d.turn,
+      ...(d.phase === 'play' && d.turnEndsAt ? { turnLeft: Math.max(0, d.turnEndsAt - Date.now()) } : {}),
+      ...(d.phase === 'play' && d.late !== undefined ? { late: d.late } : {}),
+      ...(this.turnState(except) === 'asleep' ? { asleep: true as const } : {}),
       winner: d.winner,
       seat: mine,
       ...(mine >= 0 && d.phase === 'place' ? { places: d.seats[mine]!.places } : {}),
