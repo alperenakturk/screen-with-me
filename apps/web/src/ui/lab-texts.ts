@@ -346,6 +346,30 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
     title: { en: 'Rate the film: state', tr: 'Filmi puanla: durum' },
     help: { en: 'Writes the poll into the log: whether ⭐ shows on the rail, whether the end-of-film offer shows, the poll, which window is open (questions, waiting, results), the question, how many answered and the results.', tr: 'Anketi kayda yazar: rayda ⭐ görünüyor mu, film sonu önerisi görünüyor mu, anket, hangi pencere açık (sorular, bekleme, sonuçlar), hangi soru, kaç kişi cevapladı ve sonuçlar.' },
   },
+  'both.state': {
+    title: { en: 'Pick together: state', tr: 'Birlikte seç: durum' },
+    help: { en: 'Writes into the log: the cards and who takes part, my own answers (y / n / - in the cards\' order; nobody else\'s are ever here), whether the window or the question is open, and what plays.', tr: 'Kayda yazar: kartlar ve kimlerin katıldığı, benim cevaplarım (kart sırasıyla y / n / -; başkasınınki burada hiç olmaz), pencerenin ya da sorunun açık olup olmadığı ve ne oynadığı.' },
+  },
+  'both.start': {
+    title: { en: 'Pick together: four open films', tr: 'Birlikte seç: dört serbest film' },
+    help: { en: 'Opens the window with four free films as the cards (no search used). Undo ends the round for everyone.', tr: 'Pencereyi dört serbest filmin kartlarıyla açar (arama hakkı harcanmaz). Geri al seçimi herkes için bitirir.' },
+  },
+  'both.join': {
+    title: { en: 'Pick together: join the round', tr: 'Birlikte seç: açık seçime katıl' },
+    help: { en: 'Joins the round somebody else started, as "Join in" does.', tr: 'Başkasının başlattığı seçime katılır, "Katıl" düğmesi gibi.' },
+  },
+  'both.say': {
+    title: { en: 'Pick together: answer for me', tr: 'Birlikte seç: benim yerime cevapla' },
+    help: { en: 'Answers the cards in order: type y and n (yyn), or nothing for yes to all.', tr: 'Kartları sırayla cevaplar: y ve n yaz (yyn), boş bırakırsan hepsine evet.' },
+  },
+  'hand.state': {
+    title: { en: 'Held hand: state', tr: 'El ele: durum' },
+    help: { en: 'Writes into the log: who holds (mine, theirs, both, none), whose hand I could hold (only with exactly two people here), and the rings on the faces.', tr: 'Kayda yazar: kim tutuyor (mine ben, theirs o, both ikimiz, none kimse), kimin elini tutabilirim (yalnızca odada tam iki kişi varken) ve yüzlerdeki halkalar.' },
+  },
+  'hand.show': {
+    title: { en: 'Held hand: show one', tr: 'El ele: göster' },
+    help: { en: 'As if the other person held my hand: the ring and the words (they fade after 5 s without another word from them). Only this tab sees it.', tr: 'Öteki kişi elimi tutuyormuş gibi: halka ve yazısı (ondan yeni haber gelmezse 5 sn sonra söner). Yalnızca bu sekme görür.' },
+  },
   'recap.button': {
     title: { en: 'Recap: 2 hours together now', tr: 'Özet: şimdi 2 saat birlikte' },
     help: { en: 'Counts this session as 2 hours watched together (test server only): the ✨ button shows for everyone.', tr: 'Bu oturumu 2 saat birlikte izlenmiş sayar (yalnız test sunucusu): ✨ düğmesi herkese görünür.' },

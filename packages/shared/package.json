@@ -14,6 +14,8 @@
     "./feed-input": "./src/feed-input.ts",
     "./links": "./src/links.ts",
     "./both": "./src/both.ts",
+    "./both-view": "./src/both-view.ts",
+    "./hand": "./src/hand.ts",
     "./room-id": "./src/room-id.ts",
     "./themes": "./src/themes.ts",
     "./waiting": "./src/waiting.ts",

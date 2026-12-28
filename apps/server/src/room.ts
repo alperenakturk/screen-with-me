@@ -2183,6 +2183,7 @@ export class Room extends DurableObject<Env> {
   private async saveBoth(round: BothRound | null, starter?: WebSocket | null, from?: WebSocket, leaving?: WebSocket): Promise<void> {
     const before = this.both;
     const state = round ? this.stateOfBoth(round, leaving) : null;
+    if (round && state!.over && !round.over) round = { ...round, over: true };
     // Nobody takes part any more: what they said is deleted at once.
     const gone = !round || state!.found !== null || (Object.values(round.people).every((p) => p.out));
     this.both = gone ? null : round;

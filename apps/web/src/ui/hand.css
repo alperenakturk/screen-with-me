@@ -1,0 +1,48 @@
+/* Card APP31: a held hand (ui/hand.ts): a warm ring around their face; when both hold, both faces beat on the room's
+   clock (`--beat-at` = how far into the beat it is). Over the green ring of who is in voice. */
+.voice-face[data-hand] {
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px #ffc46b, 0 0 14px 4px rgb(255 180 90 / 0.55) !important;
+  transition: box-shadow 0.3s;
+}
+
+.voice-face[data-hand='both'] {
+  animation: hand-beat 1050ms ease-in-out var(--beat-at, 0ms) infinite;
+}
+
+@keyframes hand-beat {
+  0%,
+  70%,
+  100% {
+    scale: 1;
+  }
+
+  14% {
+    scale: 1.14;
+  }
+
+  28% {
+    scale: 1.03;
+  }
+
+  42% {
+    scale: 1.1;
+  }
+}
+
+/* A finger that rests on a face marks no text and lifts no picture. */
+.together-person {
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+/* A phone's row of faces cuts off what stands further out than this. */
+html.phone .voice-face[data-hand] {
+  box-shadow: 0 0 0 3px #ffc46b, 0 0 5px 3px rgb(255 180 90 / 0.55) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .voice-face[data-hand='both'] {
+    animation: none;
+  }
+}

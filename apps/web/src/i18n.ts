@@ -525,6 +525,8 @@ const en = {
   'feed.stoppedBy': '{name} stopped {owner}’s feed',
   'feed.stoppedBySelf': '{name} stopped the feed',
   'feed.videos': 'Video feed',
+  'both.title': 'Pick together',
+  'both.found': 'Picked together: {title}',
   'feed.startShorts': 'Start a Shorts feed: new Shorts come by themselves as the queue runs low',
   'feed.startVideos': 'Start a video feed: new videos come by themselves as the queue runs low',
   'feed.pausedTag': 'paused',

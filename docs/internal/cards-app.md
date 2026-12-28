@@ -100,4 +100,4 @@ connected; what the owner reports from the phone goes first.
 - What: both drawn anew for one thumb and a small screen, not the site's page in a frame; a design page with pictures first, the owner sees it before it is built. Last Heart stays out of the app (the stores' age limits for simulated gambling).
 
 ## Proposed (found while building, 28 Dec 2026; each waits for the owner's yes)
-- **APP31. The website takes part in "Pick together" and shows a held hand** (🔨 Developer; site). Today a browser in the room sees neither. A pick counts only those who take part and needs two of them: people on the website hold nobody up, but one app and one browser cannot pick together.
+- Nothing is open here.

@@ -4961,3 +4961,9 @@ leaves room; check at 1366, 1920 and a phone. Each card: Test Lab hook, harness 
 ### APP33. Large letters on the first screen and in the settings, and the settings in groups (🔨 Developer; app)
 - What: the settings stood in groups without names (owner, 28 Dec: "sort into groups what can be sorted"); with the phone's largest letters the end of "Nobody is there now" stood in cream on the light and could not be read; what scrolls in the settings went through the phone's clock.
 - Done: 28 Dec 2026, in the pull request that brought this line (`lineBelow` in `ui/fan.ts`, `ui/plain.tsx`). Tried on an emulator only (360 x 640, letters twice as large, English).
+
+### APP31. The website takes part in "Pick together" and shows a held hand (🔨 Developer; site)
+- What (as it stood under Proposed, 28 Dec 2026): today a browser in the room sees neither. A pick counts only those who take part and needs two of them: people on the website hold nobody up, but one app and one browser cannot pick together.
+- Owner's go: 28 Dec 2026 ("yes, add it to the site").
+- Done: 28 Dec 2026, in the pull request that brought this line. The site can start a pick, too, and hold a hand by pressing a face. `reference.md` "Pick together" and "Hold a hand"; harness `scripts/harness/pick-together` (CI `site`), Test Lab `both.*`, `hand.*`, `friends.pick`, `friends.hand`.
+  Found on the way and repaired: a round that had found nothing opened again when one of the people left it. Tried with the app (emulator) and a fresh browser in one local room, both ways round; no real phone.

@@ -134,7 +134,7 @@ export const tr: Record<TextKey, string> = {
   'both.count': '{all} karttan {n}. kart',
   'both.secret': 'Cevaplarını yalnızca sen görürsün',
   'both.nobody': 'Senden başka katılan yok',
-  'both.alone': 'Henüz başka kimse katılmadı. Uygulamadaki arkadaşların odadan katılabilir.',
+  'both.alone': 'Henüz başka kimse katılmadı. Arkadaşların odadan katılabilir.',
   'both.all': 'Kartlar bu kadardı',
   'both.all.body': 'Senin istediklerin bunlar. Herkes aynı videoyu istediği anda başlar.',
   'both.all.none': 'Hepsine hayır dedin. İstersen baştan bakabilirsin.',

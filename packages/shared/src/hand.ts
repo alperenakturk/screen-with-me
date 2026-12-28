@@ -1,4 +1,4 @@
-import type { Member } from '@swm/shared/protocol';
+import type { Member } from './protocol.ts';
 
 /** Card APP20, "Hold a hand": my finger rests on their face and their phone hums; when both hold, both beat together. */
 export type Held = 'none' | 'mine' | 'theirs' | 'both';

@@ -133,7 +133,7 @@ export const en = {
   'both.count': 'Card {n} of {all}',
   'both.secret': 'Only you see your answers',
   'both.nobody': 'Nobody else is in yet',
-  'both.alone': 'Nobody else is in yet. Friends in the app can join from the room.',
+  'both.alone': 'Nobody else is in yet. Your friends can join from the room.',
   'both.all': 'Those were all the cards',
   'both.all.body': 'These are the ones you want. As soon as everyone wants the same one, it starts.',
   'both.all.none': 'You said no to every one. You can go through them again.',

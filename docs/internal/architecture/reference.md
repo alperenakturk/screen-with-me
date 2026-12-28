@@ -4747,10 +4747,17 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   relayed and in the welcome, bad pose refused, one more after the shot and its 20 s gap); harness
   `scripts/harness/recap/photo.cjs` (CI `site-more`: three browsers, two fake cameras, one avatar and "Not me"). Privacy:
   `privacy.html` "Voice, camera and streams" + the device list, both languages.
-- **Hold a hand (card APP20, 28 Dec 2026; the phone app only so far):** `{t:'touch', on}` is passed on to the other one (`{t:'touch',
+- **Hold a hand (cards APP20 and APP31, 28 Dec 2026):** `{t:'touch', on}` is passed on to the other one (`{t:'touch',
   by, on}`, `by` = a member id) only while exactly two people are in the room, away seats counted (`touchLimit`: 10 at once, then 2 a
-  second). Nothing is kept, no echo, no stats. E2E `touch.mjs`. How the app uses it: `mobile.md` "Hold a hand".
-- **Pick together (card APP17, 28 Dec 2026; `packages/shared/src/both.ts`, the phone app only so far):** the same cards for
+  second). Nothing is kept, no echo, no stats. E2E `touch.mjs`. How the app uses it: `mobile.md` "Hold a hand"; the rules both share: `packages/shared/src/hand.ts`.
+  **On the site** (`ui/hand.ts` + `.css`, a lazy chunk loaded when the room page is idle; `startHands`): a press of 350 ms on the other
+  one's face in `#voice-people` (pointer, or Space / Enter) sends `touch`, again every 2 s; a shorter press opens the face's menu as
+  before, and the click a hold ends in is swallowed. The face gets `data-hand` = `mine` / `theirs` / `both` (a ring of light; with `both` the two rings
+  beat on the room's clock, `untilBeat`; still with reduced motion). The faces are drawn anew at every change in the room, so an
+  observer puts the ring back. "Sam is holding your hand" is said once a minute at most. Only the window's own `blur` ends a hold: the box
+  somebody was writing in loses the focus with every press on a face. No switch on the site: nothing is felt there. Test Lab `hand.state`, `hand.show`,
+  `friends.hand`; harness `pick-together`.
+- **Pick together (cards APP17 and APP31, 28 Dec 2026; `packages/shared/src/both.ts`, what one person sees `both-view.ts`, shared with the app):** the same cards for
   everybody, yes or no in secret, the first card that all of them want starts. `{t:'both', op:'open', cards}` (2 to 20
   YouTube videos, `cleanBothCards`; paced like queue changes; in a host-only room the host alone), `join` / `leave` /
   `close` `{id}` (closing: the opener or the host), `say {id, card, yes}`. The room answers `{t:'both', both, mine?,
@@ -4758,9 +4765,18 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   **Nobody hears that somebody else has answered**: an answer goes back to its sender only, and the round's count is never
   sent. A card is found when at least two people take part and everybody who is here said yes (`bothState`); somebody who
   is away is not waited for, but their "no" counts. Found: the video is loaded like any other (so it starts with 3-2-1) and
-  the round is gone; `over`: no card is left that all could want. Stored as `both`, dropped after an hour
+  the round is gone; `over`: no card is left that all could want (written into the round, so it stays over when somebody leaves it). Stored as `both`, dropped after an hour
   (`BOTH_MAX_AGE_MS`, the room's alarm) and with the room (privacy.html). An old page ignores the message. Unit
-  `both.test.ts`, e2e `scripts/e2e/both.mjs`; no Test Lab scenario: the site does not show it.
+  `both.test.ts`, e2e `scripts/e2e/both.mjs`.
+  **On the site** (`ui/both.ts` + `.css`, a lazy chunk with its own `TEXT`): opened by `#both-open` in the Queue tab and by ⠿'s twelfth
+  tile `both` (only for whoever may change the queue); a round that runs changes the button's words. It stands in the drawer (below), never over
+  a YouTube player. Cards come from six topics, own words (the room's search) or the queue's own YouTube videos (`queueCards`; their titles through
+  `media-info.ts` `foundTitle`, as the server often sends a title later). A card is pushed, answered by a button or with ← / →. The others are asked where
+  the room's notes go (`#both-invite`; in the tab in view, `#both-ask`, while the notes' place is hidden). The chat's activity line says
+  "Picked together: …" instead of "opened". The video's picture stands whole with nothing on it. A phone lying down has no room for it: hidden there.
+  **The drawer** `ui/drawer.ts` (from the feed's, which uses it too): beside the video at the page's right, or under it; it follows the
+  player's size (`ResizeObserver`), says its height as `--drawer-h` and gets the class `short` below 480 px (the ticket lies down).
+  Test Lab `both.state` / `start` / `join` / `say`, `friends.pick` (four open films, `lab-cards.ts`); harness `scripts/harness/pick-together` (CI `site`).
 - **Rate the film (card FR1, 21 Nov 2026; `packages/shared/src/film-rate.ts`, site `ui/film-rate.ts` + `.css`, a lazy
   chunk):** "⭐ Rate the film" `#dock-rate` sits in the rail's first group and shows only on the film page (`isShell`)
   for the host (`renderRateButton`, on `members` and every `rate`). `{t:'rate-start'}` (host only, else `not_host`;

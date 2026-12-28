@@ -1,5 +1,5 @@
 // Card SRC1: the ⠿ Sources picker beside the link box, on a computer (English) and on a phone's 🔍 Search tab
-// (Turkish). Card SRC2: ⠿ opens "What are we watching?" (11 big tiles, chips, Esc, arrow keys; the video's place, a
+// (Turkish). Card SRC2: ⠿ opens "What are we watching?" (12 big tiles, chips, Esc, arrow keys; the video's place, a
 // sheet on a phone; card SRC-DOCK: a loaded Vimeo / YouTube video moves to the side panel meanwhile, the same player,
 // YouTube ≥ 200 × 200, nothing over it, back on close, a hidden side panel shown for the time), the empty room's "🔍 Search a video" opens it too. Card SR2: a result row plays on a tap, its "＋ Queue" button queues without playing (the list stays open),
 // and the ♪ TikTok tile opens TikTok, then "📋 Paste and play" plays the copied link. Vimeo's answers are stubbed in the browser (the real route needs the VIMEO_TOKEN secret; without it the
@@ -75,7 +75,7 @@ const VIMEO_ITEMS = [
     });
     check(!!button && button.w >= (phone ? 44 : 24) && button.h >= (phone ? 44 : 24) && button.near && button.onScreen, `${label}: ⠿ sits beside the search box, big enough`, JSON.stringify(button));
     const picker = async () => JSON.parse((await page.evaluate(async () => (await window.__swmLab.run('sources.picker')).text)).replace(/^[^{]*/, ''));
-    const ALL = 'youtube,shorts,videos,tiktok,vimeo,ytmusic,radio,link,web,extension,games';
+    const ALL = 'youtube,shorts,videos,tiktok,vimeo,ytmusic,radio,link,web,extension,games,both';
     // The empty room's "🔍 Search a video" opens the picker (on a phone after the Search tab shows).
     if (phone) await page.click('#ph-tab-room');
     await page.click(phone ? '#empty-search' : '#empty-sources');
@@ -95,7 +95,7 @@ const VIMEO_ITEMS = [
       return { aboveBar: r.bottom <= floor + 1, sideways: document.documentElement.scrollWidth > innerWidth + 1, focused: document.activeElement?.dataset.source, pressed: [...p.querySelectorAll('[aria-pressed="true"]')].map((b) => b.dataset.source ?? b.dataset.chip), web: p.querySelector('[data-source="web"]').textContent, logos: p.querySelectorAll('img, svg').length };
     });
     await page.screenshot({ path: `${OUT}/sources-${label}-${lang}.png` });
-    check(pop.tiles.join() === ALL && pop.onScreen && !pop.scrolls && extra.aboveBar && !extra.sideways && pop.smallestTile >= (phone ? 56 : 72) && pop.cols === (phone ? 3 : 4), `${label}: "What are we watching?" shows 11 big tiles (UI6d: no Podcasts), ${phone ? 3 : 4} a row, on screen, no scrollbar`, JSON.stringify({ pop, extra }));
+    check(pop.tiles.join() === ALL && pop.onScreen && !pop.scrolls && extra.aboveBar && !extra.sideways && pop.smallestTile >= (phone ? 56 : 72) && pop.cols === (phone ? 3 : 4), `${label}: "What are we watching?" shows 12 big tiles (UI6d: no Podcasts; APP31: Pick together), ${phone ? 3 : 4} a row, on screen, no scrollbar`, JSON.stringify({ pop, extra }));
     check(extra.focused === 'youtube' && extra.pressed.join() === 'all,youtube' && extra.logos === 0, `${label}: YouTube is the source in use (✓, focused), chip "All", no brand logos`, JSON.stringify(extra));
     const words = lang === 'tr' ? /Web’de ara/ : /Search the web/;
     check(words.test(extra.web), `${label}: the tiles are in ${lang === 'tr' ? 'Turkish' : 'English'}`, extra.web);

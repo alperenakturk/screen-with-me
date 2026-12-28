@@ -3,7 +3,7 @@
   "areas": {
     "lab": {
       "title": { "en": "Test Lab, fake friends and stand-ins", "tr": "Test Panosu, sahte arkadaşlar ve yerine geçenler" },
-      "files": ["apps/web/src/debug-lab.ts", "apps/web/src/lab-hooks-room.ts", "apps/web/src/ui/test-lab.ts", "apps/web/src/ui/lab-friends.ts", "apps/web/src/ui/lab-round.ts", "apps/web/src/ui/lab-scenarios.ts", "apps/web/src/ui/lab-text.ts", "apps/web/src/ui/lab-texts.ts", "apps/web/src/ui/lab-video.ts", "apps/web/src/ui/lab-media.ts", "apps/web/src/ui/rail-sweep.ts", "apps/web/src/ui/lab-page.ts", "apps/web/src/ui/lab-frame.ts", "apps/web/src/ui/lab-room.ts"],
+      "files": ["apps/web/src/debug-lab.ts", "apps/web/src/lab-hooks-room.ts", "apps/web/src/ui/test-lab.ts", "apps/web/src/ui/lab-friends.ts", "apps/web/src/ui/lab-cards.ts", "apps/web/src/ui/lab-round.ts", "apps/web/src/ui/lab-scenarios.ts", "apps/web/src/ui/lab-text.ts", "apps/web/src/ui/lab-texts.ts", "apps/web/src/ui/lab-video.ts", "apps/web/src/ui/lab-media.ts", "apps/web/src/ui/rail-sweep.ts", "apps/web/src/ui/lab-page.ts", "apps/web/src/ui/lab-frame.ts", "apps/web/src/ui/lab-room.ts"],
       "hooks": ["lab", "friends", "scenarios", "round", "media", "rail-sweep", "start-quiet", "video-leave", "room-idle", "room-hold", "polish"]
     },
     "join": {
@@ -23,13 +23,13 @@
     },
     "queue": {
       "title": { "en": "Queue, search and sources", "tr": "Sıra, arama ve kaynaklar" },
-      "files": ["apps/web/src/ui/queue.ts", "apps/web/src/ui/search.ts", "apps/web/src/ui/search-list.ts", "apps/web/src/ui/source-pick.ts", "apps/web/src/ui/sources.ts", "apps/web/src/ui/sources-pop.ts", "apps/web/src/ui/video-dock.ts", "apps/web/src/ui/result-row.ts", "apps/web/src/ui/vimeo-results.ts", "apps/web/src/ui/yt-logo.ts", "apps/web/src/ui/radio.ts", "apps/web/src/ui/shot-list.ts", "apps/web/src/ui/shot-read.ts", "apps/web/src/ui/song-list.ts", "apps/web/src/ui/music-link.ts", "apps/web/src/ui/music-lab.ts"],
-      "hooks": ["playlist", "search", "search-source", "sources", "ocr-list", "ocr-paste", "music-list-paste", "music-list-link", "addbox-layout"]
+      "files": ["apps/web/src/ui/queue.ts", "apps/web/src/ui/search.ts", "apps/web/src/ui/search-list.ts", "apps/web/src/ui/source-pick.ts", "apps/web/src/ui/both.ts", "apps/web/src/ui/sources.ts", "apps/web/src/ui/sources-pop.ts", "apps/web/src/ui/video-dock.ts", "apps/web/src/ui/result-row.ts", "apps/web/src/ui/vimeo-results.ts", "apps/web/src/ui/yt-logo.ts", "apps/web/src/ui/radio.ts", "apps/web/src/ui/shot-list.ts", "apps/web/src/ui/shot-read.ts", "apps/web/src/ui/song-list.ts", "apps/web/src/ui/music-link.ts", "apps/web/src/ui/music-lab.ts"],
+      "hooks": ["both", "playlist", "search", "search-source", "sources", "ocr-list", "ocr-paste", "music-list-paste", "music-list-link", "addbox-layout"]
     },
     "people": {
       "title": { "en": "People, host, kick and safety", "tr": "Kişiler, yönetici, çıkarma ve güvenlik" },
-      "files": ["apps/web/src/ui/people.ts", "apps/web/src/ui/seats.ts", "apps/web/src/ui/presence.ts", "apps/web/src/ui/blocks.ts", "apps/web/src/ui/report.ts", "apps/web/src/ui/confirm.ts", "apps/web/src/ui/confirm-dialog.ts", "apps/web/src/ui/confirm-more.ts", "apps/web/src/ui/dialog-focus.ts"],
-      "hooks": ["people-where", "room-owner", "safety", "friends"]
+      "files": ["apps/web/src/ui/people.ts", "apps/web/src/ui/seats.ts", "apps/web/src/ui/presence.ts", "apps/web/src/ui/blocks.ts", "apps/web/src/ui/report.ts", "apps/web/src/ui/confirm.ts", "apps/web/src/ui/confirm-dialog.ts", "apps/web/src/ui/confirm-more.ts", "apps/web/src/ui/dialog-focus.ts", "apps/web/src/ui/hand.ts"],
+      "hooks": ["hand", "people-where", "room-owner", "safety", "friends"]
     },
     "voice": {
       "title": { "en": "Voice and cameras", "tr": "Ses ve kameralar" },
@@ -106,7 +106,7 @@
   },
   "helpers": {
     "about": "Shared helpers with no behaviour of their own: they are tested through the areas that use them.",
-    "files": ["apps/web/src/dom.ts", "apps/web/src/storage.ts", "apps/web/src/ui/lazy.ts", "apps/web/src/ui/icons.ts", "apps/web/src/ui/hint.ts", "apps/web/src/ui/toasts.ts"]
+    "files": ["apps/web/src/dom.ts", "apps/web/src/storage.ts", "apps/web/src/ui/lazy.ts", "apps/web/src/ui/icons.ts", "apps/web/src/ui/hint.ts", "apps/web/src/ui/toasts.ts", "apps/web/src/ui/drawer.ts"]
   },
   "cards": {
     "LANG1": "none: copy edits only; check-game-text and the i18n type keep EN/TR in step",
@@ -173,6 +173,7 @@
     "ROOM-IDLE": "room-idle",
     "APP16": "room-hold",
     "ROOM-POLISH": "polish",
+    "APP31": "both",
     "PARTY1": "party",
     "JS1": "none: no behaviour change (lazy chunks only); the moved Test Lab hooks still answer through lazyLabHooks (lab-sweep, test-lab and the cam / voice harnesses run them)"
   }

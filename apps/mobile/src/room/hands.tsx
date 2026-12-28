@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming, type SharedValue } from 'react-native-reanimated';
 import type { RoomSession } from '../core/room-session.ts';
 import type { RoomState } from '../core/room-store.ts';
-import { AGAIN_MS, GONE_MS, handOf, heldOf, untilBeat, type Held } from '../core/touch.ts';
+import { AGAIN_MS, GONE_MS, handOf, heldOf, untilBeat, type Held } from '@swm/shared/hand';
 import { feelHand } from '../hand.ts';
 import { t } from '../texts/index.ts';
 import { color } from '../ui/theme.ts';

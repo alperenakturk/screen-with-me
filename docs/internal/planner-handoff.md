@@ -9,7 +9,8 @@ rules stay in `CLAUDE.md`, cards in `CARDS.md` / `cards-games.md` / `cards-propo
   All of it was tried on an emulator with scripted friends on a local server, **nothing on a real phone, nothing on an iPhone**. What Android alone has: `architecture/mobile.md` "Outside the app".
 - **Two real faults of the room found on the way and repaired:** a late answer to our own small speed step made the whole room play at 1.05x (#1126, live since the morning), and a jump while the room waited for somebody left it paused (#1129).
 - **App file for the owner's phone:** `Moviemigo-2026-12-28-3.apk` in the owner's own Drive (arm64, public test key: only for the owner). Its new parts need the server of #1129. The finished (shrunk) app was tried on the emulator against the real site too: rooms, shortcuts and sounds work there.
-- **Waits for a yes:** APP31 (the website takes part in "Pick together" and shows a held hand; `cards-app.md` Proposed).
+- **APP31 (owner's go, 28 Dec, noon):** the website takes part in "Pick together", can start it, and shows and gives a held hand. Tried with the app on the emulator in one local room.
+  The first look also saw older cut-off words in the ⠿ picker on a phone ("Herhangi bir fil…" and four lines); not touched, `STATUS.md` ideas.
 - **Next step:** what the owner reports from the phone, then step 3 "Voice" once the phone is connected by USB. Everything else open with the owner is unchanged (below, 27 Dec).
 
 ## State on 28 Dec 2026, early morning (local main session)

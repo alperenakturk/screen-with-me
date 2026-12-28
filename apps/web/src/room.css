@@ -9941,9 +9941,10 @@ html.ph-room .room .voice-people {
   gap: 6px;
   overflow-x: auto;
   scrollbar-width: none;
-  /* Room above the faces for the mark that stands out of them (🎬, 🌙): a sideways list cuts off whatever is outside. */
-  padding-top: 5px;
-  margin-top: -5px;
+  /* Room around the faces for what stands out of them (🎬, 🌙, the ring of a held hand): a sideways list cuts off
+     whatever is outside. */
+  padding: 7px;
+  margin: -7px;
 }
 
 html.ph-room .room .together-person {

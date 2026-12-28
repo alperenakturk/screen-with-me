@@ -89,7 +89,10 @@ const assets = join(dist, 'assets');
 // frame and cannot load later: +0.6 kB on a main that was full (149.0 kB), 149.6 kB; 149 → 150.
 // Card PARTY1 (25 Dec 2026): the party lights are a lazy chunk (ui/party.ts + party.css); the room keeps their switch (⋯ More
 // row, Settings row, two texts) and the hook that loads them: +0.4 kB on a full main (149.6 kB), 150.0 kB; 150 → 151.
-const BUDGET = { js: 151, css: 38, entryCss: 12 };
+// Card APP31 (28 Dec 2026): "Pick together" and a held hand on the site are lazy chunks (ui/both.ts, ui/hand.ts, ui/drawer.ts);
+// the room keeps the Queue's button, two texts, the two messages and what the chunks ask it: +0.6 kB on a main that was
+// full (150.6 kB), 151.2 kB; 151 → 152.
+const BUDGET = { js: 152, css: 38, entryCss: 12 };
 
 const gz = (file) => gzipSync(readFileSync(join(assets, file))).length / 1024;
 const html = readFileSync(join(dist, 'index.html'), 'utf8');

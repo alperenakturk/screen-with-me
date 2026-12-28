@@ -1,0 +1,5 @@
+- New: "Pick together" on the website. Everyone in the room gets the same cards with videos and says yes or no in secret; the first video you all want starts by itself. Open it from the Queue tab or the ⠿ picker. It works between the website and the phone app, too.
+- New: when just two of you are in a room, press and hold the other one's picture to hold their hand: a ring of light shows it on both screens, and it beats when you both hold.
+- The feed and "Pick together" windows now cover exactly the side panel on a computer, so no strip of it is left beside them.
+- Fixed: a round of "Pick together" that had found nothing could open again when somebody left it.
+- The privacy page says what the room keeps and passes on for both, now for the website as well.

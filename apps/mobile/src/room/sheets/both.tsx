@@ -1,4 +1,5 @@
 import type { BothCard } from '@swm/shared/both';
+import { bothView, cardsOf, nextCard, queueCards, wanted } from '@swm/shared/both-view';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { isOff, site } from '../../phone.ts';
@@ -10,7 +11,6 @@ import { Field } from '../../ui/field.tsx';
 import { Sheet } from '../../ui/sheet.tsx';
 import { color } from '../../ui/theme.ts';
 import { Words } from '../../ui/words.tsx';
-import { bothView, cardsOf, nextCard, queueCards, wanted } from '../both.ts';
 import { everyone } from '../people.ts';
 import { thumbnail } from '../pictures.ts';
 import { bothWords, mayOf } from '../words.ts';

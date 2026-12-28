@@ -352,7 +352,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true' && (github.event_name != 'push' || needs.changes.outputs.proven != 'true') && needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25 # 17 on a usual runner; a slow one was cut off at 20 with everything green (28 Dec 2026)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -501,6 +501,10 @@ jobs:
           bash scripts/ci-test-video.sh sound 5310
           CHROME="$(node -e "console.log(require('playwright').chromium.executablePath())")" \
             node scripts/harness/autoplay/run.cjs http://localhost:8787 http://localhost:5310/sound.webm
+
+      # Card APP31: "Pick together" and a held hand, a computer and a phone in one room (YouTube search faked).
+      - name: Pick together and held hands
+        run: node scripts/harness/pick-together/run.cjs http://localhost:8787
 
       - name: Server log (on failure)
         if: failure()
