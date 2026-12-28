@@ -159,7 +159,7 @@ export default function Home() {
     </>
   ) : (
     <>
-      <Button label={t('first.open')} onPress={() => void goIn('new')} />
+      <Button label={t(tickets.length > 0 ? 'home.new' : 'first.open')} onPress={() => void goIn('new')} />
       <View style={styles.row}>
         <Button label={t('home.join')} look="outline" onPress={toJoin} style={!wide && styles.half} />
         {!low && <Button label={t('first.what')} look="outline" onPress={toAbout} style={!wide && styles.half} />}

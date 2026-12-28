@@ -1,3 +1,4 @@
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 import type { RoomSession } from '../core/room-session.ts';
@@ -31,6 +32,17 @@ export function useAway(session: RoomSession): boolean {
     return () => watching.remove();
   }, [session]);
   return here;
+}
+
+/** The screen does not go dark while the room's video plays; after a pause it may again. */
+export function useAwake(playing: boolean): void {
+  useEffect(() => {
+    if (!playing) return;
+    const tag = 'film';
+    // The phone may say no for a moment (its window is just going away); then it keeps its own time.
+    activateKeepAwakeAsync(tag).catch(() => undefined);
+    return () => { void deactivateKeepAwake(tag).catch(() => undefined); };
+  }, [playing]);
 }
 
 export function useLost(state: RoomState, here: boolean): boolean {

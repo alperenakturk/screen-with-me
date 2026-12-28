@@ -71,7 +71,7 @@ import { broughtWords, pillOf } from './shorts/pill.ts';
 import { Strip } from './shorts/strip.tsx';
 import { Tools } from './shorts/tools.tsx';
 import { queueLabel, TopBar } from './top-bar.tsx';
-import { useAway, useCount, useLight, useLost, useReactions, useRoom, useToast } from './use-room.ts';
+import { useAwake, useAway, useCount, useLight, useLost, useReactions, useRoom, useToast } from './use-room.ts';
 import { VideoPlace } from './video-place.tsx';
 import { Waiting } from './waiting.tsx';
 import { doorWords, mayOf, noWords } from './words.ts';
@@ -107,6 +107,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   const language = useLanguage();
   const state = useRoom(session);
   const here = useAway(session);
+  useAwake(here && state.playback?.item != null && !state.playback.paused && !state.player.over);
   const lost = useLost(state, here);
   const acted = useLight(session);
   const reacted = useReactions(session);
@@ -128,6 +129,10 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   const seating = useRef<(string | null)[]>([]);
   /** No other page of the app lies on it. */
   const onTop = useIsFocused();
+  const react = useCallback((emoji: Reaction) => {
+    const gap = session.react(emoji);
+    if (gap > 0) say(t('no.emoji', { n: gap }));
+  }, [session, say]);
   const [draft] = useState(() => createDraft(session.store.get().unsent?.key));
   const lostWords = useCallback((text: string) => say(t('no.unsent', { text: text.length > 60 ? `${text.slice(0, 60)}…` : text })), [say]);
   const keyboard = useKeyboard();
@@ -396,7 +401,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
       to={secret}
       onAll={() => write(null)}
       onSay={(text) => session.send({ t: 'chat', text, ...(secret ? { to: secret.id } : {}) })}
-      onReact={(emoji) => session.send({ t: 'react', emoji })}
+      onReact={react}
       choosing={choosing}
       above={tray !== null}
       onChoosing={setChoosing}
@@ -509,7 +514,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
       {!bare && layout.opener && <Opener place={layout.opener} count={unread.count} game={rowWords.mine ? (rowWords.mine.turn ? `${rowWords.mine.title}: ${rowWords.mine.line}` : null) : games ? rowWords.opened?.line ?? null : null} onPress={openChat} />}
       {!bare && layout.reacts && (
         <View style={at(layout.reacts)}>
-          {(reacting || acts.length > 0) && !lost && <ReactTray key={held?.id ?? 'beside'} columns={4} rows={1} width={layout.reacts.w} look="night" line={held?.who.name ?? null} acts={acts} party={null} onPick={reacting ? (emoji) => { if (held) pickForLine(emoji); else session.send({ t: 'react', emoji }); } : null} />}
+          {(reacting || acts.length > 0) && !lost && <ReactTray key={held?.id ?? 'beside'} columns={4} rows={1} width={layout.reacts.w} look="night" line={held?.who.name ?? null} acts={acts} party={null} onPick={reacting ? (emoji) => { if (held) pickForLine(emoji); else react(emoji); } : null} />}
           {/* The line keeps its height; the button over it is as high as a finger needs. */}
           <Words kind="small" tone="soft" center lines={1} max={1.4}>{held ? ' ' : t('chat.upright')}</Words>
           {held && (
@@ -543,7 +548,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
             line={held?.who.name ?? null}
             acts={acts}
             party={tray.row && !held ? { on: settings.party === true, onFlip: () => { session.send({ t: 'party', on: settings.party !== true }); } } : null}
-            onPick={reacting ? (emoji) => { if (held) pickForLine(emoji); else session.send({ t: 'react', emoji }); } : null}
+            onPick={reacting ? (emoji) => { if (held) pickForLine(emoji); else react(emoji); } : null}
           />
         </View>
       )}

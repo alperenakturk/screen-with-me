@@ -222,7 +222,14 @@ Nothing here needed a change of the server.
 - **A private word never becomes a public one:** `draft.ts` keeps one text for everybody and one for the reader; the X brings the public one back and
   drops the other. If the reader leaves, sending is closed until the X is pressed; a word that was refused or whose reader has gone comes back as private
   (`unsent.to`). When the line died with one on it, that is said (`private_unsure`), not sent twice.
-- **The host:** rules in `sheets/about.tsx`, "Removed people" in `sheets/removed.tsx` (the server sends the list only to the host). Name, "Keep this
+- **The room's rules** (card APP27; `sheets/about.tsx`, which rule stands where and who may change it: `rules.ts`, by the site's own `settings-access.ts`) stand in three groups, each rule with one sentence: the room, "While
+  watching" (next by itself, 3-2-1, wait for whoever loads, repeat a Short) and "Who may do what". A guest sees all of them and reads under the group's name that only the host changes them.
+- **The time between two emojis** of one person (`settings.reactionGap`): the server drops one that comes too soon without a word, so `session.react` keeps the time itself and the room says how long it is.
+- **Speed** (card APP27; `session.speed`, the site's `rate` message): a small button beside "Pin this moment" opens the speeds YouTube has; it counts for everybody, only where I may steer, not for a Short. A guest reads it when
+  it is not the usual one. Whoever changes it in YouTube's own gear changes it for the room too (the engine's `ratechange`).
+- **The screen stays on** while the room's video plays and the app is in front (`useAwake`, `expo-keep-awake`); after a pause the phone's own time counts again. A development build always stays on, so this can only be
+  checked on a release file: `adb shell "dumpsys window | grep mHoldScreen"`.
+- **The host:** "Removed people" in `sheets/removed.tsx` (the server sends the list only to the host). Name, "Keep this
   room" and "Make host" only for the real host, not for who stands in.
 - **What cannot be taken back asks first**, on a card of our own at the lower edge, never over the video (`ask` in `ask.ts`; `tell` has one button). One question at a time; a second tap already on its
   way does not answer the next one. Beside the card, or Back, is "no". `AskCard` in `_layout.tsx` shows it over any page.

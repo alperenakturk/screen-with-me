@@ -1,8 +1,8 @@
 import { RoomConnection, type RoomConnectionOptions } from '@swm/shared/connection';
 import { ServerClock } from '@swm/shared/clock';
 import {
-  AWAY_CLOSE_CODE, cleanChatText, expectedPosition, isShortMedia, LEFT_CLOSE_CODE,
-  type Avatar, type ClientMessage, type PlaybackState, type ServerMessage,
+  AWAY_CLOSE_CODE, cleanChatText, expectedPosition, fitRate, isShortMedia, LEFT_CLOSE_CODE,
+  type Avatar, type ClientMessage, type PlaybackState, type Reaction as Emoji, type ServerMessage,
 } from '@swm/shared/protocol';
 import { SyncEngine } from '@swm/shared/sync-engine';
 import { createBridge, type Bridge, type PlayerView } from '../player/bridge.ts';
@@ -65,6 +65,10 @@ export interface RoomSession {
   position(): number;
   /** To this second, for everybody. */
   jump(second: number): void;
+  /** So fast for everybody, or as near to it as the video allows. */
+  speed(rate: number): void;
+  /** An emoji for the whole room. Too soon after my last one it stays here, and the answer is how many seconds the host wants between two; else 0. */
+  react(emoji: Emoji): number;
   /** For the diagnostics page: the room's clock against this phone's (ms), and what YouTube's page said last. */
   facts(): { offset: number; rtt: number | null; player: number | null; report: Bridge['last'] };
   /** The videos I voted for since I came in: the server tells how many votes there are, never whose. */
@@ -109,6 +113,7 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
   let { create } = options;
   let page = false;
   let voted: ReadonlySet<string> = new Set();
+  let reactedAt = -Infinity;
   /** Lists still on their way into the queue. */
   const pouring: (() => void)[] = [];
   let hidden = false;
@@ -406,6 +411,18 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
     },
     jump(second) {
       if (!gone && store.get().playback?.item) line.send({ t: 'seek', position: second, at: clock.now() });
+    },
+    speed(wanted) {
+      const { playback } = store.get();
+      if (gone || !playback?.item) return;
+      const rate = fitRate(playback.item.media, wanted);
+      if (rate !== playback.rate) line.send({ t: 'rate', rate, position: at(playback), at: clock.now() });
+    },
+    react(emoji) {
+      const gap = store.get().settings.reactionGap ?? 0;
+      if (Date.now() - reactedAt < gap * 1000) return gap;
+      if (!gone && line.send({ t: 'react', emoji })) reactedAt = Date.now();
+      return 0;
     },
     facts: () => ({ offset: clock.offsetMs, rtt: clock.rtt, player: page ? bridge.getTime() : null, report: bridge.last }),
     feed,
