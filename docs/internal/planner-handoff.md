@@ -4,6 +4,18 @@ The Planner's working memory, so a fresh Planner session can continue without th
 "keep contexts small, everything needed must be in the repo"). The Planner rewrites this file at every handoff;
 rules stay in `CLAUDE.md`, cards in `CARDS.md` / `cards-games.md` / `cards-proposed.md`, the owner's lists in `STATUS.md`.
 
+## State on 29 Dec 2026, night (local main session)
+- **All three groups the owner started on 28 Dec are built**, APP23 and APP47 wait for the owner's word on their drawings. Pull requests, each green and **waiting for the owner's yes to merge** (auto mode refuses the merge without it):
+  #1135 (the red scheduled tests; alone, onto main), then a chain in this order: #1133 (idle minute), #1134 (APP40), #1136 (APP41), #1137 (APP42), #1138 (APP43), #1140 (APP44), #1141 (APP45), #1142 (APP46), and the one that brought this line.
+  After each squash the next one may need main merged in; #1135 touches `reference.md`, `mobile.md`, `cards-proposed.md` and `use-room.ts` too.
+- **Open questions to the owner:** (1) the first page's new drawing: 1 Auditorium (recommended), 2 Door, 3 Sign, 4 Projector (APP47); (2) the drawings of Snack Bar, Window Garden and Five Frames: fine, or what to change (APP23).
+- **Tried in the finished (shrunk) kind of the app on an emulator:** entering a room, chat, sending a picture, voice and camera with the website, sharing the screen both ways, a video file, Vimeo, YouTube, the evening's recap, asking the host for it, the group photo and saving it, a theme, a font.
+  Work for one message: about 0.07 s of the processor (0.65 s in the test build), for one flying emoji about 0.1 s plus drawing. **Never on a real phone, never on an iPhone.**
+- **App file for the owner's phone:** `Moviemigo-2026-12-29.apk` in the owner's own Drive (arm64, public test key: only for the owner), with everything up to APP46. It talks to the live server; the idle minute works once #1133 is live.
+- **node-forge** (Dependabot alert, a build tool only) can be updated after 3 Jan 2027: `.npmrc` takes no package younger than 7 days, on purpose.
+- **Found, waiting for a pick or a quiet hour:** GAMES-TIME, VIMEO-NOTE, STREAM-NOTE (`cards-proposed.md`).
+- A test app that talks to a local server: `node scripts/android.mjs dev` takes `APP_ORIGIN`, but only the debug kind may use an address without encryption; for one try add `android:usesCleartextTraffic="true"` by hand in the generated manifest and build with `--no-prebuild`.
+
 ## State on 28 Dec 2026, evening (local main session)
 - **The owner's answers on the board:** the store waits ("fine"); the idle minute in games = 1 minute; MobSF = download it and scan. Then: "you can start on these too" for all three groups offered: five small things (APP40),
   what is left of voice and camera (APP41, APP42), the big ones (APP43 pictures in the chat, APP44 videos beyond YouTube, APP23 solo games, APP45 the evening's recap, APP46 themes). Order: as listed. Cards in `cards-app.md`.
@@ -62,7 +74,7 @@ rules stay in `CLAUDE.md`, cards in `CARDS.md` / `cards-games.md` / `cards-propo
 - **In main:** #1111 (the app's party lights, pins, film time), #1112, #1113, #1114. Live at 12:20: 0.9.97.348 (party lights and HOST2); #1112 comes
   with the deploy after it.
 - **Next step:** see that the Shorts pull request is in main and that the last deploy is green; then the owner's phone by USB, then step 3 "Voice".
-- **The date sweep of 25 Dec was red** (it ran before #1114, with 1 Feb 2027 as the day): card SNACK-DAY in `cards-proposed.md`.
+- **The date sweep of 25 Dec was red** (it ran before #1114, with 1 Feb 2027 as the day): card SNACK-DAY, repaired in #1135.
 - **Found on the way, for the owner's go:** SYNC4 (`CARDS.md` Proposed): in a paused room a press on our play button can be lost while YouTube loads.
 - The open questions to the owner are unchanged: under "morning" and 24 Dec.
 
