@@ -105,6 +105,9 @@ const until = async (fn, ms = 8000) => {
   const before = await page.evaluate(() => window.__swmLab.log().filter((l) => l.type === 'state' && l.dir === 'in').length);
   await run('friends.seek', '1');
   check(!!(await until(() => page.evaluate((n) => window.__swmLab.log().filter((l) => l.type === 'state' && l.dir === 'in').length > n, before))), 'a friend jumps: a new room state reaches me');
+  // The jump ends the wait and the room plays on; the short test video must not end (its page covers the rest) meanwhile.
+  await run('friends.pause', '1');
+  check(!!(await until(() => page.evaluate(() => [...window.__swmLab.log()].reverse().find((l) => l.type === 'state' && l.dir === 'in')?.text.includes('"paused":true')))), 'after the jump a friend can pause again');
 
   // Leave and come back with the same member id within the held seat (card QA27a): nobody sees them leave.
   await run('friends.bounce', '1');
