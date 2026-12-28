@@ -74,6 +74,7 @@ export function Queue({ session, state, place, whole, floating, safe, onClose, o
         keyExtractor={(item) => item.id}
         renderItem={row}
         extraData={voted}
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={[styles.list, queue.length === 0 && styles.alone, !may.queue && { paddingBottom: safe + 16 }]}
         ListHeaderComponent={
           <>

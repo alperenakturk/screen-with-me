@@ -5,7 +5,7 @@ import type { Shared } from '../../core/shared-link.ts';
 import type { Desk } from '../../games/desk.ts';
 import type { Rect } from '../../layout/room-layout.ts';
 
-export type SheetName = 'queue' | 'find' | 'invite' | 'about' | 'people' | 'person' | 'report' | 'removed' | 'games' | 'film';
+export type SheetName = 'queue' | 'find' | 'invite' | 'about' | 'people' | 'person' | 'report' | 'removed' | 'games' | 'film' | 'picture';
 
 /** What every sheet of a room gets. */
 export interface SheetPart {
@@ -23,6 +23,8 @@ export interface SheetPart {
   start?: Shared;
   /** Whom "person" and "report" are about. */
   who?: Member;
+  /** Which picture of the chat "picture" shows. */
+  picture?: string;
   onClose(): void;
   /** From one sheet to another. `still`: the other half of the same one. */
   onOpen(name: SheetName, who?: Member, still?: boolean): void;

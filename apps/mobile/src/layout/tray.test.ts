@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LINE, roomLayout, type LayoutInput } from './room-layout.ts';
-import { CELL, PARTY, trayPlace } from './tray.ts';
+import { CELL, namesPlace, ROW, trayPlace } from './tray.ts';
 
 const look = (width: number, height: number, more: Partial<LayoutInput> = {}): LayoutInput => ({
   width, height, insets: { top: 24, bottom: 24, left: 0, right: 0 }, keyboard: 0, textScale: 1, people: 3, view: 'room', voice: 0, notice: 'none', alone: false, sheet: false, ...more,
@@ -34,8 +34,27 @@ describe('the tray of reactions', () => {
 
   it('the party lights have a row under them where two lines of the chat still stay', () => {
     const [chat, field] = [{ x: 0, y: 400, w: 340, h: 260 }, { x: 0, y: 670, w: 340, h: 52 }];
-    expect(trayPlace(chat, field, LINE, true)).toMatchObject({ party: true, place: { h: trayPlace(chat, field, LINE)!.place.h + PARTY } });
-    expect(trayPlace({ ...chat, y: 450, h: 210 }, field, LINE, true)).toMatchObject({ party: false });
+    expect(trayPlace(chat, field, LINE, 'may')).toMatchObject({ row: true, place: { h: trayPlace(chat, field, LINE)!.place.h + ROW } });
+    expect(trayPlace({ ...chat, y: 450, h: 210 }, field, LINE, 'may')).toMatchObject({ row: false });
+  });
+
+  it('what can be done with a message is never left out; where nobody may react it stands alone', () => {
+    const [chat, field] = [{ x: 0, y: 400, w: 340, h: 260 }, { x: 0, y: 670, w: 340, h: 52 }];
+    expect(trayPlace(chat, field, LINE, 'must')).toMatchObject({ row: true });
+    expect(trayPlace({ ...chat, y: 450, h: 210 }, field, LINE, 'must')).toBeNull();
+    expect(trayPlace({ ...chat, y: 540, h: 120 }, field, LINE, 'must', false)).toMatchObject({ row: true, place: { h: ROW } });
+  });
+
+  it('names to call stand on the field; a chat with no room for a line beside them waits until they are gone', () => {
+    const [chat, field] = [{ x: 0, y: 400, w: 340, h: 260 }, { x: 0, y: 670, w: 340, h: 52 }];
+    const names = namesPlace(chat, field, LINE)!;
+    expect(names.place).toMatchObject({ x: 0, w: 340 });
+    expect(names.place.h).toBeGreaterThanOrEqual(44);
+    expect(names.place.y + names.place.h).toBeLessThanOrEqual(field.y);
+    expect(names.chat!.y + names.chat!.h).toBeLessThanOrEqual(names.place.y);
+    expect(namesPlace({ ...chat, y: 600, h: 60 }, field, LINE)).toMatchObject({ place: { y: names.place.y }, chat: null });
+    expect(namesPlace({ ...chat, y: 632, h: 30 }, field, LINE)).toBeNull();
+    expect(namesPlace(null, field, LINE)).toBeNull();
   });
 
   it('no room: the field gives its own place', () => {

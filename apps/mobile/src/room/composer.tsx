@@ -1,4 +1,4 @@
-import { CHAT_MAX_LENGTH, REACTION_PAGES, type Reaction } from '@swm/shared/protocol';
+import { CHAT_MAX_LENGTH, REACTION_PAGES, type Member, type Reaction } from '@swm/shared/protocol';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import type { RoomState } from '../core/room-store.ts';
@@ -9,7 +9,9 @@ import { Field, type Input } from '../ui/field.tsx';
 import { Icon } from '../ui/icon.tsx';
 import { color } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
-import { FOR_LINES } from './react-tray.tsx';
+import { calling, withCall } from './calling.ts';
+import type { Call } from './name-row.tsx';
+import { ActCell, FOR_LINES, type LineAct } from './react-tray.tsx';
 
 export interface ComposerProps {
   /** On a raised sheet the field is dark, else raised itself. */
@@ -37,6 +39,11 @@ export interface ComposerProps {
   /** Whose line in the chat a reaction is being chosen for; `null`: none, a reaction jumps beside my face. */
   line: string | null;
   onLine(emoji: Reaction | null): void;
+  /** What else can be done with that line. */
+  acts: readonly LineAct[];
+  /** Whom I can call with "@"; `onCall`: whose names fit what stands there now. */
+  who: readonly Member[];
+  onCall(call: Call | null): void;
 }
 
 /** A reaction in the field's place is at least this wide; the row is pulled sideways where they do not all fit. */
@@ -45,8 +52,9 @@ const LEAST = 46;
 const FOCUS_MS = 150;
 
 /** The message field, one for each reader (`key`), and in its place the reactions while somebody chooses one. */
-export function Composer({ look, size, width, typing, off, mayReact, draft, unsent, onLost, to, onAll, onSay, onReact, choosing, above, onChoosing, line, onLine }: ComposerProps) {
+export function Composer({ look, size, width, typing, off, mayReact, draft, unsent, onLost, to, onAll, onSay, onReact, choosing, above, onChoosing, line, onLine, acts, who, onCall }: ComposerProps) {
   const [text, setText] = useState(draft.text);
+  const [caret, setCaret] = useState(0);
   const write = (next: string) => { draft.write(next); setText(next); };
   useEffect(() => {
     if (!unsent) return;
@@ -54,6 +62,15 @@ export function Composer({ look, size, width, typing, off, mayReact, draft, unse
     if (what === 'back') setText(unsent.text);
     if (what === 'taken') onLost(unsent.text);
   }, [unsent, draft, onLost]);
+  // A private word is for one person: nobody else is called in it.
+  const fits = typing && to === null ? calling(text, caret, who) : [];
+  const names = fits.map((m) => m.id).join();
+  const pick = useRef((_: string) => {});
+  useEffect(() => { pick.current = (name) => { const next = withCall(text, caret, name); if (next.length <= CHAT_MAX_LENGTH) write(next); }; });
+  const now = useRef(fits);
+  useEffect(() => { now.current = fits; });
+  useEffect(() => { onCall(names ? { who: now.current, pick: (name) => pick.current(name) } : null); }, [names, onCall]);
+  useEffect(() => () => onCall(null), [onCall]);
   const field = useRef<Input>(null);
   const alone = to?.id;
   useEffect(() => {
@@ -64,14 +81,15 @@ export function Composer({ look, size, width, typing, off, mayReact, draft, unse
   }, [alone]);
   if (off) return <View style={styles.off}><Words tone="soft" max={1.4} lines={1}>{t('chat.off')}</Words></View>;
   const say = () => { if (!to?.gone && text.trim() && onSay(text.trim())) write(''); };
-  const looking = (line !== null || (choosing && !to)) && mayReact;
+  const looking = (line !== null && (mayReact || acts.length > 0)) || (choosing && !to && mayReact);
   const stop = () => { if (line !== null) onLine(null); else onChoosing(false); };
   if (looking && !above) {
-    const row = line !== null ? FOR_LINES : REACTION_PAGES[0];
-    const one = Math.max(LEAST, Math.floor((width - size - 21) / row.length));
+    const row = !mayReact ? [] : line !== null ? FOR_LINES : REACTION_PAGES[0];
+    const one = Math.max(LEAST, Math.floor((width - size - 21) / (row.length + acts.length)));
     return (
       <View style={styles.row}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={[styles.reactions, { backgroundColor: color[look], borderRadius: size / 2 }]} contentContainerStyle={styles.pull}>
+          {line !== null && acts.map((act) => <ActCell key={act.icon} act={act} width={one} height={size} />)}
           {row.map((emoji) => (
             <Pressable key={emoji} accessibilityRole="button" accessibilityLabel={line !== null ? t('chat.react.to', { emoji, name: line }) : emoji} onPress={() => (line !== null ? onLine(emoji) : onReact(emoji))} style={({ pressed }) => [styles.emoji, { width: one }, pressed && styles.pressed]}>
               <Words max={1} style={styles.letter}>{emoji}</Words>
@@ -99,6 +117,7 @@ export function Composer({ look, size, width, typing, off, mayReact, draft, unse
         look={look}
         value={text}
         onChangeText={write}
+        onSelectionChange={({ nativeEvent }) => setCaret(nativeEvent.selection.end)}
         onFocus={() => { if (looking) stop(); }}
         onSubmitEditing={say}
         submitBehavior="submit"

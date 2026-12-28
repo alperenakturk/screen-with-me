@@ -90,7 +90,7 @@ describe('people', () => {
 
 describe('who is in the light', () => {
   const room = (over: Partial<RoomState> = {}): RoomState => ({ ...createRoomStore(() => 0).get(), place: 'in', members: [m('a'), m('b')], ...over });
-  const said = (id: string, who: string) => ({ kind: 'said' as const, id, at: 1, who: m(who), text: 'hi', picture: false, deleted: false, to: null });
+  const said = (id: string, who: string) => ({ kind: 'said' as const, id, at: 1, who: m(who), text: 'hi', picture: null, deleted: false as const, to: null });
 
   it('whoever wrote, reacted or steered last', () => {
     const before = room();

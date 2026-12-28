@@ -1,10 +1,12 @@
-import { isShortMedia, MAX_PINS } from '@swm/shared/protocol';
+import { isShortMedia, MAX_PINS, PIN_NOTE_MAX } from '@swm/shared/protocol';
+import { useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import type { RoomSession } from '../../core/room-session.ts';
 import { pinsNow, type RoomState } from '../../core/room-store.ts';
 import { t } from '../../texts/index.ts';
 import { Button, Round } from '../../ui/button.tsx';
 import { Face } from '../../ui/face.tsx';
+import { Field } from '../../ui/field.tsx';
 import { color } from '../../ui/theme.ts';
 import { Words } from '../../ui/words.tsx';
 import { pictureOf } from '../pictures.ts';
@@ -12,12 +14,16 @@ import { mayOf, timeWords } from '../words.ts';
 
 /** What is on, over what waits: the moments of it that people pinned, and a button for this one. */
 export function OnNow({ session, state, onClose }: { session: RoomSession; state: RoomState; onClose(): void }) {
+  const [note, setNote] = useState<string | null>(null);
   const item = state.playback?.item;
   // A Short is over before anybody goes back to a moment of it.
   if (!item || isShortMedia(item.media)) return null;
   const may = mayOf(state);
   const pins = pinsNow(state);
   const picture = pictureOf(item.media);
+  const more = pins.length < MAX_PINS;
+  // The room takes the second at which the pin arrives, so the words come first.
+  const pin = () => { const words = note?.trim(); session.send(words ? { t: 'pin', note: words } : { t: 'pin' }); setNote(null); };
   return (
     <View style={styles.part}>
       <View style={styles.video}>
@@ -27,8 +33,15 @@ export function OnNow({ session, state, onClose }: { session: RoomSession; state
           <Words kind="smallStrong" lines={2} max={1.4}>{item.title ?? t('queue.untitled')}</Words>
         </View>
       </View>
+      {note !== null && more && (
+        <View style={styles.noting}>
+          <Field autoFocus label={t('queue.pin.field')} placeholder={t('queue.pin.field')} look="night" value={note} onChangeText={setNote} maxLength={PIN_NOTE_MAX} returnKeyType="done" onSubmitEditing={pin} onBlur={() => { if (!note.trim()) setNote(null); }} style={styles.field} />
+          <Round icon="pin" look="gold" size={48} label={t('queue.pin')} onPress={pin} />
+        </View>
+      )}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.pull} contentContainerStyle={styles.row}>
-        {pins.length < MAX_PINS && <Button small icon="pin" look="outline" label={t('queue.pin')} onPress={() => session.send({ t: 'pin' })} />}
+        {more && note === null && <Button small icon="pin" look="outline" label={t('queue.pin')} onPress={pin} />}
+        {more && note === null && <Round icon="chat" look="night" size={48} label={t('queue.pin.words')} onPress={() => setNote('')} />}
         {pins.map((pin) => {
           const time = timeWords(pin.at);
           const mine = pin.by.id === state.me;
@@ -59,6 +72,8 @@ const styles = StyleSheet.create({
   video: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64 },
   picture: { width: 100, height: 56, borderRadius: 12, overflow: 'hidden', backgroundColor: color.night },
   words: { flex: 1, gap: 1 },
+  noting: { flexDirection: 'row', gap: 9 },
+  field: { flex: 1, minHeight: 48, borderRadius: 24 },
   /** To the edges of the sheet. */
   pull: { marginLeft: -22, marginRight: -12 },
   row: { gap: 8, paddingHorizontal: 22 },

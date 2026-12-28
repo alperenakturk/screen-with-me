@@ -98,8 +98,69 @@ describe('people', () => {
   });
 });
 
+describe('the queue in the chat', () => {
+  beforeEach(() => store.receive(welcome()));
+  const queued = (kind: 'add' | 'remove' | 'move', it: QueueItem, by: Member) => store.receive({ t: 'queue', queue: [it], change: { kind, item: it, by } });
+  const lines = () => store.get().lines.map((l) => (l.kind === 'queued' ? [l.what, l.who.name, l.count, l.title] : l.kind));
+
+  it('says who put what into it, took it out or moved it', () => {
+    queued('add', item('q1', 'Night trains'), sam);
+    queued('remove', item('q1', 'Night trains'), alex);
+    queued('move', item('q2'), sam);
+    expect(lines()).toEqual([['add', 'Sam', 1, 'Night trains'], ['remove', 'Alex', 1, 'Night trains'], ['move', 'Sam', 1, null]]);
+    store.receive({ t: 'queue', queue: [], change: null });
+    expect(lines()).toHaveLength(3);
+  });
+
+  it('counts what one person puts in at once in one line', () => {
+    for (const n of [1, 2, 3]) queued('add', item(`q${n}`, `Video ${n}`), sam);
+    queued('add', item('q4', 'Video 4'), alex);
+    time += 5000;
+    queued('add', item('q5', 'Video 5'), alex);
+    expect(lines()).toEqual([['add', 'Sam', 3, 'Video 1'], ['add', 'Alex', 1, 'Video 4'], ['add', 'Alex', 1, 'Video 5']]);
+  });
+
+  it('gets its title when that comes later, and is quiet about Shorts and the room itself', () => {
+    queued('add', item('q1'), sam);
+    store.receive({ t: 'title', itemId: 'q1', title: 'Found later' });
+    queued('add', item('s1', 'A Short', true), sam);
+    queued('add', item('q2', 'By itself'), system);
+    expect(lines()).toEqual([['add', 'Sam', 1, 'Found later']]);
+  });
+
+  it('says from where a video goes on that the room knew', () => {
+    store.receive({ t: 'state', state: { ...at(item('v', 'Long one')), position: 2470 }, action: 'load', by: sam, resumed: 2470 });
+    expect(store.get().lines.at(-1)).toMatchObject({ kind: 'opened', title: 'Long one', from: 2470 });
+    store.receive({ t: 'state', state: at(item('w', 'New one')), action: 'load', by: sam });
+    expect(store.get().lines.at(-1)).toMatchObject({ kind: 'opened', from: null });
+  });
+});
+
 describe('chat', () => {
   beforeEach(() => store.receive(welcome({ chat: [said('1', sam, 'one'), said('2', alex, 'two')], chatMore: 7 })));
+
+  it('says who took a line back: whoever wrote it, or the host', () => {
+    store.receive({ t: 'chat-deleted', message: { ...said('1', sam, ''), deleted: { by: sam } } });
+    store.receive({ t: 'chat', message: said('3', sam, 'three', 2000) });
+    store.receive({ t: 'chat-deleted', message: { ...said('3', sam, ''), deleted: { by: alex } } });
+    expect(store.get().lines.map((l) => l.kind === 'said' && l.deleted)).toEqual(['self', false, 'host']);
+  });
+
+  it('keeps the pictures of the chat, the newest twelve, and lets a deleted one go', () => {
+    const data = (n: number) => `data:image/webp;base64,AAA${n}`;
+    const id = (n: number) => String(n).padStart(12, '0');
+    for (let n = 1; n <= 13; n++) store.receive({ t: 'chat-image', id: id(n), data: data(n) });
+    expect(store.get().pictures.size).toBe(12);
+    expect(store.get().pictures.get(id(13))).toBe(data(13));
+    expect(store.get().pictures.has(id(1))).toBe(false);
+    store.receive({ t: 'chat', message: { ...said('9', sam, '', 2000), image: id(13) } });
+    store.receive({ t: 'chat-deleted', message: { ...said('9', sam, ''), deleted: { by: sam } } });
+    expect(store.get().pictures.has(id(13))).toBe(false);
+    // Never anything but a picture, whatever the room sends.
+    store.receive({ t: 'chat-image', id: id(14), data: 'https://example.com/a.png' });
+    store.receive({ t: 'chat-image', id: '../x', data: data(1) });
+    expect([store.get().pictures.has(id(14)), store.get().pictures.has('../x')]).toEqual([false, false]);
+  });
 
   it('adds new messages once and older ones in front', () => {
     store.receive({ t: 'chat', message: said('3', sam, 'three', 2000) });
@@ -120,8 +181,8 @@ describe('chat', () => {
   it('shows that something was deleted or was a picture', () => {
     store.receive({ t: 'chat-deleted', message: { ...said('1', sam, ''), deleted: { by: sam } } });
     store.receive({ t: 'chat', message: { ...said('3', sam, '', 9), image: 'abc' } });
-    expect(store.get().lines[0]).toMatchObject({ id: '1', deleted: true, text: '' });
-    expect(store.get().lines[2]).toMatchObject({ id: '3', picture: true });
+    expect(store.get().lines[0]).toMatchObject({ id: '1', deleted: 'self', text: '' });
+    expect(store.get().lines[2]).toMatchObject({ id: '3', picture: 'abc' });
   });
 
   it('remembers the reactions on a message', () => {

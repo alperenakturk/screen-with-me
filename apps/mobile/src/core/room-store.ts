@@ -1,6 +1,6 @@
 import {
-  expectedPosition, isShortMedia, personOf, SYSTEM_MEMBER_ID,
-  type BanEntry, type ChatMessage, type ChatReact, type ErrorCode, type KnockEntry, type Member, type Pin, type PinList, type PlaybackAction, type PlaybackState, type QueueItem,
+  expectedPosition, isChatImageData, isShortMedia, isStickerId, MAX_CHAT_IMAGES, personOf, SYSTEM_MEMBER_ID,
+  type BanEntry, type ChatMessage, type ChatReact, type ErrorCode, type KnockEntry, type Member, type Pin, type PinList, type PlaybackAction, type PlaybackState, type QueueChange, type QueueItem,
   type RoomGame, type RoomSettings, type ServerMessage,
 } from '@swm/shared/protocol';
 import type { FeedInfo } from '@swm/shared/feed';
@@ -35,7 +35,8 @@ export type Way = 'next' | 'prev';
 export type OwnNotice = 'private_unsure' | 'first' | 'feed_end' | 'feed_quota' | 'feed_off';
 
 export type ChatLine =
-  | { kind: 'said'; id: string; at: number; who: Member; text: string; picture: boolean; deleted: boolean; to: Member | null }
+  /** `picture`: which one of `pictures`. `deleted`: by whoever wrote it, or by the host. */
+  | { kind: 'said'; id: string; at: number; who: Member; text: string; picture: string | null; deleted: false | 'self' | 'host'; to: Member | null }
   /** Small lines between the messages. `opened`: who started a video (`null` = it was next in the queue). */
   | { kind: 'came' | 'left' | 'host' | 'removed'; id: string; at: number; who: Member }
   | { kind: 'party'; id: string; at: number; who: Member; on: boolean }
@@ -43,7 +44,10 @@ export type ChatLine =
   | { kind: 'pin'; id: string; at: number; who: Member; item: string; second: number; note: string | null }
   /** When the room will start by itself, on this phone's clock; `null`: not any more. `begun`: it is that time now. */
   | { kind: 'film'; id: string; at: number; start: number | null; begun: boolean }
-  | { kind: 'opened'; id: string; at: number; who: Member | null; item: string; title: string | null };
+  /** `from`: the room knew it and goes on at this second. */
+  | { kind: 'opened'; id: string; at: number; who: Member | null; item: string; title: string | null; from: number | null }
+  /** `count`: so many videos in one go, `title` is the first one's. */
+  | { kind: 'queued'; id: string; at: number; who: Member; what: QueueChange['kind']; item: string; title: string | null; count: number };
 
 export interface RoomState {
   link: LinkState;
@@ -73,6 +77,8 @@ export interface RoomState {
   /** Whom the room waits for right now. */
   waiting: readonly string[];
   lines: readonly ChatLine[];
+  /** The pictures sent in the chat that the room still has, as addresses with the picture in them. */
+  pictures: ReadonlyMap<string, string>;
   /** The page of older messages to ask for (`null` = that is all). */
   older: number | null;
   reacts: ReadonlyMap<string, readonly ChatReact[]>;
@@ -107,21 +113,23 @@ export interface RoomStore {
 
 const LINES_MAX = 1000;
 const REACTIONS_MAX = 12;
-/** Stands for a room's own picture emoji and for a picture somebody sent, which this app does not show yet. */
+/** Stands for a room's own picture emoji, which this app does not show yet, and in a report for a picture somebody sent. */
 const PICTURE = '🖼️';
 const ENDINGS: Partial<Record<ErrorCode, Ended>> = { kicked: 'removed', room_full: 'full', room_ip_full: 'full', knock_busy: 'full', version: 'outdated' };
 
 const START: RoomState = {
   link: 'connecting', place: 'joining', ended: null, hostHere: false, me: null, owner: false, hostId: null, members: [], blocked: [], playback: null, last: null,
-  finished: false, queue: [], feed: null, pins: null, settings: { waitForAll: true }, waiting: [], lines: [], older: null, reacts: new Map(), knocks: [], bans: [], tables: [], reactions: [], notice: null, unsent: null,
+  finished: false, queue: [], feed: null, pins: null, settings: { waitForAll: true }, waiting: [], lines: [], pictures: new Map(), older: null, reacts: new Map(), knocks: [], bans: [], tables: [], reactions: [], notice: null, unsent: null,
   player: { blocked: false, problem: null, over: false, page: 0, moving: null, shows: null },
 };
 
 const said = (m: ChatMessage): ChatLine => ({
-  kind: 'said', id: m.id, at: m.at, who: m.by, text: m.text, picture: m.image !== undefined && !m.deleted, deleted: m.deleted !== undefined, to: m.to ?? null,
+  kind: 'said', id: m.id, at: m.at, who: m.by, text: m.text, picture: m.deleted ? null : m.image ?? null, deleted: m.deleted ? (personOf(m.deleted.by) === personOf(m.by) ? 'self' : 'host') : false, to: m.to ?? null,
 });
 /** The room's clock is a guess: so many ms before its hour the film may already begin. */
 const EARLY = 2000;
+/** Videos one person puts in the queue this soon after each other are one piece of news (as on the site). */
+const RUN_MS = 3000;
 /** So many seconds may lie between the pin and the news of it. */
 const PIN_NEAR = 15;
 /** The pins of the video that is on. */
@@ -199,7 +207,7 @@ export function createRoomStore(now: () => number, blocks?: RoomBlocks): RoomSto
     const name = <T extends QueueItem | null>(item: T): T => (item?.id === id ? { ...item, title } : item);
     return {
       queue: state.queue.map(name),
-      lines: state.lines.map((l) => (l.kind === 'opened' && l.item === id ? { ...l, title } : l)),
+      lines: state.lines.map((l) => ((l.kind === 'opened' || l.kind === 'queued') && l.item === id ? { ...l, title } : l)),
       playback: state.playback && { ...state.playback, item: name(state.playback.item) },
     };
   }
@@ -214,6 +222,16 @@ export function createRoomStore(now: () => number, blocks?: RoomBlocks): RoomSto
       pins,
       ...withLines(isNew && !hides(one.by) ? [{ kind: 'pin', id: `line-${++count}`, at: now(), who: one.by, item: pins.itemId, second: one.at, note: one.note ?? null }] : []),
     };
+  }
+
+  /** Shorts come and go by the dozen: they are no news. */
+  function queued(change: QueueChange | null): Partial<RoomState> {
+    if (!change || person(change.by) === null || isShortMedia(change.item.media) || hides(change.by)) return {};
+    const { kind: what, by: who, item } = change;
+    const last = state.lines.at(-1);
+    const at = now();
+    if (what === 'add' && last?.kind === 'queued' && last.what === 'add' && last.who.id === who.id && at - last.at < RUN_MS) return { lines: [...state.lines.slice(0, -1), { ...last, at, count: last.count + 1 }] };
+    return withLines([{ kind: 'queued', id: `line-${++count}`, at, who, what, item: item.id, title: item.title, count: 1 }]);
   }
 
   /** The film time is set, moved, taken away, or it is that time. */
@@ -251,11 +269,11 @@ export function createRoomStore(now: () => number, blocks?: RoomBlocks): RoomSto
         const opened = item && item.id !== state.playback?.item?.id && !isShortMedia(item.media);
         return {
           playback: m.state, last: { action: m.action, by: itself ? null : person(m.by) }, finished: m.ended === true,
-          ...withLines(opened ? [{ kind: 'opened', id: `line-${++count}`, at: now(), who: m.action === 'load' ? person(m.by) : null, item: item.id, title: item.title }] : []),
+          ...withLines(opened ? [{ kind: 'opened', id: `line-${++count}`, at: now(), who: m.action === 'load' ? person(m.by) : null, item: item.id, title: item.title, from: m.resumed ?? null }] : []),
         };
       }
       case 'title': return titled(m.itemId, m.title);
-      case 'queue': return { queue: m.queue };
+      case 'queue': return { queue: m.queue, ...queued(m.change) };
       case 'feed': return { feed: m.feed };
       case 'pins': return pinned(m.pins);
       // Only the party lights say who it was.
@@ -265,7 +283,19 @@ export function createRoomStore(now: () => number, blocks?: RoomBlocks): RoomSto
       case 'bans': return { bans: m.bans };
       case 'tables': return { tables: m.tables };
       case 'chat': return state.lines.some((l) => l.id === m.message.id) ? null : withLines([said(m.message)]);
-      case 'chat-deleted': return { lines: state.lines.map((l) => (l.id === m.message.id ? { ...said(m.message), at: l.at } : l)) };
+      case 'chat-image': {
+        // The room is not trusted either: nothing else ever becomes the address of a picture.
+        if (!isStickerId(m.id) || !isChatImageData(m.data)) return null;
+        return { pictures: new Map([...state.pictures, [m.id, m.data] as const].slice(-MAX_CHAT_IMAGES)) };
+      }
+      case 'chat-deleted': {
+        const old = state.lines.find((l) => l.id === m.message.id);
+        if (old?.kind !== 'said') return null;
+        const pictures = new Map(state.pictures);
+        if (old.picture !== null && !state.lines.some((l) => l !== old && l.kind === 'said' && l.picture === old.picture)) pictures.delete(old.picture);
+        // A private one comes back without saying for whom it was.
+        return { pictures, lines: state.lines.map((l) => (l === old ? { ...said(m.message), at: old.at, to: old.to } : l)) };
+      }
       case 'chat-older': {
         const known = new Set(state.lines.map((l) => l.id));
         return { lines: [...m.messages.filter((x) => !known.has(x.id)).map(said), ...state.lines], older: m.more ?? null };
