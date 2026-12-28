@@ -11,10 +11,12 @@
  *   only), then writes whether the room is paused and marked idle and whether "▶ Continue" shows. `past`: the playing
  *   room's place moves 12 hours on (`idle-past`): the room must move on or empty by itself. `fast`: this room pauses
  *   itself 3 s after the last person leaves (for leaving and coming back by hand).
+ * - `room.hold` (card APP16): a pause with a reason (`tea`, `door`, `minute`), `go` (3-2-1 with two or more) or
+ *   `expect` (the next video I choose waits for a friend), as a phone sends them, then what the frame says about it.
  * - `party.lights` (card PARTY1): what the party lights do on this screen; `on` / `off` presses the room's switch first,
  *   where a person finds it (⋯ More, a phone's 😀 sheet).
  */
-import { fitRate, PRESET_RATES, stepRateFor } from '@swm/shared/protocol';
+import { fitRate, HOLD_WHYS, type HoldWhy, PRESET_RATES, stepRateFor } from '@swm/shared/protocol';
 import { debugRoom, labFail } from '../debug-lab.ts';
 
 export function railSpeed(): string {
@@ -67,6 +69,35 @@ export async function roomIdle(arg?: string): Promise<string> {
     idle: !!state?.idle,
     position: state ? Math.round(state.position) : null,
     continue: !!card && card.getClientRects().length > 0,
+  });
+}
+
+export async function roomHold(arg?: string): Promise<string> {
+  const room = debugRoom()?.lab;
+  if (!room) throw labFail({ en: 'not in a room', tr: 'odada değilsin' });
+  const word = arg?.trim() || 'tea';
+  const why = (HOLD_WHYS as readonly string[]).includes(word) ? (word as HoldWhy) : null;
+  if (word === 'expect') {
+    room.hold({ t: 'expect' });
+    return 'the next video chosen in this room waits for a friend (alone in the room, for 30 minutes)';
+  }
+  const before = room.state();
+  if (!before?.item) throw labFail({ en: 'nothing plays in the room', tr: 'odada bir şey oynamıyor' });
+  if (!why && word !== 'go') throw labFail({ en: 'one of: tea, door, minute, go, expect', tr: 'şunlardan biri: tea, door, minute, go, expect' });
+  room.hold(why ? { t: 'hold', why } : { t: 'go' });
+  let state = before;
+  for (let i = 0; i < 30 && (why ? state.hold?.why !== why : state.paused); i++) {
+    await sleep(100);
+    state = room.state() ?? state;
+  }
+  await sleep(200);
+  const card = document.getElementById('frame-idle');
+  return JSON.stringify({
+    paused: state.paused,
+    why: state.hold?.why ?? null,
+    by: state.hold?.by ?? null,
+    says: card && card.getClientRects().length > 0 ? card.innerText.replace(/\s+/g, ' ').trim() : null,
+    counting: document.querySelector('.countdown-n')?.textContent ?? null,
   });
 }
 

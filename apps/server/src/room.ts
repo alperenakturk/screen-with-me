@@ -634,7 +634,7 @@ export class Room extends DurableObject<Env> {
         faces: door ? [] : shown.map((a) => a.avatar ?? null),
         playing: door || !item ? null : (item.title ?? null),
         // APP16: a video stands ready and starts when whoever opens this link is in.
-        ...(!door && this.room.state.hold?.why === 'friend' ? { waits: true } : {}),
+        ...(!door && people.size > 0 && this.waitsForFriend() ? { waits: true } : {}),
       });
     }
     // Yönetici odayı ana sayfadaki listeden çıkardı: kayıt kalkar (boşsa 24 saat sonra silinir).
@@ -1492,7 +1492,7 @@ export class Room extends DurableObject<Env> {
         await this.songOp(ws, me, message.id, message.op);
         return;
       case 'hold':
-        await this.apply(ws, me, { t: 'hold', why: message.why, by: me.name });
+        await this.apply(ws, me, { t: 'hold', why: message.why, by: me.name, ...(me.pk ? { pk: me.pk } : {}) });
         return;
       case 'go': {
         const item = this.room.state.item;
@@ -3018,7 +3018,8 @@ export class Room extends DurableObject<Env> {
       }
       await this.ctx.storage.put('history', this.history);
     }
-    await this.countdown(now, resumed !== undefined);
+    // APP16: only a video somebody chooses waits for a friend, not the next one of a list.
+    await this.countdown(now, resumed !== undefined, action.t === 'load' || action.t === 'enqueue' ? me : null);
     await this.ctx.storage.put('room', this.room);
     await this.saveStats();
     if (update.queueChanged) {
@@ -3184,7 +3185,7 @@ export class Room extends DurableObject<Env> {
    * TikTok / film pages / the sync test (`countdownMedia`), a video that resumes where it was left, or when the host
    * turned it off. Each item gets it once (`counted`).
    */
-  private async countdown(now: number, resumed: boolean): Promise<void> {
+  private async countdown(now: number, resumed: boolean, chooser: Member | null): Promise<void> {
     const state = this.room.state;
     const item = state.item;
     if (!item || state.paused || item.id === this.counted) return;
@@ -3203,8 +3204,8 @@ export class Room extends DurableObject<Env> {
     // it is still loading (which used to make it seek ahead and load twice).
     if (people.size < 2) {
       // Card APP16: my friend is on the way: the video stands at its start until they are in (`settleHold`).
-      if (this.settings.countdown !== false && (this.expecting ?? 0) > now) {
-        this.room = { ...this.room, state: { ...state, paused: true, position: 0, updatedAt: now, hold: { why: 'friend', by: item.by } } };
+      if (chooser && this.settings.countdown !== false && this.settings.startsAt === undefined && (this.expecting ?? 0) > now) {
+        this.room = { ...this.room, state: { ...state, paused: true, position: 0, updatedAt: now, hold: { why: 'friend', by: chooser.name, ...(chooser.pk ? { pk: chooser.pk } : {}) } } };
         return;
       }
       this.room = { ...this.room, state: { ...state, position: Math.max(0, expectedPosition(state, now)), updatedAt: now + START_LEAD_MS } };
@@ -3599,6 +3600,11 @@ export class Room extends DurableObject<Env> {
     return new Set(this.present().filter((a) => !a.tv).map((a) => keyOf(a))).size;
   }
 
+  /** Card APP16: a video stands ready for the friend. A film time set since then counts more: the room starts at that time. */
+  private waitsForFriend(): boolean {
+    return this.room.state.hold?.why === 'friend' && this.settings.startsAt === undefined;
+  }
+
   private async setExpecting(until: number | null): Promise<void> {
     if (this.expecting === until) return;
     this.expecting = until;
@@ -3618,17 +3624,19 @@ export class Room extends DurableObject<Env> {
     const hold = state.hold;
     if (together) await this.setExpecting(null);
     if (!hold || !state.paused || !state.item) return;
-    if (hold.why === 'friend' && together) {
+    if (this.waitsForFriend() && together) {
       this.statsTick();
-      this.lead = { itemId: state.item.id, primed: new Set(), margin: COUNTDOWN_MS };
-      this.room = { ...this.room, state: { ...noIdle(state), paused: false, updatedAt: now + FRIEND_LEAD_MS } };
+      // With the 3-2-1 switched off there is only a moment to load.
+      const counts = this.settings.countdown !== false;
+      this.lead = { itemId: state.item.id, primed: new Set(), ...(counts ? { margin: COUNTDOWN_MS } : {}) };
+      this.room = { ...this.room, state: { ...noIdle(state), paused: false, updatedAt: now + (counts ? FRIEND_LEAD_MS : START_LEAD_MS) } };
       await this.ctx.storage.put('room', this.room);
       this.broadcast({ t: 'state', state: this.room.state, action: 'play', by: SYSTEM }, joining);
       await this.scheduleAlarm();
       return;
     }
     // Nobody is coming any more, or whoever said "one minute" never came back: an ordinary pause.
-    const over = hold.why === 'friend' ? (this.expecting ?? 0) < now : !together && now - state.updatedAt > HOLD_STALE_MS;
+    const over = hold.why === 'friend' ? !this.waitsForFriend() || (this.expecting ?? 0) < now : !together && now - state.updatedAt > HOLD_STALE_MS;
     if (!over) return;
     this.room = { ...this.room, state: noHold(state) };
     await this.ctx.storage.put('room', this.room);

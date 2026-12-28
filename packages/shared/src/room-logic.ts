@@ -29,7 +29,7 @@ export type RoomAction =
   /** Bir öncekine dön: `item` sunucunun hatırladığı son oynayan; şu an oynayan sıranın başına girer. */
   | { t: 'prev'; from: string; item: QueueItem }
   /** Card APP16: a pause with a reason; `by` is the name the server knows. */
-  | { t: 'hold'; why: HoldWhy; by: string }
+  | { t: 'hold'; why: HoldWhy; by: string; pk?: string }
   /** Card APP16: on from the same second, `lead` ms from now for everybody (the "3-2-1"). */
   | { t: 'go'; lead: number }
   /** Döngü: biten video başa sarıp yeniden oynar. */
@@ -234,7 +234,7 @@ export function applyRoomAction(data: RoomData, action: RoomAction, now: number)
     case 'hold':
       if (state.item === null) return unchanged(data);
       return {
-        ...unchanged({ state: { ...state, paused: true, position: state.paused ? state.position : waitPausePosition(state, now), updatedAt: now, hold: { why: action.why, by: action.by } }, queue }),
+        ...unchanged({ state: { ...state, paused: true, position: state.paused ? state.position : waitPausePosition(state, now), updatedAt: now, hold: { why: action.why, by: action.by, ...(action.pk ? { pk: action.pk } : {}) } }, queue }),
         stateAction: 'pause',
       };
 

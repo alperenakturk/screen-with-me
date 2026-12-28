@@ -123,6 +123,61 @@ const minute = async () => {
   }
 };
 
-await Promise.all([waiting(), nobody(), invitesAway(), minute()]);
+// A film time is set after the invitation: the friend who comes early waits with us, nothing starts by itself before it.
+const filmTime = async () => {
+  const room = newRoom();
+  const alex = await client(room, 'Alex');
+  alex.send({ t: 'expect' });
+  alex.send({ t: 'load', media: video('M7lc1UVf-VE') });
+  await alex.state((s) => s.hold, 'held');
+  alex.send({ t: 'settings', startsAt: Date.now() + 3_600_000 });
+  await alex.wait((m) => m.t === 'settings' && m.settings.startsAt, 'film time');
+  const sam = await client(room, 'Sam');
+  ok(sam.welcome.state.paused && !sam.welcome.state.hold, 'A film time counts more than "when you are in": the room stands still until then');
+};
+
+// Only a video somebody chooses waits; what follows by itself in a list does not.
+const list = async () => {
+  const room = newRoom();
+  const alex = await client(room, 'Alex');
+  alex.send({ t: 'load', media: video('M7lc1UVf-VE') });
+  const first = await alex.state((s) => s.item, 'first');
+  alex.send({ t: 'enqueue', media: video('aqz-KE-bpKQ') });
+  await alex.wait((m) => m.t === 'queue' && m.queue.length === 1, 'queued');
+  alex.send({ t: 'expect' });
+  alex.send({ t: 'next', from: first.state.item.id, end: true });
+  const next = await alex.state((s) => s.item?.media.id === 'aqz-KE-bpKQ', 'next');
+  ok(!next.state.paused && !next.state.hold, 'What follows by itself in a list does not wait');
+};
+
+// Nobody's player says that it has loaded, and the countdown is switched off: the friend holds nobody up.
+const slow = async () => {
+  const room = newRoom();
+  const alex = await client(room, 'Alex');
+  alex.send({ t: 'expect' });
+  alex.send({ t: 'load', media: video('M7lc1UVf-VE') });
+  await alex.state((s) => s.hold, 'held');
+  alex.send({ t: 'settings', countdown: false });
+  await alex.wait((m) => m.t === 'settings' && m.settings.countdown === false, 'no countdown');
+  const sam = await client(room, 'Sam');
+  const left = ahead(sam.welcome.state);
+  ok(!sam.welcome.state.paused && left > 1000 && left < 3200, `Without a countdown the friend gets a moment to load, no more (${left} ms)`);
+};
+
+const gone = async () => {
+  const room = newRoom();
+  const alex = await client(room, 'Alex');
+  alex.send({ t: 'expect' });
+  alex.send({ t: 'load', media: video('M7lc1UVf-VE') });
+  const held = await alex.state((s) => s.hold, 'held');
+  const me = alex.welcome.members.find((m) => m.id === alex.welcome.you);
+  ok(held.state.hold.pk !== undefined && held.state.hold.pk === me.pk, 'The reason carries the person, not only a name (two people can have the same)');
+  alex.ws.close();
+  await sleep(400);
+  const info = await (await fetch(`${http}/api/rooms/${room}/info`)).json();
+  ok(info.waits === undefined, 'Nobody is there any more: the preview does not promise that the video starts');
+};
+
+await Promise.all([waiting(), nobody(), invitesAway(), minute(), filmTime(), list(), slow(), gone()]);
 for (const ws of all) ws.close();
 setTimeout(() => process.exit(0), 100);

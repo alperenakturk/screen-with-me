@@ -199,7 +199,8 @@ export async function createYouTubePlayer(
           if (destroyed || priming || (current !== YT.PlayerState.UNSTARTED && current !== YT.PlayerState.CUED)) return done();
           const muted = player.isMuted();
           priming = {
-            at: player.getCurrentTime(),
+            // Just put in place (`place`): YouTube still tells the old time for a moment.
+            at: standsAt ?? player.getCurrentTime(),
             muted,
             done,
             timer: setTimeout(() => endPrime(true), PRIME_MAX_MS),

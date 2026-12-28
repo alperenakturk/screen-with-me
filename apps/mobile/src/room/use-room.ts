@@ -103,15 +103,16 @@ export function useToast(): [string | null, (words: string) => void] {
 /** 3-2-1 on the room's clock, drawn anew only when it changes. */
 export function useCount(session: RoomSession, state: RoomState): Count | null {
   const { playback, members } = state;
-  const [, look] = useState(0);
+  const [looks, look] = useState(0);
   const roomNow = () => Date.now() + session.facts().offset;
-  const count = countOf(playback, members, roomNow());
+  const count = state.settings.countdown === false ? null : countOf(playback, members, roomNow());
   useEffect(() => {
     const wait = count === null ? null : nextLook(playback, roomNow());
     if (wait === null) return;
     const timer = setTimeout(() => look((n) => n + 1), wait + 5);
     return () => clearTimeout(timer);
-  }, [session, playback, count]);
+    // `looks` too: the room's clock can move between two looks (the first pings), and then nothing has changed yet.
+  }, [session, playback, count, looks]);
   return count;
 }
 

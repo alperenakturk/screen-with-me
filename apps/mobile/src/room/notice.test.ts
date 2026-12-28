@@ -29,8 +29,18 @@ describe('what is said above the chat', () => {
     const held = (why: string, over: Partial<RoomState> = {}) => room({ playback: playback({ hold: { why, by: 'Sam' } } as Partial<PlaybackState>), last: { action: 'pause', by: sam }, ...over });
     expect(noticeOf(held('tea'), false)).toEqual({ kind: 'held', why: 'tea', by: sam, name: 'Sam', mine: true });
     // Whoever said it has left: the name is still known.
-    expect(noticeOf(held('door', { last: null }), false)).toEqual({ kind: 'held', why: 'door', by: null, name: 'Sam', mine: true });
+    expect(noticeOf(held('door', { last: null, members: [] }), false)).toEqual({ kind: 'held', why: 'door', by: null, name: 'Sam', mine: true });
     expect(noticeOf(held('friend', { last: null }), false)).toEqual({ kind: 'friend', mine: true });
+  });
+
+  it('knows who said it after a new line, and two people with the same name', () => {
+    const me: Member = { id: 'm', name: 'Alex', avatar: 'chef', pk: 'p1' };
+    const other: Member = { id: 'o', name: 'Alex', avatar: 'chef', pk: 'p2' };
+    const held = (pk: string, over: Partial<RoomState> = {}) => noticeOf(room({ members: [other, me], playback: playback({ hold: { why: 'tea', by: 'Alex', pk } }), last: null, ...over }), false);
+    expect(held('p1')).toMatchObject({ kind: 'held', by: me });
+    expect(held('p2')).toMatchObject({ kind: 'held', by: other });
+    // Somebody else touched the paused video since: the reason is still mine.
+    expect(held('p1', { last: { action: 'pause', by: other } })).toMatchObject({ by: me });
   });
 
   it('3-2-1 comes before everything but the lost line and the door', () => {

@@ -1731,6 +1731,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       for (let i = 0; i < count; i++) connection.send({ t: 'ping', c: Date.now() });
     },
     labOp: (op) => void connection.send({ t: 'lab', op }),
+    hold: (message) => void connection.send(message),
     socketUrl: () => `${location.origin.replace(/^http/, 'ws')}/api/rooms/${encodeURIComponent(roomId)}/ws`,
     restart: () => connection.reconnect(),
     latency: (ms) => connection.labLatency(ms),
@@ -1957,6 +1958,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         chat.set(message.chat, message.chatMore);
         lastBy = null;
         void applyState(message.state);
+        countAlong();
         pins.set(message.pins ?? null);
         // Özel emojiler welcome'dan sonra tek tek gelir. Nothing of mine is uploaded automatically (security review 1).
         reactions.clearStickers();
@@ -2074,6 +2076,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       case 'members':
         ownerAway = message.ownerAway === true;
         setMembers(message.members, message.hostId, true);
+        countAlong();
         games.membersChanged();
         renderRateButton();
         // RC4: the host changed (left, handed over): ✨ shows or asks.
@@ -2453,11 +2456,17 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   });
   /** ROOM-IDLE: "▶ Continue" over the room's own idle pause, where my frame shows the video (ui/idle-card.ts, lazy). */
   let idleShown = false;
+  /** Card APP16: I gave the reason for this pause (by person: two people can have the same name). */
+  function holdIsMine(): boolean {
+    const mine = members.find((m) => m.id === myId);
+    const hold = roomState?.hold;
+    return !!hold && !!mine && (hold.pk ? hold.pk === mine.pk : hold.by === mine.name);
+  }
   function idleCard(): void {
     // Read again once the chunk is in: the room may have moved on meanwhile (no card left over a playing room).
     const on = () => (!!roomState?.idle || !!roomState?.hold) && roomState.paused && !!roomState.item && roomState.item.media.kind !== 'page' && !away && !isShell;
     // A guest in a host-only room gets the note without the button (their play would be refused).
-    if (on() || idleShown) void loadChunk(() => import('./ui/idle-card.ts')).then((m) => m?.show($('.player-wrap'), (idleShown = on()), roomSettings.hostOnly && !amHost() ? null : () => send(roomState!.hold ? { t: 'go' } : { t: 'play', position: roomState!.position, at: clock.now() }), roomState?.hold, roomState?.hold?.by === members.find((m) => m.id === myId)?.name));
+    if (on() || idleShown) void loadChunk(() => import('./ui/idle-card.ts')).then((m) => m?.show($('.player-wrap'), (idleShown = on()), roomSettings.hostOnly && !amHost() ? null : () => send(roomState!.hold ? { t: 'go' } : { t: 'play', position: roomState!.position, at: clock.now() }), roomState?.hold, holdIsMine()));
   }
   function renderFrame(): void {
     idleCard();
@@ -4786,8 +4795,12 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     // Card SH1 (2): a Short's short lead-in is silent (nothing of ours over the YouTube player); only a countdown
     // video shows the numbers.
     // Card VS1: alone the hold is a silent lead-in (my player loads), not a "3-2-1".
-    const people = members.filter((m) => !m.tv && !m.away).length;
-    runCountdown(() => (state.paused || !state.item || !countdownMedia(state.item.media) || people < 2 ? 0 : state.updatedAt - clock.now()));
+    const people = () => members.filter((m) => !m.tv && !m.away).length;
+    runCountdown(() => (state.paused || !state.item || !countdownMedia(state.item.media) || roomSettings.countdown === false || people() < 2 ? 0 : state.updatedAt - clock.now()));
+  }
+  /** Card APP16: somebody came in or back while the room is about to start: whoever learns of the start or of them only now counts too. */
+  function countAlong(): void {
+    if (roomState && !countdownEl && roomState.updatedAt > clock.now() && ['video', 'none'].includes(frameOwner.current())) showCountdown(roomState);
   }
   /** The 3-2-1 over the video's place until `left()` (ms) reaches 0; shown over the video's place. */
   function runCountdown(left: () => number): void {

@@ -1,4 +1,4 @@
-import type { HoldWhy } from '@swm/shared/protocol';
+import type { HoldWhy, Member } from '@swm/shared/protocol';
 import type { RoomState } from '../core/room-store.ts';
 import type { Count } from './count.ts';
 
@@ -24,7 +24,7 @@ export type Notice =
 
 /** `lost`: the line has been gone for longer than a moment. */
 export function noticeOf(state: RoomState, lost: boolean, count: Count | null = null): Notice | null {
-  const { playback, player, last, hostId, me, settings } = state;
+  const { playback, player, last, hostId, me, settings, members } = state;
   if (lost) return { kind: 'lost' };
   const knock = state.knocks[0];
   if (knock) return { kind: 'door', id: knock.id, name: knock.name, more: state.knocks.length - 1 };
@@ -38,7 +38,12 @@ export function noticeOf(state: RoomState, lost: boolean, count: Count | null = 
   if (!playback.paused || state.waiting.length > 0 || player.problem) return null;
   const by = last?.action === 'pause' ? last.by : null;
   const { hold } = playback;
-  if (hold && hold.why !== 'friend') return { kind: 'held', why: hold.why, by, name: hold.by, mine };
+  if (hold && hold.why !== 'friend') {
+    // By person, not by who paused last: after a new line that is not known any more, and a name can repeat.
+    const same = (m: Member) => (hold.pk ? m.pk === hold.pk : m.name === hold.by);
+    const who = members.find((m) => m.id === me && same(m)) ?? members.find(same) ?? null;
+    return { kind: 'held', why: hold.why, by: who, name: hold.by, mine };
+  }
   if (film !== undefined) return { kind: 'film', at: film, mine };
   if (hold) return { kind: 'friend', mine };
   return { kind: 'paused', by, mine, own: mine && by !== null && by.id === me };
