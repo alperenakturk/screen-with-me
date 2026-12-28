@@ -3,15 +3,19 @@ import type { SearchError, SearchResult } from '@swm/shared/youtube-search';
 import * as Clipboard from 'expo-clipboard';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Image, Linking, Pressable, StyleSheet, View } from 'react-native';
-import { checkVideo } from '../../core/link-check.ts';
+import { checkFilm, checkVideo } from '../../core/link-check.ts';
 import { readLink, tidyLink, youtubePage, type Found } from '../../core/links.ts';
+import { films, playableOf, whereFrom } from '../../core/playable.ts';
 import { fits } from '../../core/pour.ts';
 import { browse, canBrowse } from '../../native.ts';
 import { isOff, ORIGIN, site } from '../../phone.ts';
+import type { Film } from '../../player/film-page.ts';
 import { getLanguage, t, type TextKey } from '../../texts/index.ts';
 import { Button, Round } from '../../ui/button.tsx';
 import { FaceRow } from '../../ui/face.tsx';
 import { Field, type Input } from '../../ui/field.tsx';
+import { Icon } from '../../ui/icon.tsx';
+import { useKeyboard } from '../../ui/keyboard.ts';
 import { Sheet } from '../../ui/sheet.tsx';
 import { color } from '../../ui/theme.ts';
 import { Words } from '../../ui/words.tsx';
@@ -23,7 +27,10 @@ import { cameWords, mayOf, timeWords } from '../words.ts';
 import { AddTabs } from './add-tabs.tsx';
 import type { SheetPart } from './types.ts';
 
-interface Choice { id: string; short: boolean; title: string | null }
+/** `film`: it is not YouTube's; `picture` is Vimeo's own small one of it. */
+interface Choice { id: string; short: boolean; title: string | null; film?: Film; picture?: string }
+const choiceOf = (found: Found | null | undefined): Choice | null => (found?.kind === 'video' ? { id: found.id, short: found.short, title: null }
+  : found?.kind === 'film' ? { id: playableOf(found.media)!.name, short: false, title: found.title, film: found.media } : null);
 /** `all`: they came together (a playlist, several links) and can go in together; so many of the links the app cannot play. */
 interface Results { words: string; short: boolean; items: readonly SearchResult[]; next: string | null; all?: { skipped: number } }
 
@@ -44,8 +51,10 @@ export function Find({ session, state, place, whole, floating, safe, start, stil
   const [results, setResults] = useState<Results | null>(null);
   const [busy, setBusy] = useState(false);
   const [why, setWhy] = useState<TextKey | null>(sent?.kind === 'room' ? 'find.room' : sent?.kind === 'other' ? 'find.other' : null);
-  const [choice, setChoice] = useState<Choice | null>(sent?.kind === 'video' ? { id: sent.id, short: sent.short, title: null } : null);
-  /** The video of a link that its owner allows on YouTube only. */
+  const [choice, setChoice] = useState<Choice | null>(() => choiceOf(sent));
+  /** Whose video the last link was. */
+  const [from, setFrom] = useState('YouTube');
+  /** The video of a link that its owner allows at the service itself only. */
   const [locked, setLocked] = useState<string | null>(null);
   const field = useRef<Input>(null);
   /** Only the newest question's answer counts, and none after the sheet is closed. */
@@ -54,17 +63,19 @@ export function Find({ session, state, place, whole, floating, safe, start, stil
   const [first] = useState(sent);
   /** The video of a link, as long as nobody knows its title. */
   const unnamed = results === null && choice?.title === null ? choice.id : null;
+  const film = unnamed === null ? undefined : choice?.film;
   useEffect(() => {
     if (unnamed === null) return;
     let asked = true;
-    void checkVideo(unnamed, (address) => fetch(address)).then((answer) => {
+    void (film ? checkFilm(film, (address) => fetch(address)) : checkVideo(unnamed, (address) => fetch(address))).then((answer) => {
       if (!asked) return;
-      if (answer.kind === 'there') setChoice((now) => (now?.id === unnamed ? { ...now, title: answer.title } : now));
+      setFrom(film ? whereFrom(film) : 'YouTube');
+      if (answer.kind === 'there') setChoice((now) => (now?.id === unnamed ? { ...now, title: answer.title, ...(film && answer.picture ? { picture: answer.picture } : {}) } : now));
       if (answer.kind === 'locked') setLocked(unnamed);
       if (answer.kind === 'gone') { setChoice(null); setWhy('find.gone'); }
     });
     return () => { asked = false; };
-  }, [unnamed]);
+  }, [unnamed, film]);
   useEffect(() => { if (first?.kind === 'many' || first?.kind === 'list') void together(first); }, [first]);
 
   async function search(words: string, shorts: boolean, more?: Results) {
@@ -108,8 +119,9 @@ export function Find({ session, state, place, whole, floating, safe, start, stil
     turn.current++;
     setBusy(false);
     setResults(null);
-    setChoice(found.kind === 'video' ? { id: found.id, short: found.short, title: null } : null);
-    setWhy(found.kind === 'video' ? null : found.kind === 'room' ? 'find.room' : 'find.other');
+    const linkedTo = choiceOf(found);
+    setChoice(linkedTo);
+    setWhy(linkedTo ? null : found.kind === 'room' ? 'find.room' : 'find.other');
   }
   async function paste() {
     const copied = await Clipboard.getStringAsync().catch(() => '');
@@ -123,10 +135,12 @@ export function Find({ session, state, place, whole, floating, safe, start, stil
     setShort(shorts);
     if (results && !results.all && results.short !== shorts) void search(results.words, shorts);
   };
-  const media = ({ id, short: s }: Choice): Media => ({ kind: 'youtube', id, ...(s ? { short: true } : {}) });
+  const media = ({ id, short: s, film: other }: Choice): Media => other ?? { kind: 'youtube', id, ...(s ? { short: true } : {}) };
   const send = (t_: 'load' | 'enqueue') => {
     if (!choice) return;
-    if (!session.send({ t: t_, media: media(choice), ...(choice.title ? { title: choice.title } : {}) })) return onSay(t('no.other'));
+    // Whoever puts a file on has just read where it comes from. Its title the room makes from its name.
+    films.yes(media(choice));
+    if (!session.send({ t: t_, media: media(choice), ...(choice.title && choice.film?.kind !== 'html5' ? { title: choice.title } : {}) })) return onSay(t('no.other'));
     if (t_ === 'load') return onClose();
     onSay(t('find.added'));
     setChoice(null);
@@ -165,6 +179,8 @@ export function Find({ session, state, place, whole, floating, safe, start, stil
     const show = setTimeout(() => list.current?.scrollToOffset({ offset: Math.max(0, head.current - 12) }), 260);
     return () => clearTimeout(show);
   }, [low, found]);
+  /** Both would not fit over the keyboard under a video: whoever changes the link gets the buttons back with it. */
+  const hides = useKeyboard() > 0 && !whole && results === null;
   const tabs = <AddTabs now="find" both={may.steer || state.both !== null} whole={whole} onOpen={onOpen} />;
   const columns = place.w >= 560 ? 4 : 2;
   const gap = 14;
@@ -227,13 +243,15 @@ export function Find({ session, state, place, whole, floating, safe, start, stil
             {may.queue && <Button small look={may.steer ? 'outline' : 'gold'} label={t('find.all.queue')} disabled={room('enqueue') === 0} onPress={() => sendAll('enqueue')} style={styles.grow} />}
           </View>
         </>
-      ) : choice && (
+      ) : choice && !hides && (
         <>
           <View style={styles.chosen}>
-            <FaceRow people={people.slice(0, 3)} size={34} edge={color.raise} />
+            {!low && <FaceRow people={people.slice(0, 3)} size={34} edge={color.raise} />}
             <View style={styles.grow}>
               <Words kind="smallStrong" lines={1} live>{choice.title ?? t('find.link')}</Words>
-              {locked === choice.id ? <Words kind="small" tone="soft" lines={3} live>{t('find.locked')}</Words> : <Words kind="small" tone="soft" lines={1}>{forWords(people.length)}</Words>}
+              {locked === choice.id ? <Words kind="small" tone="soft" lines={3} live>{t('find.locked', { site: from })}</Words>
+                : choice.film?.kind === 'html5' ? <Words kind="small" tone="soft" max={1.3} lines={4}>{t('find.film.from', { site: whereFrom(choice.film) })}</Words>
+                  : <Words kind="small" tone="soft" lines={1}>{forWords(people.length)}</Words>}
             </View>
           </View>
           <View style={styles.row}>
@@ -279,12 +297,22 @@ export function Find({ session, state, place, whole, floating, safe, start, stil
         )}
         ListHeaderComponent={low || why || linked || keep !== null || results?.all?.skipped ? (
           <View onLayout={({ nativeEvent: { layout } }) => { head.current = layout.height; }} style={styles.head}>
-            {low && <View style={styles.tabs}>{tabs}</View>}
+            {/* With a link chosen there is room for one of them. */}
+            {low && !linked && <View style={styles.tabs}>{tabs}</View>}
             {low && top}
             {keep !== null && !why && <Button small look={whole ? 'raise' : 'night'} icon="again" label={t('find.keep')} say={t('find.keep.say', { words: keep })} onPress={() => keepComing(keep)} style={styles.start} />}
             {why
-              ? <Words tone="soft" live>{t(why)}</Words>
-              : results?.all?.skipped ? <Words kind="small" tone="soft" live>{t(results.all.skipped === 1 ? 'find.skipped.one' : 'find.skipped', { n: results.all.skipped })}</Words> : linked && <Image source={{ uri: thumbnail(choice.id) }} style={[styles.picture, styles.linked, linkPicture(wide, low || space === null ? null : space - 28)]} fadeDuration={0} />}
+              ? <Words tone="soft" live>{t(why, { site: from })}</Words>
+              : results?.all?.skipped ? <Words kind="small" tone="soft" live>{t(results.all.skipped === 1 ? 'find.skipped.one' : 'find.skipped', { n: results.all.skipped })}</Words> : linked && (
+                <View style={[styles.picture, styles.linked, linkPicture(wide, low || space === null ? null : space - 28)]}>
+                  {choice.film && !choice.picture ? (
+                    <View style={styles.film}>
+                      <Icon name="video" size={44} tint={color.gold} />
+                      {choice.film.kind === 'vimeo' && <Words kind="smallStrong" max={1.4}>Vimeo</Words>}
+                    </View>
+                  ) : <Image source={{ uri: choice.picture ?? thumbnail(choice.id) }} resizeMode="contain" style={StyleSheet.absoluteFill} fadeDuration={0} />}
+                </View>
+              )}
           </View>
         ) : undefined}
         ListFooterComponent={busy
@@ -355,6 +383,7 @@ const styles = StyleSheet.create({
   busy: { marginTop: 24 },
   picture: { borderRadius: 16, overflow: 'hidden', backgroundColor: color.night },
   linked: { alignSelf: 'center' },
+  film: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10, paddingHorizontal: 14 },
   ideas: { gap: 22, paddingTop: 6 },
   idea: { gap: 12 },
   ring: { ...StyleSheet.absoluteFill, borderWidth: 4, borderColor: color.gold, borderRadius: 16 },

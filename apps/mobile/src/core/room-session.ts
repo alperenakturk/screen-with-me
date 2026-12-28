@@ -8,6 +8,8 @@ import { SyncEngine } from '@swm/shared/sync-engine';
 import { createBridge, type Bridge, type PlayerView } from '../player/bridge.ts';
 import type { PlayerMessage } from '../player/messages.ts';
 import type { RoomBlocks } from './blocks.ts';
+import type { Film } from '../player/film-page.ts';
+import { pageName, playableOf } from './playable.ts';
 import { pour, type Pourable } from './pour.ts';
 import { createRoomStore, type RoomStore, type Way } from './room-store.ts';
 import { createFeedRunner, type Feed, type FeedOptions } from './shorts-feed.ts';
@@ -54,9 +56,9 @@ export interface RoomSession {
   /** The same for a shared screen. */
   live: RoomLive | null;
   send(message: ClientMessage): boolean;
-  /** The video to put up first and its second; later ones the session asks for itself. `null`: nothing YouTube can play. */
-  first(): { videoId: string; start: number } | null;
-  /** YouTube's page is on the screen with this video (`null`: it is gone). */
+  /** The video to put up first and its second; later ones the session asks for itself, as long as the same page can show them. `film`: it is not YouTube's. `null`: nothing this phone can play. */
+  first(): { videoId: string; start: number; film: Film | null } | null;
+  /** The player's page is on the screen with this video (`null`: it is gone). */
   view(view: PlayerView, videoId: string, start: number): void;
   view(view: null): void;
   message(message: PlayerMessage): void;
@@ -133,7 +135,8 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
   let chooser: ReturnType<typeof setTimeout> | undefined;
   const rest = () => { if (hidden && !gone && !busyHere()) line.close(AWAY_CLOSE_CODE); };
   let { create } = options;
-  let page = false;
+  /** Which page is on the screen (playable.ts). */
+  let page: string | null = null;
   let voted: ReadonlySet<string> = new Set();
   let reactedAt = -Infinity;
   /** Lists still on their way into the queue. */
@@ -201,7 +204,8 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
 
   function first() {
     const { playback } = store.get();
-    return playback?.item?.media.kind === 'youtube' ? { videoId: playback.item.media.id, start: at(playback) } : null;
+    const video = playableOf(playback?.item?.media);
+    return video && { videoId: video.name, start: at(playback!), film: video.film };
   }
 
   /** Whoever's player gets there first asks for the next one; nobody did anything then. */
@@ -215,7 +219,8 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
   function settle() {
     const { playback, player } = store.get();
     const video = first();
-    if (!page || hidden || gone || !video || player.problem || stands) return detach();
+    // A film the page here cannot show gets a page of its own; the screen puts it up.
+    if (page === null || hidden || gone || !video || player.problem || stands || pageName(video.videoId) !== page) return detach();
     if (playback!.item!.id !== shown) {
       detach();
       shown = playback!.item!.id;
@@ -270,7 +275,7 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
   /** Another page in the place of a broken one, without a word: `first` says where it begins. */
   function newPage() {
     broken = false;
-    page = false;
+    page = null;
     ready = false;
     shown = null;
     detach();
@@ -399,7 +404,7 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
     },
     first,
     view(next: PlayerView | null, videoId: string = '', start: number = 0) {
-      page = next !== null;
+      page = next && pageName(videoId);
       ready = false;
       detach();
       store.player({ shows: null });

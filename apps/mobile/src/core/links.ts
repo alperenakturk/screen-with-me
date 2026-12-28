@@ -1,6 +1,8 @@
 import { parseMediaInput, parseMediaList, parsePlaylist, sharedLink } from '@swm/shared/media';
 import type { Media } from '@swm/shared/protocol';
 import { cleanText, ROOM_ID_PATTERN } from '@swm/shared/protocol';
+import type { Film } from '../player/film-page.ts';
+import { playableOf, watchPage } from './playable.ts';
 
 export interface Video { id: string; short: boolean }
 
@@ -8,6 +10,8 @@ export interface Video { id: string; short: boolean }
 export type Found =
   | { kind: 'room'; id: string }
   | { kind: 'video'; id: string; short: boolean }
+  /** One the app plays although it is not YouTube's. A file's name is its title. */
+  | { kind: 'film'; media: Film; title: string | null }
   | { kind: 'many'; videos: Video[]; skipped: number }
   | { kind: 'list'; id: string }
   | { kind: 'other' }
@@ -18,7 +22,15 @@ const WORDS_MAX = 100;
 export const inviteLink = (origin: string, roomId: string): string => `${origin}/r/${roomId}`;
 
 /** What a field shows of it: a video's short address, not the words around it or the marks YouTube hangs on its addresses. */
-export const tidyLink = (text: string, found: Found): string => (found.kind !== 'video' ? text.trim() : found.short ? `https://youtube.com/shorts/${found.id}` : `https://youtu.be/${found.id}`);
+export function tidyLink(text: string, found: Found): string {
+  if (found.kind === 'film') return found.media.kind === 'html5' ? found.media.url : watchPage(found.media)!;
+  return found.kind !== 'video' ? text.trim() : found.short ? `https://youtube.com/shorts/${found.id}` : `https://youtu.be/${found.id}`;
+}
+
+function fileName(url: string): string {
+  const name = new URL(url).pathname.split('/').pop() ?? '';
+  try { return cleanText(decodeURIComponent(name), WORDS_MAX); } catch { return name.slice(0, WORDS_MAX); }
+}
 
 /** The address in a text: with `https://` anywhere in it, or the whole text without it ("youtu.be/…"). */
 function addressIn(text: string): URL | null {
@@ -58,8 +70,11 @@ export function readLink(text: string, origin: string): Found | null {
     }
     const list = parsePlaylist(url.href);
     if (list) return { kind: 'list', id: list };
-    const video = videoOf(parseMediaInput(url.href));
-    return video ? { kind: 'video', ...video } : { kind: 'other' };
+    const media = parseMediaInput(url.href);
+    const video = videoOf(media);
+    if (video) return { kind: 'video', ...video };
+    const film = playableOf(media)?.film;
+    return film ? { kind: 'film', media: film, title: film.kind === 'html5' ? fileName(film.url) : null } : { kind: 'other' };
   }
   const words = cleanText(text, WORDS_MAX);
   return words ? { kind: 'words', text: words } : null;

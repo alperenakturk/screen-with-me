@@ -1,6 +1,6 @@
 import type { QueueItem } from '@swm/shared/protocol';
 import type { ReactNode } from 'react';
-import { Image, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { FadeIn, makeMutable, useAnimatedStyle, useReducedMotion, withTiming, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -11,7 +11,7 @@ import { Icon } from '../../ui/icon.tsx';
 import { color } from '../../ui/theme.ts';
 import { Words } from '../../ui/words.tsx';
 import { placeOf, shiftOf } from '../order.ts';
-import { pictureOf } from '../pictures.ts';
+import { Still } from '../still.tsx';
 
 export const ROW_GAP = 8;
 const SLIDE_MS = 160;
@@ -53,7 +53,6 @@ export function QueueRow({ item, index, last, mine, by, open, haul, onPlay, onVo
   const calm = useReducedMotion();
   const title = item.title ?? t('queue.untitled');
   const votes = item.votes ?? 0;
-  const picture = pictureOf(item.media);
   const { from, dy, to, heights } = haul;
 
   const drag = Gesture.Pan().activeOffsetY([-5, 5]).failOffsetX([-24, 24])
@@ -89,7 +88,7 @@ export function QueueRow({ item, index, last, mine, by, open, haul, onPlay, onVo
           onPress={() => onPlay?.()}
           style={({ pressed }) => [styles.video, pressed && styles.pressed]}
         >
-          <View style={styles.picture}>{picture && <Image source={{ uri: picture }} style={StyleSheet.absoluteFill} fadeDuration={0} />}</View>
+          <Still media={item.media} style={styles.picture} />
           <View style={styles.words}>
             <Words kind="smallStrong" lines={2} max={1.4}>{title}</Words>
             <Words kind="smallest" tone="soft" lines={1} max={1.4}>{by}</Words>

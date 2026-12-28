@@ -24,6 +24,15 @@ describe('messages from the player\'s page', () => {
     for (const video of ['../evil', 5, undefined]) expect(gate.read(text({ t: 'opens', video }), ORIGIN)).toBeNull();
   });
 
+  it('a page with one film says nothing about which: that is known here', () => {
+    const one = createMessageGate({ key: KEY, origin: ORIGIN, now: () => clock, film: 'https://films.example/a.mp4' });
+    const { video: _, ...bare } = state;
+    expect(one.read(text(bare), ORIGIN)).toEqual({ ...state, video: 'https://films.example/a.mp4' });
+    expect(one.read(text({ ...state, video: 'M7lc1UVf-VE' }), ORIGIN)).toEqual({ ...state, video: 'https://films.example/a.mp4' });
+    expect(one.read(text({ t: 'opens', video: 'M7lc1UVf-VE' }), ORIGIN)).toBeNull();
+    expect(gate.read(text(bare), ORIGIN)).toBeNull();
+  });
+
   it('refuses every other sender, look-alikes too', () => {
     for (const from of ['https://www.youtube.com', 'https://www.youtube-nocookie.com', `${ORIGIN}.evil.example`, `${ORIGIN}@evil.example`, `${ORIGIN}:8443`, 'http://com.moviemigo.devclient',
       'https://com.moviemigo.devclien', 'null', '', 'about:blank', undefined, null, 7, { toString: () => ORIGIN }]) expect(gate.read(text({ t: 'ready' }), from), String(from)).toBeNull();

@@ -8,11 +8,11 @@ import { Words } from './words.tsx';
 
 /** On the first screen: a video another app shared waits for its room. `first`: there is no room to pick yet. */
 export function SharedCard({ shared: { found }, first, onClose }: { shared: Shared; first: boolean; onClose(): void }) {
-  const video = found.kind === 'video';
+  const video = found.kind === 'video' || found.kind === 'film';
   const some = found.kind === 'many' || found.kind === 'list';
   return (
     <View style={styles.card}>
-      {video && <Image source={{ uri: thumbnail(found.id) }} style={styles.picture} fadeDuration={0} />}
+      {found.kind === 'video' && <Image source={{ uri: thumbnail(found.id) }} style={styles.picture} fadeDuration={0} />}
       <Words kind="strong" live max={1.6} style={styles.words}>
         {t(some ? (first ? 'shared.first.some' : 'shared.pick.some') : video ? (first ? 'shared.first' : 'shared.pick') : found.kind === 'other' ? 'find.other' : 'shared.none')}
       </Words>

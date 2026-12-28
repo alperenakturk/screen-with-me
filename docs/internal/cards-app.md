@@ -129,6 +129,7 @@ without waiting for a phone on the cable; what only a real phone can prove is sa
 
 ### APP44. Videos beyond YouTube (owner, 28 Dec 2026, same words; 🔨 Developer; after APP43)
 - What: the website's own list of services, each only with its official player; first a look at each one's rules inside an app. Done when: every one that is allowed plays in step with the website; the rest keep APP40's button.
+- Built 28 Dec 2026: Vimeo and video files. Twitch, Kick, SoundCloud and TikTok keep the button; why is in `architecture/mobile.md` "Vimeo and video files".
 
 ### APP47. A first page that does not look made by a machine (owner, 28 Dec 2026, 22:03; 🎨 Design, then 🔨 Developer; next after APP43)
 - What: the owner about the first page: a triangle, a light that looks artificial and does not come out of anything, shapes pushed into each other. New drawings first (still pictures, several directions), the owner picks, then it is built. Done when: the owner has picked, the page works from the smallest phone to a tablet, with the largest letters (today "New room" is cut there), with no room, one, several, a shared link and tickets.

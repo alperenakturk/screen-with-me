@@ -1,0 +1,3 @@
+- Phone app: Vimeo videos and video files (.mp4, .webm, .m3u8) now play in the app, at the same second as everybody else. Paste the link under "Add", or share it to Moviemigo.
+- Phone app: when somebody puts on a video file, the app first says which address it comes from and asks you.
+- The privacy page says what the phone app does with Vimeo and video files.

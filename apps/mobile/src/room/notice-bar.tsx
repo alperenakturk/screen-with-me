@@ -12,7 +12,7 @@ import type { Notice } from './notice.ts';
 import { actsOf } from './notice-acts.ts';
 import { noticeWords } from './words.ts';
 
-export interface NoticeBarProps { notice: Notice; me: string | null; session: RoomSession; wide: boolean; /** Without it nobody is asked to add a video. */ onAdd: (() => void) | null; onSay(words: string): void; onBoth(): void; onLater(round: string): void; onShow(what: 'watch' | 'later' | 'end'): void }
+export interface NoticeBarProps { notice: Notice; me: string | null; /** As in `notice-acts.ts`. */ asks: boolean; session: RoomSession; wide: boolean; /** Without it nobody is asked to add a video. */ onAdd: (() => void) | null; onSay(words: string): void; onBoth(): void; onLater(round: string): void; onShow(what: 'watch' | 'later' | 'end'): void }
 
 /** What is left until the film; it counts by itself, and a screen reader is not told every second. */
 export function Left({ at }: { at: number }) {
@@ -27,19 +27,19 @@ export function Left({ at }: { at: number }) {
 }
 
 /** Play on, or say why it stands still: tea, the door, one minute. */
-function Paused({ session, own }: { session: RoomSession; own: boolean }) {
+function Paused({ session, own, asks }: { session: RoomSession; own: boolean; asks: boolean }) {
   const [why, setWhy] = useState(false);
   if (why) return HOLD_WHYS.map((one) => <Button key={one} small look="raise" label={t(`say.why.${one}`)} onPress={() => { session.send({ t: 'hold', why: one }); }} />);
   return (
     <>
-      <Button small icon="play" label={t(own ? 'say.go' : 'say.play')} say={t('say.play')} onPress={session.play} />
+      <Button small icon="play" {...(asks ? { look: 'raise' as const } : {})} label={t(own ? 'say.go' : 'say.play')} say={t('say.play')} onPress={session.play} />
       {own && <Button small look="raise" label={t('say.why')} onPress={() => setWhy(true)} />}
     </>
   );
 }
 
 /** The one thing to say right now, between video and faces, with what can be done about it. */
-export function NoticeBar({ notice, me, session, wide, onAdd, onSay, onBoth, onLater, onShow }: NoticeBarProps) {
+export function NoticeBar({ notice, me, asks, session, wide, onAdd, onSay, onBoth, onLater, onShow }: NoticeBarProps) {
   if (notice.kind === 'lost') {
     return (
       <View style={styles.card}>
@@ -49,7 +49,7 @@ export function NoticeBar({ notice, me, session, wide, onAdd, onSay, onBoth, onL
       </View>
     );
   }
-  const acts = actsOf(notice, { session, me, onAdd, onSay, onBoth, onLater, onShow }).map(({ icon, label, say, quiet, onPress }) => (
+  const acts = actsOf(notice, { session, me, asks, onAdd, onSay, onBoth, onLater, onShow }).map(({ icon, label, say, quiet, onPress }) => (
     // "No" and "Let them in" say enough; the others have their drawing too.
     <Button key={icon} small {...(quiet ? { look: 'raise' as const } : {})} {...(notice.kind === 'door' || notice.kind === 'both' || notice.kind === 'shown' ? {} : { icon })} label={label} {...(say ? { say } : {})} onPress={onPress} />
   ));
@@ -78,7 +78,7 @@ export function NoticeBar({ notice, me, session, wide, onAdd, onSay, onBoth, onL
       </View>
     );
     case 'paused': {
-      const buttons = notice.mine && <Paused session={session} own={notice.own} />;
+      const buttons = notice.mine && <Paused session={session} own={notice.own} asks={asks} />;
       // Beside two buttons there is no room for "You paused", and I know it.
       return notice.own && wide ? <View style={styles.line}><View style={styles.buttons}>{buttons}</View></View> : line(buttons);
     }

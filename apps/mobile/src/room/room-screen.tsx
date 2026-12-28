@@ -85,7 +85,7 @@ import { Tools } from './shorts/tools.tsx';
 import { queueLabel, TopBar } from './top-bar.tsx';
 import { useShow } from './use-show.ts';
 import { useTalk } from './use-talk.ts';
-import { useAwake, useAway, useChimes, useCount, useJump, useLight, useLost, useReactions, useRoom, useToast } from './use-room.ts';
+import { useAsks, useAwake, useAway, useChimes, useCount, useJump, useLight, useLost, useReactions, useRoom, useToast } from './use-room.ts';
 import { VideoPlace } from './video-place.tsx';
 import { Waiting } from './waiting.tsx';
 import { doorWords, mayOf, noWords } from './words.ts';
@@ -238,7 +238,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   const follow = useCallback((address: string) => {
     const found = readLink(address, ORIGIN);
     const { steer, queue } = mayOf(session.store.get());
-    if ((found?.kind === 'video' || found?.kind === 'list') && (steer || queue)) {
+    if ((found?.kind === 'video' || found?.kind === 'film' || found?.kind === 'list') && (steer || queue)) {
       desk.back();
       show('find');
       return setStart({ text: address, found, key: Date.now() });
@@ -324,6 +324,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
     if (here && fresh && newest.kind === 'said' && newest.who.id !== me && mentions(newest.text, myName)) feel('turn');
   }, [newest, myName, me, here, session]);
   const callees = useMemo(() => callable(members, me, state.blocked), [members, me, state.blocked]);
+  const asks = useAsks(playback?.item?.media) !== null;
 
   if (place !== 'in') return <Waiting state={state} session={session} lost={lost} onHome={() => goHome()} />;
 
@@ -482,7 +483,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   );
   const door = notice?.kind === 'door' ? notice : null;
   const noticeIn = (r: Rect, what: NonNullable<typeof notice>) => (
-    <View style={at(r)}><NoticeBar notice={what} me={me} session={session} wide={besideWords(r.w, fontScale)} onAdd={mayAdd ? add : null} onSay={say} onBoth={() => show('both')} onLater={setLater} onShow={onShow} /></View>
+    <View style={at(r)}><NoticeBar notice={what} me={me} asks={asks} session={session} wide={besideWords(r.w, fontScale)} onAdd={mayAdd ? add : null} onSay={say} onBoth={() => show('both')} onLater={setLater} onShow={onShow} /></View>
   );
   /** The chat as a table shows it: whoever stands at the door can be answered there too. */
   const chatAtTable = (r: Rect) => {
@@ -588,7 +589,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
         </View>
       )}
       {!bare && layout.notice && notice && (layout.opener || (lying && !layout.panel)
-        ? <NoticeBeside notice={notice} place={layout.notice} button={layout.button} who={about} session={session} me={me} onAdd={mayAdd ? add : null} onSay={say} onBoth={() => show('both')} onLater={setLater} onShow={onShow} />
+        ? <NoticeBeside notice={notice} place={layout.notice} button={layout.button} who={about} session={session} me={me} asks={asks} onAdd={mayAdd ? add : null} onSay={say} onBoth={() => show('both')} onLater={setLater} onShow={onShow} />
         : noticeIn(layout.notice, notice))}
       {!bare && layout.said && unread.last && <Said place={layout.said} line={unread.last} onPress={openChat} />}
       {!bare && layout.opener && <Opener place={layout.opener} count={unread.count} game={rowWords.mine ? (rowWords.mine.turn ? `${rowWords.mine.title}: ${rowWords.mine.line}` : null) : games ? rowWords.opened?.line ?? null : null} onPress={openChat} />}

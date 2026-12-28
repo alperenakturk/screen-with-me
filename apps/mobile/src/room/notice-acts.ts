@@ -17,6 +17,8 @@ export interface Act {
 export interface ActsAbout {
   session: Pick<RoomSession, 'send' | 'play' | 'next' | 'retry' | 'jump'>;
   me: string | null;
+  /** This phone still asks whether I want the file: that button stands first, starting it for everybody second. */
+  asks?: boolean;
   /** Without it nobody is asked to add a video. */
   onAdd: (() => void) | null;
   onSay(words: string): void;
@@ -29,7 +31,8 @@ export interface ActsAbout {
 }
 
 /** What can be done about a notice: the same buttons under the video and beside it. */
-export function actsOf(notice: Notice, { session, me, onAdd, onSay, onBoth, onLater, onShow }: ActsAbout): Act[] {
+export function actsOf(notice: Notice, { session, me, asks, onAdd, onSay, onBoth, onLater, onShow }: ActsAbout): Act[] {
+  const second = asks ? { quiet: true } : {};
   const go = () => { session.send({ t: 'go' }); };
   switch (notice.kind) {
     case 'lost': return [{ icon: 'again', label: t('say.lost.now'), onPress: session.retry }];
@@ -56,9 +59,9 @@ export function actsOf(notice: Notice, { session, me, onAdd, onSay, onBoth, onLa
     ];
     case 'showing': return [{ icon: 'x', label: t('live.end'), say: t('live.end.say'), quiet: true, onPress: () => onShow('end') }];
     case 'friend': return notice.mine ? [{ icon: 'play', label: t('say.friend.now'), quiet: true, onPress: go }] : [];
-    case 'held': return notice.mine ? [{ icon: 'play', label: t(notice.by !== null && notice.by.id === me ? 'say.back' : 'say.go'), onPress: go }] : [];
+    case 'held': return notice.mine ? [{ icon: 'play', label: t(notice.by !== null && notice.by.id === me ? 'say.back' : 'say.go'), ...second, onPress: go }] : [];
     case 'jumped': return notice.mine ? [{ icon: 'undo', label: t('say.undo'), say: t('say.undo.say', { time: timeWords(notice.from) }), onPress: () => session.jump(notice.from) }] : [];
-    case 'paused': return notice.mine ? [{ icon: 'play', label: t('say.play'), onPress: session.play }] : [];
+    case 'paused': return notice.mine ? [{ icon: 'play', label: t('say.play'), ...second, onPress: session.play }] : [];
     case 'film': return notice.mine ? [{ icon: 'play', label: t('say.film.now'), say: t('say.play'), quiet: true, onPress: session.play }] : [];
     case 'over':
       if (notice.next) return notice.mine ? [{ icon: 'next', label: t('say.over.next'), onPress: session.next }] : [];

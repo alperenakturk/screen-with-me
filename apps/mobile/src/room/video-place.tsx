@@ -1,19 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
-import { Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { films, playableOf, watchPage, whereFrom } from '../core/playable.ts';
 import type { RoomSession } from '../core/room-session.ts';
 import type { RoomState } from '../core/room-store.ts';
 import type { Rect } from '../layout/room-layout.ts';
 import type { PlayerView } from '../player/bridge.ts';
-import { YouTubeView } from '../player/youtube-view.tsx';
+import { PlayerPage } from '../player/youtube-view.tsx';
 import { t } from '../texts/index.ts';
 import { Button, Round } from '../ui/button.tsx';
 import { Stub } from '../ui/stub.tsx';
 import { color, font } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
-import { useSecond } from './use-room.ts';
+import { useAsks, useSecond } from './use-room.ts';
 import { mayOf, timeWords } from './words.ts';
 
-/** YouTube's page, for as long as it stands: it is made with the video of this moment and hears of every later one through the session. */
+/** The player's page, for as long as it stands: it is made with the video of this moment and hears of every later one through the session. */
 function Player({ session }: { session: RoomSession }) {
   const view = useRef<PlayerView>(null);
   const [first] = useState(() => session.first());
@@ -22,7 +23,7 @@ function Player({ session }: { session: RoomSession }) {
     session.view(view.current, first.videoId, first.start);
     return () => session.view(null);
   }, [session, first]);
-  return first && <YouTubeView ref={view} videoId={first.videoId} start={first.start} onMessage={session.message} onTouched={session.touched} onFailed={session.failed} />;
+  return first && <PlayerPage ref={view} videoId={first.videoId} film={first.film} start={first.start} onMessage={session.message} onTouched={session.touched} onFailed={session.failed} />;
 }
 
 export interface VideoPlaceProps {
@@ -37,31 +38,39 @@ export interface VideoPlaceProps {
 }
 
 /**
- * The place of the video. YouTube's page fills it and nothing of ours lies on it; where there is no page, a card says why.
+ * The place of the video. The player's page fills it and nothing of ours lies on it; where there is no page, a card says why.
  * The page goes as soon as something is wrong with the video, and a new one comes with "Try again" or the next video.
  */
 export function VideoPlace({ session, state, place, docked, onAdd, onSite }: VideoPlaceProps) {
   const { playback, player, queue } = state;
   const item = playback?.item;
-  const elsewhere = item != null && item.media.kind !== 'youtube';
+  const video = playableOf(item?.media);
+  const elsewhere = item != null && video === null;
+  const { fontScale } = useWindowDimensions();
+  const asks = useAsks(item?.media);
   useSecond(elsewhere && !playback!.paused);
   const may = mayOf(state);
-  if (item && !elsewhere && !player.problem) return <Player key={player.page} session={session} />;
+  if (video && !player.problem && !asks) return <Player key={`${player.page} ${video.page}`} session={session} />;
 
   const roomy = place.w >= 330;
   const tall = place.h > place.w;
-  const card = (pose: 'waiting' | 'sorry', title: string, body: string | null, buttons: React.ReactNode) => (
+  /** Large letters need the whole width: the ticket makes room for them. */
+  const crowded = !tall && fontScale > 1.3 && place.h < 320;
+  const card = (pose: 'waiting' | 'sorry', title: string, body: string | null, buttons: React.ReactNode, most = roomy && !crowded ? 3 : 2) => (
     <View style={[styles.card, (tall || !roomy) && styles.tall]}>
-      {(roomy || tall) && <Stub pose={pose} size={Math.round(Math.min(place.w * 0.3, place.h * 0.5, 200))} />}
-      <View style={[styles.words, (tall || !roomy) && styles.middle]}>
-        <Words header max={1.3} lines={3} center={tall || !roomy} style={styles.title}>{title}</Words>
-        {body && <Words kind="small" tone="soft" max={1.2} lines={roomy ? 3 : 2} center={tall || !roomy}>{body}</Words>}
-        {buttons && <View style={[styles.buttons, (tall || !roomy) && styles.middle]}>{buttons}</View>}
+      {(roomy || tall) && !crowded && <Stub pose={pose} size={Math.round(Math.min(place.w * 0.3, place.h * 0.5, 200))} />}
+      <View style={[styles.words, crowded && styles.close, (tall || !roomy) && styles.middle]}>
+        <Words header max={crowded ? 1.1 : 1.3} lines={3} center={tall || !roomy} style={styles.title}>{title}</Words>
+        {body && <Words kind="small" tone="soft" max={1.2} lines={most} center={tall || !roomy}>{body}</Words>}
+        {buttons && <View style={[styles.buttons, crowded && styles.close, (tall || !roomy) && styles.middle]}>{buttons}</View>}
       </View>
     </View>
   );
   const mayNext = may.steer && queue.length > 0;
   const next = mayNext && <Button small look="night" icon="next" label={t('video.next')} onPress={session.next} />;
+
+  /** Where three wide ones would not fit. */
+  const roundNext = mayNext && <Round icon="next" look="night" label={t('video.next')} onPress={session.next} />;
 
   const mayAdd = may.steer || may.queue;
 
@@ -83,23 +92,34 @@ export function VideoPlace({ session, state, place, docked, onAdd, onSite }: Vid
         <View style={styles.steer}>
           {may.steer && <Round icon={paused ? 'play' : 'pause'} look={why === 'video.site' ? 'night' : 'gold'} label={t(paused ? 'video.play' : 'video.pause')} onPress={paused ? session.play : session.pause} />}
           <Words kind="bold" max={1.2}>{timeWords(session.position())}</Words>
-          {mayNext && <Round icon="next" look="night" label={t('video.next')} onPress={session.next} />}
+          {roundNext}
         </View>
       </>
     ));
   }
+  if (asks) {
+    return card('waiting', t('video.file', { site: asks }), t('video.file.body'), (
+      <Button small icon="play" label={t('video.file.yes')} onPress={() => films.yes(item.media)} />
+    ), 4);
+  }
+  const site = whereFrom(item.media);
   if (player.problem === 'refused') {
-    const { id } = item.media as { id: string };
-    return card('sorry', t('video.refused'), item.title, (
+    return card('sorry', t('video.refused', { site }), item.title, (
       <>
         {mayNext
           ? <Button small icon="next" label={t('video.next')} onPress={session.next} style={styles.even} />
           : mayAdd && queue.length === 0 && <Button small icon="plus" label={t('room.add.video')} onPress={onAdd} style={styles.even} />}
-        <Button small look="outline" label={t('video.refused.open')} onPress={() => void Linking.openURL(`https://www.youtube.com/watch?v=${id}`).catch(() => {})} style={styles.even} />
+        <Button small look="outline" label={t('video.refused.open', { site })} onPress={() => void Linking.openURL(watchPage(item.media) ?? '').catch(() => {})} style={styles.even} />
       </>
     ));
   }
-  return card('sorry', t('video.stuck'), item.title, <><Button small look="gold" icon="again" label={t('again')} onPress={session.again} />{next}</>);
+  return card('sorry', t('video.stuck'), item.media.kind === 'html5' ? t('video.file.stuck') : item.title, (
+    <>
+      <Button small look="gold" icon="again" label={t('again')} onPress={session.again} />
+      {video!.film ? roundNext : next}
+      {video!.film && <Button small look="outline" label={t('video.site.open')} onPress={onSite} />}
+    </>
+  ));
 }
 
 const styles = StyleSheet.create({
@@ -109,6 +129,7 @@ const styles = StyleSheet.create({
   tall: { flexDirection: 'column', paddingHorizontal: 12 },
   words: { flexShrink: 1, gap: 8 },
   middle: { alignItems: 'center', justifyContent: 'center' },
+  close: { gap: 5, marginTop: 0 },
   title: { fontFamily: font.title, fontSize: 21, lineHeight: 25 },
   even: { minWidth: 164 },
   /** Stays together where the row is full. */

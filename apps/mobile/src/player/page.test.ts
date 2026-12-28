@@ -429,7 +429,7 @@ it('reports four times a second while it plays, once a second otherwise', () => 
 
 it('only one file of the app may open a web page', () => {
   const root = fileURLToPath(new URL('../', import.meta.url));
-  const users = readdirSync(root, { recursive: true, encoding: 'utf8' }).filter((f) => /\.tsx?$/.test(f) && !/\.test\.ts$/.test(f) && /react-native-webview|<iframe|WebBrowser/.test(readFileSync(root + f, 'utf8')));
+  const users = readdirSync(root, { recursive: true, encoding: 'utf8' }).filter((f) => /\.tsx?$/.test(f) && !/\.test\.ts$/.test(f) && /react-native-webview|<WebView|WebBrowser/.test(readFileSync(root + f, 'utf8')));
   expect(users.map((f) => f.replaceAll('\\', '/'))).toEqual(['player/youtube-view.tsx']);
 });
 

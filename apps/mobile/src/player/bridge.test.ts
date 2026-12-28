@@ -392,6 +392,23 @@ describe('small speed steps (card SYNC2)', () => {
     expect(bridge.mayNudge!()).toBe(false);
   });
 
+  it('a film file in a room that stands: somebody moves its bar before it ever played, and the room hears of the new second', async () => {
+    page.ready();
+    const sent: ClientMessage[] = [];
+    const clock = new ServerClock(() => Date.now());
+    clock.addSample(Date.now(), Date.now());
+    const engine = new SyncEngine({ clock, send: (m) => sent.push(m), wallNow: () => Date.now(), fastStart: true });
+    engine.receive({ item: { id: 'a', media: { kind: 'youtube', id: A }, title: null, by: 'Alex' }, paused: true, position: 12, rate: 1, updatedAt: Date.now() });
+    engine.attach(bridge);
+    await later(3000);
+    expect(sent).toEqual([]);
+    page.jump(400);
+    page.become(2);
+    await later(1500);
+    engine.destroy();
+    expect(sent).toEqual([expect.objectContaining({ t: 'seek', position: 400 })]);
+  });
+
   /** A phone 0.4 s behind the room for `ms`, with a player that rounds speeds down to `step`: the gap left, and what the page was told. */
   async function behind(step: number, ms: number) {
     const told: number[] = [];

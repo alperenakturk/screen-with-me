@@ -4,7 +4,9 @@ import { type Ref, useEffect, useImperativeHandle, useMemo, useRef, useState } f
 import { Linking, Platform, StyleSheet, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { frameMayLoad, outsideAddress } from './addresses.ts';
+import { pageName } from '../core/playable.ts';
 import type { PlayerView } from './bridge.ts';
+import { filmPage, type Film } from './film-page.ts';
 import { createMessageGate, type PlayerMessage } from './messages.ts';
 import { MAX_SECONDS, playerPage, VIDEO_ID } from './page.ts';
 
@@ -34,11 +36,13 @@ export interface LockedPageProps {
   /** Every message that arrives, unchecked, with the sender's address. */
   onData(data: unknown, from: unknown): void;
   onFailed(reason: PlayerFailure): void;
+  /** YouTube's player gets them, as in a browser. */
+  cookies?: boolean;
   ref?: Ref<WebView<object>>;
 }
 
 /** A web view with everything shut that a player does not need. The Android walls are in plugins/safe-webview.js. */
-export function LockedPage({ html, onData, onFailed, ref }: LockedPageProps) {
+export function LockedPage({ html, onData, onFailed, cookies = true, ref }: LockedPageProps) {
   const source = useMemo(() => ({ html, baseUrl: ORIGIN }), [html]);
   /** The page that has begun to load. Ours loads once; whatever begins after it has taken its place. */
   const begun = useRef('');
@@ -73,6 +77,7 @@ export function LockedPage({ html, onData, onFailed, ref }: LockedPageProps) {
       allowFileAccess={false}
       mixedContentMode="never"
       sharedCookiesEnabled={false}
+      thirdPartyCookiesEnabled={cookies}
       saveFormDataDisabled
       allowsLinkPreview={false}
       scrollEnabled={false}
@@ -84,12 +89,13 @@ export function LockedPage({ html, onData, onFailed, ref }: LockedPageProps) {
   );
 }
 
-export interface YouTubeViewProps {
-  /** The first video; every later one comes through `load`. */
+export interface PlayerPageProps {
+  /** The first video; every later one comes through `load`. A film that is not YouTube's is the only one of its page. */
   videoId: string;
+  film: Film | null;
   start?: number;
   onMessage(message: PlayerMessage): void;
-  /** A finger went down on the player. YouTube gets it all the same: this only watches. */
+  /** A finger went down on the player. The player gets it all the same: this only watches. */
   onTouched?(): void;
   /** It is broken and stays so: take it away, say so, and make a new one when the person wants to try again. */
   onFailed(reason: PlayerFailure): void;
@@ -99,15 +105,18 @@ export interface YouTubeViewProps {
 const newKey = () => Array.from(getRandomBytes(16), (b) => b.toString(16).padStart(2, '0')).join('');
 const seconds = (value: number) => (Number.isFinite(value) && value > 0 ? Math.min(value, MAX_SECONDS) : 0);
 
-/** YouTube's player. Fills its parent, which must be at least 200 × 200 (room-layout.ts sees to it). */
-export function YouTubeView({ videoId, start = 0, onMessage, onTouched, onFailed, ref }: YouTubeViewProps) {
+/** YouTube's player, Vimeo's, or the phone's own for a file. Fills its parent, which must be at least 200 × 200 (room-layout.ts sees to it). */
+export function PlayerPage({ videoId, film, start = 0, onMessage, onTouched, onFailed, ref }: PlayerPageProps) {
   const web = useRef<WebView<object>>(null);
   const callbacks = useRef({ onMessage, onFailed });
   useEffect(() => { callbacks.current = { onMessage, onFailed }; });
   // One page with one key, made from the first video, for as long as this view lives.
   const [{ html, gate }] = useState(() => {
     const key = newKey();
-    return { html: playerPage({ videoId, start: seconds(start), key, appId: APP_ID }), gate: createMessageGate({ key, origin: ORIGIN, now: Date.now }) };
+    const page = { start: seconds(start), key, appId: APP_ID };
+    return film
+      ? { html: filmPage({ film, ...page }), gate: createMessageGate({ key, origin: ORIGIN, now: Date.now, film: videoId }) }
+      : { html: playerPage({ videoId, ...page }), gate: createMessageGate({ key, origin: ORIGIN, now: Date.now }) };
   });
 
   const waiting = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -127,7 +136,7 @@ export function YouTubeView({ videoId, start = 0, onMessage, onTouched, onFailed
       rate: (to) => { nr++; run('rate', Number(to) || 1); },
       prime: () => { nr++; run('prime'); },
       soft: (on) => web.current?.injectJavaScript(`window.app && window.app.soft(${on === true}); true;`),
-      load: (id, from, play, until) => { nr++; if (VIDEO_ID.test(id)) run('load', JSON.stringify(id), seconds(from), play === true, Number(until) || 0); },
+      load: (id, from, play, until) => { nr++; if (VIDEO_ID.test(id) || pageName(id) === id) run('load', JSON.stringify(VIDEO_ID.test(id) ? id : ''), seconds(from), play === true, Number(until) || 0); },
     };
   }, []);
 
@@ -136,6 +145,7 @@ export function YouTubeView({ videoId, start = 0, onMessage, onTouched, onFailed
       <LockedPage
         ref={web}
         html={html}
+        cookies={film === null}
         onFailed={(reason) => { clearTimeout(waiting.current); callbacks.current.onFailed(reason); }}
         onData={(data, from) => {
           const message = gate.read(data, from);
