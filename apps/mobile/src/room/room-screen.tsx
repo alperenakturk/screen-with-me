@@ -58,7 +58,7 @@ import { broughtWords, pillOf } from './shorts/pill.ts';
 import { Strip } from './shorts/strip.tsx';
 import { Tools } from './shorts/tools.tsx';
 import { queueLabel, TopBar } from './top-bar.tsx';
-import { useAway, useLight, useLost, useReactions, useRoom, useToast } from './use-room.ts';
+import { useAway, useCount, useLight, useLost, useReactions, useRoom, useToast } from './use-room.ts';
 import { VideoPlace } from './video-place.tsx';
 import { Waiting } from './waiting.tsx';
 import { doorWords, mayOf, noWords } from './words.ts';
@@ -199,6 +199,10 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
     return () => watching.remove();
   }, [onTop]);
 
+  const count = useCount(session, state);
+  const beat = here && !lost && typeof count === 'number' ? count : null;
+  useEffect(() => { if (beat !== null) feel('tick'); }, [beat]);
+
   if (place !== 'in') return <Waiting state={state} session={session} lost={lost} onHome={() => goHome()} />;
 
   const may = mayOf(state);
@@ -207,9 +211,9 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   const mayAdd = may.steer || may.queue;
   const item = playback?.item;
   const short = item != null && isShortMedia(item.media);
-  const notice = noticeOf(state, lost);
+  const notice = noticeOf(state, lost, count);
   const alone = people.length === 1 && !state.lines.some((line) => line.kind === 'said');
-  const lit = alone ? me : notice?.kind === 'paused' || notice?.kind === 'film' ? null : inList(people, members, acted);
+  const lit = alone ? me : notice?.kind === 'paused' || notice?.kind === 'film' || notice?.kind === 'friend' || notice?.kind === 'count' ? null : inList(people, members, acted);
   const reactions = new Map([...reacted.values()].map((r) => [inList(people, members, r.by) ?? r.by, r]));
   const input: LayoutInput = {
     width, height, insets, keyboard, textScale: fontScale, people: people.length, voice: 0,
@@ -400,7 +404,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
           <TableRow desk={desk} tables={state.tables} members={members} me={me} width={places.row.w} look={layout.panel ? 'night' : 'raise'} onHall={() => show('games')} />
         </View>
       )}
-      {!bare && places.alone && <View style={at(places.alone)}><Alone place={places.alone} scale={fontScale} saved={settings.saved === true} onSend={() => shareTicket(roomId, settings.startsAt === undefined ? null : onPhone(session, settings.startsAt))} /></View>}
+      {!bare && places.alone && <View style={at(places.alone)}><Alone place={places.alone} scale={fontScale} saved={settings.saved === true} onSend={() => { shareTicket(roomId, settings.startsAt === undefined ? null : onPhone(session, settings.startsAt)); session.invited(); }} /></View>}
       {chatAt && (
         <View key="chat" style={[at(chatAt), !seen && styles.unseen]} pointerEvents={seen ? 'auto' : 'none'} accessibilityElementsHidden={!seen} importantForAccessibility={seen ? 'auto' : 'no-hide-descendants'}>
           {titled ? <Titles {...touches} state={state} dim={lost} sheer={glows} low={tray !== null} width={chatAt.w} height={chatAt.h} scale={fontScale} onAll={readAll} /> : chatIn(chatAt, layout.panel && !apart ? color.raise : glows ? null : groundAt(chatAt.y / height))}

@@ -124,7 +124,7 @@ export default function TicketPage() {
               <View style={styles.lower}>
                 <View style={styles.grow}>
                   <Words tone="ink" max={1.4} style={styles.tear}>{t('ticket.tear')}</Words>
-                  <Words kind="smallStrong" tone="ink" max={1.4}>{t('ticket.swipe')}</Words>
+                  <Words kind="smallStrong" tone="ink" max={1.4}>{t(info?.waits ? 'ticket.waits' : 'ticket.swipe')}</Words>
                 </View>
                 <Round icon="send" look="night" size={56} label={t('ticket.in')} onPress={tearAway} />
               </View>

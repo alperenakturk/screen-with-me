@@ -36,6 +36,9 @@ export function noticeWords(notice: Notice, me: string | null): string {
     case 'lost': return t('say.lost');
     case 'door': return doorWords(notice);
     case 'sound': return t('say.sound');
+    case 'count': return t(notice.left === 'load' ? 'say.count.load' : 'say.count');
+    case 'friend': return t('say.friend');
+    case 'held': return notice.by !== null && notice.by.id === me ? t(`say.held.${notice.why}.you`) : t(`say.held.${notice.why}`, { name: notice.name });
     case 'paused': return !notice.by ? t('say.paused.room') : notice.by.id === me ? t('say.paused.you') : t('say.paused', { name: notice.by.name });
     case 'film': return t('say.film', { when: whenWords(notice.at, Date.now()) });
     case 'over': return t('say.over');

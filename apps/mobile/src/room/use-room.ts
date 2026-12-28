@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import { AppState } from 'react-native';
 import type { RoomSession } from '../core/room-session.ts';
 import type { RoomState } from '../core/room-store.ts';
+import { countOf, nextLook, type Count } from './count.ts';
 import { whoActed } from './people.ts';
 
 /** So long the line may be gone before it is worth a word. */
@@ -97,6 +98,21 @@ export function useToast(): [string | null, (words: string) => void] {
     timer.current = setTimeout(() => setWords(null), TOAST_MS);
   }, []);
   return [words, say];
+}
+
+/** 3-2-1 on the room's clock, drawn anew only when it changes. */
+export function useCount(session: RoomSession, state: RoomState): Count | null {
+  const { playback, members } = state;
+  const [, look] = useState(0);
+  const roomNow = () => Date.now() + session.facts().offset;
+  const count = countOf(playback, members, roomNow());
+  useEffect(() => {
+    const wait = count === null ? null : nextLook(playback, roomNow());
+    if (wait === null) return;
+    const timer = setTimeout(() => look((n) => n + 1), wait + 5);
+    return () => clearTimeout(timer);
+  }, [session, playback, count]);
+  return count;
 }
 
 /** `now` once a second, for a time that runs on the screen. */

@@ -3,7 +3,7 @@ import { t } from '../texts/index.ts';
 import { others, thereWords } from './who.ts';
 
 const people = (...names: string[]) => names.map((name) => ({ name, avatar: null }));
-const info = (count: number, ...names: string[]) => ({ name: null, playing: null, count, people: people(...names) });
+const info = (count: number, ...names: string[]) => ({ name: null, playing: null, waits: false, count, people: people(...names) });
 
 describe('who is there', () => {
   it('says names as far as there are some, else how many', () => {

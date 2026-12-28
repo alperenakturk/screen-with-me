@@ -11,10 +11,33 @@ const room = (over: Partial<RoomState> = {}): RoomState => ({ ...createRoomStore
 
 describe('what is said above the chat', () => {
   it('says who paused, and offers to play', () => {
-    expect(noticeOf(room({ last: { action: 'pause', by: sam } }), false)).toEqual({ kind: 'paused', by: sam, mine: true });
+    expect(noticeOf(room({ last: { action: 'pause', by: sam } }), false)).toEqual({ kind: 'paused', by: sam, mine: true, own: false });
     expect(noticeOf(room(), false)).toMatchObject({ kind: 'paused', by: null });
     // Moved while paused: that was not the pause.
     expect(noticeOf(room({ last: { action: 'seek', by: sam } }), false)).toMatchObject({ by: null });
+  });
+
+  it('my own pause may get a reason, a friend\'s may not', () => {
+    const me: Member = { id: 'm', name: 'Kim', avatar: 'chef' };
+    expect(noticeOf(room({ last: { action: 'pause', by: me } }), false)).toMatchObject({ kind: 'paused', own: true });
+    expect(noticeOf(room({ last: { action: 'pause', by: sam } }), false)).toMatchObject({ kind: 'paused', own: false });
+    const settings = { waitForAll: true, hostOnly: true };
+    expect(noticeOf(room({ settings, last: { action: 'pause', by: me } }), false)).toMatchObject({ own: false });
+  });
+
+  it('says why the room stands still, and that a video waits for the friend', () => {
+    const held = (why: string, over: Partial<RoomState> = {}) => room({ playback: playback({ hold: { why, by: 'Sam' } } as Partial<PlaybackState>), last: { action: 'pause', by: sam }, ...over });
+    expect(noticeOf(held('tea'), false)).toEqual({ kind: 'held', why: 'tea', by: sam, name: 'Sam', mine: true });
+    // Whoever said it has left: the name is still known.
+    expect(noticeOf(held('door', { last: null }), false)).toEqual({ kind: 'held', why: 'door', by: null, name: 'Sam', mine: true });
+    expect(noticeOf(held('friend', { last: null }), false)).toEqual({ kind: 'friend', mine: true });
+  });
+
+  it('3-2-1 comes before everything but the lost line and the door', () => {
+    const playing = room({ playback: playback({ paused: false }), player: { ...room().player, blocked: true } });
+    expect(noticeOf(playing, false, 3)).toEqual({ kind: 'count', left: 3 });
+    expect(noticeOf(playing, false, 'load')).toEqual({ kind: 'count', left: 'load' });
+    expect(noticeOf(playing, true, 3)).toEqual({ kind: 'lost' });
   });
 
   it('offers nothing to a guest where only the host steers', () => {

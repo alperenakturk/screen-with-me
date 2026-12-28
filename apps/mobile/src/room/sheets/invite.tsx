@@ -48,8 +48,8 @@ export function Invite({ session, state, roomId, place, whole, floating, safe, o
       <ScrollView contentContainerStyle={[styles.body, { paddingBottom: safe + 18 }]}>
         <Words tone="soft" style={styles.words}>{t('invite.body')}{film !== null && ` ${t('invite.film', { when: whenWords(film, Date.now()) })}`}</Words>
         <View style={styles.buttons}>
-          <Button label={t('room.send')} onPress={() => shareTicket(roomId, film)} />
-          <Button label={t('room.copy')} look="outline" onPress={() => { copyLink(roomId); onSay(t('room.copied')); }} />
+          <Button label={t('room.send')} onPress={() => { shareTicket(roomId, film); session.invited(); }} />
+          <Button label={t('room.copy')} look="outline" onPress={() => { copyLink(roomId); session.invited(); onSay(t('room.copied')); }} />
         </View>
         <Code text={link} size={Math.round(Math.min(220, Math.max(148, place.h - 290)))} />
       </ScrollView>
