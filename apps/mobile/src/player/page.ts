@@ -134,7 +134,7 @@ export function playerPage({ videoId, start, key, appId }: PageOptions): string 
   const shows = () => { const named = /[?&]v=([\\w-]{11})(?:&|#|$)/.exec(player.getVideoUrl() || ''); return named ? named[1] : wanted; };
   const report = () => {
     if (!player || warming || Date.now() < Math.max(quietUntil, silentUntil)) return;
-    send({ t: 'state', video: shows(), state: state(), time: over || Math.max(0, player.getCurrentTime() || 0), duration: Math.max(0, player.getDuration() || 0), rate: player.getPlaybackRate() || 1, loaded: Math.min(1, Math.max(0, player.getVideoLoadedFraction() || 0)), at: Date.now(), done });
+    send({ t: 'state', video: shows(), state: state(), time: over || Math.max(0, player.getCurrentTime() || 0), duration: Math.max(0, player.getDuration() || 0), rate: player.getPlaybackRate() || 1, loaded: Math.min(1, Math.max(0, player.getVideoLoadedFraction() || 0)), at: Date.now(), done, quiet: Date.now() - soundAt > ${HUSH_MS} && (player.isMuted() || player.getVolume() === 0) });
   };
   // Without "play" it only gets the video ready: the room is paused, or starts it in a moment.
   // Right after it YouTube still tells how the video before stood, so nothing is said until something changes.

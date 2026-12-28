@@ -14,13 +14,18 @@ internal object SharedText {
   @Synchronized fun take(): String? = text.also { text = null }
 }
 
-/** Any app may start it, with anything in it: it reads one text and decides nothing. */
+/** Any app may start it, with anything in it: it reads one text and which of our rooms was picked for it, and decides nothing. */
 class ShareActivity : Activity() {
   override fun onCreate(state: Bundle?) {
     super.onCreate(state)
     if (intent?.action == Intent.ACTION_SEND) {
-      SharedText.put(try { intent.getCharSequenceExtra(Intent.EXTRA_TEXT) } catch (_: RuntimeException) { null })
-      packageManager.getLaunchIntentForPackage(packageName)?.let { startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+      try {
+        SharedText.put(intent.getCharSequenceExtra(Intent.EXTRA_TEXT))
+        Door.put(intent.getStringExtra(Intent.EXTRA_SHORTCUT_ID), shared = true)
+      } catch (_: RuntimeException) {
+        SharedText.put(null)
+      }
+      openApp()
     }
     finish()
   }

@@ -148,6 +148,39 @@ describe('running a row', () => {
     expect(queued()).toEqual([3, 0, 4, 5, 6, 7, 8, 9, 10].map(vid));
   });
 
+  it('long videos come too, fewer at a time', async () => {
+    welcome();
+    expect(runner.start('Music', topic, 'videos')).toBe(true);
+    expect(sent.at(-1)).toMatchObject({ t: 'feed', feed: { kind: 'videos' } });
+    await later(5000);
+    expect(ask).toHaveBeenCalledWith(topic, 'videos', null);
+    expect(store.get().queue).toHaveLength(3);
+    expect(sent.find((m) => m.t === 'enqueue')).toEqual({ t: 'enqueue', media: { kind: 'youtube', id: vid(0) }, feed: true });
+  });
+
+  it('is held for everybody without ending, and goes on with the same', async () => {
+    welcome({ feed: feed() });
+    await later(5000);
+    const had = store.get().queue.length;
+    expect(runner.pause(true)).toBe(true);
+    expect(sent.at(-1)).toEqual({ t: 'feed', feed: { kind: 'shorts', label: 'Animals', source: topic, paused: true } });
+    await later(100);
+    queue([]);
+    await later(5000);
+    expect(store.get().queue).toHaveLength(0);
+    expect(runner.pause(false)).toBe(true);
+    await later(5000);
+    expect(store.get().queue.length).toBe(had);
+    // Everybody may hold it, also where only the host starts one; not where only the host adds.
+    says({ t: 'settings', settings: { waitForAll: true, feedHostOnly: true } });
+    expect(runner.pause(true)).toBe(true);
+    says({ t: 'settings', settings: { waitForAll: true, lockQueue: true } });
+    expect(runner.pause(false)).toBe(false);
+    says({ t: 'settings', settings: { waitForAll: true } });
+    says({ t: 'feed', feed: null });
+    expect(runner.pause(true)).toBe(false);
+  });
+
   it('waits while only the host may add, and goes on after that', async () => {
     welcome({ feed: feed(), settings: { waitForAll: true, lockQueue: true } });
     await later(5000);

@@ -1,6 +1,7 @@
 import type { Member } from '@swm/shared/protocol';
+import type { RoomState } from '../core/room-store.ts';
 import { describe, expect, it } from 'vitest';
-import { lineWords, mayOf, mayRemove, noWords, rowWords, stateWords, timeWords } from './words.ts';
+import { cameWords, lineWords, mayOf, mayRemove, noticeWords, noWords, pickedWords, rowWords, stateWords, timeWords } from './words.ts';
 
 const sam: Member = { id: 'sam', name: 'Sam' };
 
@@ -16,6 +17,27 @@ describe('the words of a room', () => {
       lineWords({ ...at, kind: 'came', who: sam }, 'me'), lineWords({ ...at, kind: 'host', who: sam }, 'sam'), lineWords({ ...at, kind: 'host', who: sam }, 'me'),
       lineWords({ ...opened, who: sam }, 'me'), lineWords({ ...opened, who: sam }, 'sam'), lineWords({ ...opened, who: null }, 'me'), lineWords({ ...opened, who: sam, title: null }, 'me'),
     ]).toEqual(['Sam came in', 'You are the host now', 'Sam is the host now', 'Sam started “Night train”', 'You started “Night train”', 'Next from the queue: “Night train”', 'Sam started a video']);
+  });
+
+  it('promises new videos at once only where the queue has room for them', () => {
+    const queue = (n: number, feed = false) => Array.from({ length: n }, (_, i) => ({ id: `${i}`, by: 'Sam', title: null, media: { kind: 'youtube', id: 'x' }, ...(feed ? { feed } : {}) })) as unknown as RoomState['queue'];
+    expect([cameWords('shorts', queue(0)), cameWords('shorts', queue(2)), cameWords('videos', queue(1)), cameWords('shorts', queue(8, true))]).toEqual([
+      'New Shorts are coming into the queue', 'New Shorts are coming into the queue', 'New videos are coming into the queue', 'New Shorts are coming into the queue',
+    ]);
+    expect([cameWords('shorts', queue(3)), cameWords('videos', queue(2))]).toEqual(Array(2).fill('New ones come by themselves when the queue runs low'));
+  });
+
+  it('says who picked the video over its title', () => {
+    const line = { who: sam };
+    expect([pickedWords(line, 'me'), pickedWords(line, sam.id), pickedWords({ ...line, who: null }, 'me')]).toEqual(['Sam picked this', 'You picked this', 'Next from the queue']);
+  });
+
+  it('says that a phone was never here, not who it is', () => {
+    expect(lineWords({ id: 'l', at: 1, kind: 'came', who: { ...sam, first: true } }, 'me')).toBe('Sam came in, for the first time');
+    expect(lineWords({ id: 'l', at: 1, kind: 'left', who: { ...sam, first: true } }, 'me')).toBe('Sam left');
+    const door = { kind: 'door', id: 'k', name: 'Max', more: 0, first: true } as const;
+    expect(noticeWords(door, 'me')).toBe('Max is at the door, for the first time');
+    expect(noticeWords({ ...door, more: 2 }, 'me')).toBe('Max is at the door, for the first time. 2 more waiting');
   });
 
   it('says from where a video goes on, and who changed the queue', () => {
@@ -49,6 +71,8 @@ describe('the words of a room', () => {
   it('says what somebody is busy with; a host with a locked phone is still the host', () => {
     const room = { waiting: ['sam'], hostId: 'alex', blocked: [] };
     expect(stateWords(sam, room)).toBe('Loading');
+    expect(stateWords({ ...sam, slow: true }, { ...room, waiting: [] })).toBe('Loading');
+    expect(stateWords({ ...sam, first: true }, { ...room, waiting: [] })).toBe('First time here');
     expect(stateWords({ ...sam, ad: true }, room)).toBe('Advert');
     expect(stateWords({ ...sam, away: true, owner: true }, room)).toBe('Host, Away');
     expect(stateWords({ ...sam, id: 'alex' }, room)).toBe('Host');

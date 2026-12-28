@@ -1,7 +1,7 @@
 import { personOf, type Member } from '@swm/shared/protocol';
 import { useEffect, type ReactNode, type RefObject } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { SEAT, underFilm, type RoomLayout } from '../layout/room-layout.ts';
 import { t } from '../texts/index.ts';
 import { Face } from '../ui/face.tsx';
@@ -11,6 +11,7 @@ import { FACE_TOP, NAME_TOP, Seat } from '../ui/seat.tsx';
 import { color, dim } from '../ui/theme.ts';
 import { Light, Pool, Rest } from '../ui/torch.tsx';
 import { Words } from '../ui/words.tsx';
+import { HandLight, type Hands, type Spot } from './hands.tsx';
 import { lineUp, rowOf, seatsOf } from './people.ts';
 import { REACTION_MS, type Reaction } from './use-room.ts';
 
@@ -38,13 +39,23 @@ const NEARER = 0.06;
 
 interface PersonProps { member: Member; me: string | null; size: number; /** In a seat there is room beside the face. */ seated?: boolean; lit?: boolean; dim?: boolean; edge?: string; waiting: boolean; reaction: Reaction | undefined }
 
-function Person({ member, size, seated, lit, dim, edge, waiting, reaction }: PersonProps) {
-  const badge = member.away ? 'moon' : waiting || member.ad ? 'hourglass' : null;
+/** Somebody who is not with the others just now is this much smaller and paler: a step back. */
+const BACK = { scale: 0.84, light: 0.72 };
+
+function Person({ member, me, size, seated, lit, dim, edge, waiting, reaction }: PersonProps) {
+  // My own video shows me that it loads.
+  const slow = member.slow === true && member.id !== me;
+  const badge = member.away ? 'moon' : waiting || member.ad || slow ? 'hourglass' : null;
+  const apart = member.away === true || member.ad === true || slow;
+  const calm = useReducedMotion();
+  const away = useSharedValue(apart ? 1 : 0);
+  useEffect(() => { away.value = calm ? Number(apart) : withTiming(Number(apart), { duration: 360, easing: Easing.out(Easing.cubic) }); }, [apart, calm, away]);
+  const step = useAnimatedStyle(() => ({ opacity: 1 - (1 - BACK.light) * away.value, transform: [{ scale: 1 - (1 - BACK.scale) * away.value }] }));
   return (
-    <View>
+    <Animated.View style={step}>
       <Face avatar={member.avatar} name={member.name} size={size} badge={badge} {...(lit ? { lit } : {})} {...(dim || member.away ? { dim: true } : {})} {...(edge ? { edge } : {})} />
       {reaction && <Jump key={reaction.key} reaction={reaction} size={size} over={seated ? 0.55 : edge ? 0 : 0.28} />}
-    </View>
+    </Animated.View>
   );
 }
 
@@ -63,10 +74,19 @@ export interface FacesProps {
   near: boolean;
   /** An empty seat asks for a friend. `null`: not now. */
   onInvite: (() => void) | null;
+  /** Card APP20: whose face can be held, and who holds now. */
+  hands: Hands;
 }
 
+/** A finger that rests this long means it. */
+const HOLD_MS = 280;
+/** Somebody who cannot rest a finger asks once and holds for so long. */
+const ASKED_MS = 6000;
+
 /** Everybody in the room, under the video that throws its light on whoever did something last. A tap shows the whole list. */
-export function Faces({ layout, people, me, lit, waiting, reactions, seating, near, onPress, onInvite }: FacesProps) {
+export function Faces({ layout, people, me, lit: acted, waiting, reactions, seating, near, onPress, onInvite, hands }: FacesProps) {
+  // Nobody moves or stands out while two hold hands.
+  const lit = hands.held === 'none' ? acted : null;
   const up = useHouse(near);
   const nearer = useAnimatedStyle(() => ({ transform: [{ scale: 1 + NEARER * up.value }] }));
   const { faces, faceSize, faceArea, video, seats: least } = layout;
@@ -86,6 +106,8 @@ export function Faces({ layout, people, me, lit, waiting, reactions, seating, ne
   const light = (x: number | null, rest: number, y: number, size: number) => <Light x={x} rest={rest} top={-gap} size={size} down={gap + y} />;
 
   let content;
+  /** Where each face is, for the light between two. */
+  const spots = new Map<string, Spot>();
   /** Empty seats: buttons of their own beside the big one. */
   let empty: ReactNode = null;
   if (row && seated) {
@@ -101,6 +123,7 @@ export function Faces({ layout, people, me, lit, waiting, reactions, seating, ne
     const left = (i: number) => Math.round(start + step * (i + 0.5) - seatW / 2);
     const top = Math.round(faceArea.h - seatH - 4);
     const inLight = seats.findIndex((m) => m !== null && m.id === lit);
+    seats.forEach((m, i) => { if (m) spots.set(m.id, { x: left(i) + seatW / 2, y: top + faceSize * (FACE_TOP + 0.5), size: faceSize }); });
     // With something said between the video and the seats the light has no way down; the seat alone is warm then.
     const bright = falls && top + gap >= faceSize * 0.2;
     content = (
@@ -137,6 +160,8 @@ export function Faces({ layout, people, me, lit, waiting, reactions, seating, ne
     const places = Math.max(1, Math.floor((faceArea.h - from) / (small + 14)) + (inLight ? 1 : 0));
     const { shown, more } = high ? rowOf(people, me, inLight ? lit : null, places) : lineUp(people, me, lit, people.length <= places ? places : places - 1);
     const at = shown.findIndex((m) => m.id === lit);
+    if (inLight) spots.set(inLight.id, { x: faceArea.w / 2, y: 14 + faceSize / 2, size: faceSize });
+    shown.filter((m) => m !== inLight).forEach((m, i) => spots.set(m.id, { x: 16 + small / 2, y: from + (small + 14) * i + small / 2, size: small }));
     content = (
       <>
         {high
@@ -166,6 +191,7 @@ export function Faces({ layout, people, me, lit, waiting, reactions, seating, ne
     const fit = (high: number) => Math.max(1, Math.floor((high - faceSize) / step) + 1);
     const { shown, more } = lineUp(people, me, lit, people.length <= fit(faceArea.h) ? people.length : fit(faceArea.h - 36));
     const at = shown.findIndex((m) => m.id === lit);
+    shown.forEach((m, i) => spots.set(m.id, { x: faceArea.w / 2, y: step * i + faceSize / 2, size: faceSize }));
     content = (
       <>
         <Pool x={faceArea.w / 2} y={at < 0 ? null : step * at + faceSize / 2} size={faceSize} />
@@ -187,10 +213,12 @@ export function Faces({ layout, people, me, lit, waiting, reactions, seating, ne
     const { shown, more } = lineUp(people, me, lit, loose || people.length <= places ? people.length : places);
     const inLight = shown.findIndex((m) => m.id === lit);
     const middle = (i: number) => 6 + faceSize / 2 + step * i;
+    shown.forEach((m, i) => spots.set(m.id, { x: middle(i), y: faceArea.h / 2, size: faceSize }));
     content = (
       <>
         {falls && light(inLight < 0 ? null : middle(inLight), middle(0), faceArea.h / 2, faceSize)}
-        <View style={styles.line}>
+        {/* A box of its own: taken over from the column beside the film, it stayed 64 points too low. */}
+        <View key="line" style={styles.line}>
           {shown.map((m, i) => (
             <Animated.View key={m.id} style={[i > 0 && { marginLeft: step - faceSize }, i === inLight && styles.front, loose && nearer]}>
               <Person {...props(m, faceSize)} lit={i === inLight} dim={inLight >= 0 && i !== inLight} {...(loose ? {} : { edge: color.glow })} />
@@ -201,10 +229,21 @@ export function Faces({ layout, people, me, lit, waiting, reactions, seating, ne
       </>
     );
   }
+  const mySpot = me === null ? undefined : spots.get(me);
+  const theirs = hands.other === null ? undefined : spots.get(hands.other);
   return (
     <>
       <Pressable accessibilityRole="button" accessibilityLabel={t(people.length === 1 ? 'room.people.one' : 'room.people', { n: people.length })} onPress={onPress} style={StyleSheet.absoluteFill}>{content}</Pressable>
       {empty}
+      {mySpot && theirs && <HandLight me={mySpot} them={theirs} hands={hands} />}
+      {theirs && (
+        <Pressable
+          accessibilityRole="button" accessibilityLabel={t('hand.hold', { name: people.find((m) => m.id === hands.other)?.name ?? '' })}
+          accessibilityActions={[{ name: 'longpress' }]} onAccessibilityAction={() => { hands.hold(true); setTimeout(() => hands.hold(false), ASKED_MS); }}
+          delayLongPress={HOLD_MS} pressRetentionOffset={160} onPress={onPress} onLongPress={() => hands.hold(true)} onPressOut={() => hands.hold(false)}
+          style={{ position: 'absolute', left: theirs.x - theirs.size / 2, top: theirs.y - theirs.size / 2, width: theirs.size, height: theirs.size }}
+        />
+      )}
     </>
   );
 }

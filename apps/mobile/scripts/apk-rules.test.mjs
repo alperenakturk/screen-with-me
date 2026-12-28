@@ -12,7 +12,11 @@ const good = {
   code: `…${WALLS.join('…')}…`, script: '', all: 'nothing', dev: false, appId: 'com.moviemigo.devclient',
 };
 
-it('lets a good file pass', () => expect(problems(good)).toEqual([]));
+it('lets a good file pass', () => {
+  expect(problems(good)).toEqual([]);
+  // A reminder before a film; the phone asks for it when somebody wants one.
+  expect(problems({ ...good, permissions: ['android.permission.INTERNET', 'android.permission.POST_NOTIFICATIONS'] })).toEqual([]);
+});
 
 it('finds every single thing that must not be', () => {
   const add = (line) => ({ manifest: `${good.manifest}\n A: x:${line}` });

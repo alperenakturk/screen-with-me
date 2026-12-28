@@ -1,33 +1,71 @@
 package com.moviemigo.phone
 
+import android.view.View
 import android.webkit.CookieManager
 import android.webkit.WebStorage
 import android.webkit.WebView
+import androidx.core.app.NotificationManagerCompat
 import androidx.webkit.WebStorageCompat
 import androidx.webkit.WebViewFeature
 import com.facebook.drawee.backends.pipeline.Fresco
+import com.facebook.react.bridge.ReactContext
+import com.facebook.react.uimanager.UIManagerHelper
 import expo.modules.kotlin.Promise
+import expo.modules.kotlin.exception.CodedException
 import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.functions.Queues
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import java.io.IOException
+
+private class NoPictureException(why: String) : CodedException("ERR_NO_PICTURE", why, null)
 
 class PhoneModule : Module() {
+  private val context get() = appContext.reactContext ?: throw Exceptions.ReactContextLost()
+
   override fun definition() = ModuleDefinition {
     Name("MoviemigoPhone")
     Function("takeSharedText") { SharedText.take() }
+    Function("takeDoor") { Door.take() }
 
-    // "Delete my Moviemigo data": the pictures of videos that were looked at, and what YouTube's page left in this app. The
-    // phone's browser has its own store and keeps it.
+    // "Hold a hand": "hum", "beat", or anything else to be still.
+    Function("hold") { what: String -> Hand.play(context, what) }
+
+    Function("chime") { name: String, loud: Double -> Chimes.play(context.applicationContext, name, loud.toFloat().coerceIn(0f, 1f)) }
+
+    // The held icon, "share", reminders and the widget.
+    Function("showOutside") { what: String -> Outside.show(context.applicationContext, what) }
+    Function("mayNotify") { NotificationManagerCompat.from(context).areNotificationsEnabled() }
+
+    AsyncFunction("sharePicture") { tag: Int, words: String, promise: Promise ->
+      val activity = appContext.throwingActivity
+      val view: View = (context as? ReactContext)?.let { UIManagerHelper.getUIManagerForReactTag(it, tag)?.resolveView(tag) }
+        ?: throw NoPictureException("no such view")
+      if (view.width == 0 || view.height == 0) throw NoPictureException("the view has no size")
+      val picture = Picture.draw(view)
+      // Writing the file takes a moment; the screen must not stand still for it.
+      Thread {
+        try {
+          val file = Picture.keep(activity, picture)
+          activity.runOnUiThread {
+            try { Picture.share(activity, file, words); promise.resolve(null) } catch (e: RuntimeException) { promise.reject(NoPictureException(e.javaClass.simpleName)) }
+          }
+        } catch (e: IOException) { promise.reject(NoPictureException(e.javaClass.simpleName)) }
+      }.start()
+    }.runOnQueue(Queues.MAIN)
+
+    // "Delete my Moviemigo data": the pictures of videos that were looked at, a shared ticket, and what YouTube's page left in
+    // this app. The phone's browser has its own store and keeps it.
     AsyncFunction("clearTraces") { promise: Promise ->
       Fresco.getImagePipeline().clearCaches()
+      Picture.forget(context.cacheDir)
       if (WebViewFeature.isFeatureSupported(WebViewFeature.DELETE_BROWSING_DATA)) {
         WebStorageCompat.deleteBrowsingData(WebStorage.getInstance()) { promise.resolve(null) }
       } else {
         // An older web view: all but what the page keeps in its service worker.
         WebStorage.getInstance().deleteAllData()
         CookieManager.getInstance().run { removeAllCookies(null); flush() }
-        val view = WebView(appContext.reactContext ?: throw Exceptions.ReactContextLost())
+        val view = WebView(context)
         view.clearCache(true)
         view.destroy()
         promise.resolve(null)

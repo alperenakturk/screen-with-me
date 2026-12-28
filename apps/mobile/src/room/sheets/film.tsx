@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { DAYS, dayFrom, firstChoice, onDay, step, toMinute } from '../../core/film-time.ts';
+import { canRemind, mayRemind } from '../../native.ts';
+import { rooms } from '../../phone.ts';
 import { t } from '../../texts/index.ts';
 import { Button } from '../../ui/button.tsx';
 import { Icon } from '../../ui/icon.tsx';
@@ -12,6 +14,8 @@ import { mayOf } from '../words.ts';
 import { shareTicket } from './invite.tsx';
 import type { SheetPart } from './types.ts';
 
+/** A phone may bring its word some minutes late, so it needs a little time before the film. */
+const REMIND_MS = 20 * 60_000;
 const HOLD_MS = 420;
 const EACH_MS = 110;
 
@@ -52,6 +56,11 @@ export function Film({ session, state, roomId, place, whole, floating, safe, onC
   const at = choice > now ? choice : firstChoice(now);
   const choose = host && (planned === null || changing);
   const [less, more] = [step(at, -1, now), step(at, 1, now)];
+  const reminds = useSyncExternalStore(rooms.subscribe, () => rooms.list().some((room) => room.id === roomId && room.remind === true));
+  const remind = async () => {
+    if (!reminds && !(await mayRemind())) return onSay(t('film.remind.not'));
+    rooms.remind(roomId, !reminds);
+  };
   const set = (time: number | null) => {
     if (!session.send({ t: 'settings', startsAt: time === null ? null : Math.round(time + session.facts().offset) })) return;
     setChanging(false);
@@ -91,6 +100,9 @@ export function Film({ session, state, roomId, place, whole, floating, safe, onC
             {!state.playback?.item && <Words kind="small" tone="soft" center>{t('film.empty')}</Words>}
             <View style={styles.buttons}>
               <Button icon="ticket" label={t('film.send')} onPress={() => shareTicket(roomId, planned)} />
+              {canRemind && (reminds || planned - now > REMIND_MS) && (
+                <Button look={reminds ? 'raise' : 'outline'} icon={reminds ? 'check' : 'bell'} label={t(reminds ? 'film.remind.on' : 'film.remind')} onPress={() => void remind()} />
+              )}
               {host && <Button look="outline" label={t('film.other')} onPress={() => { setChoice(toMinute(planned)); setChanging(true); }} />}
               {host && <Button look="outline" label={t('film.off')} onPress={() => set(null)} />}
             </View>

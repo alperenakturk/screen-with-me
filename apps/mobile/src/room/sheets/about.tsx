@@ -1,22 +1,37 @@
-import { cleanRoomName, ROOM_NAME_MAX, type ClientMessage } from '@swm/shared/protocol';
+import { cleanRoomName, REACTION_GAPS, ROOM_NAME_MAX, type ClientMessage } from '@swm/shared/protocol';
 import { friendlyRoomName } from '@swm/shared/room-id';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { getLanguage, t } from '../../texts/index.ts';
+import { getLanguage, t, type TextKey } from '../../texts/index.ts';
 import { Button } from '../../ui/button.tsx';
+import { Choice } from '../../ui/choice.tsx';
 import { Field } from '../../ui/field.tsx';
 import { Row, Rows } from '../../ui/row.tsx';
 import { Sheet } from '../../ui/sheet.tsx';
 import { Toggle } from '../../ui/toggle.tsx';
 import { Words } from '../../ui/words.tsx';
 import { onPhone, whenWords } from '../film-words.ts';
+import { change, rulesOf, type Rule, type RuleKey } from '../rules.ts';
 import { mayOf } from '../words.ts';
 import type { SheetPart } from './types.ts';
 
 /** A long name shows its beginning until somebody writes in it. */
 const START = { start: 0, end: 0 };
 
-/** The room's name, whether it stays, and the host's rules. A guest sees them as they are, so they know why something does not go. */
+const RULE: Record<RuleKey, { title: TextKey; body: TextKey }> = {
+  autoNext: { title: 'about.next', body: 'about.next.body' },
+  countdown: { title: 'about.count', body: 'about.count.body' },
+  waitForAll: { title: 'about.wait', body: 'about.wait.body' },
+  loop: { title: 'about.loop', body: 'about.loop.body' },
+  hostOnly: { title: 'about.only', body: 'about.only.body' },
+  knock: { title: 'about.knock', body: 'about.knock.body' },
+  lockQueue: { title: 'about.lock', body: 'about.lock.body' },
+  feedHostOnly: { title: 'about.feed', body: 'about.feed.body' },
+  loopHostOnly: { title: 'about.loops', body: 'about.loops.body' },
+  noReactions: { title: 'about.emojis', body: 'about.emojis.body' },
+};
+
+/** The room's name and life, how it watches, and who may do what. A guest sees all of it as it is, so they know why something does not go. */
 export function About({ session, state, roomId, place, whole, floating, safe, onClose, onOpen, onSay }: SheetPart) {
   const { settings, owner, bans } = state;
   const { host } = mayOf(state);
@@ -30,10 +45,19 @@ export function About({ session, state, roomId, place, whole, floating, safe, on
     if (session.send({ t: 'settings', name: clean })) onSay(t('about.saved'));
   };
   const set = (part: Omit<Extract<ClientMessage, { t: 'settings' }>, 't'>) => { session.send({ t: 'settings', ...part }); };
+  const { watching, rights } = rulesOf(state);
+  const gap = settings.reactionGap ?? 0;
+  const gapWords = (seconds: number) => (seconds === 0 ? t('about.gap.none') : t('about.gap.s', { n: seconds }));
+  const switches = (rules: Rule[]) => rules.map(({ key, on, may }) => <Toggle key={key} title={t(RULE[key].title)} body={t(RULE[key].body)} value={on} disabled={!may} onChange={(next) => { session.send(change(key, next)); }} />);
+  const part = (title: TextKey, open: boolean) => (
+    <View style={styles.part}>
+      <Words kind="bold" tone="gold" header>{t(title)}</Words>
+      {!open && <Words kind="small" tone="soft">{t('about.guest')}</Words>}
+    </View>
+  );
   return (
     <Sheet title={t('about.title')} place={place} whole={whole} floating={floating} safe={0} onClose={onClose}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.body, { paddingBottom: safe + 18 }]}>
-        {!host && <Words kind="small" tone="soft">{t('about.guest')}</Words>}
         <Words kind="smallStrong" style={styles.label}>{t('about.name')}</Words>
         {owner ? (
           <View style={styles.row}>
@@ -45,12 +69,26 @@ export function About({ session, state, roomId, place, whole, floating, safe, on
           <Toggle title={t('about.party')} body={t('about.party.body')} value={settings.party === true} disabled={!mayOf(state).steer} onChange={(on) => { session.send({ t: 'party', on }); }} />
           {(host || film !== null) && <Row title={t('film.title')} more end={film === null ? t('film.not') : whenWords(film, Date.now(), true)} onPress={() => onOpen('film')} />}
           <Toggle title={t('about.keep')} body={t('about.keep.body')} value={settings.saved === true} disabled={!owner} onChange={(saved) => set({ saved })} />
-          <Toggle title={t('about.only')} body={t('about.only.body')} value={settings.hostOnly === true} disabled={!host} onChange={(hostOnly) => set({ hostOnly })} />
-          <Toggle title={t('about.knock')} body={t('about.knock.body')} value={settings.knock === true} disabled={!host} onChange={(knock) => set({ knock })} />
-          <Toggle title={t('about.lock')} body={t('about.lock.body')} value={settings.lockQueue === true} disabled={!host} onChange={(lockQueue) => set({ lockQueue })} />
+        </Rows>
+        {part('about.watching', watching.some((rule) => rule.may))}
+        <Rows>{switches(watching)}</Rows>
+        {part('about.may', host)}
+        <Rows>
+          {switches(rights)}
+          {settings.noReactions !== true && (
+            <View style={styles.gap}>
+              <Words kind="strong">{t('about.gap')}</Words>
+              {host
+                ? <Choice label={t('about.gap')} now={gap} choices={REACTION_GAPS.map((value) => ({ value, label: gapWords(value) }))} onChange={(reactionGap) => set({ reactionGap })} />
+                : <Words kind="small" tone="soft">{gapWords(gap)}</Words>}
+            </View>
+          )}
           {host && <Row title={t('removed.title')} more end={bans.length ? String(bans.length) : ''} onPress={() => onOpen('removed')} />}
         </Rows>
         {host && !owner && <Words kind="small" tone="soft">{t('about.stand')}</Words>}
+        <Rows>
+          <Row title={t('trouble.title')} body={t('trouble.body')} more onPress={() => onOpen('trouble')} />
+        </Rows>
       </ScrollView>
     </Sheet>
   );
@@ -61,4 +99,6 @@ const styles = StyleSheet.create({
   label: { marginBottom: -8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   field: { flex: 1 },
+  part: { marginTop: 14, marginBottom: -8, gap: 2 },
+  gap: { paddingVertical: 12, gap: 10 },
 });

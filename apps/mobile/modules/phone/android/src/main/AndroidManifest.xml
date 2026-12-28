@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- For a reminder before a film. Asked for when somebody wants one, never before. -->
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
   <application>
     <!-- "Share" in another app: takes the text, opens the app and is gone. It stands apart from the app's own page, so the phone
          never keeps the shared text as the reason the app was opened and never brings yesterday's link back. -->
@@ -15,5 +17,28 @@
         <data android:mimeType="text/plain" />
       </intent-filter>
     </activity>
+    <!-- Behind the held icon, the widget and a reminder. Other apps cannot start it. -->
+    <activity
+      android:name=".DoorActivity"
+      android:exported="false"
+      android:excludeFromRecents="true"
+      android:noHistory="true"
+      android:taskAffinity=""
+      android:theme="@android:style/Theme.NoDisplay" />
+    <receiver android:name=".ReminderReceiver" android:exported="false" />
+    <receiver android:name=".FilmWidget" android:exported="false" android:label="@string/phone_film">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/phone_film" />
+    </receiver>
+    <!-- Lends one picture, the ticket somebody shares, to the app they pick. -->
+    <provider
+      android:name=".PictureProvider"
+      android:authorities="${applicationId}.pictures"
+      android:exported="false"
+      android:grantUriPermissions="true">
+      <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/phone_pictures" />
+    </provider>
   </application>
 </manifest>

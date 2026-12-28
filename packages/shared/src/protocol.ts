@@ -342,6 +342,10 @@ export interface Member {
   voice?: MemberVoice;
   /** Film sayfasında reklam izliyor (oda onu beklemez; bitince yetişir). */
   ad?: boolean;
+  /** Card APP18: their video is still loading while the room plays on without them. Optional, old clients ignore it. */
+  slow?: true;
+  /** Card APP18: in a saved room, on a browser or phone the room had never seen before this evening. Optional, old clients ignore it. */
+  first?: true;
   /** Yayın yapıyor (ekran paylaşımı ya da kamera; odada aynı anda tek yayın). */
   live?: LiveKind;
   /** Yayını izliyor. */
@@ -526,6 +530,8 @@ export interface KnockEntry {
   id: string;
   name: string;
   avatar?: Avatar;
+  /** Card APP18: as `Member.first`. */
+  first?: true;
 }
 
 /** Odadan çıkarılmış (yasaklı) biri. `id` yasağı kaldırmak içindir; tarayıcı kimliği gizli kalır. */
@@ -680,7 +686,7 @@ export type ClientMessage =
   /** `idle-*` (card ROOM-IDLE): `idle-fast` this room's idle grace becomes 3 s; `idle-now` the room pauses as if everyone
    * had left (`idle`); `idle-past` a playing room's place moves 12 hours on (a room left playing). */
   /** `away-fast` (card APP3): this room holds an away person's seat 3 s instead of ten minutes. */
-  | { t: 'lab'; op: 'tipjar' | 'age-images' | 'chat-fill' | 'recap-gap' | 'recap-together' | 'recap-photo' | 'song-cap' | 'age-songs' | 'idle-fast' | 'idle-now' | 'idle-past' | 'away-fast' }
+  | { t: 'lab'; op: 'tipjar' | 'age-images' | 'chat-fill' | 'recap-gap' | 'recap-together' | 'recap-photo' | 'song-cap' | 'age-songs' | 'idle-fast' | 'idle-now' | 'idle-past' | 'away-fast' | 'known-past' }
   /** Window Garden: a cutting of a bloomed plant for someone in the room (side games 2, pick 8). */
   | { t: 'gift'; to: string; plant: string }
   /** Sesli sohbete katıl / ayrıl / mikrofonu aç-kapa. `track`: yayın hazır olunca adı. */
@@ -738,6 +744,8 @@ export type ClientMessage =
   | { t: 'expect' }
   | { t: 'seek'; position: number; at: number }
   | { t: 'rate'; rate: number; position: number; at: number }
+  /** Card APP20: I hold the other one's hand, in a room of exactly two. Said again every few seconds while the finger rests. */
+  | { t: 'touch'; on: boolean }
   | { t: 'react'; emoji: Reaction; sticker?: undefined }
   /** Odadaki bir özel emojiyle (GIF/resim) tepki ver. */
   | { t: 'react'; sticker: string; emoji?: undefined }
@@ -877,6 +885,8 @@ export type ServerMessage =
   | { t: 'settings'; settings: RoomSettings; by?: Member }
   /** emoji ya da sticker (odadaki özel emojinin kimliği) gelir. */
   | { t: 'reaction'; emoji?: Reaction; sticker?: string; by: Member }
+  /** Card APP20: `by` (a member's id) holds my hand, or has let go. Without a new word for a few seconds it has ended too. */
+  | { t: 'touch'; by: string; on: boolean }
   /** Biri film sayfasından odaya döndü (gönderen hariç herkese). */
   | { t: 'home'; by: Member }
   /** The room's tip jar: how full it is, its size, and the film (room item) its +10 % is for after it filled. */
@@ -1447,7 +1457,7 @@ export function parseClientMessage(raw: string): ClientMessage | null {
     case 'feed-played':
       return { t: 'feed-played' };
     case 'lab':
-      return m.op === 'tipjar' || m.op === 'age-images' || m.op === 'chat-fill' || m.op === 'recap-gap' || m.op === 'recap-together' || m.op === 'recap-photo' || m.op === 'song-cap' || m.op === 'age-songs' || m.op === 'idle-fast' || m.op === 'idle-now' || m.op === 'idle-past' || m.op === 'away-fast' ? { t: 'lab', op: m.op } : null;
+      return m.op === 'tipjar' || m.op === 'age-images' || m.op === 'chat-fill' || m.op === 'recap-gap' || m.op === 'recap-together' || m.op === 'recap-photo' || m.op === 'song-cap' || m.op === 'age-songs' || m.op === 'idle-fast' || m.op === 'idle-now' || m.op === 'idle-past' || m.op === 'away-fast' || m.op === 'known-past' ? { t: 'lab', op: m.op } : null;
     case 'ping':
       return isTimestamp(m.c) ? { t: 'ping', c: m.c } : null;
     case 'load':
@@ -1501,6 +1511,8 @@ export function parseClientMessage(raw: string): ClientMessage | null {
       return isStickerData(m.data) ? { t: 'sticker-add', data: m.data } : null;
     case 'sticker-remove':
       return isStickerId(m.id) ? { t: 'sticker-remove', id: m.id } : null;
+    case 'touch':
+      return typeof m.on === 'boolean' ? { t: 'touch', on: m.on } : null;
     case 'sticker-clear':
       return { t: 'sticker-clear' };
     case 'pin': {

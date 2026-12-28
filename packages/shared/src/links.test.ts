@@ -14,6 +14,12 @@ describe('web addresses in a chat message', () => {
     expect(linkParts('')).toEqual([]);
   });
 
+  it('is done at once with a long row of marks', () => {
+    const began = performance.now();
+    expect(links(`https://example.com/${'!'.repeat(200_000)}a!?`)).toHaveLength(1);
+    expect(performance.now() - began).toBeLessThan(500);
+  });
+
   it('knows only addresses of web pages', () => {
     expect(links('javascript:alert(1) file:///etc/passwd intent://x moviemigo://room ftp://a.example')).toEqual([]);
     expect(links('https:// http://')).toEqual([]);

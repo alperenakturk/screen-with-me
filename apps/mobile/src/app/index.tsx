@@ -7,9 +7,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { SavedRoom } from '../core/saved-rooms.ts';
 import type { RoomInfo } from '../core/site-api.ts';
 import { others, thereWords } from '../core/who.ts';
-import { goIn, shared, toAbout, toEvening, toJoin, toSettings } from '../go.ts';
-import { takeSharedText } from '../native.ts';
-import { deletion, evenings, mine, rooms, site, useLanguage, visits } from '../phone.ts';
+import { goIn, shared, throughDoor, toAbout, toEvening, toJoin, toSettings } from '../go.ts';
+import { takeDoor, takeSharedText } from '../native.ts';
+import { deletion, evenings, mine, nameOf, rooms, site, useLanguage, visits } from '../phone.ts';
 import { getLanguage, t } from '../texts/index.ts';
 import { ask } from '../ui/ask.ts';
 import { Button, Round } from '../ui/button.tsx';
@@ -33,7 +33,6 @@ const TILT = [-1.6, 1.1, -0.6, 1.8] as const;
 const ASK_MS = 20_000;
 /** A light that only passes a room does not ask for it. */
 const REST_MS = 300;
-const nameOf = (room: SavedRoom) => room.name ?? friendlyRoomName(room.id, getLanguage());
 
 /** The saved rooms, which of them the light is turned to (at first the newest), and who is in it. `undefined`: not asked yet; `null`: no answer. */
 function useHome() {
@@ -67,10 +66,14 @@ function useHome() {
   return { list, tickets, lit, turnTo, info: lit && answers[lit.id], forget };
 }
 
-/** This screen lies under every other page, so it is the one that asks the phone for what another app has shared. */
+/** This screen lies under every other page, so it is the one that asks the phone what came from outside: a shared text, a door. */
 function useSharedText() {
   useEffect(() => {
-    const look = () => shared.arrived(takeSharedText());
+    const look = () => {
+      shared.arrived(takeSharedText());
+      const door = takeDoor();
+      if (door) throughDoor(door);
+    };
     look();
     const back = AppState.addEventListener('change', (next) => { if (next === 'active') look(); });
     return () => back.remove();
@@ -159,7 +162,7 @@ export default function Home() {
     </>
   ) : (
     <>
-      <Button label={t('first.open')} onPress={() => void goIn('new')} />
+      <Button label={t(tickets.length > 0 ? 'home.new' : 'first.open')} onPress={() => void goIn('new')} />
       <View style={styles.row}>
         <Button label={t('home.join')} look="outline" onPress={toJoin} style={!wide && styles.half} />
         {!low && <Button label={t('first.what')} look="outline" onPress={toAbout} style={!wide && styles.half} />}

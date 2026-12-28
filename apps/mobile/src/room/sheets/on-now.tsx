@@ -1,10 +1,11 @@
-import { isShortMedia, MAX_PINS, PIN_NOTE_MAX } from '@swm/shared/protocol';
+import { isShortMedia, MAX_PINS, PIN_NOTE_MAX, PRESET_RATES } from '@swm/shared/protocol';
 import { useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import type { RoomSession } from '../../core/room-session.ts';
 import { pinsNow, type RoomState } from '../../core/room-store.ts';
 import { t } from '../../texts/index.ts';
 import { Button, Round } from '../../ui/button.tsx';
+import { Choice } from '../../ui/choice.tsx';
 import { Face } from '../../ui/face.tsx';
 import { Field } from '../../ui/field.tsx';
 import { color } from '../../ui/theme.ts';
@@ -12,9 +13,12 @@ import { Words } from '../../ui/words.tsx';
 import { pictureOf } from '../pictures.ts';
 import { mayOf, timeWords } from '../words.ts';
 
-/** What is on, over what waits: the moments of it that people pinned, and a button for this one. */
+const rateWords = (rate: number) => `${rate}×`;
+
+/** What is on, over what waits: how fast it runs, the moments of it that people pinned, and a button for this one. */
 export function OnNow({ session, state, onClose }: { session: RoomSession; state: RoomState; onClose(): void }) {
   const [note, setNote] = useState<string | null>(null);
+  const [faster, setFaster] = useState(false);
   const item = state.playback?.item;
   // A Short is over before anybody goes back to a moment of it.
   if (!item || isShortMedia(item.media)) return null;
@@ -22,6 +26,9 @@ export function OnNow({ session, state, onClose }: { session: RoomSession; state
   const pins = pinsNow(state);
   const picture = pictureOf(item.media);
   const more = pins.length < MAX_PINS;
+  const rate = state.playback!.rate;
+  // A speed somebody set on the website may be one of its own.
+  const rates = [...new Set([...PRESET_RATES, rate])].sort((a, b) => a - b);
   // The room takes the second at which the pin arrives, so the words come first.
   const pin = () => { const words = note?.trim(); session.send(words ? { t: 'pin', note: words } : { t: 'pin' }); setNote(null); };
   return (
@@ -42,6 +49,8 @@ export function OnNow({ session, state, onClose }: { session: RoomSession; state
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.pull} contentContainerStyle={styles.row}>
         {more && note === null && <Button small icon="pin" look="outline" label={t('queue.pin')} onPress={pin} />}
         {more && note === null && <Round icon="chat" look="night" size={48} label={t('queue.pin.words')} onPress={() => setNote('')} />}
+        {may.steer && <Button small look={rate === 1 ? 'night' : 'cream'} label={rateWords(rate)} say={t('queue.speed.now', { rate: rateWords(rate) })} selected={faster} onPress={() => setFaster(!faster)} />}
+        {!may.steer && rate !== 1 && <Words kind="smallStrong" tone="soft" max={1.4} style={styles.rate}>{t('queue.speed.is', { rate: rateWords(rate) })}</Words>}
         {pins.map((pin) => {
           const time = timeWords(pin.at);
           const mine = pin.by.id === state.me;
@@ -63,6 +72,7 @@ export function OnNow({ session, state, onClose }: { session: RoomSession; state
           );
         })}
       </ScrollView>
+      {faster && may.steer && <Choice label={t('queue.speed')} now={rate} choices={rates.map((value) => ({ value, label: rateWords(value) }))} onChange={(value) => { session.speed(value); setFaster(false); }} />}
     </View>
   );
 }
@@ -80,5 +90,6 @@ const styles = StyleSheet.create({
   pin: { height: 48, borderRadius: 24, flexDirection: 'row', alignItems: 'center', backgroundColor: color.night, paddingRight: 4 },
   go: { height: 48, flexDirection: 'row', alignItems: 'center', gap: 9, paddingLeft: 7, paddingRight: 10 },
   note: { maxWidth: 170 },
+  rate: { alignSelf: 'center' },
   pressed: { opacity: 0.7 },
 });

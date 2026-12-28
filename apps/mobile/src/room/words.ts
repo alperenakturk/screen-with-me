@@ -1,6 +1,7 @@
+import type { FeedKind } from '@swm/shared/feed';
 import type { Member } from '@swm/shared/protocol';
 import type { ChatLine, RoomState } from '../core/room-store.ts';
-import { mayAdd, mayFeed } from '../core/shorts-feed.ts';
+import { LOW, mayAdd, mayFeed } from '../core/shorts-feed.ts';
 import { t, type TextKey } from '../texts/index.ts';
 import { whenWords } from './film-words.ts';
 import type { Notice } from './notice.ts';
@@ -31,7 +32,7 @@ export function timeWords(seconds: number): string {
 export const bothWords = ({ by, more }: { by: { name: string } | null; more: number }): string => (by === null ? t('say.both.mine') : t(more > 0 ? 'say.both.many' : 'say.both', { name: by.name, n: more }));
 
 /** Who stands at the door. */
-export const doorWords = ({ name, more }: { name: string; more: number }): string => t(more > 0 ? 'say.door.more' : 'say.door', { name, n: more });
+export const doorWords = ({ name, more, first }: { name: string; more: number; first?: boolean }): string => t(`say.door${first ? '.first' : ''}${more > 0 ? '.more' : ''}`, { name, n: more });
 
 /** What is said above the chat, in one line. A film time is told on this phone's clock (`onPhone`). */
 export function noticeWords(notice: Notice, me: string | null): string {
@@ -44,10 +45,14 @@ export function noticeWords(notice: Notice, me: string | null): string {
     case 'friend': return t('say.friend');
     case 'held': return notice.by !== null && notice.by.id === me ? t(`say.held.${notice.why}.you`) : t(`say.held.${notice.why}`, { name: notice.name });
     case 'paused': return !notice.by ? t('say.paused.room') : notice.by.id === me ? t('say.paused.you') : t('say.paused', { name: notice.by.name });
+    case 'jumped': return t(notice.by.id === me ? 'say.jumped.you' : 'say.jumped', { name: notice.by.name, time: timeWords(notice.to) });
     case 'film': return t('say.film', { when: whenWords(notice.at, Date.now()) });
     case 'over': return t('say.over');
   }
 }
+
+/** Over the large title of a video that has just begun. */
+export const pickedWords = ({ who }: { who: { id: string; name: string } | null }, me: string | null): string => (!who ? t('chat.picked.next') : who.id === me ? t('chat.picked.you') : t('chat.picked', { name: who.name }));
 
 /** A small line between the messages. */
 export function lineWords(line: Exclude<ChatLine, { kind: 'said' }>, me: string | null): string {
@@ -66,6 +71,7 @@ export function lineWords(line: Exclude<ChatLine, { kind: 'said' }>, me: string 
   if (line.kind === 'film') return line.start !== null ? t('say.film', { when: whenWords(line.start, Date.now()) }) : t(line.begun ? 'chat.film.now' : 'chat.film.off');
   if (line.kind === 'party') return t(`chat.party.${line.on ? 'on' : 'off'}${line.who.id === me ? '.you' : ''}`, { name: line.who.name });
   if (line.kind === 'host' && line.who.id === me) return t('chat.host.you');
+  if (line.kind === 'came' && line.who.first) return t('chat.came.first', { name: line.who.name });
   return t(`chat.${line.kind}`, { name: line.who.name });
 }
 
@@ -75,7 +81,8 @@ export function stateWords(member: Member, { waiting, hostId, blocked }: Pick<Ro
   if (member.id === hostId || (member.away && member.owner)) all.push('people.host');
   if (member.away) all.push('people.away');
   else if (member.ad) all.push('people.ad');
-  else if (waiting.includes(member.id)) all.push('people.waiting');
+  else if (member.slow || waiting.includes(member.id)) all.push('people.waiting');
+  if (member.first) all.push('people.first');
   return all.map((key) => t(key)).join(', ');
 }
 
@@ -87,6 +94,9 @@ export function rowWords({ feed, blocked, settings, hostId }: Pick<RoomState, 'f
   const does = t(locked ? 'row.locked' : feed.paused ? 'row.paused' : feed.kind === 'shorts' ? 'row.shorts' : 'row.videos');
   return of === null ? does : t('row.of', { of, does });
 }
+
+/** After a row was started: what it brings, or that it waits for the queue. What a row before had queued goes. */
+export const cameWords = (kind: FeedKind, queue: RoomState['queue']): string => t(queue.filter((item) => !item.feed).length >= LOW[kind] ? 'flow.later' : kind === 'shorts' ? 'find.topics.on' : 'flow.on');
 
 /** Whoever stands in for a host whose phone is locked never removes them; the server refuses it too. */
 export const mayRemove = (member: Member): boolean => member.owner !== true;

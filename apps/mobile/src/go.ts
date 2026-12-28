@@ -1,8 +1,10 @@
 import { friendlyRoomName, newRoomId } from '@swm/shared/room-id';
 import { router } from 'expo-router';
+import { behind, type Door } from './core/outside.ts';
 import { createSharedLinks } from './core/shared-link.ts';
-import { mine, ORIGIN, visits } from './phone.ts';
-import { getLanguage } from './texts/index.ts';
+import { mine, ORIGIN, rooms, visits } from './phone.ts';
+import { getLanguage, t } from './texts/index.ts';
+import { ask } from './ui/ask.ts';
 
 /** Where the next tap leads. Kept here and never in a page's address: a room's id opens the room, and addresses end up in logs. */
 export type Goal = { room: string } | 'new';
@@ -23,6 +25,16 @@ export const shared = createSharedLinks({
   inRoom: () => visits.current() !== null,
   ticket: (room) => { goal = { room }; router.push('/ticket'); },
 });
+
+/** Somebody came in by the held icon, the widget, a reminder, or shared something with one of the rooms. */
+export function throughDoor(door: Door): void {
+  const lead = behind(door, visits.current()?.roomId ?? null, rooms.list());
+  if (!lead) return;
+  const { way, to } = lead;
+  if (way === 'ask') ask(t('room.leave.ask'), undefined, { text: t('room.leave'), onPress: () => { goHome(); void goIn(to); } }, { text: t('room.stay') });
+  else if (way === 'ticket') { goal = to; router.push('/ticket'); }
+  else void goIn(to);
+}
 
 export function toMe(): void {
   goal = null;

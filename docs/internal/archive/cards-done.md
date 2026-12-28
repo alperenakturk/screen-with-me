@@ -4875,3 +4875,85 @@ leaves room; check at 1366, 1920 and a phone. Each card: Test Lab hook, harness 
   video back, and the phone remembers it. His note says "full screen if the UI allows": taken as the board's.
 - Done when: every board keeps the least square of `mobile-app-games.md` §3 with the video above it, else the video rests; the button is found without the menu.
 - Done: [#1122](https://github.com/alperenakturk/screen-with-me/pull/1122) (28 Dec 2026). `architecture/mobile.md` "The table games", `design/mobile-app-games.md` §3 and §5. Tried on an emulator: all six boards and Sea Battle at 360 × 800 and 411 × 914, 360 × 640 (chess rests, tic-tac-toe keeps the video), lying, a tablet both ways, letters at 130 % and 200 %, both languages; a whole chess game against a second person up to the ticket, a Short, a room without a video, the video running on at the room's second, the choice after a restart. A fresh reviewer's eleven points: the chat of a lying tablet no longer covers the names (the game moves over), "Computer" is back on the narrow plates; the dot on the speech bubble was there already; labels for the backgammon tray and the reversi counts, "Reply" / "Yaz" and the hint after a roll are older than this card and stay.
+
+### APP16. 3-2-1 for the whole room (🔨 Developer; server, app, site)
+- What: one countdown of the server that everybody sees at the same moment. (1) `starts`: a video chosen while a friend is still on the way stands ready and starts with 3-2-1 when they are in and loaded; the invitation says so before the tap that
+  joins; "Start now" is always there. (2) "One minute": a pause with a reason (tea, door), "I'm back" counts 3-2-1.
+- Done when: two phones and a browser start within 0.3 s of each other; somebody who never comes blocks nobody; the site shows the countdown too.
+- Open: is waiting a switch of the room or a choice per video? Tried first as "while I am alone in the room and have just sent an invitation".
+- Decided while building (28 Dec 2026): the server already counts 3-2-1 for a video that starts with two people (`countdown` in `room.ts`: `updatedAt` lies ahead); the app never showed it.
+  - `PlaybackState.hold?: { why: 'friend' | 'tea' | 'door' | 'minute'; by: string }` on a paused state (like `idle`); any play, load or new item drops it.
+  - `{ t: 'expect' }`: I have just sent an invitation. The room keeps only the time (30 min, gone when somebody joins or on "Start now"); while it lasts and I am alone, a video that starts from its beginning stands
+    paused with `hold: friend`. The room's preview says so to whoever opens the link.
+  - A second person joins: the room plays with `updatedAt` up to 8 s ahead (loading), and as soon as everybody's player is `primed` 3 s ahead. Numbers are shown only for the last 3 s. Whoever never loads blocks nobody.
+  - `{ t: 'hold', why }` pauses with a reason, `{ t: 'go' }` starts from the same second with 3-2-1 (alone, or with the countdown switched off: at once). Both need the right to steer the room.
+  - App: the number stands under the video, never on it, with a light tap of the phone; after my own pause the line under the video offers tea / door / one minute, then "I'm back". Site: the same line and the numbers.
+- Done: [#1124](https://github.com/alperenakturk/screen-with-me/pull/1124). `architecture/mobile.md`, `reference.md`. Two test phones and a browser on a local server. Tried on an emulator only (28 Dec 2026).
+
+### APP17. Both say yes (🔨 Developer; server, app; needs APP16)
+- What: the same cards on everybody's phone, yes or no in secret; the first card all say yes to starts with 3-2-1 (`two-yes`). A page of "Add", no new button.
+- Done when: nobody can see another's no, also not in what the server sends; pictures and titles from YouTube unaltered, no player under a card; one person leaving does not stop it.
+- Done: [#1128](https://github.com/alperenakturk/screen-with-me/pull/1128). `reference.md` "Pick together", `mobile.md`. The website cannot take part yet (Proposed: APP31). Tried on an emulator only (28 Dec 2026).
+
+### APP18. Who is behind, who is new, small helps (🔨 Developer; app, a little server)
+- What: a phone that is behind for more than two seconds: its face steps back, the reason under it (`in-step`: loading, ad, phone locked); "first time here" beside a phone a saved room has never seen (`really-sam`); "Sam jumped to 12:40 · Undo"
+  for a few seconds; "Alex picked this" with the title in large letters when a video starts; a link is checked before it is added; "Something is wrong" in "About this room" checks sound, video, sync and connection in turn.
+- Done when: a face does not step back and forth more than once in five seconds; "first time here" says nothing about who somebody is; an undone jump moves everybody once. New data kept by the room → privacy page.
+- Done: [#1129](https://github.com/alperenakturk/screen-with-me/pull/1129). App, server and site ("First time here"; privacy page). Tried on an emulator only (28 Dec 2026).
+
+### APP19. House lights (🔨 Developer + 🎨 Design)
+- What: a real pause lights the room and enlarges the faces, play darkens it again (`house-lights`). Never for loading, an ad or the server waiting for somebody.
+- Done when: ten pauses in a minute do not flicker; with party lights on only the faces grow. The microphone part is in APP22.
+- Done: [#1128](https://github.com/alperenakturk/screen-with-me/pull/1128). The microphone part is in APP22. Tried on an emulator only (28 Dec 2026).
+
+### APP20. Hold a hand (🔨 Developer; server, app)
+- What: in a room of exactly two: hold the friend's face, their phone hums; both hold, both beat together (`hold-hand`). Ends with the finger, a switch of its own in the settings, never from somebody blocked.
+- Done when: both beats start within 0.1 s; a third person ends it; without vibration (iPhone with a camera on, a tablet) the light shows it.
+- Done: [#1129](https://github.com/alperenakturk/screen-with-me/pull/1129). `mobile.md` "Hold a hand", e2e `touch.mjs`. Beats at most 0.07 s off their time on an emulator with a scripted friend; no real vibration felt yet; the website does not show it. Tried on an emulator only (28 Dec 2026).
+
+### APP24. The chat like on the site (🔨 Developer; app)
+- What: delete my own message, as the host anybody's (`chat-delete`); links can be opened after a question "leave the app?" (`links.ts`); see the pictures friends send (`chat-image`; sending needs moderation, later); @name with suggestions
+  and a highlight (`chat-extras.ts`); a few words on a pin (`pin.note`); "Resumed at 41:10" (`state.resumed`); "Sam added / removed / moved" in the chat (`queue.change`).
+- Done when: a deleted line is gone for everybody at once and stays gone after coming back; no address opens without the question; a picture never covers the video.
+- Done: [#1127](https://github.com/alperenakturk/screen-with-me/pull/1127). Tried on an emulator only (28 Dec 2026).
+
+### APP25. Adding and the queue (🔨 Developer; app)
+- What: a YouTube playlist puts up to 50 videos into the queue (`/api/youtube/playlist`; today the answer is wrong: "open this one on the website"); several links at once; the queue's order by hand (`move`), also without dragging.
+- Done when: a full queue takes what fits and says so; two people who move at once end with the same order.
+- Done: [#1129](https://github.com/alperenakturk/screen-with-me/pull/1129). Tried on an emulator only (28 Dec 2026).
+
+### APP26. The Shorts feed's sources (🔨 Developer; app)
+- What: hold the feed without ending it (`feed.paused`); own words, a channel, "more like this", country and order as on the site; long videos without end (`kind: 'videos'`).
+- Done when: the search quota is spent as sparingly as on the site; an old page in the same room goes on working.
+- Done: [#1129](https://github.com/alperenakturk/screen-with-me/pull/1129). Tried on an emulator only (28 Dec 2026).
+
+### APP27. The room's rules and the player (🔨 Developer; app)
+- What: next by itself, wait for slow friends, 3-2-1 on or off, loop a Short, emojis off or slower, feed only for the host (`settings`, rights from `settings-access.ts`), in groups with a sentence each; speed for YouTube (`rate`); the screen stays on while
+  a video plays (`wake-lock.ts`; first measure whether YouTube's page does it by itself). This replaces spec §4 "apply but are not changed here" (owner, 28 Dec: as many features as possible).
+- Done when: a guest sees what counts but can change only what the site lets them; a phone never dims in the middle of a film and dims again after a pause.
+- Done: [#1129](https://github.com/alperenakturk/screen-with-me/pull/1129). Tried on an emulator only (28 Dec 2026).
+
+### APP28. Name, purpose, privacy and help right everywhere (🛡️ Security + 🔨 Developer; app, site)
+- What: (1) under search results: from YouTube, with its logo and terms, as the site has it (`docs/youtube-audit/self-check.md` rules 1 and 9); (2) `privacy.html` and `terms.html` say what the app does: it is covered at all, rooms it opens are saved,
+  the tickets and the room list on the phone, one id per room from a key in the phone's key store, "away" is seen by others, the clipboard only on "Paste", what a message to us carries, how to delete all of it; the app's agreement line names 13+;
+  (3) app texts that disagree with it ("only your rooms see it", "even when everyone leaves"); (4) help and the licences of third parties reachable from the settings; (5) one screen that says in three pictures what Moviemigo is for.
+- Done when: every sentence of the privacy page about the app is checked against its code; both languages match (help harness); a dated "Changes" line stands in both.
+- Done: [#1125](https://github.com/alperenakturk/screen-with-me/pull/1125). The new sentences about the app wait for the lawyer like the rest of the page. Tried on an emulator only (28 Dec 2026).
+
+### APP29. A phone lying down (🔨 Developer; app)
+- What: step 6 of the app, drawn and approved long ago (`design/mobile-app/phone-10-sideways.png`, `design/mobile-app.md` "Lying down"), never built: a lying phone shows the video and nothing else, so nobody sees who is here, who paused, the 3-2-1 or
+  that the line is lost. Beside the video: the faces and the button for the chat; a notice (paused, lost, waiting, 3-2-1) with its one button in the same column; the chat opens as a panel, the video gives way down to its smallest size, and the way
+  out, the queue and the invitation stand under it. Writing needs the phone upright, reactions do not.
+- Done when: nothing touches the video at any window size (tests of the layout); every notice of the upright room can be read and answered; a Short keeps its place; large letters and Turkish fit.
+- Done: [#1125](https://github.com/alperenakturk/screen-with-me/pull/1125). Tried on an emulator only (28 Dec 2026).
+
+### APP30. What Android gives (🔨 Developer; app)
+- What: from `research/mobile-app/platforms.md` part B, each its own small change: (1) the phone's own "back" picture (predictive back) in a room, a sheet and a game; (2) the ticket shared as a picture; (3) a code to scan on the invitation (QR), for
+  a friend in the same room; (4) hold the app's icon: "New room" and the last rooms; a link shared to a room directly (Direct Share); (5) a reminder of the phone itself at film time, asked for with one tap, off by default; (6) a small window on the home screen
+  with the next film time. iPhone keeps what it has (same page, part A and C) until there is a Mac or a paid account.
+- Done when: no new permission is asked before the tap that needs it; the merged manifest is read after each new library; room names leave the app only where the owner of the phone sees them, never an invitation key.
+- Done: [#1129](https://github.com/alperenakturk/screen-with-me/pull/1129). `mobile.md` "Outside the app". The code to scan was there already; predictive back stays off (the framework holds the back button, reason in `mobile.md`). Tried on an emulator only (28 Dec 2026).
+
+### APP32. The picture of a pasted link, whole (🔨 Developer; app)
+- What: on the half-height "Add" page the large picture of a pasted link was cut by the page's lower edge.
+- Done: 28 Dec 2026, in the pull request that brought this line. The picture takes the room there is (`linkPicture`). Tried on an emulator only.

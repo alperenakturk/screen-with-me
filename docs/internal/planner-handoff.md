@@ -4,12 +4,19 @@ The Planner's working memory, so a fresh Planner session can continue without th
 "keep contexts small, everything needed must be in the repo"). The Planner rewrites this file at every handoff;
 rules stay in `CLAUDE.md`, cards in `CARDS.md` / `cards-games.md` / `cards-proposed.md`, the owner's lists in `STATUS.md`.
 
+## State on 28 Dec 2026, late morning (local main session)
+- **The phone app got everything of the owner's request below:** APP16, 17, 18, 19, 20, 24, 25, 26, 27, 28, 29, 30 and 32 are done (pull requests #1124 to #1129; cards with their notes in `archive/cards-done.md`), APP21 "Sounds" waits for the owner's ear.
+  All of it was tried on an emulator with scripted friends on a local server, **nothing on a real phone, nothing on an iPhone**. What Android alone has: `architecture/mobile.md` "Outside the app".
+- **Two real faults of the room found on the way and repaired:** a late answer to our own small speed step made the whole room play at 1.05x (#1126, live since the morning), and a jump while the room waited for somebody left it paused (#1129).
+- **App file for the owner's phone:** `Moviemigo-2026-12-28-3.apk` in the owner's own Drive (arm64, public test key: only for the owner). Its new parts need the server of #1129.
+- **Waits for a yes:** APP31 (the website takes part in "Pick together" and shows a held hand; `cards-app.md` Proposed).
+- **Next step:** what the owner reports from the phone, then step 3 "Voice" once the phone is connected by USB. Everything else open with the owner is unchanged (below, 27 Dec).
+
 ## State on 28 Dec 2026, early morning (local main session)
 - **The owner's request of 28 Dec, 05:13:** work on the app until 11:00 without questions: the picked cards, what the site has and the app lacks, categories, motion,
   name and privacy right everywhere, what differs on iPhone and Android (researched and written down). No store, account or money steps.
 - **APP15 (a roll of tickets between two Shorts)** is done in [#1123](https://github.com/alperenakturk/screen-with-me/pull/1123), tried on an emulator only.
 - **APP14 (the video stays above a board)** is done in [#1122](https://github.com/alperenakturk/screen-with-me/pull/1122), tried on an emulator only.
-- **Next step:** APP16 (3-2-1), then the cards in their order. What the owner reports from the phone goes first; voice (step 3) starts as soon as the phone is connected by USB.
 - **MobSF** has its record in the owner's tool box (28 Dec); not downloaded, that still waits for a yes. Everything else open with the owner is unchanged (below).
 
 ## State on 27 Dec 2026, night (local main session)

@@ -14,6 +14,8 @@ const en = {
   'knock.waitText': 'This room asks before letting people in. It opens as soon as the host lets you in.',
   'knock.hostAway': "The host isn't in the room right now; they will see you when they're back.",
   'knock.asks': '{name} wants to join',
+  'first.here': 'First time here',
+  'first.title': 'This room has not seen their browser or phone before. It does not say who they are.',
   'knock.allow': 'Let in',
   'knock.refuse': 'Refuse',
   'error.knock_busy': 'Too many people are waiting at the door. Try again in a little while.',

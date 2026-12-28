@@ -87,7 +87,13 @@ bridge to the player. Screens read `session.store` and call the session; no scre
 - **3-2-1 and waiting** (`count.ts`, `useCount`; card APP16, the room's side in `reference.md` "A pause with a reason"): when the room starts a video for two or more, the same bar says
   "Getting it ready for everyone", then a large 3, 2, 1 on the room's clock, with a light tap of the phone; never on the video, never before a Short. After my own pause it offers "Say why": tea, the door,
   one minute; everybody reads it, and "I'm back" / "Go on" counts 3-2-1. Sending or copying the invitation (`session.invited`) tells the room; the next video then says "Starts when your friend is here" with
-  "Start now". With a film time set nothing waits. The ticket says "The video starts when you are in".
+  "Start now". With a film time set nothing waits. The ticket says "The video starts when you are in". Alone in the room my own pause offers no "Say why".
+- **Undo a jump** (card APP18; `room/jump.ts`, `useJump`): whoever moves the video more than 5 s for everybody is named for 7 s, with the way back to where it would be without that. Several jumps of one person count as one; a guest in
+  a room where only the host steers reads it without the button; a Short has none.
+- **Who is behind** (card APP18; `Member.slow`, `reference.md` "Still behind"): their face steps back with an hourglass, the list says "Loading". The same step back shows an advert and somebody who is away. Mine never does.
+- **First time here** (card APP18; `Member.first`, `reference.md` "First time here"): the line "came in, for the first time", the word in the people's list, the bar when they stand at the door.
+- **"Is something wrong?"** (card APP18; `room/health.ts`, `sheets/trouble.tsx`, the last row of "About this room"): looks at the line, the video, the step with the room and the sound, in this order, and stops at the first that is wrong, with
+  what helps. The page tells `quiet` when its player is muted or at volume 0; the phone's own volume is not known.
 - **A phone lying down** (card APP29; `lying` in `room-layout.ts`, `room/beside.tsx`): the video as large as the window allows, and beside it, never on it, a column: the faces, or the one thing to say with its button
   (`NoticeBeside`; what can be done comes from `notice-acts.ts`, for the bar under an upright video too), the last words for eight seconds (`Said`), and the way to the chat with how much is new (`Opener`; a die on it: a game waits for me).
   The chat, every sheet and every question open to the right (`besideWidth`, `questionWidth`), the video gets smaller (never under 356 × 200) and under it stand the faces and Leave, Add, Queue, Invite. Where a question has no place beside the video (half a screen, a very low window) it takes the lower edge and there is no video meanwhile. A sheet over the closed chat reads nothing: the number on `Opener` stays. A game's row takes the place of the room's words only where it fits then (`roomWithRow`). Nobody types lying down: where the message field would be there is
@@ -98,7 +104,7 @@ bridge to the player. Screens read `session.store` and call the session; no scre
 - **The dock** (`dock.tsx`) is the row under the faces: Add, Queue, Invite, each with its word. `room-screen.tsx` lists the buttons in the order they are shown, and microphone and camera
   will be two more. **Anything new that is not used all evening goes into a sheet or the tray, never into this row.** Too low a window: drawings only, in one row with the faces.
 - **Add** (`sheets/find.tsx`, `sheets/games.tsx`, `add-tabs.tsx`) has three pages, "Video", "Games" (owner, 25 Dec 2026) and "Pick together"; where only the host chooses videos the dock shows "Games" alone.
-  Nothing typed yet: six chips to start from. They only fill in a search.
+  Nothing typed yet: six chips to start from. They only fill in a search. One YouTube link is asked for at YouTube (oEmbed) before it is added (`core/link-check.ts`): a video that is gone or not allowed elsewhere is said there; no answer within 4 s adds it.
 - **Pick together** (card APP17; `both.ts` what shows, `layout/deck.ts` how large, `sheets/both.tsx` and `sheets/deck.tsx`; the room's side in `reference.md` "Pick together"): the third page of Add. Whoever opens it chooses what the cards
   are about (a topic, words, or what waits in the queue), the others get a notice with "Join in". A card is a ticket with YouTube's own picture, whole and with nothing on it; pushed right or "Yes", left or "No". Back to an earlier card
   with the arrow, as often as wanted. When all want the same one its two halves come together and the 3-2-1 starts. Nobody is told that somebody has answered, how far they are or that a card was refused. In a low place the pages'
@@ -106,7 +112,7 @@ bridge to the player. Screens read `session.store` and call the session; no scre
 - **The chat looks like a film's subtitles** (card APP12; `titles.tsx`, sizes and rules in `titles.ts`): the newest thing somebody said stands large under the buttons, older lines smaller below it, the newest first. Who came or left
   is small and never the large line; several of those in a row show the last one only. A line that does not fit whole is not drawn. A tap, a pull, the button "All messages" open the list (`reading` in `room-screen.tsx`): it gets the
   dock's place (`roomLayout` `reading`, the way back is `grip`, beside the faces; Android's back does the same). It is always the list while somebody types, beside a Short, at a table, on a tablet and where the name and two lines
-  do not fit (`titlesFit`). In a low place the words go before the button, a tap on them does the same. The large letters are never smaller than the list's, at any text size of the phone.
+  do not fit (`titlesFit`). A video that has just begun has its title there, with "Alex picked this" over it, until somebody speaks (card APP18). In a low place the words go before the button, a tap on them does the same. The large letters are never smaller than the list's, at any text size of the phone.
 - **The chat follows the newest line** (`chat.tsx`) until somebody scrolls up to read; then nothing pulls them away, and what they say themselves takes them back. The list's own following
   (`maintainVisibleContentPosition`) loses it when several lines come at once: they stood unseen under the edge until somebody scrolled (found and fixed 27 Dec 2026; tried with bursts on the emulator).
 - **Everybody's name has a colour** in the chat (card APP12; `names` in `theme.ts`, `people.ts` `tintOf`): the room gives out the number (`Member.tint`, server `tintFor`, `packages/shared/src/tint.ts`), so it is the same on every phone,
@@ -141,7 +147,18 @@ bridge to the player. Screens read `session.store` and call the session; no scre
   **The light moves, not the people** (`people.ts` `lineUp`): friends first, me last; only whoever would be hidden behind "+3" takes the last place. Everybody else is drawn at `dim` (0.8); `theme.test.ts` and
   `torch-shape.test.ts` hold every letter, name and number beside the light at 4.5:1. Nothing in it moves by itself: a quiet room draws no frames (measured on the emulator, 27 Dec 2026: 0 in five seconds). "Reduce motion": it changes
   place without gliding. A reaction jumps out of the face, once, and never over the video.
-- **Sheets** (`ui/sheet.tsx`) stand below the video, beside it on a tablet. Only Find with nothing on takes the whole page.
+- **Keep it coming** (card APP26; `sheets/flow.tsx`, what becomes of a choice: `room/flow.ts`): Shorts or long videos that come by themselves, from a topic, own words, a channel, a link, or from the video that is on ("More like it",
+  "More from its channel"), with a country for topics and words and an order for a channel's long videos. What somebody types is read by the same code as on the site (`packages/shared/src/feed-input.ts`). Nothing is asked of YouTube before "Start". Two
+  ways in: the queue ("Keep it coming", or "Change" where a row runs) and under the topics of Find, where one tap on a topic starts it at once. `Running` (`sheets/running.tsx`) says what runs and holds it without ending it, for everybody who may
+  add; only who may start one stops it. The row fills the queue when it runs low, so with a full queue the note says that they come later (`cameWords`).
+- **Many videos in one go** (`core/links.ts`, `core/pour.ts`, `sheets/find.tsx`): a playlist or album (up to 50 videos, `/api/youtube/playlist`) or several links pasted together (up to 30) stand in "Add" as tiles
+  with "Play all" and "Add all"; a tap on one tile takes only that one. They go to the room one by one, 300 ms apart (the server takes about four changes a second), also after the sheet is closed; without a line they wait, on leaving they end.
+  The sheet says how many of them the queue still takes, and how many links are not YouTube's. A link with a video and a list (`watch?v=…&list=…`) is that one video, as on the site.
+- **The queue's order** (`sheets/queue-row.tsx`, `room/order.ts`): the handle of a row moves it (a drag), a tap on the handle opens what does the same without dragging: "Play next", up, down, remove. The message is the site's `move`,
+  by the video's id, so two people who move at once end with the same list. My own move stands at once; the room's next list takes over (after 2.5 s without one the old order is back). After a drag all rows are drawn anew: the old ones
+  stood shifted in the new order for one picture (seen in a film of the screen).
+- **Sheets** (`ui/sheet.tsx`) stand below the video, beside it on a tablet. Only Find with nothing on takes the whole page. While somebody types, title, tabs and field have to fit over the keyboard (`SHEET_HEAD` in `room-layout.ts`), else
+  the sheet gets the window: Android takes no letters for a field that lies outside. On a low place the tabs of "Add" scroll along, and the list goes to what was found.
   The words in the message field and the place in the chat stay while a sheet is open.
 - **A message is never lost quietly:** what the server turned away (too fast) or what a dropped line swallowed comes back into the
   empty message field (`unsent` in the store), or is said ("Not sent: …") when something new stands there. After a reconnect the session looks for its
@@ -215,7 +232,14 @@ Nothing here needed a change of the server.
 - **A private word never becomes a public one:** `draft.ts` keeps one text for everybody and one for the reader; the X brings the public one back and
   drops the other. If the reader leaves, sending is closed until the X is pressed; a word that was refused or whose reader has gone comes back as private
   (`unsent.to`). When the line died with one on it, that is said (`private_unsure`), not sent twice.
-- **The host:** rules in `sheets/about.tsx`, "Removed people" in `sheets/removed.tsx` (the server sends the list only to the host). Name, "Keep this
+- **The room's rules** (card APP27; `sheets/about.tsx`, which rule stands where and who may change it: `rules.ts`, by the site's own `settings-access.ts`) stand in three groups, each rule with one sentence: the room, "While
+  watching" (next by itself, 3-2-1, wait for whoever loads, repeat a Short) and "Who may do what". A guest sees all of them and reads under the group's name that only the host changes them.
+- **The time between two emojis** of one person (`settings.reactionGap`): the server drops one that comes too soon without a word, so `session.react` keeps the time itself and the room says how long it is.
+- **Speed** (card APP27; `session.speed`, the site's `rate` message): a small button beside "Pin this moment" opens the speeds YouTube has; it counts for everybody, only where I may steer, not for a Short. A guest reads it when
+  it is not the usual one. Whoever changes it in YouTube's own gear changes it for the room too (the engine's `ratechange`).
+- **The screen stays on** while the room's video plays and the app is in front (`useAwake`, `expo-keep-awake`); after a pause the phone's own time counts again. A development build always stays on, so this can only be
+  checked on a release file: `adb shell "dumpsys window | grep mHoldScreen"`.
+- **The host:** "Removed people" in `sheets/removed.tsx` (the server sends the list only to the host). Name, "Keep this
   room" and "Make host" only for the real host, not for who stands in.
 - **What cannot be taken back asks first**, on a card of our own at the lower edge, never over the video (`ask` in `ask.ts`; `tell` has one button). One question at a time; a second tap already on its
   way does not answer the next one. Beside the card, or Back, is "no". `AskCard` in `_layout.tsx` shows it over any page.
@@ -227,7 +251,8 @@ The owner's pick of 23 Dec 2026: a ticket with the date, the people and what was
   (such a quick look is kept, unseen, for just those three hours). People this phone has blocked are not on it. At most 60 are kept.
 - Leaving by oneself (`goHome(true)`) opens `/evening` when there is a new ticket, or when the old one has grown by half an hour; being removed or losing the line never does.
 - The first screen shows the last twelve in a row (`evening-stub.tsx`), not in a low window. A tap opens the ticket: Share, "Throw it away" (asks first), Done.
-- **Share** sends words, never the room's address (`evening-words.ts` `toSend`, held by a test). Sharing it as a picture needs a native part and is open.
+- **Share** sends words, never the room's address (`evening-words.ts` `toSend`, held by a test). On Android a picture of the ticket goes with them (card APP30): `ui/evening-print.tsx` lies beside the screen, `sharePicture` in `modules/phone` draws
+  that view into one PNG in the cache (always the same file, gone with "Delete my Moviemigo data") and lends it to the app somebody picks. Without the video's thumbnail: that is YouTube's, not ours to hand on.
 - **What YouTube's page told us (a video's title and id) is dropped after 30 days** (YouTube's developer policies, III.E.4.d); the ticket then says how many videos it was. "Delete my Moviemigo data" clears the tickets too.
 - Diagnostics → "Write three tickets" makes some to look at.
 
@@ -329,6 +354,34 @@ A development build (`APP_VARIANT=development`) has a "Diagnostics" line on the 
 the hostile page, both languages, and "Facts over the room": this phone's clock against the server's, the video's second against the
 room's, YouTube's last report (`src/dev/room-facts.tsx`). Every other build does not contain them (`metro.config.js`);
 `check-apk.mjs` looks. It also names every part other apps may open: the app, "Share", Android's profile installer.
+
+## The sounds of the foyer (card APP21)
+Ten of the twelve sounds the owner picked (`docs/internal/design/mobile-app/choices/sounds`, made in code; the two of the microphone wait for the voice). `core/chimes.ts` says what one step of the room sounds like (`chimeOf`), how loud beside a
+film (`loudOf`) and how often (`createRing`: each its own gap, at most three in two seconds); `chime` in `phone.ts` plays it. My turn, a win and a wrong guess come with what the hand feels (`feel`), a ticket with its tearing.
+- **The phone's own kind of sound** (`Chimes.kt`, a `SoundPool` as touch sounds): its silent switch and its volume count, and nobody asks the video to be quiet or to stop. Never while the app is out of sight. One switch in the settings (`sounds`).
+- The files: `modules/phone/android/src/main/res/raw/phone_*.ogg`, made from `node make.mjs` with `ffmpeg -c:a libvorbis -q:a 5`; 74 KB together.
+- **iPhone:** silent so far (`canChime` is false, the switch is not shown).
+
+## Hold a hand (card APP20)
+In a room of exactly two (`handOf` in `core/touch.ts`: nobody away, blocked or a TV) a finger that rests on the other one's face holds their hand: `{t:'touch', on}` goes to them, again every 2 s while it rests; 5 s without a word and it is over
+(`room/hands.tsx` `useHands`). Their phone hums; when both hold, both beat like one heart.
+- **The same moment:** nobody tells the other when. Each phone waits for the next whole 1.05 s of the room's clock (`untilBeat`), so the beats are as far apart as the two clocks are wrong (a few hundredths of a second), whoever began first.
+- **Felt:** `modules/phone` `Hand.kt` (`VIBRATE`, a permission Android gives without asking). It counts as touch feedback, so a phone that has that off stays still; every call ends by itself after about a second. On an iPhone strokes from the haptics library.
+- **Seen, too** (`HandLight`): a light goes from the face of whoever holds towards the other, is whole when both do and beats with them. A phone without a motor shows everything there is to know.
+- A switch in the settings (`hands` in `phone.ts`): off, nothing is sent and nothing felt. Somebody without a resting finger has it as the face's long press for screen readers (6 s).
+- Somebody on the website is a face like any other; the site does not show it yet.
+
+## Outside the app (Android, card APP30)
+`core/outside.ts` decides what is seen, `showOutside` in `phone.ts` tells `modules/phone` whenever the list of rooms or the language changes, the phone draws it (`Outside.kt`):
+- **The app's icon, held:** "New room" and the three newest rooms. The same rooms stand in the phone's "share" (Direct Share; `plugins/with-share-targets.js` puts the list on the app's own page, the only place Android reads it from).
+- **A reminder before a film** (`Reminders.kt`): asked for on the film's page, off by default, about a quarter of an hour before. The permission (`POST_NOTIFICATIONS`, the only one a person is ever asked for) is asked by that tap. Two inexact alarms, one for
+  a phone that is awake and one that also wakes a phone lying still; exact ones need a permission meant for alarm clocks. It knows the time as it was when this phone was last in the room, moves with it, and after the phone was switched off it needs the
+  app to be opened once. No word to somebody who sits in that room. On a locked phone that hides private things the room's name is left out.
+- **The widget** (`FilmWidget.kt`, `res/layout/phone_film.xml`): a ticket with the next film, its room and a countdown the phone runs by itself; without a film a tap makes a new room.
+- **No room's id leaves the app:** outside, a room is a key made from its id (`doorKey`), which only this phone's own list can turn back.
+- **The way in** (`DoorActivity`, closed to other apps, then `throughDoor` in `go.ts`): straight into the room, because it was tapped on this phone; from "share", which any app can call, only to the room's ticket; out of another room only after a question.
+- **Predictive back is not switched on:** the framework's page always holds the back button itself, so Android would never show its picture (read in react-native 0.88.2, `ReactActivity`).
+- **iPhone:** none of it yet (platforms.md, part A and C); the film's page shows no reminder there and tickets are shared as words.
 
 ## Not decided or not done
 - **Before the first iPhone build:** the iPhone parts of `safe-webview.js` and `modules/phone` (`clearTraces`) have never been compiled. Still without a wall there:

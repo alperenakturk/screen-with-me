@@ -94,6 +94,8 @@ export interface RoomState {
   tables: readonly RoomGame[];
   /** The newest reactions; `key` tells two of the same kind apart. */
   reactions: readonly { key: number; by: string; emoji: string }[];
+  /** Who holds my hand (card APP20); `key` is new with every word of theirs. */
+  touch: { key: number; by: string } | null;
   player: PlayerState;
   /** The server's last "no"; `key` changes each time, so the same one can be shown again. */
   notice: { key: number; code: ErrorCode | OwnNotice } | null;
@@ -126,7 +128,7 @@ const ENDINGS: Partial<Record<ErrorCode, Ended>> = { kicked: 'removed', room_ful
 
 const START: RoomState = {
   link: 'connecting', place: 'joining', ended: null, hostHere: false, me: null, owner: false, hostId: null, members: [], blocked: [], playback: null, last: null,
-  finished: false, queue: [], feed: null, pins: null, settings: { waitForAll: true }, waiting: [], lines: [], pictures: new Map(), older: null, reacts: new Map(), both: null, agreed: null, knocks: [], bans: [], tables: [], reactions: [], notice: null, unsent: null,
+  finished: false, queue: [], feed: null, pins: null, settings: { waitForAll: true }, waiting: [], lines: [], pictures: new Map(), older: null, reacts: new Map(), both: null, agreed: null, knocks: [], bans: [], tables: [], reactions: [], touch: null, notice: null, unsent: null,
   player: { blocked: false, problem: null, over: false, page: 0, moving: null, shows: null },
 };
 
@@ -185,7 +187,7 @@ export function createRoomStore(now: () => number, blocks?: RoomBlocks): RoomSto
   const unwatch = blocks?.subscribe(() => {
     meet();
     const gone = state.members.filter(hides).map((m) => m.id);
-    change({ reactions: state.reactions.filter((r) => !gone.includes(r.by)) });
+    change({ reactions: state.reactions.filter((r) => !gone.includes(r.by)), ...(state.touch && gone.includes(state.touch.by) ? { touch: null } : {}) });
   });
   const line = (kind: 'came' | 'left' | 'host' | 'removed', who: Member): ChatLine => ({ kind, id: `line-${++count}`, at: now(), who });
   const withLines = (more: ChatLine[]): Partial<RoomState> => {
@@ -312,6 +314,11 @@ export function createRoomStore(now: () => number, blocks?: RoomBlocks): RoomSto
         const reacts = new Map(state.reacts);
         for (const { id, r } of m.list) { if (r.length) reacts.set(id, r); else reacts.delete(id); }
         return { reacts };
+      }
+      case 'touch': {
+        const who = state.members.find((one) => one.id === m.by);
+        if (m.on) return who && !hides(who) ? { touch: { key: ++count, by: m.by } } : null;
+        return state.touch?.by === m.by ? { touch: null } : null;
       }
       case 'reaction': return hides(m.by) ? null : { reactions: [...state.reactions, { key: ++count, by: m.by.id, emoji: m.emoji ?? PICTURE }].slice(-REACTIONS_MAX) };
       case 'error': {

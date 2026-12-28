@@ -1,10 +1,15 @@
-import { parseMediaInput, sharedLink } from '@swm/shared/media';
+import { parseMediaInput, parseMediaList, parsePlaylist, sharedLink } from '@swm/shared/media';
+import type { Media } from '@swm/shared/protocol';
 import { cleanText, ROOM_ID_PATTERN } from '@swm/shared/protocol';
 
-/** What somebody typed or pasted. `other` = an address the app cannot open (another site, a playlist). */
+export interface Video { id: string; short: boolean }
+
+/** What somebody typed or pasted. `other` = an address the app cannot open (another site). `skipped`: links of that sort among the others. */
 export type Found =
   | { kind: 'room'; id: string }
   | { kind: 'video'; id: string; short: boolean }
+  | { kind: 'many'; videos: Video[]; skipped: number }
+  | { kind: 'list'; id: string }
   | { kind: 'other' }
   | { kind: 'words'; text: string };
 
@@ -34,14 +39,24 @@ export function readRoom(text: string, origin: string): string | null {
   return ROOM_ID_PATTERN.test(code) ? code : null;
 }
 
+const videoOf = (media: Media | null): Video | null => (media?.kind === 'youtube' ? { id: media.id, short: media.short === true } : null);
+
 /** For "Find": an address opens, everything else is searched for. */
 export function readLink(text: string, origin: string): Found | null {
   const url = addressIn(text);
   if (url) {
     const room = roomIn(url, origin);
     if (room) return { kind: 'room', id: room };
-    const media = parseMediaInput(url.href);
-    return media?.kind === 'youtube' ? { kind: 'video', id: media.id, short: media.short === true } : { kind: 'other' };
+    const links = [...new Set(text.match(/https?:\/\/[^\s,]+/gi))];
+    if (links.length > 1) {
+      const videos = parseMediaList(text).media.flatMap((media) => videoOf(media) ?? []);
+      if (videos.length > 1) return { kind: 'many', videos, skipped: links.length - videos.length };
+      if (videos[0]) return { kind: 'video', ...videos[0] };
+    }
+    const list = parsePlaylist(url.href);
+    if (list) return { kind: 'list', id: list };
+    const video = videoOf(parseMediaInput(url.href));
+    return video ? { kind: 'video', ...video } : { kind: 'other' };
   }
   const words = cleanText(text, WORDS_MAX);
   return words ? { kind: 'words', text: words } : null;

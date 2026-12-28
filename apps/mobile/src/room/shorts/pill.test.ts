@@ -35,7 +35,7 @@ describe('the words under a Short', () => {
   });
 
   it('what the room asks comes first', () => {
-    expect(pill({ notice: { kind: 'door', id: 'k', name: 'Dana', more: 0 } }, [said(sam, 'look')])).toEqual(['Dana is at the door', 'Sam: look', true]);
+    expect(pill({ notice: { kind: 'door', id: 'k', name: 'Dana', more: 0, first: false } }, [said(sam, 'look')])).toEqual(['Dana is at the door', 'Sam: look', true]);
     expect(pill({ notice: { kind: 'lost' } })).toEqual(['Connection lost', 'Tap to write', true]);
     expect(pill({ notice: { kind: 'film', at: Date.now() + 60_000, mine: true } })).toEqual([expect.stringMatching(/^Film time: .*\d/), 'Tap to write', true]);
     expect(pill({}, [], ['sam'])[0]).toBe('Waiting for Sam');

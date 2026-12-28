@@ -2,12 +2,15 @@ import type { HoldWhy, Member } from '@swm/shared/protocol';
 import type { RoomState } from '../core/room-store.ts';
 import { bothView } from './both.ts';
 import type { Count } from './count.ts';
+import type { Jump } from './jump.ts';
+import { everyone } from './people.ts';
 
 /** The one thing said above the chat. Only the most urgent one: a second one waits until the first is done. */
 export type Notice =
   | { kind: 'lost' }
   /** `more`: how many others stand behind them. */
-  | { kind: 'door'; id: string; name: string; more: number }
+  /** `first`: this saved room has never seen their phone. */
+  | { kind: 'door'; id: string; name: string; more: number; first: boolean }
   /** The phone wants a tap on the video itself before it plays with sound. */
   | { kind: 'sound' }
   /** The video starts for everybody in a moment. */
@@ -18,6 +21,8 @@ export type Notice =
   | { kind: 'friend'; mine: boolean }
   /** Somebody said why the room stands still. `by`: `null` = not known here any more; the name still is. */
   | { kind: 'held'; why: HoldWhy; by: { id: string; name: string } | null; name: string; mine: boolean }
+  /** Somebody moved the video a moment ago (seconds of the video). `mine`: I may take it back. */
+  | { kind: 'jumped'; by: { id: string; name: string }; from: number; to: number; mine: boolean }
   /** `by`: `null` = nobody we know of. `mine`: I may start it again (not in a room where only the host steers). `own`: it was me, and I may say why. */
   | { kind: 'paused'; by: { id: string; name: string } | null; mine: boolean; own: boolean }
   /** The room starts by itself at this moment (the room's clock). `mine`: I may start it now. */
@@ -28,12 +33,12 @@ export type Notice =
 /** Comes before the row with the open table where only one of them has a place: without me it does not go on. */
 export const waits = (notice: Notice | null): boolean => notice?.kind === 'lost' || notice?.kind === 'door' || notice?.kind === 'both';
 
-/** `lost`: the line has been gone for longer than a moment. `later`: the round I do not want to choose in. */
-export function noticeOf(state: RoomState, lost: boolean, count: Count | null = null, later: string | null = null): Notice | null {
+/** `lost`: the line has been gone for longer than a moment. `later`: the round I do not want to choose in. `jump`: the way back is still offered. */
+export function noticeOf(state: RoomState, lost: boolean, count: Count | null = null, later: string | null = null, jump: Jump | null = null): Notice | null {
   const { playback, player, last, hostId, me, settings, members } = state;
   if (lost) return { kind: 'lost' };
   const knock = state.knocks[0];
-  if (knock) return { kind: 'door', id: knock.id, name: knock.name, more: state.knocks.length - 1 };
+  if (knock) return { kind: 'door', id: knock.id, name: knock.name, more: state.knocks.length - 1, first: knock.first === true };
   if (count !== null) return { kind: 'count', left: count };
   const film = settings.startsAt;
   const silent = player.blocked && playback?.item != null && !playback.paused;
@@ -46,6 +51,7 @@ export function noticeOf(state: RoomState, lost: boolean, count: Count | null = 
   const mine = settings.hostOnly !== true || hostId === me;
   if (player.over || state.finished) return { kind: 'over', next: state.queue.length > 0, mine };
   if (player.blocked && !playback.paused) return { kind: 'sound' };
+  if (jump) return { kind: 'jumped', by: jump.by, from: jump.from, to: jump.to, mine };
   // While the room waits for somebody, their face says so.
   if (!playback.paused || state.waiting.length > 0 || player.problem) return null;
   const by = last?.action === 'pause' ? last.by : null;
@@ -58,5 +64,5 @@ export function noticeOf(state: RoomState, lost: boolean, count: Count | null = 
   }
   if (film !== undefined) return { kind: 'film', at: film, mine };
   if (hold) return { kind: 'friend', mine };
-  return { kind: 'paused', by, mine, own: mine && by !== null && by.id === me };
+  return { kind: 'paused', by, mine, own: mine && by !== null && by.id === me && everyone(members, me).some((m) => m.id !== me) };
 }

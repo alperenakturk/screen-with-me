@@ -7,9 +7,9 @@
 import './feed-window.css';
 import type { ChannelOrder, FeedKind, FeedSource } from '@swm/shared/feed';
 import { isFeedRegion } from '@swm/shared/feed';
-import { parseMediaInput } from '@swm/shared/media';
+import { landFlag, readOwnFeed } from '@swm/shared/feed-input';
 import type { QueueItem } from '@swm/shared/protocol';
-import { channelParam, parseChannelInput, POOL_KINDS, POOL_REGIONS, type PoolKind, type PoolRegionChoice, isPoolRegionChoice } from '@swm/shared/youtube-search';
+import { POOL_KINDS, POOL_REGIONS, type PoolKind, type PoolRegionChoice, isPoolRegionChoice } from '@swm/shared/youtube-search';
 import { el } from '../dom.ts';
 import { lang, t } from '../i18n.ts';
 import type { LazyFeed as RoomFeed } from './feed-lazy.ts';
@@ -221,7 +221,7 @@ export function openFeedWindow(opts: FeedWindowOptions): void {
     if (read && read.source.kind === 'topic') {
       // Card FC1: words + country + kind chip, one query.
       const label = pick.pool ? `${t(`pool.${pick.pool}`)} · ${read.label}` : read.label;
-      const flag = region === 'auto' ? '' : region === 'world' ? ' · 🌐' : ` · ${flagOf(region)}`;
+      const flag = region === 'auto' ? '' : region === 'world' ? ' · 🌐' : ` · ${landFlag(region)}`;
       return { label: `${label}${flag}`, source: { ...read.source, region, ...(pick.pool ? { pool: pick.pool } : {}) } };
     }
     if (read) return read;
@@ -356,7 +356,7 @@ export function openFeedWindow(opts: FeedWindowOptions): void {
     startBtn.addEventListener('click', start);
     function summary(): void {
       const feed = chosen();
-      const flag = region === 'auto' ? `🌍 ${tx.regionAuto}` : region === 'world' ? '🌐' : flagOf(region);
+      const flag = region === 'auto' ? `🌍 ${tx.regionAuto}` : region === 'world' ? '🌐' : landFlag(region);
       // The label carries the country's flag already for words; a kind chip alone gets it here.
       const what = feed ? `${kindName(kind)} · ${feed.label}${feed.source.kind === 'pool' || (feed.source.kind === 'topic' && region === 'auto') ? ` · ${flag}` : ''}` : '';
       summaryLine.textContent = locked ? tx.locked : feed ? `${tx.willPlay.replace('{what}', what)}${info ? ` ${tx.replaces.replace('{name}', runnerName)}` : ''}` : tx.pickFirst;
@@ -536,30 +536,18 @@ function orderOf(source: FeedSource): { order?: ChannelOrder } {
   return (source.kind === 'channel' || source.kind === 'chanOf') && source.order ? { order: source.order } : {};
 }
 
-function flagOf(region: string): string {
-  return String.fromCodePoint(...[...region].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65));
-}
-
 /** "cats" → "cats · 🇯🇵" (a steer to another country shows it in the label). */
 function withFlag(label: string, region: string): string {
   const base = label.replace(/ · \S+$/u, '');
   if (region === 'auto') return base;
   if (region === 'world') return `${base} · 🌐`;
-  return `${base} · ${flagOf(region)}`;
+  return `${base} · ${landFlag(region)}`;
 }
 
 /** The own box: a channel, a video link ("like this video") or words (a topic). */
 export function readInput(text: string, kind: FeedKind, order: ChannelOrder, tx: Pick2): { label: string; source: FeedSource } | null {
-  const raw = text.replace(/\s+/g, ' ').trim();
-  if (!raw) return null;
-  const channel = parseChannelInput(raw);
-  if (channel) {
-    const label = 'id' in channel ? tx.channelLabel : `@${channel.handle}`;
-    return { label, source: kind === 'videos' && order !== 'newest' ? { kind: 'channel', c: channelParam(channel), order } : { kind: 'channel', c: channelParam(channel) } };
-  }
-  const media = parseMediaInput(raw);
-  if (media?.kind === 'youtube') return { label: tx.likeLabel, source: { kind: 'like', id: media.id } };
-  const q = raw.slice(0, 80);
-  return { label: q, source: { kind: 'topic', q } };
+  const own = readOwnFeed(text);
+  if (own?.kind === 'channel') return { label: own.name ?? tx.channelLabel, source: { kind: 'channel', c: own.c, ...(kind === 'videos' && order !== 'newest' ? { order } : {}) } };
+  return own && { label: own.kind === 'like' ? tx.likeLabel : own.q, source: own };
 }
 type Pick2 = Pick<Tx, 'channelLabel' | 'likeLabel'>;

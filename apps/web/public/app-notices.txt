@@ -84,6 +84,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 - expo-font 58.0.12 (MIT)
 - expo-glass-effect 58.0.6 (MIT)
 - expo-haptics 58.0.8 (MIT)
+- expo-keep-awake 58.0.4 (MIT)
 - expo-linking 58.0.17 (MIT)
 - expo-modules-core 58.2.3 (MIT)
 - expo-router 58.1.0 (MIT)

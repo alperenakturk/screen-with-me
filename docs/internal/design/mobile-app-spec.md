@@ -47,7 +47,7 @@ but ready for one. Films from other sites: the phone is the second screen. After
 | Room | YouTube in sync, faces, chat, reactions, queue, invite (share sheet, QR, copy) | `phone-2`, `-6`, `-7`, `-9`, `tablet-2`, `-4` | 1 |
 | Find | One box: words search YouTube, a link opens; "Share to Moviemigo" from other apps on Android. With the box empty and "Shorts" chosen: the site's topics (Popular, Music, Gaming, Comedy, Animals, Sport); a tap starts an endless row of Shorts for the room | `phone-4` | 1, topics 4 (until then a Short plays upright inside the room view) |
 | People | Everyone in the room; message privately, block, report; for the host: remove (they cannot come back until the host allows it), let in. Mute and volume come with voice | `phone-8`, `-13` | 2, 3 |
-| Room settings (host) | Name and "Keep this room" (step 1); "Only the host controls", "Ask before letting people in", "Lock the queue" and the list of removed people (step 2). The site's other room rules apply but are not changed here | not drawn | 1, 2 |
+| Room settings (host) | Name and "Keep this room" (step 1); "Only the host controls", "Ask before letting people in", "Lock the queue" and the list of removed people (step 2). The site's other room rules too, in three groups (owner, 28 Dec 2026: as many features as possible; card APP27) | not drawn | 1, 2 |
 | Voice | Up to 8 people, goes on when locked, a volume for each friend | `phone-2`, `-9` | 3 |
 | Shorts | Full width, strip with faces, "Next" and microphone; swipe on the strip or press | `phone-3`, `-5`, `tablet-3`, `-6` | 4 |
 | Cameras | At most four live, the rest as faces | `phone-2`, `-13`, `tablet-5` | 5 |

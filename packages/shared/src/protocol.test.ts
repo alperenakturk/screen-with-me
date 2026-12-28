@@ -443,6 +443,9 @@ describe('waiting for a friend and a pause with a reason (card APP16)', () => {
   it('takes only the known reasons and no extra fields', () => {
     expect(parseClientMessage(JSON.stringify({ t: 'hold', why: 'tea', by: 'Sam' }))).toEqual({ t: 'hold', why: 'tea' });
     expect(parseClientMessage(JSON.stringify({ t: 'hold', why: 'door' }))).toEqual({ t: 'hold', why: 'door' });
+    // Card APP20: a held hand is on or off, nothing else.
+    expect(parseClientMessage(JSON.stringify({ t: 'touch', on: true, to: 'x' }))).toEqual({ t: 'touch', on: true });
+    expect(parseClientMessage(JSON.stringify({ t: 'touch', on: 1 }))).toBeNull();
     expect(parseClientMessage(JSON.stringify({ t: 'hold', why: 'minute' }))).toEqual({ t: 'hold', why: 'minute' });
     // "friend" is the room's own: nobody can say it for the room.
     for (const why of ['friend', '', 'TEA', 3, null, undefined, '<b>']) expect(parseClientMessage(JSON.stringify({ t: 'hold', why }))).toBeNull();

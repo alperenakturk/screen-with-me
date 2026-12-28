@@ -468,6 +468,30 @@ describe('watching along', () => {
     expect(Math.abs((line.sent.at(-1) as { position: number }).position - 200)).toBeLessThan(1);
   });
 
+  it('sets the speed for everybody, at the nearest one YouTube has, and follows it', async () => {
+    await watching();
+    session.speed(1.6);
+    const said = line.sent.at(-1) as { t: string; rate: number; position: number };
+    expect(said).toMatchObject({ t: 'rate', rate: 1.5 });
+    expect(Math.abs(said.position - roomTime())).toBeLessThan(0.1);
+    line.says({ t: 'state', state: { ...playing(item('i1'), said.position), rate: 1.5 }, action: 'rate', by: alex });
+    await later(1500);
+    expect(page.rateNow).toBe(1.5);
+    const before = line.sent.length;
+    session.speed(1.5);
+    expect(line.sent.length).toBe(before);
+  });
+
+  it('keeps the time the host set between two emojis of one person', async () => {
+    await watching();
+    const sent = () => line.sent.filter((m) => m.t === 'react').length;
+    expect([session.react('😂'), session.react('😂'), sent()]).toEqual([0, 0, 2]);
+    line.says({ t: 'settings', settings: { waitForAll: true, reactionGap: 3 } });
+    expect(session.react('😂')).toBe(3);
+    await later(3100);
+    expect([session.react('😂'), session.react('😮'), sent()]).toEqual([0, 3, 3]);
+  });
+
   it('says that an invitation is on its way, unless the room has a film time', async () => {
     await watching();
     const before = line.sent.length;
@@ -526,7 +550,7 @@ describe('watching along', () => {
   it('the late word about the video before moves nobody', async () => {
     await watching();
     line.says({ t: 'state', state: playing(item('i2', B)), action: 'next', by: sam });
-    session.message({ t: 'state', video: A, state: 0, time: 600, duration: 600, rate: 1, loaded: 1, at: Date.now(), done: 99 });
+    session.message({ t: 'state', video: A, state: 0, time: 600, duration: 600, rate: 1, loaded: 1, at: Date.now(), done: 99, quiet: false });
     await later(3000);
     expect(line.kinds()).toEqual([]);
   });

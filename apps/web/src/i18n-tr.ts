@@ -16,6 +16,8 @@ export const tr: Record<I18nKey, string> = {
   'knock.waitText': 'Bu oda, içeri almadan önce soruyor. Yönetici izin verince oda açılır.',
   'knock.hostAway': 'Yönetici şu an odada değil; gelince seni görecek.',
   'knock.asks': '{name} odaya girmek istiyor',
+  'first.here': 'İlk kez burada',
+  'first.title': 'Bu oda onun tarayıcısını ya da telefonunu daha önce görmedi. Kim olduğunu söylemez.',
   'knock.allow': 'İçeri al',
   'knock.refuse': 'Reddet',
   'error.knock_busy': 'Kapıda bekleyen çok kişi var. Biraz sonra yeniden dene.',

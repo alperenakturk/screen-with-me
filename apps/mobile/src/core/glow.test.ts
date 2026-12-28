@@ -17,6 +17,13 @@ it('shows the party lights until this phone says no, and remembers it', () => {
   expect(heard).toHaveBeenCalledTimes(2);
 });
 
+it('keeps two switches apart', () => {
+  const kept = new Map<string, string>();
+  const plain = { get: (k: string) => kept.get(k) ?? null, set: (k: string, v: string) => void kept.set(k, v), clear: () => kept.clear() };
+  createGlow(plain, 'hands').set(false);
+  expect([createGlow(plain).get(), createGlow(plain, 'hands').get()]).toEqual([true, false]);
+});
+
 it('counts until the app is closed on a full phone', () => {
   const glow = createGlow({ get: () => null, set: () => { throw new Error('full'); }, clear: () => {} });
   glow.set(false);

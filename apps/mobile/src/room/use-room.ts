@@ -1,8 +1,12 @@
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
+import { chimeOf } from '../core/chimes.ts';
 import type { RoomSession } from '../core/room-session.ts';
 import type { RoomState } from '../core/room-store.ts';
+import { chime } from '../phone.ts';
 import { countOf, nextLook, type Count } from './count.ts';
+import { JUMP_MS, jumpOf, type Jump } from './jump.ts';
 import { whoActed } from './people.ts';
 
 /** So long the line may be gone before it is worth a word. */
@@ -31,6 +35,17 @@ export function useAway(session: RoomSession): boolean {
     return () => watching.remove();
   }, [session]);
   return here;
+}
+
+/** The screen does not go dark while the room's video plays; after a pause it may again. */
+export function useAwake(playing: boolean): void {
+  useEffect(() => {
+    if (!playing) return;
+    const tag = 'film';
+    // The phone may say no for a moment (its window is just going away); then it keeps its own time.
+    activateKeepAwakeAsync(tag).catch(() => undefined);
+    return () => { void deactivateKeepAwake(tag).catch(() => undefined); };
+  }, [playing]);
 }
 
 export function useLost(state: RoomState, here: boolean): boolean {
@@ -63,6 +78,44 @@ export function useLight(session: RoomSession): string | null {
     return () => { stop(); clearTimeout(timer); };
   }, [session]);
   return lit;
+}
+
+/** The jump whose way back is offered right now. */
+export function useJump(session: RoomSession): Jump | null {
+  const [jump, setJump] = useState<Jump | null>(null);
+  useEffect(() => {
+    let was = session.store.get();
+    let open: Jump | null = null;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const put = (next: Jump | null) => {
+      clearTimeout(timer);
+      setJump(open = next);
+      if (next) timer = setTimeout(() => put(null), JUMP_MS);
+    };
+    const stop = session.store.subscribe(() => {
+      const is = session.store.get();
+      const next = jumpOf(was, is, open, Date.now() + session.facts().offset);
+      // Another video has no way back into the old one.
+      const moved = is.playback?.item?.id !== was.playback?.item?.id;
+      was = is;
+      if (next !== undefined) put(next); else if (moved && open) put(null);
+    });
+    return () => { stop(); clearTimeout(timer); };
+  }, [session]);
+  return jump;
+}
+
+/** What happens in the room, as a small sound (card APP21). */
+export function useChimes(session: RoomSession): void {
+  useEffect(() => {
+    let was = session.store.get();
+    return session.store.subscribe(() => {
+      const is = session.store.get();
+      const what = chimeOf(was, is, Date.now() + session.facts().offset);
+      was = is;
+      if (what) chime(what);
+    });
+  }, [session]);
 }
 
 /** The newest reaction of each sender, for as long as it is to be seen. */

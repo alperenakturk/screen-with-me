@@ -182,6 +182,17 @@ describe('the drawn screens (mobile-app/screens.html)', () => {
     expect(roomLayout(wide({ people: 1, alone: true })).alone!.x).toBeGreaterThan(820);
   });
 
+  it('while somebody types into a sheet its title, tabs and field are all to be seen, or it gets the whole window', () => {
+    const small = { width: 360, height: 640, insets: { top: 24, right: 0, bottom: 24, left: 0 }, sheet: true };
+    expect(roomLayout(drawn({ ...small, keyboard: 298 })).apart).toBe(true);
+    for (const textScale of [1, 1.3, 2]) for (let height = 560; height <= 1000; height += 20) {
+      const { sheet, apart } = roomLayout(drawn({ ...small, height, textScale, keyboard: 300 }));
+      if (!apart) expect(sheet!.h).toBeGreaterThanOrEqual(130 * textScale + 52);
+    }
+    // Without the keyboard it stays under the video.
+    expect(roomLayout(drawn(small)).sheet!.h).toBeGreaterThan(300);
+  });
+
   it('a sheet opens under the video, on a tablet over the chat; what it covers is gone', () => {
     const phone = roomLayout(drawn({ sheet: true }));
     expect(phone.sheet).toEqual({ x: 0, y: 333, w: 390, h: 511 });
@@ -372,7 +383,7 @@ describe('every window', () => {
                   if (look.sheet && keyboard && !l.sheet && !l.apart) say('no place to type into the sheet');
                   if (l.composer && l.composer.y + l.composer.h > height - Math.max(l.apart ? 0 : keyboard, insets.bottom)) say('message field under the keyboard');
                   if (!look.sheet && keyboard && (view !== 'short' || l.kind.startsWith('tablet')) && !l.composer && !l.apart) say('no message field while typing');
-                  if (l.apart && (!keyboard || (l.kind !== 'phone-side' && usable >= 340 && (view !== 'short' || !look.sheet)))) say('a page of its own without need');
+                  if (l.apart && (!keyboard || (l.kind !== 'phone-side' && usable >= (look.sheet ? 290 + 130 * textScale : 340) && (view === 'room' || !look.sheet)))) say('a page of its own without need');
                   const over = look.sheet ? l.sheet : l.composer;
                   if (over && !l.apart) {
                     const toast = toastPlace(l.video, over, insets.top, height - Math.max(keyboard, insets.bottom));

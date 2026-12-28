@@ -33,6 +33,34 @@ describe('savedRooms', () => {
     expect([rooms.list().length, savedRooms(plain).list()[0]!.id]).toEqual([40, 'friend']);
   });
 
+  it('keeps when the film starts, and that I want to be reminded', () => {
+    const plain = plainStore();
+    const rooms = savedRooms(plain);
+    let heard = 0;
+    const stop = rooms.subscribe(() => { heard++; });
+    rooms.seen({ id: 'one1', name: null, at: 1, film: 60_000 });
+    rooms.remind('one1', true);
+    expect(savedRooms(plain).list()[0]).toEqual({ id: 'one1', name: null, at: 1, film: 60_000, remind: true });
+    // Another time moves the reminder; no time ends it.
+    rooms.seen({ id: 'one1', name: null, at: 2, film: 120_000 });
+    expect(rooms.list()[0]).toMatchObject({ film: 120_000, remind: true });
+    rooms.seen({ id: 'one1', name: null, at: 3 });
+    expect(rooms.list()[0]).toEqual({ id: 'one1', name: null, at: 3 });
+    // Without a film there is nothing to be reminded of, and a room that is not there stays away.
+    rooms.remind('one1', true);
+    rooms.remind('two2', true);
+    expect(rooms.list()).toEqual([{ id: 'one1', name: null, at: 3 }]);
+    expect(heard).toBe(4);
+    rooms.forget('one1');
+    rooms.clear();
+    expect(heard).toBe(6);
+    stop();
+    rooms.seen({ id: 'one1', name: null, at: 4 });
+    expect(heard).toBe(6);
+    plain.set('rooms', JSON.stringify([{ id: 'odd1', at: 1, film: 'soon', remind: true }, { id: 'odd2', at: 0, film: -5 }]));
+    expect(savedRooms(plain).list()).toEqual([{ id: 'odd1', name: null, at: 1 }, { id: 'odd2', name: null, at: 0 }]);
+  });
+
   it('keeps which rooms are mine; wiped, nothing comes back', () => {
     const plain = plainStore();
     const rooms = savedRooms(plain);

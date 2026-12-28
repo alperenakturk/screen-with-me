@@ -32,10 +32,23 @@ describe('what is said above the chat', () => {
     expect(noticeOf(room({ both, playback: playback({ paused: false }), player: { ...room().player, blocked: true } }), false)).toEqual({ kind: 'sound' });
   });
 
+  it('offers the way back after a jump, for a moment', () => {
+    const jump = { by: sam, from: 100, to: 760, at: 0 };
+    const playing = { playback: playback({ paused: false }) };
+    expect(noticeOf(room(playing), false, null, null, jump)).toEqual({ kind: 'jumped', by: sam, from: 100, to: 760, mine: true });
+    expect(noticeOf(room({ last: { action: 'pause', by: sam } }), false, null, null, jump)).toMatchObject({ kind: 'jumped' });
+    expect(noticeOf(room({ ...playing, settings: { waitForAll: true, hostOnly: true } }), false, null, null, jump)).toMatchObject({ mine: false });
+    // The phone wants a tap for the sound first, and a start counts down.
+    expect(noticeOf(room({ ...playing, player: { ...room().player, blocked: true } }), false, null, null, jump)).toEqual({ kind: 'sound' });
+    expect(noticeOf(room(playing), false, 2, null, jump)).toMatchObject({ kind: 'count' });
+  });
+
   it('my own pause may get a reason, a friend\'s may not', () => {
     const me: Member = { id: 'm', name: 'Kim', avatar: 'chef' };
     expect(noticeOf(room({ last: { action: 'pause', by: me } }), false)).toMatchObject({ kind: 'paused', own: true });
     expect(noticeOf(room({ last: { action: 'pause', by: sam } }), false)).toMatchObject({ kind: 'paused', own: false });
+    // Alone there is nobody to tell it to.
+    expect(noticeOf(room({ members: [me], last: { action: 'pause', by: me } }), false)).toMatchObject({ kind: 'paused', by: me, own: false });
     const settings = { waitForAll: true, hostOnly: true };
     expect(noticeOf(room({ settings, last: { action: 'pause', by: me } }), false)).toMatchObject({ own: false });
   });
@@ -103,7 +116,8 @@ describe('what is said above the chat', () => {
   it('a lost line comes before everything, somebody at the door before the video', () => {
     const knocks = [{ id: 'k', name: 'Max' }];
     expect(noticeOf(room({ knocks }), true)).toEqual({ kind: 'lost' });
-    expect(noticeOf(room({ knocks }), false)).toEqual({ kind: 'door', id: 'k', name: 'Max', more: 0 });
+    expect(noticeOf(room({ knocks }), false)).toEqual({ kind: 'door', id: 'k', name: 'Max', more: 0, first: false });
+    expect(noticeOf(room({ knocks: [{ ...knocks[0]!, first: true }] }), false)).toMatchObject({ first: true });
     expect(noticeOf(room({ knocks: [...knocks, { id: 'p', name: 'Pat' }] }), false)).toMatchObject({ id: 'k', more: 1 });
   });
 });
@@ -111,7 +125,7 @@ describe('what is said above the chat', () => {
 describe('a low screen has no place for both the notice and the open table', () => {
   it('somebody who waits for my answer comes before the table; what the room only tells gives way', () => {
     expect(waits({ kind: 'lost' })).toBe(true);
-    expect(waits({ kind: 'door', id: 'x', name: 'Alex', more: 0 })).toBe(true);
+    expect(waits({ kind: 'door', id: 'x', name: 'Alex', more: 0, first: false })).toBe(true);
     expect(waits({ kind: 'both', id: 'r', by: null, more: 0 })).toBe(true);
     expect(waits({ kind: 'paused', by: null, mine: true, own: false })).toBe(false);
     expect(waits(null)).toBe(false);
