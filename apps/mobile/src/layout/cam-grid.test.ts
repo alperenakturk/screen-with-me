@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { gridOf, gridUpTo } from './cam-grid.ts';
+import { gridIn, gridOf, gridUpTo } from './cam-grid.ts';
 
 it('the pictures stand so that each is as large as it can be', () => {
   expect(gridOf(2, 379, 188)).toMatchObject({ cols: 2, rows: 1 });
@@ -33,4 +33,9 @@ it('where not all have room, as many as fit are seen, at least two', () => {
   expect(gridUpTo(1, 116, 215)).toMatchObject({ n: 1 });
   // One of four is nobody's evening together: then the faces stay.
   expect(gridUpTo(4, 116, 130)).toBeNull();
+});
+
+it('a place that begins at the edge of the window leaves a little air on both sides', () => {
+  expect(gridIn(3, { x: 0, w: 96, h: 300 })).toMatchObject({ n: 3, cols: 1, w: 84 });
+  expect(gridIn(3, { x: 20, w: 96, h: 300 })).toMatchObject({ w: 96 });
 });

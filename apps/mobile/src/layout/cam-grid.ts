@@ -26,3 +26,6 @@ export function gridUpTo(n: number, width: number, height: number): Grid | null 
   }
   return null;
 }
+
+/** The same in a place on the screen. Beside a phone's Short it begins at the edge of the window: there they keep a little air to it, and to the video. */
+export const gridIn = (n: number, place: { x: number; w: number; h: number }): Grid | null => gridUpTo(n, place.w - (place.x < TILE_GAP ? 2 * TILE_GAP : 0), place.h);

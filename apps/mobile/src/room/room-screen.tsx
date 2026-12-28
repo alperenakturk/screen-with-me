@@ -21,7 +21,7 @@ import { hasRow, TableRow, useRowWords } from '../games/table-row.tsx';
 import { say as sayGame } from '../games/texts/common.ts';
 import { goHome, shared } from '../go.ts';
 import { besideWords, LINE, questionWidth, roomLayout, toastPlace, type LayoutInput, type Rect, type RoomLayout } from '../layout/room-layout.ts';
-import { gridUpTo } from '../layout/cam-grid.ts';
+import { gridIn } from '../layout/cam-grid.ts';
 import { namesPlace, trayPlace } from '../layout/tray.ts';
 import type { Way } from '../core/room-store.ts';
 import { ORIGIN, swiped, useGlow, useHandsOn, useLanguage, wholeBoard } from '../phone.ts';
@@ -389,10 +389,11 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
     // In voice my camera has its place here; friends are still asked in from the list of people and the empty seats.
     cam ?? { icon: 'ticket', word: t('room.invite'), disabled: lost, onPress: () => show('invite') },
   ];
+  const camBeside = cam !== null && layout.tools !== null && layout.tools.w >= 2 * layout.button;
   /** The microphone of a tablet has room for its word, beside the camera too. */
   const worded = layout.tools !== null && layout.tools.w - (cam && layout.tools.h < 2 * layout.button ? layout.button + 8 : 0) >= 110;
   // Cameras are on: pictures stand where the faces were, wherever they are large enough to know somebody.
-  const grid = cams.size > 0 && layout.faceArea ? gridUpTo(placesOf(people.length, cams.size), layout.faceArea.w, layout.faceArea.h) : null;
+  const grid = cams.size > 0 && layout.faceArea ? gridIn(placesOf(people.length, cams.size), layout.faceArea) : null;
   // Lying down not every button may fit, so it comes earlier there.
   if (mic) dock.splice(lying ? 1 : dock.length, 0, { icon: mic.icon, word: mic.word, say: mic.say, count: mic.count, open: mic.open, disabled: lost || mic.busy, onPress: talk.onMic });
   // Lying down there is no top line: the way out stands with them, and beside a Short "Add" has its place under back and on.
@@ -536,8 +537,8 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
       {!bare && short && <Tools layout={layout} next={state.queue.length > 0} words={broughtWords(brought, me, true)} onTurn={turn} onAdd={mayAdd ? add : null} onGames={lying && !lost ? () => show('games') : null} mic={lying ? null : mic} onMic={talk.onMic} />}
       {!bare && !short && mic && layout.tools && (
         <View style={[at(layout.tools), styles.mic, layout.tools.h < 2 * layout.button && styles.side]}>
-          {cam && layout.tools.w >= 2 * layout.button && <Round icon="cam" label={cam.say ?? cam.word} size={layout.button} look={cam.open ? 'gold' : 'raise'} disabled={lost} onPress={cam.onPress} />}
-          <MicButton mic={cam ? { ...mic, seen: false } : mic} size={layout.button} look="raise" worded={worded} disabled={lost} onPress={talk.onMic} {...(worded ? { style: layout.tools.h < 2 * layout.button ? styles.fill : styles.wide } : {})} />
+          {cam && camBeside && <Round icon="cam" label={cam.say ?? cam.word} size={layout.button} look={cam.open ? 'gold' : 'raise'} disabled={lost} onPress={cam.onPress} />}
+          <MicButton mic={camBeside ? { ...mic, seen: false } : mic} size={layout.button} look="raise" worded={worded} disabled={lost} onPress={talk.onMic} {...(worded ? { style: layout.tools.h < 2 * layout.button ? styles.fill : styles.wide } : {})} />
         </View>
       )}
       {!bare && layout.grip && !short && <Fold place={layout.grip} beside={lying} onPress={() => { setHeld(null); setReading(false); }} />}

@@ -733,6 +733,7 @@ export const tr: Record<TextKey, string> = {
   'cam.body': 'Sesteki herkes izlerken seni görür. Görüntün sunucumuzdan geçmez, doğrudan onlara gider.',
   'cam.tip': 'Uygulamadan çıkınca ya da telefonu kilitleyince kameran kapanır. Geri dönünce yeniden açılır.',
   'cam.go': 'Kamerayı aç',
+  'cam.open': 'Kamerayı aç',
   'cam.close': 'Kamerayı kapat',
   'cam.not': 'Şimdi değil',
   'cam.turn': 'Kamerayı çevir',

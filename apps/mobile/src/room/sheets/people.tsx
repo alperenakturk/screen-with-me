@@ -22,7 +22,7 @@ export function People({ session, state, voice, place, whole, floating, safe, on
         {mic && (
           <View style={styles.voice}>
             <Button small icon={mic.icon} look="night" label={voice?.on === 'yes' ? t(mic.open ? 'voice.close' : 'voice.go') : mic.word} say={mic.say} busy={mic.busy} onPress={onMic} style={styles.half} />
-            {voice?.on === 'yes' && <Button small icon="cam" look="night" label={t(voice.cam === 'no' ? 'cam.go' : 'cam.close')} onPress={() => onCam()} style={styles.half} />}
+            {voice?.on === 'yes' && <Button small icon="cam" look="night" label={t(voice.cam === 'no' ? 'cam.open' : 'cam.close')} onPress={() => onCam()} style={styles.half} />}
             {voice?.on === 'no' && others > 0 && <Button small look="night" label={t('voice.listen')} onPress={() => onTalk(false)} style={styles.half} />}
           </View>
         )}
