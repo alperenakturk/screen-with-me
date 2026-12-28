@@ -58,7 +58,8 @@ try {
   await alex.settle([sam, kim]);
   ok(sam.touches().length === 0 && kim.touches().length === 0, 'With a third person in the room nobody holds a hand');
   alex.inbox.length = 0;
-  kim.ws.close();
+  // Gone for good (4000): after a plain close the room keeps the seat for 10 s, as for a reload.
+  kim.ws.close(4000);
   await alex.wait((m) => m.t === 'members' && m.members.length === 2, 'two again');
   alex.send({ t: 'touch', on: true });
   ok((await sam.wait((m) => m.t === 'touch', 'again')).on === true, 'Two again, and it works again');
