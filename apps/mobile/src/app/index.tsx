@@ -16,7 +16,7 @@ import { Button, Round } from '../ui/button.tsx';
 import { EVENING_STUB, EveningStub } from '../ui/evening-stub.tsx';
 import { Face, FaceRow } from '../ui/face.tsx';
 import { FadingList } from '../ui/fading-list.tsx';
-import { fanOf, lineBelow, MOST } from '../ui/fan.ts';
+import { fanOf, lampAbove, lineBelow, MOST } from '../ui/fan.ts';
 import { FirstLight, lightReach } from '../ui/first-light.tsx';
 import { titleSize, titleWidth } from '../ui/fit.ts';
 import { Ground } from '../ui/ground.tsx';
@@ -28,6 +28,8 @@ import { Words } from '../ui/words.tsx';
 
 /** So many evenings lie on the first screen. */
 const TICKETS = 12;
+/** What the card of something shared needs, with the air around it. */
+const CARD = 92;
 const TILT = [-1.6, 1.1, -0.6, 1.8] as const;
 /** Who is in the room in the light is asked again this often while the first screen is looked at. */
 const ASK_MS = 20_000;
@@ -111,9 +113,14 @@ export default function Home() {
   const share = low ? 0.42 : under ? 0.32 : lying ? 0.45 : wide ? 0.4 : last ? (full ? 0.35 : 0.38) : 0.44;
   const lamp = low ? 67 * scale + 10 : 0;
   // In a low window the row of faces fits between the lamp and the buttons.
-  const middle = Math.round(Math.min(insets.top + inner * share, low ? height - insets.bottom - 18 - 54 - 14 - 48 - lamp : Infinity));
-  const open = Math.min((under ? 150 : last ? (full ? 214 : 242) : 300) * (wide && !low ? 1.2 : 1), middle - insets.top - 56);
+  const usual = Math.round(Math.min(insets.top + inner * share, low ? height - insets.bottom - 18 - 54 - 14 - 48 - lamp : Infinity));
+  const usualOpen = Math.min((under ? 150 : last ? (full ? 214 : 242) : 300) * (wide && !low ? 1.2 : 1), usual - insets.top - 56);
+  const lowest = height - insets.bottom - 18 - (wide ? 54 : 54 + 12 + 54) - 12;
+  // The card of something shared stands whole under the light.
+  const { middle, open } = waiting && !under ? lampAbove({ top: insets.top + 56, bottom: lowest - CARD - 10, middle: usual, open: usualOpen }) : { middle: usual, open: usualOpen };
   const reach = lightReach(left, width, open, scale);
+  // Before the first room a waiting video says what to do next: in a small light only the title is left.
+  const roomy = last !== undefined || !waiting || 2 * reach >= 260;
   const name = last ? nameOf(last) : t('first.title');
   const biggest = last ? (scale > 1 ? 54 * scale : 41) : 29 * Math.max(1, scale * 0.9);
   const face = room < 164 ? 36 : Math.round(44 * Math.max(1, scale * 0.85));
@@ -127,9 +134,8 @@ export default function Home() {
   const clear = Math.max(open * 0.55 + 8, lamp, !last && !waiting ? open + 8 : last && !low && !beside ? lineBelow(row, width, open, scale) : 0);
 
   // More rooms than one: they stand around the light, as many as there is place for. What lies below them keeps its own.
-  const lowest = height - insets.bottom - 18 - (wide ? 54 : 54 + 12 + 54) - 12;
   // Exactly the tickets and one row of the list: a thin strip of the next row would look like a mistake.
-  const extras = (tickets.length > 0 ? EVENING_STUB.h + 24 : 0) + (waiting ? 92 : 0);
+  const extras = (tickets.length > 0 ? EVENING_STUB.h + 24 : 0) + (waiting ? CARD : 0);
   const fan = under ? null : fanOf({
     width, scale, left, top: insets.top + 58, bottom: lowest - extras, count: list.length, list: wide ? 0 : 56,
     words: Math.min(room, Math.max(0, ...list.slice(0, MOST).map((one) => titleWidth(nameOf(one)) * NAME_SIZE * scale))),
@@ -218,9 +224,9 @@ export default function Home() {
         <>
           <FirstLight width={width} height={height} middle={middle} open={open} scale={scale} />
           <View style={[styles.light, { top: middle - reach, height: 2 * reach, left, width: room }]}>
-            {!last && !under && <Stub pose="happy" size={Math.round(Math.min(88 * scale, 0.9 * reach))} />}
+            {!last && !under && roomy && <Stub pose="happy" size={Math.round(Math.min(88 * scale, 0.9 * reach))} />}
             {heading}
-            {!under && detail('ink')}
+            {!under && roomy && detail('ink')}
           </View>
         </>
       )}

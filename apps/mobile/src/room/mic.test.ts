@@ -10,9 +10,9 @@ it('the one button of voice says what a tap does, and shows how my microphone is
   expect(micOf(out, 0)).toMatchObject({ icon: 'mic', word: 'Talk', say: 'Talk with the room', count: 0, open: false, busy: false });
   expect(micOf(out, 2)).toMatchObject({ say: 'Talk with the room. In voice: 2', count: 2 });
   expect(micOf({ ...out, on: 'coming' }, 2)).toMatchObject({ busy: true, count: 0 });
-  expect(micOf({ ...out, on: 'yes', mic: 'on' }, 2)).toMatchObject({ icon: 'mic', word: 'On', say: 'Your microphone is on. Turn it off', open: true, count: 0 });
-  expect(micOf({ ...out, on: 'yes', mic: 'off' }, 2)).toMatchObject({ icon: 'mute', word: 'Off', say: 'Your microphone is off. Turn it on', open: false });
-  expect(micOf({ ...out, on: 'yes' }, 2)).toMatchObject({ icon: 'mute', word: 'Off' });
+  expect(micOf({ ...out, on: 'yes', mic: 'on' }, 2)).toMatchObject({ icon: 'mic', word: 'Mic', say: 'Your microphone is on. Turn it off', open: true, count: 0 });
+  expect(micOf({ ...out, on: 'yes', mic: 'off' }, 2)).toMatchObject({ icon: 'mute', word: 'Muted', say: 'Your microphone is off. Turn it on', open: false });
+  expect(micOf({ ...out, on: 'yes' }, 2)).toMatchObject({ icon: 'mute', word: 'Muted' });
 });
 
 it('while my camera is on the button shows it, wherever I do not see myself', () => {

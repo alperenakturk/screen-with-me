@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { inviteLink, readLink, readRoom, youtubePage } from './links.ts';
+import { inviteLink, readLink, readRoom, tidyLink, youtubePage } from './links.ts';
 
 const ORIGIN = 'https://rooms.example.com';
 
@@ -86,4 +86,13 @@ describe('where somebody begins to look around on YouTube', () => {
   it('a link in the field is not searched for', () => {
     for (const text of ['https://youtu.be/aqz-KE-bpKQ', 'https://example.com/film', `${ORIGIN}/r/bp985er44q`]) expect(youtubePage(text, ORIGIN)).toBe('https://m.youtube.com/');
   });
+});
+
+describe('what the field shows of a link', () => {
+  const tidy = (text: string) => { const found = readLink(text, 'https://example.org'); return found && tidyLink(text, found); };
+  it('a video is its short address, without the marks YouTube hangs on it', () => {
+    expect(tidy(' https://www.youtube.com/watch?v=aqz-KE-bpKQ&pp=ygUSYmxlbmRlciBvcGVuIG1vdmll ')).toBe('https://youtu.be/aqz-KE-bpKQ');
+    expect(tidy('https://www.youtube.com/shorts/_cMxraX_5RE?si=abc')).toBe('https://youtube.com/shorts/_cMxraX_5RE');
+  });
+  it('anything else stays as it was typed', () => expect(tidy(' a quiet film ')).toBe('a quiet film'));
 });

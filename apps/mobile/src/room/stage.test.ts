@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { createStage, placesOf } from './stage.ts';
+import { countOn, createStage, placesOf } from './stage.ts';
 
 const crowd = (cams: string, all = 'mabcdef') => [...all].map((id) => ({ id, cam: cams.includes(id) }));
 const ids = (stage: { shown: readonly string[] }) => stage.shown.join('');
@@ -65,4 +65,10 @@ it('where fewer have room, whoever has been silent longest goes, and comes back 
   expect(ids(stage(all, 'm', ['a'], 0))).toBe('abcm');
   expect(stage(all, 'm', ['c'], 1000, 3)).toMatchObject({ shown: ['a', 'c', 'm'], more: 1 });
   expect(ids(stage(all, 'm', ['c'], 2000))).toBe('acbm');
+});
+
+it('the number of the people without a picture stands on a friend, not on me', () => {
+  expect(countOn(['sam', 'alex', 'me'], 'me')).toBe('alex');
+  expect(countOn(['sam', 'alex'], 'me')).toBe('alex');
+  expect(countOn(['me'], 'me')).toBe('me');
 });

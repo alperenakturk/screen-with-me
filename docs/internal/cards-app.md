@@ -115,4 +115,11 @@ without waiting for a phone on the cable; what only a real phone can prove is sa
 - What: both drawn anew for one thumb and a small screen, not the site's page in a frame; a design page with pictures first, the owner sees it before it is built. Last Heart stays out of the app (the stores' age limits for simulated gambling).
 
 ## Proposed (found while building, 28 Dec 2026; each waits for the owner's yes)
-- Nothing is open here.
+
+### APP39. What the website has and the app does not (the owner asked for the list on 28 Dec 2026)
+- **Small, useful every evening (recommended first):** "Scroll Shorts together" from the first page; what is on right now in each saved room on the first page; the time on chat messages; hiding flying emojis and notes only for me; a link that opens a video "that plays on a computer".
+- **Bigger:** sending pictures and GIFs (the app only shows them); watching a friend's shared screen, later sharing one's own; Vimeo, direct video files, SoundCloud, TikTok; the evening's recap with a group photo; the video over the whole screen of a lying phone; themes and fonts;
+  the volume of the room's sounds; moving name and rooms to another phone; pasting a list of songs; own emojis; "Sync everyone to me"; rating a film (never for YouTube); radio.
+- **Has cards already:** Snack Bar and Window Garden (APP23), whispering and the good-night light (APP22).
+- **Not planned for a phone:** films on any site (the stores do not allow it), Last Heart (age limits), TV as a second screen, keyboard shortcuts, floating windows.
+- Owner's pick: which of these, in which order.

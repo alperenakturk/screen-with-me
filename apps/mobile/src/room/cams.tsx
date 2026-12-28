@@ -10,7 +10,7 @@ import { Icon } from '../ui/icon.tsx';
 import { color } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
 import { Jump } from './faces.tsx';
-import type { createStage } from './stage.ts';
+import { countOn, type createStage } from './stage.ts';
 import type { Reaction } from './use-room.ts';
 
 const Picture = lazy(() => import('../voice/picture.tsx'));
@@ -57,6 +57,7 @@ export function Cams({ place, grid, people, me, pictures, front, talking, waitin
   // A camera that goes off makes the grid smaller a moment before the stage: never more pictures than it has places, or they would stand on the video.
   const here = shown.flatMap((id) => people.find((m) => m.id === id) ?? []).slice(-grid.n);
   const lines = Array.from({ length: Math.ceil(here.length / cols) }, (_, i) => here.slice(i * cols, (i + 1) * cols));
+  const counted = more > 0 ? countOn(here.map((m) => m.id), me) : undefined;
   const wide = { width: w, height: h };
   const small = Math.min(w, h);
   const mine = me !== null && pictures.has(me);
@@ -68,7 +69,6 @@ export function Cams({ place, grid, people, me, pictures, front, talking, waitin
             {line.map((m) => {
               const at = pictures.get(m.id);
               const reaction = reactions.get(m.id);
-              const last = more > 0 && m === here.at(-1);
               return (
                 <View key={m.id} style={[wide, styles.tile]}>
                   {at !== undefined
@@ -81,7 +81,7 @@ export function Cams({ place, grid, people, me, pictures, front, talking, waitin
                       <Words kind="smallest" tone="cream" lines={1} max={1.3} style={styles.shrink}>{m.id === me ? t('room.you') : m.name}</Words>
                     </View>
                   </View>
-                  {last && <View style={styles.more}><Words kind="smallest" tone="cream" lines={1} max={1.3}>{t('room.more', { n: more })}</Words></View>}
+                  {m.id === counted && <View style={styles.more}><Words kind="smallest" tone="cream" lines={1} max={1.3}>{t('room.more', { n: more })}</Words></View>}
                   {reaction && <View style={styles.reaction}><Jump key={reaction.key} reaction={reaction} size={Math.round(small * 0.7)} over={0.28} /></View>}
                 </View>
               );

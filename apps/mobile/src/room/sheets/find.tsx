@@ -4,7 +4,7 @@ import * as Clipboard from 'expo-clipboard';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Image, Linking, Pressable, StyleSheet, View } from 'react-native';
 import { checkVideo } from '../../core/link-check.ts';
-import { readLink, youtubePage, type Found } from '../../core/links.ts';
+import { readLink, tidyLink, youtubePage, type Found } from '../../core/links.ts';
 import { fits } from '../../core/pour.ts';
 import { browse, canBrowse } from '../../native.ts';
 import { isOff, ORIGIN, site } from '../../phone.ts';
@@ -116,7 +116,7 @@ export function Find({ session, state, place, whole, floating, safe, start, stil
     const found = readLink(copied, ORIGIN);
     // Whatever else was copied is nobody's business: it is not shown and not searched for.
     if (!found || found.kind === 'words') return setWhy('find.clipboard');
-    setText(copied.trim());
+    setText(tidyLink(copied, found));
     look(copied);
   }
   const kind = (shorts: boolean) => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { angleTo, BEGIN, edgeAt, fanOf, giveWay, lineBelow, litAt, PITCH, rearAt, SOURCE, type FanInput } from './fan.ts';
+import { angleTo, BEGIN, edgeAt, fanOf, giveWay, lampAbove, lineBelow, litAt, PITCH, rearAt, SOURCE, type FanInput } from './fan.ts';
 
 /** The first screen's own numbers (`index.tsx`), for a window of this size. `lower`: what stands under the light. */
 const place = (width: number, height: number, count: number, lower = 192): FanInput => {
@@ -122,4 +122,12 @@ describe('the finger turns the light', () => {
     expect(giveWay(fan.angles, 0, -1.4)).toBeCloseTo(fan.angles[0]! - 0.03);
     expect(giveWay(fan.angles, last, 1.4)).toBeCloseTo(fan.angles[last]! + 0.03);
   });
+});
+
+describe('a card under the light of the first page', () => {
+  it('the light makes room for it and stays below the head of the page', () => {
+    expect(lampAbove({ top: 108, bottom: 638, middle: 426, open: 300 })).toEqual({ middle: 373, open: 265 });
+    expect(lampAbove({ top: 80, bottom: 364, middle: 284, open: 204 })).toEqual({ middle: 222, open: 142 });
+  });
+  it('a light that leaves enough room stays where it is', () => expect(lampAbove({ top: 108, bottom: 760, middle: 400, open: 240 })).toEqual({ middle: 400, open: 240 }));
 });

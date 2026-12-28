@@ -8,6 +8,9 @@ export const placesOf = (people: number, cams: number): number => Math.min(peopl
 /** Whoever has just come stays at least so long: pictures that jump about are worse than a voice without one. */
 const KEEP_MS = 5000;
 
+/** Which picture carries the number of the people who have none: the last friend's, for my own has a button in its corner. */
+export const countOn = (shown: readonly string[], me: string | null): string | undefined => shown.findLast((id) => id !== me) ?? shown.at(-1);
+
 export interface Actor { id: string; cam: boolean }
 export interface Stage {
   /** From the left; I am the last. */

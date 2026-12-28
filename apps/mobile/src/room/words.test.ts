@@ -65,8 +65,8 @@ describe('the words of a room', () => {
 
   it('says what somebody is busy with; a host with a locked phone is still the host', () => {
     const room = { waiting: ['sam'], hostId: 'alex', blocked: [] };
-    expect(stateWords(sam, room)).toBe('Loading');
-    expect(stateWords({ ...sam, slow: true }, { ...room, waiting: [] })).toBe('Loading');
+    expect(stateWords(sam, room)).toBe('Video loading');
+    expect(stateWords({ ...sam, slow: true }, { ...room, waiting: [] })).toBe('Video loading');
     expect(stateWords({ ...sam, first: true }, { ...room, waiting: [] })).toBe('First time here');
     expect(stateWords({ ...sam, ad: true }, room)).toBe('Advert');
     expect(stateWords({ ...sam, away: true, owner: true }, room)).toBe('Host, Away');

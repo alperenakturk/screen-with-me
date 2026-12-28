@@ -314,7 +314,7 @@ export const en = {
   'people.invite': 'Invite a friend',
   'people.host': 'Host',
   'people.away': 'Away',
-  'people.waiting': 'Loading',
+  'people.waiting': 'Video loading',
   'people.ad': 'Advert',
   'people.first': 'First time here',
   'people.blocked': 'Blocked',
@@ -326,7 +326,7 @@ export const en = {
 
   'person.gone': 'Not here any more',
   'person.message': 'Message privately',
-  'person.volume': 'How loud you hear {name}',
+  'person.volume': 'Their volume, only for you',
   'person.volume.none': 'Not heard',
   'person.quieter': 'Quieter',
   'person.louder': 'Louder',
@@ -698,8 +698,8 @@ export const en = {
 
   // Voice in the room
   'voice.talk': 'Talk',
-  'voice.on': 'On',
-  'voice.off': 'Off',
+  'voice.on': 'Mic',
+  'voice.off': 'Muted',
   'voice.talk.say': 'Talk with the room',
   'voice.talk.say.n': 'Talk with the room. In voice: {n}',
   'voice.on.say': 'Your microphone is on. Turn it off',

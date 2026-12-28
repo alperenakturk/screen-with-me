@@ -9,7 +9,8 @@ rules stay in `CLAUDE.md`, cards in `CARDS.md` / `cards-games.md` / `cards-propo
   "why can't we walk through YouTube like that other app?" (APP36).
 - **Done, tried on an emulator only:** APP34, 35, 36 (cards in `archive/cards-done.md`). **Voice (APP37)** is built and connects with the website in a browser; it waits for a real phone. **Cameras (APP38)** are built too and were tried with up to three website friends at once (`architecture/mobile.md` "Cameras in voice"); they wait for the same phone.
 - **Why not YouTube inside our own window:** YouTube's and Google Play's rules (`research/mobile-app/outside-films.md`); the phone's own browser over the app is the allowed way with nearly the same feel.
-- **Measured on the way:** in the test build the room needs 4 to 5 s to lay itself out after the phone is turned on its side, with and without voice; most of it is the unoptimised code. To be measured again with the finished build.
+- **Measured on the way:** in the test build the room needs 4 to 5 s to lay itself out after the phone is turned on its side, with and without voice; most of it is the unoptimised code. Measured again with the finished build: 1.3 to 1.9 s, with two cameras 2 to 3 s, on an emulator that draws without a graphics chip; nothing to repair before a real phone says otherwise.
+- **Open question to the owner (28 Dec):** which things of the website the app gets next (APP39 in `cards-app.md`, his own question).
 - Live: everything up to #1131, tests green. Everything else open with the owner is unchanged (below).
 
 ## State on 28 Dec 2026, late morning (local main session)

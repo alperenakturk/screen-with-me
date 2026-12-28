@@ -17,6 +17,9 @@ const WORDS_MAX = 100;
 
 export const inviteLink = (origin: string, roomId: string): string => `${origin}/r/${roomId}`;
 
+/** What a field shows of it: a video's short address, not the words around it or the marks YouTube hangs on its addresses. */
+export const tidyLink = (text: string, found: Found): string => (found.kind !== 'video' ? text.trim() : found.short ? `https://youtube.com/shorts/${found.id}` : `https://youtu.be/${found.id}`);
+
 /** The address in a text: with `https://` anywhere in it, or the whole text without it ("youtu.be/…"). */
 function addressIn(text: string): URL | null {
   const bare = text.trim();

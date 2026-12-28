@@ -37,12 +37,12 @@ export function Jump({ reaction, size, over }: { reaction: Reaction; size: numbe
 /** So much larger are people while the lights of the house are on; the seats stand further apart than that. */
 const NEARER = 0.06;
 
-interface PersonProps { member: Member; me: string | null; size: number; /** In a seat there is room beside the face. */ seated?: boolean; lit?: boolean; /** They talk too. */ ring?: boolean; dim?: boolean; edge?: string; waiting: boolean; reaction: Reaction | undefined }
+interface PersonProps { member: Member; me: string | null; size: number; /** In a seat there is room beside the face. */ seated?: boolean; lit?: boolean; /** They talk too. */ ring?: boolean; dim?: boolean; edge?: string; covered?: 'right' | 'bottom'; waiting: boolean; reaction: Reaction | undefined }
 
 /** Somebody who is not with the others just now is this much smaller and paler: a step back. */
 const BACK = { scale: 0.84, light: 0.72 };
 
-function Person({ member, me, size, seated, lit, ring, dim, edge, waiting, reaction }: PersonProps) {
+function Person({ member, me, size, seated, lit, ring, dim, edge, covered, waiting, reaction }: PersonProps) {
   // My own video shows me that it loads.
   const slow = member.slow === true && member.id !== me;
   const badge = member.away ? 'moon' : waiting || member.ad || slow ? 'hourglass' : null;
@@ -53,7 +53,7 @@ function Person({ member, me, size, seated, lit, ring, dim, edge, waiting, react
   const step = useAnimatedStyle(() => ({ opacity: 1 - (1 - BACK.light) * away.value, transform: [{ scale: 1 - (1 - BACK.scale) * away.value }] }));
   return (
     <Animated.View style={step}>
-      <Face avatar={member.avatar} name={member.name} size={size} badge={badge} {...(lit || ring ? { lit: true } : {})} {...((dim && !ring) || member.away ? { dim: true } : {})} {...(edge ? { edge } : {})} />
+      <Face avatar={member.avatar} name={member.name} size={size} badge={badge} {...(lit || ring ? { lit: true } : {})} {...((dim && !ring) || member.away ? { dim: true } : {})} {...(edge ? { edge } : {})} {...(covered ? { covered } : {})} />
       {reaction && <Jump key={reaction.key} reaction={reaction} size={size} over={seated ? 0.55 : edge ? 0 : 0.28} />}
     </Animated.View>
   );
@@ -200,7 +200,7 @@ export function Faces({ layout, people, me, lit: acted, talking, waiting, reacti
         <View style={styles.column}>
           {shown.map((m, i) => (
             <View key={m.id} style={[i > 0 && { marginTop: step - faceSize }, i === at && styles.front]}>
-              <Person {...props(m, faceSize)} lit={i === at} dim={at >= 0 && i !== at} {...(loose ? {} : { edge: color.glow })} />
+              <Person {...props(m, faceSize)} lit={i === at} dim={at >= 0 && i !== at} {...(loose ? {} : { edge: color.glow, covered: 'bottom' as const })} />
             </View>
           ))}
           {more > 0 && <Words kind="bold" max={1.2} style={styles.rest}>{t('room.more', { n: more })}</Words>}
@@ -223,10 +223,10 @@ export function Faces({ layout, people, me, lit: acted, talking, waiting, reacti
         <View key="line" style={styles.line}>
           {shown.map((m, i) => (
             <Animated.View key={m.id} style={[i > 0 && { marginLeft: step - faceSize }, i === inLight && styles.front, loose && nearer]}>
-              <Person {...props(m, faceSize)} lit={i === inLight} dim={inLight >= 0 && i !== inLight} {...(loose ? {} : { edge: color.glow })} />
+              <Person {...props(m, faceSize)} lit={i === inLight} dim={inLight >= 0 && i !== inLight} {...(loose ? {} : { edge: color.glow, covered: 'right' as const })} />
             </Animated.View>
           ))}
-          {more > 0 && <Words kind="bold" max={1.2} style={styles.more}>{t('room.more', { n: more })}</Words>}
+          {more > 0 && <Words kind="bold" max={1.2} style={[styles.more, faceArea.w < faceSize + 40 && styles.near]}>{t('room.more', { n: more })}</Words>}
         </View>
       </>
     );
@@ -270,4 +270,6 @@ const styles = StyleSheet.create({
   rest: { marginTop: 10 },
   line: { flex: 1, flexDirection: 'row', alignItems: 'center', paddingLeft: 6 },
   more: { marginLeft: 8 },
+  /** Beside the buttons of the narrowest phone there is only just room for one face and the number. */
+  near: { marginLeft: 1 },
 });

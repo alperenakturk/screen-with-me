@@ -37,7 +37,7 @@ function Loud({ session: { voice }, who }: { session: SheetPart['session']; who:
   const words = now === 0 ? t('person.volume.none') : `${Math.round(now * 100)}%`;
   return (
     <View style={styles.loud}>
-      <Words kind="bold" lines={2} max={1.4} style={styles.words}>{t('person.volume', { name: who.name })}</Words>
+      <Words kind="bold" lines={2} max={1.4} style={styles.words}>{t('person.volume')}</Words>
       <Round icon="minus" look="night" label={t('person.quieter')} disabled={less === null} onPress={() => { if (less !== null) voice.volume(who, less); }} />
       <Words kind="smallStrong" center live max={1.3} style={styles.much}>{words}</Words>
       <Round icon="plus" look="night" label={t('person.louder')} disabled={more === null} onPress={() => { if (more !== null) voice.volume(who, more); }} />
