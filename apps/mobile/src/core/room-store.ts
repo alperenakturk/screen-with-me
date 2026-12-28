@@ -34,7 +34,7 @@ export interface PlayerState {
 }
 export type Way = 'next' | 'prev';
 /** What this phone found out by itself. `private_unsure`: the line died with a private word on it, nobody can tell whether it arrived. `first`: there is nothing to go back to. `feed_…`: why the row of Shorts stopped. */
-export type OwnNotice = 'private_unsure' | 'first' | 'feed_end' | 'feed_quota' | 'feed_off';
+export type OwnNotice = 'private_unsure' | 'picture_unsent' | 'first' | 'feed_end' | 'feed_quota' | 'feed_off';
 
 export type ChatLine =
   /** `picture`: which one of `pictures`. `deleted`: by whoever wrote it, or by the host. */
@@ -124,7 +124,7 @@ export interface RoomStore {
 const LINES_MAX = 1000;
 const REACTIONS_MAX = 12;
 /** Stands for a room's own picture emoji, which this app does not show yet, and in a report for a picture somebody sent. */
-const PICTURE = '🖼️';
+export const PICTURE = '🖼️';
 const ENDINGS: Partial<Record<ErrorCode, Ended>> = { kicked: 'removed', room_full: 'full', room_ip_full: 'full', knock_busy: 'full', version: 'outdated' };
 
 const START: RoomState = {

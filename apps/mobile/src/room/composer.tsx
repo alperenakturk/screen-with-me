@@ -31,6 +31,8 @@ export interface ComposerProps {
   onAll(): void;
   /** `false`: it did not go, so the words stay. */
   onSay(text: string): boolean;
+  /** Puts one of this phone's pictures into the chat. `null`: not here. */
+  onPhoto: (() => void) | null;
   onReact(emoji: Reaction): void;
   /** Somebody looks for a reaction. `above`: the tray over the field has them, else they stand here in the field's place. */
   choosing: boolean;
@@ -50,9 +52,11 @@ export interface ComposerProps {
 const LEAST = 46;
 
 const FOCUS_MS = 150;
+/** From this width on "Message" and the picture's button fit into the field. */
+const PHOTO_FROM = 230;
 
 /** The message field, one for each reader (`key`), and in its place the reactions while somebody chooses one. */
-export function Composer({ look, size, width, typing, off, mayReact, draft, unsent, onLost, to, onAll, onSay, onReact, choosing, above, onChoosing, line, onLine, acts, who, onCall }: ComposerProps) {
+export function Composer({ look, size, width, typing, off, mayReact, draft, unsent, onLost, to, onAll, onSay, onPhoto, onReact, choosing, above, onChoosing, line, onLine, acts, who, onCall }: ComposerProps) {
   const [text, setText] = useState(draft.text);
   const [caret, setCaret] = useState(0);
   const write = (next: string) => { draft.write(next); setText(next); };
@@ -112,6 +116,8 @@ export function Composer({ look, size, width, typing, off, mayReact, draft, unse
       )}
       {to?.gone ? <View style={styles.gone}><Words kind="small" tone="soft" lines={2} max={1.3} live>{t('chat.to.gone', { name: to.name })}</Words></View> : <Field
         ref={field}
+        // Beside written words there is no room for it, and a private word has no picture.
+        act={onPhoto && !to && text === '' && width >= PHOTO_FROM ? { icon: 'photo', label: t('chat.photo'), onPress: onPhoto } : null}
         label={to ? t('chat.to', { name: to.name }) : t('chat.field')}
         placeholder={to ? t('chat.to.short') : t('chat.field')}
         look={look}

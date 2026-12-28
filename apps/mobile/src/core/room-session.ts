@@ -99,6 +99,8 @@ export interface RoomSession {
   rename(name: string, avatar: Avatar): void;
   /** The app went out of sight, or is back. */
   away(on: boolean): void;
+  /** The phone's own picture chooser lies over the app. That is out of sight too, but whoever chooses comes back with something for the room. */
+  choosing(on: boolean): void;
   /** "Try again" while there is no line to the room. */
   retry(): void;
   leave(): void;
@@ -115,6 +117,8 @@ const MOVE_MS = 2500;
 const UNSURE_MS = 1000;
 /** A page that broke while nobody looked may say so only now. */
 const BACK_MS = 3000;
+/** So long the line waits for somebody who chooses a picture. */
+const CHOOSE_MS = 120_000;
 /** YouTube's numbers for: no such video, gone or private, and not allowed outside YouTube. */
 const REFUSED = [2, 100, 101, 150];
 
@@ -124,7 +128,10 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
   const voice = options.voice?.({ store, send: (message) => line.send(message) }) ?? null;
   const live = options.live?.({ store, send: (message) => line.send(message) }) ?? null;
   /** Something of mine goes on while nobody looks at the app. */
-  const busyHere = () => (voice !== null && voice.get().on !== 'no') || live?.holds() === true;
+  const busyHere = () => chooser !== undefined || (voice !== null && voice.get().on !== 'no') || live?.holds() === true;
+  /** Runs while the picture chooser is open. */
+  let chooser: ReturnType<typeof setTimeout> | undefined;
+  const rest = () => { if (hidden && !gone && !busyHere()) line.close(AWAY_CLOSE_CODE); };
   let { create } = options;
   let page = false;
   let voted: ReadonlySet<string> = new Set();
@@ -147,7 +154,7 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
   let broken = false;
   let backAt = -Infinity;
   /** What I said and the room has not shown yet. */
-  let pending: { text: string; to: string | null; on: number }[] = [];
+  let pending: { text: string; to: string | null; picture: boolean; on: number }[] = [];
   /** Which line it is, counted: what I say on a new one before the room has answered is on its way, not lost. */
   let lines = 0;
   /** I moved the room, and the video here stands until it has answered. */
@@ -309,9 +316,17 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
     bridge.pause();
   }
 
+  /** What the room did not take. Words go back into the field; a picture is chosen again, so that is said. */
+  function back(those: typeof pending) {
+    if (those.some(({ picture }) => picture)) store.tell('picture_unsent');
+    const text = those.map((one) => one.text).filter(Boolean).join(' ');
+    if (text) store.unsent(text, those[0]!.to);
+  }
+
   function onMessage(message: ServerMessage) {
     if (gone) return;
     const seat = store.get().me;
+    const had = message.t === 'welcome' ? new Set(store.get().lines.map(({ id }) => id)) : null;
     store.receive(message, message.t === 'state' && message.action === 'next' && !store.get().player.moving && atEnd());
     voice?.message(message);
     live?.message(message);
@@ -332,10 +347,10 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
           // The line died with something I had said on it: what the room does not know was not said.
           // Whether a private word arrived nobody can tell; it is not sent twice.
           const old = pending.filter(({ on }) => on !== lines);
-          const lost = old.filter(({ text, to }) => to === null && !message.chat.some((m) => (m.by.id === message.you || m.by.id === seat) && m.text === cleanChatText(text)));
+          const lost = old.filter(({ text, to, picture }) => to === null && !message.chat.some((m) => (m.by.id === message.you || m.by.id === seat) && m.text === cleanChatText(text) && (!picture || (m.image !== undefined && !had?.has(m.id)))));
           if (old.some(({ to }) => to !== null)) store.tell('private_unsure');
           pending = pending.filter(({ on }) => on === lines);
-          if (lost.length) store.unsent(lost.map(({ text }) => text).join(' '));
+          back(lost);
         }
         break;
       case 'chat':
@@ -349,8 +364,8 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
         break;
       case 'error': {
         const secret = pending.find(({ to }) => to !== null);
-        const back = message.code === 'rate_limited' ? pending[0] : message.code === 'private_gone' ? secret : undefined;
-        if (back) { pending = pending.filter((one) => one !== back); store.unsent(back.text, back.to); }
+        const no = message.code === 'rate_limited' ? pending[0] : message.code === 'private_gone' ? secret : undefined;
+        if (no) { pending = pending.filter((one) => one !== no); back([no]); }
         if (message.code === 'not_host' || message.code === 'rate_limited') { undo(); stay(true); }
         if (message.code === 'join_busy') {
           line.close();
@@ -370,7 +385,7 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
   });
   line.connect();
   // "Leave voice" on the locked phone, or my screen no longer shown: from then on I am away like everybody else.
-  for (const part of [voice, live]) part?.subscribe(() => { if (hidden && !gone && !busyHere()) line.close(AWAY_CLOSE_CODE); });
+  for (const part of [voice, live]) part?.subscribe(rest);
 
   return {
     store,
@@ -379,7 +394,7 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
     live,
     send(message) {
       if (gone || !line.send(message)) return false;
-      if (message.t === 'chat') pending.push({ text: message.text, to: message.to ?? null, on: lines });
+      if (message.t === 'chat') pending.push({ text: message.text, to: message.to ?? null, picture: message.image !== undefined, on: lines });
       return true;
     },
     first,
@@ -496,6 +511,11 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
       if (store.get().link === 'closed') line.connect();
       else settle();
     },
+    choosing(on) {
+      clearTimeout(chooser);
+      // What was chosen comes a moment before the app is seen again: not away yet.
+      chooser = setTimeout(() => { chooser = undefined; rest(); }, on ? CHOOSE_MS : BACK_MS);
+    },
     retry() {
       if (gone) return;
       clearTimeout(busyTimer);
@@ -506,6 +526,7 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
       gone = true;
       stop();
       for (const end of pouring) end();
+      clearTimeout(chooser);
       live?.close();
       voice?.close();
       store.close();

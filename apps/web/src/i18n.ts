@@ -788,7 +788,7 @@ const en = {
   'link.leaveTitle': 'You are leaving this page',
   'chatImage.add': 'Send an image (or paste / drop one)',
   'chatImage.title': 'Send this image to the room',
-  'chatImage.note': 'Everyone in the room sees it and can save it. It is kept with the chat history until the room is deleted.',
+  'chatImage.note': 'Everyone in the room sees it and can save it. It is deleted after a day, in a saved room after a week.',
   'chatImage.send': 'Send',
   'chatImage.missing': 'Image',
   'chatImage.alt': 'Image sent in chat',

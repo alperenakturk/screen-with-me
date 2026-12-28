@@ -1,7 +1,8 @@
 import type { Member } from '@swm/shared/protocol';
 import type { RoomState } from '../core/room-store.ts';
+import { setLanguage } from '../texts/index.ts';
 import { describe, expect, it } from 'vitest';
-import { cameWords, lineWords, mayOf, mayRemove, noticeWords, noWords, rowWords, stateWords, timeWords } from './words.ts';
+import { cameWords, lineWords, mayOf, mayRemove, noticeWords, noWords, rowWords, stateWords, timeWords, pictureWords } from './words.ts';
 
 const sam: Member = { id: 'sam', name: 'Sam' };
 
@@ -114,5 +115,16 @@ describe('the words of a room', () => {
   it('has a sentence for every "no", and none for what the app asks again by itself', () => {
     expect([noWords('not_host'), noWords('queue_full'), noWords('table_own')]).toEqual(['Only the host can do that here', 'The queue is full', 'That did not work']);
     expect(noWords('join_busy')).toBeNull();
+  });
+});
+
+describe('a picture told in words', () => {
+  it('beside words it is only a note, alone it is a sentence about whoever sent it', () => {
+    expect(pictureWords('From my garden', false)).toBe('(picture)');
+    expect(pictureWords('From my garden', true)).toBe('(picture)');
+    expect([pictureWords('', false), pictureWords('', true)]).toEqual(['sent a picture', 'sent a picture']);
+    setLanguage('tr');
+    expect([pictureWords('', false), pictureWords('', true), pictureWords('Bak', false)]).toEqual(['bir resim yolladı', 'bir resim yolladın', '(resim)']);
+    setLanguage('en');
   });
 });

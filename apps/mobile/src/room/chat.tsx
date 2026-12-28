@@ -17,7 +17,7 @@ import { saidAt } from './film-words.ts';
 import { isMine, tintOf } from './people.ts';
 import { Reacts, seenOf } from './reacts.tsx';
 import { peopleOf, SaidText, type People } from './said-text.tsx';
-import { lineWords } from './words.ts';
+import { lineWords, pictureWords } from './words.ts';
 
 /** Free on both sides of a line, so the ground of a held one has room; the list is wider by as much. */
 const SIDE = 10;
@@ -79,7 +79,7 @@ const Line = memo(function Line({ line, me, mine, first, face, tint, reacts, cho
   const words = (
     <>
       {gone || <SaidText text={line.text} people={people} onLink={onLink} />}
-      {line.picture !== null && !seen && <Words tone="soft">{`${line.text ? ' ' : ''}${t('chat.picture')}`}</Words>}
+      {line.picture !== null && !seen && <Words tone="soft">{`${line.text ? ' ' : ''}${pictureWords(line.text, mine)}`}</Words>}
     </>
   );
   const may = onChoose && !line.deleted;
@@ -111,7 +111,7 @@ const Line = memo(function Line({ line, me, mine, first, face, tint, reacts, cho
           </Words>
         )}
         {(big || (!first && (line.text !== '' || gone || !seen))) && (
-          <View accessible accessibilityLabel={`${first ? '' : `${name}${secret ? ` (${secret})` : ''}: `}${gone || line.text}${line.picture !== null ? ` ${t('chat.picture')}` : ''}`}>
+          <View accessible accessibilityLabel={`${first ? '' : `${name}${secret ? ` (${secret})` : ''}: `}${gone || line.text}${line.picture !== null ? ` ${pictureWords(line.text, mine)}` : ''}`}>
             <Words tone={line.deleted ? 'soft' : 'cream'} {...(big ? { style: styles.big } : {})}>{words}</Words>
           </View>
         )}

@@ -959,6 +959,31 @@ describe('what I write', () => {
     expect(unsent()).toBe('it did not');
   });
 
+  it('a picture that did not go says so, and its words come back', async () => {
+    await watching();
+    const picture = (text: string) => session.send({ t: 'chat', text, image: 'data:image/webp;base64,AAAA' });
+    const told = () => session.store.get().notice?.code;
+    picture('look');
+    line.says({ t: 'error', code: 'rate_limited' });
+    expect([unsent(), told()]).toEqual(['look', 'picture_unsent']);
+    // Without words nothing goes back into the field: what somebody writes there meanwhile stays.
+    const { unsent: before } = session.store.get();
+    picture('');
+    line.says({ t: 'error', code: 'rate_limited' });
+    expect(session.store.get().unsent).toBe(before);
+    // The line breaks: one had arrived, one had not. An older one of mine is no sign that this one did.
+    line.says({ t: 'chat', message: { id: 'old', by: alex, text: '', at: 1, image: 'a' } });
+    picture('');
+    line.reconnect();
+    line.says(welcome(session.store.get().playback!, { chat: [{ id: 'old', by: alex, text: '', at: 1, image: 'a' }, { id: 'new', by: alex, text: '', at: 2, image: 'b' }] }));
+    const { notice } = session.store.get();
+    picture('');
+    line.reconnect();
+    line.says(welcome(session.store.get().playback!, { chat: [{ id: 'old', by: alex, text: '', at: 1, image: 'a' }, { id: 'new', by: alex, text: '', at: 2, image: 'b' }] }));
+    expect(session.store.get().notice?.code).toBe('picture_unsent');
+    expect(session.store.get().notice).not.toBe(notice);
+  });
+
   it('what is written on the new line before the room has answered is not lost', async () => {
     await watching();
     line.reconnect();
@@ -1047,6 +1072,27 @@ describe('away and back', () => {
     await later(3000);
     expect(line.did).toEqual(['connect', 'away:true', 'away:false']);
     expect([page.video, page.state]).toEqual([B, 1]);
+  });
+
+  it('while a picture is chosen the line stays, so the picture goes at once; whoever does not come back is away', async () => {
+    await watching();
+    session.choosing(true);
+    session.away(true);
+    await later(20_000);
+    // Android hands over the picture a moment before the app is on the screen again.
+    session.choosing(false);
+    await later(300);
+    session.away(false);
+    expect(line.did).toEqual(['connect', 'away:true', 'away:false']);
+    // From the chooser to the home screen: nobody comes back to end it.
+    session.choosing(true);
+    session.away(true);
+    await later(119_000);
+    expect(line.did.slice(3)).toEqual(['away:true']);
+    await later(2000);
+    expect(line.did.slice(3)).toEqual(['away:true', 'close:4101']);
+    session.away(false);
+    expect(line.did.slice(5)).toEqual(['away:false', 'connect']);
   });
 
   it('whoever leaves voice on the locked phone is away like everybody else', async () => {

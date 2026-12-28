@@ -2,7 +2,7 @@ import type { Member, RoomGame } from '@swm/shared/protocol';
 import type { RoomState } from '../../core/room-store.ts';
 import { t } from '../../texts/index.ts';
 import type { Notice } from '../notice.ts';
-import { noticeWords } from '../words.ts';
+import { noticeWords, pictureWords } from '../words.ts';
 import type { Pages } from './pages.ts';
 
 /** The words under a Short that fills the window. The chat, and everything the room asks, is one tap away behind them. */
@@ -38,7 +38,7 @@ export function pillOf({ lines, members, me, waiting }: Pick<RoomState, 'lines' 
   const { notice, brought, people, reaction, mine, opened } = about;
   const name = (id: string) => (id === me ? t('room.you') : members.find((m) => m.id === id)?.name ?? '');
   const said = lines.findLast((line) => line.kind === 'said' && !line.deleted);
-  const newest = opened && !(said && said.at > opened.at) ? opened.line : said?.kind === 'said' ? `${name(said.who.id) || said.who.name}: ${said.picture && !said.text ? t('chat.picture') : said.text}` : null;
+  const newest = opened && !(said && said.at > opened.at) ? opened.line : said?.kind === 'said' ? `${name(said.who.id) || said.who.name}: ${[said.text, said.picture && pictureWords(said.text, said.who.id === me)].filter(Boolean).join(' ')}` : null;
   const others = people.filter((m) => m.id !== me);
   const line = reaction ? `${name(reaction.by)} ${reaction.emoji}` : newest ?? t(others.length === 0 ? 'shorts.invite' : 'shorts.write');
   const words = (title: string, urgent = false): Pill => ({ title, line, urgent });
