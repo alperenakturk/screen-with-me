@@ -450,3 +450,16 @@ describe('waiting for a friend and a pause with a reason (card APP16)', () => {
     expect(parseClientMessage(JSON.stringify({ t: 'expect', at: 1 }))).toEqual({ t: 'expect' });
   });
 });
+
+describe('both say yes (card APP17)', () => {
+  const parse = (m: unknown) => parseClientMessage(JSON.stringify(m));
+  it('takes cards, and an answer to one of them, and nothing more', () => {
+    const cards = [{ id: 'aaaaaaaaaaa', title: 'One' }, { id: 'bbbbbbbbbbb', title: 'Two' }];
+    expect(parse({ t: 'both', op: 'open', cards: cards.map((c) => ({ ...c, url: 'x' })), by: 'Sam' })).toEqual({ t: 'both', op: 'open', cards });
+    expect(parse({ t: 'both', op: 'open', cards: cards.slice(1) })).toBeNull();
+    expect(parse({ t: 'both', op: 'say', id: 'r1abcdefghij', card: 3, yes: true, who: 'x' })).toEqual({ t: 'both', op: 'say', id: 'r1abcdefghij', card: 3, yes: true });
+    for (const bad of [{ card: 20 }, { card: 1.5 }, { card: -1 }, { yes: 'no' }, { id: 7 }]) expect(parse({ t: 'both', op: 'say', id: 'r1abcdefghij', card: 3, yes: true, ...bad })).toBeNull();
+    for (const op of ['join', 'leave', 'close']) expect(parse({ t: 'both', op, id: 'r1abcdefghij', x: 1 })).toEqual({ t: 'both', op, id: 'r1abcdefghij' });
+    expect(parse({ t: 'both', op: 'peek', id: 'r1abcdefghij' })).toBeNull();
+  });
+});

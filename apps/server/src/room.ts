@@ -59,6 +59,7 @@ import { freshSongMemory, SONG_DAY_CAP, songKey, songMemoryDue } from '@swm/shar
 import { youtubeSong, type SongAnswer, type SongHit } from './youtube.ts';
 import { guestMay, sameSettings } from '@swm/shared/settings-access';
 import { WAIT_MAX_MS, WaitTracker, type WaitSnapshot } from '@swm/shared/waiting';
+import { answerBoth, BOTH_MAX_AGE_MS, bothState, inBoth, joinBoth, leaveBoth, openBoth, type BothRound } from '@swm/shared/both';
 import { RATE_MAX_AGE_MS, RATE_PEOPLE_MAX, tallyRate, type FilmRate, type RateEntry, type RatePerson } from '@swm/shared/film-rate';
 import { nextTake, PHOTO_AFTER_POSTER_MS, PHOTO_POSE_GAP_MS, type PhotoPose, type RecapPhoto } from '@swm/shared/recap-photo';
 import { chooseFacts, freshRecaps, RECAP_ASK_GAP_MS, RECAP_COUNTDOWN_MS, RECAP_SCENE_MS, RECAP_READY_MS, RECAP_MAX_AGE_MS, recapShowEnd, RECAPS_KEEP, RECAPS_KEEP_SAVED, SESSION_GAP_MS, StatsTracker, type Recap, type RecapShow, type StatsData } from '@swm/shared/recap';
@@ -373,6 +374,8 @@ export class Room extends DurableObject<Env> {
   private feed: FeedInfo | null = null;
   /** Card RC1: the recap showing for everyone now, and whether the video was playing when it started (resumes after). */
   private recapShow: (RecapShow & { resume: boolean }) | null = null;
+  /** Card APP17: "Both say yes" running in the room. What somebody said goes to nobody else. */
+  private both: BothRound | null = null;
   /** Card FR1: the film poll; `answers` and `expect` are browser keys and never leave the server. */
   /** `pids`: person key → their id in `people` (QA6 (4); absent in polls from before). Never sent. */
   private filmRate: { pub: FilmRate; answers: Record<string, RateEntry>; expect: string[]; pids?: Record<string, string> } | null = null;
@@ -585,6 +588,7 @@ export class Room extends DurableObject<Env> {
       this.feed = (await ctx.storage.get<FeedInfo>('feed')) ?? null;
       this.recapShow = (await ctx.storage.get<RecapShow & { resume: boolean }>('recapShow')) ?? null;
       this.filmRate = (await ctx.storage.get<NonNullable<typeof this.filmRate>>('filmRate')) ?? null;
+      this.both = (await ctx.storage.get<BothRound>('both')) ?? null;
       // Card NX5: "Watch in a window" (NX2) is gone: an old room's ready ticks (browser keys) are deleted.
       if ((await ctx.storage.get('hand')) !== undefined) void ctx.storage.delete('hand').catch((error: unknown) => logError('room: hand', error));
       this.feedMemory = readMemory(await ctx.storage.get('feedMemory'), Date.now());
@@ -798,7 +802,7 @@ export class Room extends DurableObject<Env> {
       }
     }
     // SEC9-1: queue changes are paced per person and per address too (`queueEditLimit`).
-    if (['enqueue', 'dequeue', 'move', 'songs', 'song', 'vote'].includes(message.t)) {
+    if (['enqueue', 'dequeue', 'move', 'songs', 'song', 'vote'].includes(message.t) || (message.t === 'both' && message.op === 'open')) {
       const person = keyOf(attachment);
       if (!this.queueEditLimit.allow(person) || !this.queueEditIpLimit.allow(attachment.ip ?? person)) {
         this.sendTo(ws, { t: 'error', code: 'rate_limited' });
@@ -1154,6 +1158,26 @@ export class Room extends DurableObject<Env> {
         this.tellRecapStatus(true);
         // RC4: the show ends for everyone by itself a minute after its last scene (the alarm), even with the host gone.
         await this.scheduleAlarm();
+        return;
+      }
+      case 'both': {
+        if (attachment.tv) return;
+        const round = this.liveBoth();
+        const key = keyOf(attachment);
+        if (message.op === 'open') {
+          // The cards end in a video for everybody, so whoever may not choose one may not lay them out either.
+          if (this.settings.hostOnly && !this.isHost(ws)) return this.sendTo(ws, { t: 'error', code: 'not_host' });
+          const others = round && !this.stateOfBoth(round).over && inBoth(round, this.eyes()).some((k) => k !== key);
+          // Somebody was quicker: they take part in that one.
+          return this.saveBoth(others ? joinBoth(round, key) ?? round : openBoth(newId(), me.name, Date.now(), message.cards, key), ws);
+        }
+        if (!round || round.id !== message.id) return this.tellBoth(ws);
+        if (message.op === 'close') {
+          if (round.opener !== key && !this.isHost(ws)) return;
+          return this.saveBoth(null);
+        }
+        const next = message.op === 'say' ? answerBoth(round, key, message.card, message.yes) : message.op === 'join' ? joinBoth(round, key) : leaveBoth(round, key);
+        if (next) await this.saveBoth(next, message.op === 'say' ? null : undefined, ws);
         return;
       }
       case 'rate-start': {
@@ -1600,6 +1624,7 @@ export class Room extends DurableObject<Env> {
     await this.pruneSongMemory(now);
     // Card FR1: a poll is deleted an hour after it started (privacy.html), whoever is or isn't in the room.
     if (this.filmRate && !this.liveFilmRate()) this.broadcast({ t: 'rate', rate: null });
+    if (this.both && !this.liveBoth()) this.broadcast({ t: 'both', both: null });
     // Card RC4: a show past its last scene + a minute ends for everyone (not only for late joiners' welcome).
     if (this.recapShow && now >= recapShowEnd(this.recapShow)) await this.endRecapShow(SYSTEM.id, false);
     if (this.chatImages.size) await this.pruneChatImages(now);
@@ -1641,6 +1666,7 @@ export class Room extends DurableObject<Env> {
     this.statsDirty = false;
     this.recaps = [];
     this.filmRate = null;
+    this.both = null;
     this.waits.restore({ notReady: [], cooldownUntil: [], waitingFor: [], waitingSince: null });
     this.savedWaits = JSON.stringify(this.waits.snapshot());
     this.emptySince = null;
@@ -1936,6 +1962,7 @@ export class Room extends DurableObject<Env> {
     if (due !== null) times.push(due);
     if (this.statsDirty) times.push(this.statsSavedAt + STATS_SAVE_MS);
     if (this.filmRate) times.push(this.filmRate.pub.at + RATE_MAX_AGE_MS + 50);
+    if (this.both) times.push(this.both.at + BOTH_MAX_AGE_MS + 50);
     if (this.recapShow) times.push(recapShowEnd(this.recapShow) + 50);
     for (const seat of Object.values(this.seats)) times.push(seat.until + 50);
     // Card YT-SONG30: the room wakes when its oldest found song turns 30 days old, to forget it.
@@ -2052,6 +2079,73 @@ export class Room extends DurableObject<Env> {
       void this.ctx.storage.delete('filmRate').catch((error: unknown) => logError('room: film rate', error));
     }
     return this.filmRate;
+  }
+
+  /** Card APP17: the round, unless it is older than an hour (then it and what everybody said are deleted). */
+  private liveBoth(): BothRound | null {
+    if (this.both && Date.now() - this.both.at > BOTH_MAX_AGE_MS) {
+      this.both = null;
+      void this.ctx.storage.delete('both').catch((error: unknown) => logError('room: both', error));
+    }
+    return this.both;
+  }
+
+  /** The people of the room, for a round: with their eyes on it (a page that is just reloading too), or away. */
+  private eyes(except?: WebSocket, away = false): Set<string> {
+    return new Set(this.seated(except).filter((a) => !a.tv && (a.away === true) === away).map((a) => keyOf(a)));
+  }
+  private stateOfBoth(round: BothRound, except?: WebSocket): ReturnType<typeof bothState> {
+    return bothState(round, this.eyes(except), this.eyes(except, true));
+  }
+
+  /** Card APP17: what one person may see of the round: the cards, who takes part, and what they said themselves. */
+  private tellBoth(ws: WebSocket, except?: WebSocket): void {
+    const round = this.liveBoth();
+    if (!round) return this.sendTo(ws, { t: 'both', both: null });
+    const here = this.eyes(except);
+    const ids = new Map(this.seated(except).map((a) => [keyOf(a), a.id]));
+    const a = ws.deserializeAttachment() as Attachment | null;
+    const mine = a?.name ? round.people[keyOf(a)] : undefined;
+    this.sendTo(ws, {
+      t: 'both',
+      both: { id: round.id, by: round.by, cards: round.cards, in: inBoth(round, here).flatMap((k) => ids.get(k) ?? []), ...(this.stateOfBoth(round, except).over ? { over: true } : {}) },
+      ...(mine && !mine.out ? { mine: mine.said } : {}),
+    });
+  }
+
+  /**
+   * Card APP17: keeps the round (it must outlive the object's sleep) and looks whether all of them have found something:
+   * then it is over and that video starts for the room. `starter`: who opened it, for the alarm. `null` = somebody only
+   * answered: nobody is told, not even that they did, unless something came of it. `from`: whose message or leaving it was.
+   */
+  private async saveBoth(round: BothRound | null, starter?: WebSocket | null, from?: WebSocket, leaving?: WebSocket): Promise<void> {
+    const before = this.both;
+    const state = round ? this.stateOfBoth(round, leaving) : null;
+    // Nobody takes part any more: what they said is deleted at once.
+    const gone = !round || state!.found !== null || (Object.values(round.people).every((p) => p.out));
+    this.both = gone ? null : round;
+    if (gone) await this.ctx.storage.delete('both');
+    else await this.ctx.storage.put('both', round);
+    if (starter) await this.scheduleAlarm();
+    const card = round && state!.found !== null ? round.cards[state!.found]! : null;
+    if (card) {
+      this.broadcast({ t: 'both', both: null, found: card }, leaving);
+      const item = this.makeItem({ kind: 'youtube', id: card.id }, { id: SYSTEM.id, name: round!.by }, null);
+      // Whoever said the last yes, or anybody of them when it was a leaving that decided it.
+      const part = (s: WebSocket | undefined): Joined | null => { const a = s?.deserializeAttachment() as Attachment | null | undefined; return a?.name && round!.people[keyOf(a)] ? (a as Joined) : null; };
+      const ws = [from, ...this.openSockets(leaving)].find((s) => s !== leaving && part(s));
+      if (ws) await this.apply(ws, memberOf(part(ws)!), { t: 'load', item });
+      if (item.title === null) await this.fillTitle(item);
+      return;
+    }
+    const over = state?.over === true && !(before && this.stateOfBoth(before, leaving).over);
+    if (starter === null && !over) return;
+    for (const ws of this.openSockets(leaving)) if ((ws.deserializeAttachment() as Attachment | null)?.name) this.tellBoth(ws, leaving);
+  }
+
+  /** Card APP17: somebody left or went away: the others may have agreed already. */
+  private async settleBoth(leaving?: WebSocket): Promise<void> {
+    if (this.liveBoth()) await this.saveBoth(this.both, undefined, undefined, leaving);
   }
 
   /** Card FR1: stores the poll (it must outlive the object's sleep) and tells everyone what they may see. */
@@ -2373,6 +2467,9 @@ export class Room extends DurableObject<Env> {
       recapStatus: this.stats.status(Date.now()),
       ...(this.liveFilmRate() ? { rate: this.liveFilmRate()!.pub } : {}),
     });
+    // Card APP17: back in a round they took part in: the others see them there again.
+    if (this.liveBoth()?.people[keyOf(attachment)]) await this.settleBoth();
+    else if (this.both) this.tellBoth(ws);
     // Özel emojiler tek tek (hepsi bir mesajda 1 MB sınırını aşabilir).
     // The person who added an emoji gets `mine` so they can remove it after a reload (the owner key itself never leaves).
     const myKey = keyOf(attachment);
@@ -3510,6 +3607,7 @@ export class Room extends DurableObject<Env> {
     if (!released) return;
     await this.ctx.storage.put('seats', this.seats);
     if (this.settleRate()) await this.saveFilmRate();
+    await this.settleBoth();
     this.broadcast(this.membersMessage());
     this.sendBans();
     if (this.settings.knock || this.knockers().length) this.sendKnocks();
@@ -3584,6 +3682,7 @@ export class Room extends DurableObject<Env> {
     if (this.waits.waitingSince !== null) await this.evaluateWait();
     await this.saveWaits();
     if (this.settleRate()) await this.saveFilmRate();
+    await this.settleBoth();
     await this.settleEmpty();
   }
 
@@ -3721,6 +3820,7 @@ export class Room extends DurableObject<Env> {
     if (this.waits.waitingSince !== null) await this.evaluateWait();
     await this.saveWaits();
     if (this.settleRate(leaving)) await this.saveFilmRate();
+    if (member) await this.settleBoth(leaving);
     await this.settleEmpty(leaving);
   }
 
@@ -3791,7 +3891,7 @@ export class Room extends DurableObject<Env> {
 // ClientMessage'ın tüm türlerinin yukarıda ele alındığını derleyiciye kontrol ettirir.
 type _Handled = Exclude<
   ClientMessage['t'],
-  'ping' | 'hello' | 'away' | 'tv-link' | 'tv' | 'vote' | 'feed' | 'feed-played' | 'recap' | 'recap-save' | 'recaps' | 'recap-show' | 'recap-end' | 'recap-ask' | 'recap-pose' | 'recap-photo-again' | 'rate-start' | 'rate-answer' | 'rate-end' | 'hand' | 'chat-older' | 'chat-delete' | 'chat-react' | 'home' | 'tip' | 'lab' | 'gift' | 'voice' | 'rtc' | 'signal' | 'live' | 'live-watch' | 'live-stop' | 'live-signal' | 'game' | 'table' | 'at' | 'react' | 'sticker-add' | 'sticker-remove' | 'sticker-clear' | 'pin' | 'unpin' | 'chat' | 'rename' | 'kick' | 'knock-answer' | 'make-host' | 'unban' | 'ready' | 'settings' | 'party' | 'expect' | 'load' | 'enqueue' | 'song' | RoomAction['t']
+  'ping' | 'hello' | 'away' | 'tv-link' | 'tv' | 'vote' | 'feed' | 'feed-played' | 'recap' | 'recap-save' | 'recaps' | 'recap-show' | 'recap-end' | 'recap-ask' | 'recap-pose' | 'recap-photo-again' | 'rate-start' | 'rate-answer' | 'rate-end' | 'both' | 'hand' | 'chat-older' | 'chat-delete' | 'chat-react' | 'home' | 'tip' | 'lab' | 'gift' | 'voice' | 'rtc' | 'signal' | 'live' | 'live-watch' | 'live-stop' | 'live-signal' | 'game' | 'table' | 'at' | 'react' | 'sticker-add' | 'sticker-remove' | 'sticker-clear' | 'pin' | 'unpin' | 'chat' | 'rename' | 'kick' | 'knock-answer' | 'make-host' | 'unban' | 'ready' | 'settings' | 'party' | 'expect' | 'load' | 'enqueue' | 'song' | RoomAction['t']
 >;
 const _exhaustive: [_Handled] extends [never] ? true : never = true;
 void _exhaustive;
