@@ -5383,7 +5383,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `chatImages`; only images of messages still in the 50-message history, at most `MAX_CHAT_IMAGES` 12; per IP
   `imageLimit`, `CHAT_IMAGES_PER_DAY` 100 per room), broadcasts `{t:'chat-image', id, data}` before the message and
   sends the history's images one by one after `welcome`; `ChatMessage.image` is the id (placeholder until the data
-  arrives). Click = full-size viewer (`.image-viewer`, a `.dialog-backdrop`). Links: `ui/links.ts` `linkify` (http(s)
+  arrives). Click = full-size viewer (`.image-viewer`, a `.dialog-backdrop`). Links: found by `packages/shared/src/links.ts`
+  (the phone app uses it too), drawn by `ui/links.ts` `linkify` (http(s)
   and `www.`, trailing punctuation left out, never HTML) → "Bu sayfadan ayrılıyorsun" confirm → `window.open` in a new
   tab (in the shell `open-ok` first, so the extension doesn't close it as an ad). Test: `scripts/e2e/chatimage.mjs`.
 - **Rooms are independent (0.9.88, owner's decision):** my name and avatar are stored per room (`me:<room>`, newest 50
