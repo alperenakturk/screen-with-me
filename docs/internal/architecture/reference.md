@@ -313,7 +313,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
 - **Everyone ready (`waiting.ts` + engine):** while the room plays, a client whose video has not advanced for 1.5 s
   sends `{t:'ready', ready:false}`; the server (`WaitTracker`) pauses the room as `SYSTEM` and broadcasts the
   `waiting` list. It resumes when everyone is ready or after at most 12 s; the same person cannot make the room wait
-  again within 30 s; a manual play/pause/seek cancels the wait; the host can turn it off (`settings.waitForAll`).
+  again within 30 s; a manual play/pause/seek cancels the wait (after a jump or another speed the room plays on, 28 Dec 2026); the host can turn it off (`settings.waitForAll`).
   Card SH1 (2): a wait that starts in a video's first `WAIT_REWIND_S` (3 s) pauses at 0:00 (`waitPausePosition`), so
   a slow viewer never makes everyone lose the start.
   System actions arrive with `by.id === SYSTEM_MEMBER_ID`.

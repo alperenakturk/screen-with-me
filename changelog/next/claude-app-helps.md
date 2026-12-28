@@ -1,0 +1,1 @@
+- Fixed: if somebody jumped in the video while the room was waiting for a friend to load, the room stayed paused until someone pressed play. It now plays on from the new place.

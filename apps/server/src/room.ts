@@ -3045,7 +3045,8 @@ export class Room extends DurableObject<Env> {
     if (update.stateAction === null && !update.queueChanged) return;
 
     // Biri elle oynattı/durdurdu/sardı: otomatik bekleme iptal, o ne dediyse o.
-    if (update.stateAction !== null && this.waits.cancel()) {
+    const waited = update.stateAction !== null && this.waits.cancel();
+    if (waited) {
       if (this.waitTimer !== null) clearTimeout(this.waitTimer);
       this.waitTimer = null;
       this.broadcast({ t: 'waiting', ids: [] });
@@ -3058,6 +3059,11 @@ export class Room extends DurableObject<Env> {
     if (before.hold?.why === 'friend' && update.stateAction === 'play') await this.setExpecting(null);
     this.statsTick();
     this.room = update.data;
+    // The room stood still only for whoever loads. A jump or another speed does not say "stand still": it goes on from there
+    // (before, it stayed paused until somebody pressed play).
+    if (waited && (update.stateAction === 'seek' || update.stateAction === 'rate') && this.room.state.paused) {
+      this.room = { ...this.room, state: { ...this.room.state, paused: false, updatedAt: Date.now() } };
+    }
     // ROOM-IDLE: a play, pause, seek or new item ends the room's own idle pause ("▶ Continue" goes).
     if (update.stateAction !== null && this.room.state.idle) {
       const { idle: _idle, ...state } = this.room.state;

@@ -92,6 +92,26 @@ const d = client({ name: 'Robin', cid: 'waitRobin0001' });
 await d.wait((m) => m.t === 'welcome', 'welcome d');
 d.send({ t: 'ready', ready: false });
 await a.wait((m) => m.t === 'waiting' && m.ids.length === 1, 'waiting d');
+// A jump or another speed does not say "stand still": the room that stood only for Robin goes on from there.
+for (const [move, there] of [[{ t: 'seek', position: 200, at: Date.now() }, 200], [{ t: 'rate', rate: 1.25, position: 210, at: Date.now() }, 210]]) {
+  a.send(move);
+  await a.wait((m) => m.t === 'waiting' && m.ids.length === 0, `cancel by ${move.t}`);
+  const on = await b.wait((m) => m.t === 'state' && m.action === move.t, `state after ${move.t}`);
+  ok(!on.state.paused && Math.abs(on.state.position - there) < 1, `A ${move.t} while the room waits: it plays on from there`);
+  a.inbox.length = 0;
+  d.send({ t: 'ready', ready: true });
+  d.send({ t: 'ready', ready: false });
+  await a.wait((m) => m.t === 'waiting' && m.ids.length === 1, 'waiting d again');
+}
+// A pause stays a pause.
+a.send({ t: 'pause', position: 220, at: Date.now() });
+ok((await b.wait((m) => m.t === 'state' && m.action === 'pause' && m.by.id !== 'system', 'pause by hand')).state.paused, 'A pause while the room waits stays a pause');
+a.send({ t: 'play', position: 220, at: Date.now() });
+await a.wait((m) => m.t === 'waiting' && m.ids.length === 0, 'cancelled');
+a.inbox.length = 0;
+d.send({ t: 'ready', ready: true });
+d.send({ t: 'ready', ready: false });
+await a.wait((m) => m.t === 'waiting' && m.ids.length === 1, 'waiting d once more');
 a.send({ t: 'play', position: 30, at: Date.now() });
 await a.wait((m) => m.t === 'waiting' && m.ids.length === 0, 'cancel by manual play');
 ok(true, 'Alex elle oynatınca bekleme iptal oldu');
