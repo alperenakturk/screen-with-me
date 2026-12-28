@@ -72,6 +72,8 @@ export function logo(x: number, y: number, s: number): string {
   return `<g transform="translate(${x} ${y}) scale(${s})"><defs><linearGradient id="${id}b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22174f"/><stop offset="1" stop-color="#08061a"/></linearGradient><linearGradient id="${id}c" gradientUnits="userSpaceOnUse" x1="29" y1="0" x2="64" y2="0"><stop offset="0" stop-color="#fff3d6"/><stop offset=".35" stop-color="#ffc65a" stop-opacity=".92"/><stop offset="1" stop-color="#ff8f3a" stop-opacity=".12"/></linearGradient><clipPath id="${id}k"><rect width="64" height="64" rx="16"/></clipPath></defs><g clip-path="url(#${id}k)"><rect width="64" height="64" fill="url(#${id}b)"/><path d="M29 27 L64 8 L64 56 L29 37 Z" fill="url(#${id}c)"/><path d="M12 20 L31 32 L12 44 Z" fill="#fff" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><ellipse cx="44" cy="32" rx="2.6" ry="3.6" fill="#140d33"/><ellipse cx="53" cy="32" rx="2.6" ry="3.6" fill="#140d33"/></g></g>`;
 }
 
+/** Behind a drawn face in its window. */
+export const PREMIERE_WINDOW = '#1d0a18';
 /** The window in a seat's back: the shape a face gets. */
 export function archPath(s: Spot): string {
   const w = s.size;

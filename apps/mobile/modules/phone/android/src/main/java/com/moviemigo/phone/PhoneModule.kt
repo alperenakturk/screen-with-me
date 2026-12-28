@@ -1,8 +1,10 @@
 package com.moviemigo.phone
 
 import android.app.Activity
+import android.graphics.Bitmap
 import android.os.Handler
 import android.os.Looper
+import android.os.Build
 import android.view.View
 import android.webkit.CookieManager
 import android.webkit.WebStorage
@@ -13,6 +15,7 @@ import androidx.webkit.WebViewFeature
 import com.facebook.drawee.backends.pipeline.Fresco
 import com.facebook.react.bridge.ReactContext
 import com.facebook.react.uimanager.UIManagerHelper
+import com.oney.WebRTCModule.OnePicture
 import expo.modules.kotlin.Promise
 import expo.modules.kotlin.exception.CodedException
 import expo.modules.kotlin.exception.Exceptions
@@ -36,6 +39,14 @@ class PhoneModule : Module() {
   private var asked: Pair<Promise, Float>? = null
   private var picking: Promise? = null
   private val context get() = appContext.reactContext ?: throw Exceptions.ReactContextLost()
+
+  /** One of our views as a picture. */
+  private fun drawn(tag: Int): Bitmap {
+    val view: View = (context as? ReactContext)?.let { UIManagerHelper.getUIManagerForReactTag(it, tag)?.resolveView(tag) }
+      ?: throw NoPictureException("no such view")
+    if (view.width == 0 || view.height == 0) throw NoPictureException("the view has no size")
+    return Picture.draw(view)
+  }
 
   override fun definition() = ModuleDefinition {
     Name("MoviemigoPhone")
@@ -109,12 +120,23 @@ class PhoneModule : Module() {
     Function("showOutside") { what: String -> Outside.show(context.applicationContext, what) }
     Function("mayNotify") { NotificationManagerCompat.from(context).areNotificationsEnabled() }
 
+    // One picture of a camera in the room, for the group photo; null: it is off.
+    AsyncFunction("onePicture") { stream: String, promise: Promise ->
+      OnePicture.take(context as? ReactContext ?: throw NoPictureException("no context"), stream) { promise.resolve(it) }
+    }
+    Constant("canKeep") { Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q }
+    AsyncFunction("keepPicture") { tag: Int, name: String, promise: Promise ->
+      val picture = drawn(tag)
+      val app = context.applicationContext
+      Thread {
+        try { Picture.toGallery(app, picture, name); promise.resolve(null) }
+        catch (e: Exception) { promise.reject(NoPictureException(e.javaClass.simpleName)) }
+      }.start()
+    }.runOnQueue(Queues.MAIN)
+
     AsyncFunction("sharePicture") { tag: Int, words: String, promise: Promise ->
       val activity = appContext.throwingActivity
-      val view: View = (context as? ReactContext)?.let { UIManagerHelper.getUIManagerForReactTag(it, tag)?.resolveView(tag) }
-        ?: throw NoPictureException("no such view")
-      if (view.width == 0 || view.height == 0) throw NoPictureException("the view has no size")
-      val picture = Picture.draw(view)
+      val picture = drawn(tag)
       // Writing the file takes a moment; the screen must not stand still for it.
       Thread {
         try {

@@ -9,10 +9,10 @@ import { color, font } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
 import { leftWords, onPhone } from './film-words.ts';
 import type { Notice } from './notice.ts';
-import { actsOf } from './notice-acts.ts';
+import { actsOf, type ActsAbout } from './notice-acts.ts';
 import { noticeWords } from './words.ts';
 
-export interface NoticeBarProps { notice: Notice; me: string | null; /** As in `notice-acts.ts`. */ asks: boolean; session: RoomSession; wide: boolean; /** Without it nobody is asked to add a video. */ onAdd: (() => void) | null; onSay(words: string): void; onBoth(): void; onLater(round: string): void; onShow(what: 'watch' | 'later' | 'end'): void }
+export interface NoticeBarProps { notice: Notice; me: string | null; /** As in `notice-acts.ts`. */ asks: boolean; session: RoomSession; wide: boolean; /** Without it nobody is asked to add a video. */ onAdd: (() => void) | null; onSay(words: string): void; onBoth(): void; onLater(round: string): void; onShow(what: 'watch' | 'later' | 'end'): void; onRecap: ActsAbout['onRecap'] }
 
 /** What is left until the film; it counts by itself, and a screen reader is not told every second. */
 export function Left({ at }: { at: number }) {
@@ -39,7 +39,7 @@ function Paused({ session, own, asks }: { session: RoomSession; own: boolean; as
 }
 
 /** The one thing to say right now, between video and faces, with what can be done about it. */
-export function NoticeBar({ notice, me, asks, session, wide, onAdd, onSay, onBoth, onLater, onShow }: NoticeBarProps) {
+export function NoticeBar({ notice, me, asks, session, wide, onAdd, onSay, onBoth, onLater, onShow, onRecap }: NoticeBarProps) {
   if (notice.kind === 'lost') {
     return (
       <View style={styles.card}>
@@ -49,9 +49,9 @@ export function NoticeBar({ notice, me, asks, session, wide, onAdd, onSay, onBot
       </View>
     );
   }
-  const acts = actsOf(notice, { session, me, asks, onAdd, onSay, onBoth, onLater, onShow }).map(({ icon, label, say, quiet, onPress }) => (
+  const acts = actsOf(notice, { session, me, asks, onAdd, onSay, onBoth, onLater, onShow, onRecap }).map(({ icon, label, say, quiet, onPress }) => (
     // "No" and "Let them in" say enough; the others have their drawing too.
-    <Button key={icon} small {...(quiet ? { look: 'raise' as const } : {})} {...(notice.kind === 'door' || notice.kind === 'both' || notice.kind === 'shown' ? {} : { icon })} label={label} {...(say ? { say } : {})} onPress={onPress} />
+    <Button key={icon} small {...(quiet ? { look: 'raise' as const } : {})} {...(notice.kind === 'door' || notice.kind === 'both' || notice.kind === 'shown' || notice.kind === 'asked' ? {} : { icon })} label={label} {...(say ? { say } : {})} onPress={onPress} />
   ));
   const line = (buttons: React.ReactNode) => (
     <View style={[styles.line, !wide && styles.stack]}>
@@ -63,6 +63,8 @@ export function NoticeBar({ notice, me, asks, session, wide, onAdd, onSay, onBot
     case 'door':
     case 'both':
     case 'shown':
+    case 'recap':
+    case 'asked':
     case 'showing':
     case 'sound':
     case 'friend':

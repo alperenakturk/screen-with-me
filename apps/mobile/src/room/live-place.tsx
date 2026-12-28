@@ -1,11 +1,12 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import type { LiveState } from '../core/live.ts';
 import type { Rect } from '../layout/room-layout.ts';
 import { t } from '../texts/index.ts';
 import { Button, Round } from '../ui/button.tsx';
 import { Icon } from '../ui/icon.tsx';
+import { useReader } from '../ui/reader.ts';
 import { Stub } from '../ui/stub.tsx';
 import { color } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
@@ -17,17 +18,6 @@ const STAY_MS = 4000;
 
 /** The picture that has come through: small or large, it does not come twice. */
 let through: string | null = null;
-
-/** Somebody has the phone read to them: buttons that come and go are not there for them. */
-function useReader(): boolean {
-  const [reads, setReads] = useState(false);
-  useEffect(() => {
-    void AccessibilityInfo.isScreenReaderEnabled().then(setReads);
-    const heard = AccessibilityInfo.addEventListener('screenReaderChanged', setReads);
-    return () => heard.remove();
-  }, []);
-  return reads;
-}
 
 export interface LivePlaceProps {
   live: LiveState;

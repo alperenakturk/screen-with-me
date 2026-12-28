@@ -1,4 +1,5 @@
 import type { Member } from '@swm/shared/protocol';
+import type { Recap } from '@swm/shared/recap';
 import type { RoomSession } from '../../core/room-session.ts';
 import type { RoomState } from '../../core/room-store.ts';
 import type { LiveState } from '../../core/live.ts';
@@ -6,9 +7,11 @@ import type { VoiceState } from '../../core/voice.ts';
 import type { Shared } from '../../core/shared-link.ts';
 import type { Desk } from '../../games/desk.ts';
 import type { Rect } from '../../layout/room-layout.ts';
+import type { ActsAbout } from '../notice-acts.ts';
+import type { Shot } from '../recap/photo.ts';
 import type { MicPress } from '../use-press.ts';
 
-export type SheetName = 'queue' | 'find' | 'invite' | 'about' | 'people' | 'person' | 'report' | 'removed' | 'games' | 'both' | 'film' | 'picture' | 'trouble' | 'flow' | 'voice' | 'cam' | 'watch' | 'share' | 'send';
+export type SheetName = 'queue' | 'find' | 'invite' | 'about' | 'people' | 'person' | 'report' | 'removed' | 'games' | 'both' | 'film' | 'picture' | 'trouble' | 'flow' | 'voice' | 'cam' | 'watch' | 'share' | 'send' | 'recap';
 
 /** What every sheet of a room gets. */
 export interface SheetPart {
@@ -34,6 +37,13 @@ export interface SheetPart {
   picture?: string;
   /** The picture "send" is about to send. */
   sending?: string;
+  /** The group photo of this evening, if one was taken. */
+  shot: Shot | null;
+  /** The recap stands on my screen. */
+  watching: boolean;
+  onRecap: ActsAbout['onRecap'];
+  /** An earlier evening, only for me. */
+  onPlay(recap: Recap): void;
   onClose(): void;
   /** From one sheet to another. `still`: the other half of the same one. */
   onOpen(name: SheetName, who?: Member, still?: boolean): void;

@@ -6,6 +6,8 @@ import {
 import type { BothCard } from '@swm/shared/both';
 import { answered, type MyBoth } from '@swm/shared/both-view';
 import type { FeedInfo } from '@swm/shared/feed';
+import type { Recap, RecapShow, RecapStatus } from '@swm/shared/recap';
+import type { RecapPhoto } from '@swm/shared/recap-photo';
 import type { RoomBlocks } from './blocks.ts';
 
 /**
@@ -93,6 +95,14 @@ export interface RoomState {
   /** Whom the host took out, and who may not come back until they are let in again; only the host gets them. */
   bans: readonly BanEntry[];
   tables: readonly RoomGame[];
+  /** The evening's recap that is shown to everybody right now (card APP45). */
+  recap: RecapShow | null;
+  /** How long the room has watched together this evening, as it said last. */
+  together: RecapStatus | null;
+  /** To the host only: somebody would like to see the recap. */
+  asked: { key: number; name: string } | null;
+  /** The recaps of earlier evenings the room still has, the newest first. */
+  earlier: readonly Recap[];
   /** The newest reactions; `key` tells two of the same kind apart. */
   reactions: readonly { key: number; by: string; emoji: string }[];
   /** Who holds my hand (card APP20); `key` is new with every word of theirs. */
@@ -129,7 +139,7 @@ const ENDINGS: Partial<Record<ErrorCode, Ended>> = { kicked: 'removed', room_ful
 
 const START: RoomState = {
   link: 'connecting', place: 'joining', ended: null, hostHere: false, me: null, owner: false, hostId: null, members: [], blocked: [], playback: null, last: null,
-  finished: false, queue: [], feed: null, pins: null, settings: { waitForAll: true }, waiting: [], lines: [], pictures: new Map(), older: null, reacts: new Map(), both: null, agreed: null, knocks: [], bans: [], tables: [], reactions: [], touch: null, notice: null, unsent: null,
+  finished: false, queue: [], feed: null, pins: null, settings: { waitForAll: true }, waiting: [], lines: [], pictures: new Map(), older: null, reacts: new Map(), both: null, agreed: null, knocks: [], bans: [], tables: [], recap: null, together: null, asked: null, earlier: [], reactions: [], touch: null, notice: null, unsent: null,
   player: { blocked: false, problem: null, over: false, page: 0, moving: null, shows: null },
 };
 
@@ -253,6 +263,11 @@ export function createRoomStore(now: () => number, blocks?: RoomBlocks, flying: 
     return [{ kind: 'film', id: `line-${++count}`, at: now(), start: startsAt === undefined ? null : startsAt - (now() - Date.now()), begun }];
   }
 
+  function photographed(change: (photo: RecapPhoto) => RecapPhoto): Partial<RoomState> | null {
+    const { recap } = state;
+    return recap?.photo ? { recap: { ...recap, photo: change(recap.photo) } } : null;
+  }
+
   function read(m: ServerMessage, itself: boolean): Partial<RoomState> | null {
     switch (m.t) {
       case 'welcome': {
@@ -263,6 +278,7 @@ export function createRoomStore(now: () => number, blocks?: RoomBlocks, flying: 
         return {
           place: 'in', me: m.you, owner: m.owner === true, hostId: m.hostId, members: m.members, playback: m.state, last: null, finished: false, queue: m.queue, feed: m.feed ?? null,
           settings: m.settings ?? START.settings, waiting: m.waiting ?? [], lines, pins: m.pins ?? null, older: m.chatMore ?? null, both: null, knocks: [], bans: [], tables: m.tables ?? (m.game ? [m.game] : []),
+          recap: m.recapShow ?? null, together: m.recapStatus ?? null, asked: null,
         };
       }
       case 'knock-wait': return { place: 'door', hostHere: m.hostHere };
@@ -294,6 +310,13 @@ export function createRoomStore(now: () => number, blocks?: RoomBlocks, flying: 
       case 'knocks': return { knocks: m.list };
       case 'bans': return { bans: m.bans };
       case 'tables': return { tables: m.tables };
+      case 'recap-show': return { recap: m.show, asked: null };
+      case 'recap-status': return { together: m.status };
+      case 'recap-pose': return photographed(({ poses, ...photo }) => ({ ...photo, poses: { ...poses, [m.id]: m.pose } }));
+      case 'recap-photo': return photographed(({ poses }) => ({ ...m.photo, poses: { ...poses, ...m.photo.poses } }));
+      // The room tells only the name.
+      case 'recap-ask': return state.members.some((one) => one.name === m.name && hides(one)) ? null : { asked: { key: ++count, name: m.name } };
+      case 'recaps': return { earlier: [...m.recaps].sort((a, b) => b.to - a.to) };
       case 'chat': return state.lines.some((l) => l.id === m.message.id) ? null : withLines([said(m.message)]);
       case 'chat-image': {
         // The room is not trusted either: nothing else ever becomes the address of a picture.

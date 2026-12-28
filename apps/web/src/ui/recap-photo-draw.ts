@@ -8,7 +8,7 @@ import {
   type PhotoPose,
   type Spot,
 } from '@swm/shared/recap-photo';
-import { archPath, glowbeam, logo, plaqueSize, plaqueWide, premiere, premiereText, rnd, uid, type PhotoText, type PhotoWords } from '@swm/shared/recap-photo-art';
+import { archPath, glowbeam, logo, plaqueSize, plaqueWide, premiere, PREMIERE_WINDOW, premiereText, rnd, uid, type PhotoText, type PhotoWords } from '@swm/shared/recap-photo-art';
 
 /**
  * Card RC3: the three group photo designs (Premiere, Lantern night, Scrapbook), ported from the design mock-ups
@@ -402,7 +402,7 @@ function scrapbook(_ctx: Ctx, spots: Spot[], faces: PhotoFace[]): { base: string
 // ---------------------------------------------------------------------------------------------------------------
 // Building the layers.
 // ---------------------------------------------------------------------------------------------------------------
-const AV_BG: Record<PhotoDesign, string> = { premiere: '#1d0a18', lanterns: '#2a1a3e', scrapbook: '#2a2140' };
+const AV_BG: Record<PhotoDesign, string> = { premiere: PREMIERE_WINDOW, lanterns: '#2a1a3e', scrapbook: '#2a2140' };
 
 function svgImage(body: string, w: number, h: number): Promise<HTMLImageElement> {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${w}" height="${h}">${body}</svg>`;

@@ -36,9 +36,43 @@ function go(evenings: ReturnType<typeof createEvenings>, plain: ReturnType<typeo
 }
 const minutes = (n: number) => vi.advanceTimersByTime(n * 60_000);
 
+const told = (name: string, facts: object[]) => ({ id: 'r1', from: 0, to: 0, watchSec: 0, videoSec: 0, videos: 0, titles: ['Night Train'], peak: 2, chat: 31, reactions: 12, pins: 0, pauses: 0, seeks: 0, emojis: [], people: [{ name }], facts });
+const show = (name: string) => ({ t: 'recap-show', show: { id: 'show1', by: 's1', at: 0, facts: [{ kind: 'talker', person: { name, chat: 20, reactions: 0, pins: 0, pauses: 0, seeks: 0, sad: 0, laugh: 0 } }], recap: told(name, []) } });
+
 describe('evenings', () => {
   beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(new Date(2026, 11, 18, 21, 0)); });
   afterEach(() => { vi.useRealTimers(); });
+
+  it('keeps the loud moments of a recap that was shown, and nothing of its videos', () => {
+    const { evenings, enter } = setup();
+    let room = enter();
+    room.people(sam);
+    minutes(15);
+    room.send(show('Sam'));
+    minutes(1);
+    room.send({ t: 'recap-show', show: null });
+    minutes(1);
+    expect(room.leave()!.loud).toEqual([{ kind: 'talker', name: 'Sam', n: 20 }]);
+    expect(JSON.stringify(evenings.list())).not.toContain('Night Train');
+    // Out and in again: the same evening.
+    room = enter();
+    room.people(sam);
+    minutes(40);
+    expect(room.leave()!.loud).toHaveLength(1);
+    expect(createEvenings({ ...setup().plain, get: () => JSON.stringify(evenings.list()) }, Date.now).list()[0]!.loud).toHaveLength(1);
+  });
+
+  it('keeps no loud moment of somebody I blocked', () => {
+    const { enter } = setup();
+    const room = enter();
+    room.people(sam, alex);
+    minutes(15);
+    room.send(show('Sam'));
+    minutes(1);
+    room.blocks.add(sam);
+    minutes(1);
+    expect(room.leave()!.loud).toBeUndefined();
+  });
 
   it('leaves a ticket: since when, with whom, for how long, what was on', () => {
     const { evenings, enter } = setup();

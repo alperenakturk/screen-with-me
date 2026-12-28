@@ -11,6 +11,9 @@ interface PhonePart {
   showOutside?(what: string): void;
   mayNotify?(): boolean;
   sharePicture?(view: number, words: string): Promise<void>;
+  onePicture?(stream: string): Promise<string | null>;
+  canKeep?: boolean;
+  keepPicture?(view: number, name: string): Promise<void>;
   talk?(mic: boolean, words: TalkWords): Promise<void>;
   hush?(): Promise<void>;
   hear?(on: boolean): Promise<void>;
@@ -59,6 +62,16 @@ export async function mayRemind(): Promise<boolean> {
 export async function sharePicture(view: number | null, words: string): Promise<boolean> {
   if (!part?.sharePicture || view === null) return false;
   try { await part.sharePicture(view, words); return true; } catch { return false; }
+}
+
+/** One picture of a camera in the room, for the group photo; `null`: it is off, or this phone cannot. */
+export const onePicture = async (stream: string): Promise<string | null> => (await part?.onePicture?.(stream)) ?? null;
+/** Can a picture go among the phone's own without a question? (Android 10 and later.) */
+export const canKeep = part?.canKeep === true;
+/** Puts one view there as a picture. */
+export async function keepPicture(view: number | null, name: string): Promise<boolean> {
+  if (!part?.keepPicture || view === null) return false;
+  try { await part.keepPicture(view, name); return true; } catch { return false; }
 }
 
 /** What the phone writes while I am in voice, with a way out of it. */
