@@ -87,6 +87,15 @@ const camera = async (p, how) => {
 };
 
 /** The screens, each a way to get there from a fresh page. `room` = a fresh room as its first person (the host). */
+const run = (p, id, arg) => p.evaluate(([i, a]) => window.__swmLab.run(i, a), [id, arg]);
+/** Card APP31: a video's picture as YouTube gives it: 16:9 with black bars above and below (4:3). */
+const STILL = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360"><rect width="480" height="360"/><g transform="translate(0 45)"><rect width="480" height="270" fill="#7fc4e8"/><circle cx="380" cy="62" r="30" fill="#fff3b8"/><path d="M0 190 120 90l90 80 80-60 190 110v50H0z" fill="#4e8f5a"/><path d="M0 220q240-50 480 10v40H0z" fill="#2f6b3f"/></g></svg>';
+/** Card APP31: the Queue tab's "Pick together" button. */
+const pickButton = async (p) => {
+  if (await p.isVisible('#ph-tab-search')) await p.click('#ph-tab-search');
+  else await p.click('.tab[data-tab="queue"]');
+  await p.click('#both-open');
+};
 const SCREENS = {
   // TH3: the home art freezes at its middle (the Test Lab's `home.art` class), so every shot is the same frame.
   home: { what: 'Home page', go: (p) => p.goto(`${SITE}/`), after: (p) => p.evaluate(() => document.documentElement.classList.add('hm-frozen')) },
@@ -266,6 +275,17 @@ const SCREENS = {
       await wait(400);
     },
   },
+  // Card APP31: "Pick together" beside the video (a sheet under it on a phone), with a friend who says yes to all.
+  ...Object.fromEntries(
+    [
+      ['both-start', 'the start: what it is, six topics, my own words; YouTube\'s credit line at the foot', async (p) => { await pickButton(p); await p.waitForSelector('#both .both-idea'); }],
+      ['both-cards', 'a card: a cream cinema ticket with the video\'s whole picture and its title, the next one peeking out under it, No and Yes; two people take part', async (p) => { await run(p, 'both.start'); await run(p, 'friends.pick'); await p.waitForFunction(() => document.querySelectorAll('#both .both-face').length === 2); }],
+      ['both-match', 'both said yes: the ticket\'s halves have come together in a warm light, the two faces under it; it closes by itself', async (p) => { await run(p, 'both.start'); await run(p, 'friends.pick'); await p.waitForFunction(() => document.querySelectorAll('#both .both-face').length === 2); await p.evaluate(() => { const real = window.setTimeout; window.setTimeout = (f, ms, ...rest) => real(f, ms === 2200 ? 60000 : ms, ...rest); }); await p.click('#both-yes'); await p.waitForSelector('.both-match'); await wait(700); }],
+      ['both-all', 'my cards are all answered, my yes ones as small pictures, nobody else is in yet', async (p) => { await run(p, 'both.start'); await p.waitForSelector('.both-ticket.top'); await run(p, 'both.say', 'yyny'); await wait(500); }],
+      ['both-invite', 'a friend picks: "🤖 … is picking a video · Join in · Not now" beside the video (with a video file on it)', async (p) => { await run(p, 'friends.pick'); await p.waitForSelector('#both-invite', { state: 'attached' }); await wait(400); }],
+      ['hand', 'a friend holds my hand (exactly two people): a warm ring around their face above the chat and a small note once', async (p) => { await run(p, 'friends.hand'); await p.waitForSelector('[data-hand]', { state: 'attached' }); await wait(500); }],
+    ].map(([id, what, after]) => [id, { what: `Card APP31, ${what}`, room: true, video: true, keepLab: false, after: async (p) => { await p.context().route(/i\.ytimg\.com\/vi\//, (route) => route.fulfill({ contentType: 'image/svg+xml', body: STILL })); await p.waitForFunction(() => !!window.__swmLab, null, { timeout: 20000 }); await run(p, 'friends.add'); await p.waitForFunction(() => document.querySelectorAll('#voice-people .together-person').length === 2); await after(p); await wait(700); } }]),
+  ),
   'feed-window': {
     what: 'Card FD1: the feed drawer while a feed runs: who started it, ⏸ / ✕ for everyone, four ways to steer (described in tooltips), then the picker ("▶ Start this feed instead"; folded on a phone); the feed pill above the video',
     room: true,
@@ -748,7 +768,9 @@ const SCREEN_FOR = [
   [/^apps\/web\/src\/ui\/shot-/, ['shot-list', 'room']],
   [/^apps\/web\/src\/ui\/music-/, ['music-card', 'shot-list']],
   [/^apps\/web\/src\/ui\/cam-(float|place)/, ['camera-arrive', 'camera-grid', 'camera-tile-menu', 'camera-place-tag', 'camera-menu-tabs', 'camera-frame-1', 'camera-hover']],
-  [/^apps\/web\/src\/ui\/(feed-window|feed-row|shorts-feed)/, ['feed-drawer', 'feed-window', 'feed-queue', 'shorts-feed']],
+  [/^apps\/web\/src\/ui\/(both|drawer|lab-cards)\./, ['both-start', 'both-cards', 'both-match', 'both-all', 'both-invite']],
+  [/^apps\/web\/src\/ui\/hand\./, ['hand']],
+  [/^apps\/web\/src\/ui\/(feed-window|feed-row|shorts-feed|drawer)/, ['feed-drawer', 'feed-window', 'feed-queue', 'shorts-feed']],
   [/^apps\/web\/src\/shorts\.css$/, ['shorts-feed', 'shorts-chat', 'shorts-more']],
   [/^apps\/web\/src\/ui\/recap-photo/, ['photo-ready', ...['premiere', 'lanterns', 'scrapbook'].flatMap((d) => [2, 4, 6, 10].map((n) => `photo-${d}-${n}`))]],
   [/^apps\/web\/src\/ui\/recap/, ['recap-show', 'recap-summary', 'recap-button']],

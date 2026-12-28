@@ -99,6 +99,12 @@ const nothing = async () => {
   ok(over.both.in.length === 2 && over.mine === 'yn', 'All answered and nothing in common: both are told so');
   ok(!alex.inbox.some((m) => m.t === 'state' && m.state.item), 'Nothing started');
 
+  // "New cards" in the app and on the site: they leave the old round first. It is not picked up again by that.
+  alex.inbox.length = 0;
+  again.send({ t: 'both', op: 'leave', id });
+  const left = await alex.both((m) => m.both?.id === id && m.both.in.length === 1, 'left');
+  ok(left.both.over === true, 'One of them leaves the round that found nothing: it stays over');
+
   // A new one after that, by the other person; an old answer does not count in it.
   again.send({ t: 'both', op: 'open', cards });
   const next = await alex.both((m) => m.both && m.both.id !== id, 'new');

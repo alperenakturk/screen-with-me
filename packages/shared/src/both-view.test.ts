@@ -1,14 +1,13 @@
-import type { SearchResult } from '@swm/shared/youtube-search';
-import type { Member, QueueItem } from '@swm/shared/protocol';
 import { describe, expect, it } from 'vitest';
-import { createRoomStore, type RoomState } from '../core/room-store.ts';
-import { bothView, cardsOf, nextCard, queueCards, wanted } from './both.ts';
+import type { Member, QueueItem } from './protocol.ts';
+import type { SearchResult } from './youtube-search.ts';
+import { answered, bothView, cardsOf, nextCard, queueCards, wanted, type MyBoth } from './both-view.ts';
 
 const me: Member = { id: 'm', name: 'Kim' };
 const sam: Member = { id: 's', name: 'Sam' };
 const alex: Member = { id: 'a', name: 'Alex' };
 const cards = [{ id: 'aaaaaaaaaaa', title: 'One' }, { id: 'bbbbbbbbbbb', title: 'Two' }, { id: 'ccccccccccc', title: 'Three' }];
-const room = (both: RoomState['both'], over: Partial<RoomState> = {}): RoomState => ({ ...createRoomStore(() => 0).get(), place: 'in', me: 'm', members: [me, sam, alex], both, ...over });
+const room = (both: MyBoth | null, blocked?: string[]) => ({ me: 'm', members: [me, sam, alex], both, ...(blocked ? { blocked } : {}) });
 const round = (inside: string[], over = false) => ({ id: 'r1', by: 'Sam', cards, in: inside, ...(over ? { over: true as const } : {}) });
 
 describe('choosing a video together', () => {
@@ -26,8 +25,8 @@ describe('choosing a video together', () => {
   });
 
   it('leaves out who I blocked', () => {
-    expect(bothView(room({ round: round(['s']), mine: null }, { blocked: ['s'] }))).toEqual({ kind: 'start' });
-    expect(bothView(room({ round: round(['s', 'a']), mine: null }, { blocked: ['s'] }))).toEqual({ kind: 'join', who: [alex] });
+    expect(bothView(room({ round: round(['s']), mine: null }, ['s']))).toEqual({ kind: 'start' });
+    expect(bothView(room({ round: round(['s', 'a']), mine: null }, ['s']))).toEqual({ kind: 'join', who: [alex] });
   });
 
   it('goes to the next card without an answer, also one I jumped over', () => {
@@ -36,6 +35,11 @@ describe('choosing a video together', () => {
     expect(nextCard('-n-', 2)).toBe(2);
     expect(nextCard('-ny', 2)).toBe(0);
     expect(nextCard('yny')).toBeNull();
+  });
+
+  it('writes an answer on its own place, also over an earlier one', () => {
+    expect(answered('---', 1, true)).toBe('-y-');
+    expect(answered('yy-', 0, false)).toBe('ny-');
   });
 
   it('knows which ones I want', () => {

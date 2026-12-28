@@ -43,6 +43,13 @@ describe('both say yes', () => {
     expect(bothState(joinBoth(leaveBoth(r, 'kim')!, 'kim')!, here).found).toBeNull();
   });
 
+  it('stays over when one of them leaves it to lay out new cards, but two who agree after that still find theirs', () => {
+    const two = say(say(joinBoth(start(), 'sam')!, 'alex', 'yyn'), 'sam', 'nny');
+    expect(bothState(leaveBoth({ ...two, over: true }, 'alex')!, here)).toEqual({ found: null, over: true });
+    const three = say(joinBoth(two, 'kim')!, 'kim', 'nyn');
+    expect(bothState(leaveBoth({ ...three, over: true }, 'sam')!, here)).toEqual({ found: 1, over: false });
+  });
+
   it('is over when everybody in it has answered everything', () => {
     let r = say(joinBoth(start(), 'sam')!, 'alex', 'yny');
     r = say(r, 'sam', 'ny');

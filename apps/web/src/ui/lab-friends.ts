@@ -9,6 +9,7 @@ import { ServerClock } from '@swm/shared/clock';
 import { AWAY_CLOSE_CODE, LEFT_CLOSE_CODE, RoomConnection, type ConnectionStatus } from '@swm/shared/connection';
 import { AVATAR_PAGES, REACTIONS, type Avatar, type Member, type PlaybackState, type ServerMessage } from '@swm/shared/protocol';
 import { debugRoom, labFail, type LabCommand, type LabText } from '../debug-lab.ts';
+import { LAB_CARDS } from './lab-cards.ts';
 import { errorText, labTr } from './lab-text.ts';
 
 export const MAX_FRIENDS = 5;
@@ -94,6 +95,10 @@ export class FakeFriend {
   private back: ReturnType<typeof setTimeout> | undefined;
   private away = false;
   private stall: ReturnType<typeof setTimeout> | undefined;
+  /** Card APP31: the "Pick together" round this friend was last told of, and whether they want every card in it. */
+  private round: string | null = null;
+  private yesToAll = false;
+  private hand: ReturnType<typeof setInterval> | undefined;
 
   constructor(
     roomId: string,
@@ -159,6 +164,13 @@ export class FakeFriend {
         this.heard.push({ text: message.message.text, by: message.message.by.name, private: !!message.message.to });
         if (this.heard.length > 30) this.heard.shift();
         return;
+      case 'both':
+        this.round = message.both?.id ?? null;
+        if (message.both && message.mine && this.yesToAll) {
+          this.yesToAll = false;
+          for (let card = 0; card < message.both.cards.length; card++) this.send({ t: 'both', op: 'say', id: message.both.id, card, yes: true });
+        }
+        return;
       case 'kicked':
         this.status = 'gone';
         this.log({ dir: 'lab', type: 'friends', text: `${this.name} ${tx().removed}` });
@@ -223,6 +235,25 @@ export class FakeFriend {
     return to;
   }
 
+  /** Card APP31: joins the round that runs (or lays out four open films) and says yes to every card. */
+  pickTogether(): string {
+    this.yesToAll = true;
+    if (this.round) return this.send({ t: 'both', op: 'join', id: this.round }) ? 'joined' : '';
+    return this.send({ t: 'both', op: 'open', cards: LAB_CARDS }) ? 'opened' : '';
+  }
+
+  /** Card APP31: holds the other one's hand for `seconds`, as a finger on their face does. */
+  holdHand(seconds: number): void {
+    clearInterval(this.hand);
+    const until = performance.now() + seconds * 1000;
+    this.send({ t: 'touch', on: true });
+    this.hand = setInterval(() => {
+      const on = performance.now() < until;
+      if (!on) clearInterval(this.hand);
+      if (this.inRoom) this.conn.send({ t: 'touch', on });
+    }, 1000);
+  }
+
   /** "My video is stuck" for `seconds`, then ready again (the everyone-ready wait). */
   stallFor(seconds: number): void {
     this.send({ t: 'ready', ready: false });
@@ -264,6 +295,7 @@ export class FakeFriend {
     this.leaving.clear();
     clearTimeout(this.back);
     clearTimeout(this.stall);
+    clearInterval(this.hand);
     this.status = 'gone';
     // Card APP3: away with the connection closed, nothing can say "left": the seat would stay for ten minutes.
     if (this.away) this.conn.connect();
@@ -371,6 +403,8 @@ export function createFriends(roomId: string | null, log: Log, labCommand: (id: 
         return { en: `to ${to} s`, tr: `${to}. sn'ye` };
       },
     },
+    { id: 'friends.pick', title: { en: 'A fake friend picks a video with me', tr: 'Sahte bir arkadaş benimle video seçsin' }, help: { en: `Says yes to every card of "Pick together", so my first yes is the match. Without a round they start one: I am asked to join (YouTube: the question stands beside the video, never over it).${ONE.en}`, tr: `"Birlikte seç"teki her karta evet der; benim ilk evetim eşleşmedir. Açık bir seçim yoksa kendisi başlatır: bana katılmam sorulur (YouTube'da soru videonun üstünde değil yanında durur).${ONE.tr}` }, tab: 'friends', available: needFriend, run: (arg) => pick(arg).pickTogether() },
+    { id: 'friends.hand', title: { en: 'A fake friend holds my hand for 6 s', tr: 'Sahte bir arkadaş 6 sn elimi tutsun' }, help: { en: `With exactly two people here: a warm ring around their face, and the words once. Hold their picture meanwhile: both faces beat.${ONE.en}`, tr: `Odada tam iki kişi varken: yüzünde sıcak bir halka, bir kez de yazısı çıkar. O sırada resmine basılı tut: iki yüz de atar.${ONE.tr}` }, tab: 'friends', available: needFriend, run: (arg) => pick(arg).holdHand(6) },
     { id: 'friends.stall', title: { en: 'A fake friend\'s video gets stuck for 5 s', tr: 'Sahte bir arkadaşın videosu 5 sn takılsın' }, help: { en: `The room pauses with "waiting for 🤖 …" and plays on when they are ready.${ONE.en}`, tr: `Oda "🤖 … bekleniyor" diye durur, hazır olunca devam eder.${ONE.tr}` }, tab: 'friends', available: needFriend, run: (arg) => pick(arg).stallFor(5) },
     { id: 'friends.bounce', title: { en: 'A fake friend leaves and comes back', tr: 'Sahte bir arkadaş çıkıp geri gelsin' }, help: { en: `Their connection drops; after 5 s they are back as the same person (not twice in the list).${ONE.en}`, tr: `Bağlantısı kopar; 5 sn sonra aynı kişi olarak geri gelir (listede iki kez görünmez).${ONE.tr}` }, tab: 'friends', available: needFriend, run: (arg) => { const f = pick(arg); f.bounce(5); return f.name; } },
     {

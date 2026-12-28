@@ -1,6 +1,6 @@
 import type { HoldWhy, Member } from '@swm/shared/protocol';
 import type { RoomState } from '../core/room-store.ts';
-import { bothView } from './both.ts';
+import { bothView } from '@swm/shared/both-view';
 import type { Count } from './count.ts';
 import type { Jump } from './jump.ts';
 import { everyone } from './people.ts';

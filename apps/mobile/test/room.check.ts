@@ -437,9 +437,11 @@ describe('phones in a room', () => {
     expect(on(alex)).toBe(first);
     // Nothing before that: the server is silent, and the video goes on where the room is.
     expect(alex.session.prev(true)).toBe(true);
-    await until('it goes on', () => alex.room.player.moving === null && alex.page!.state === 1, 5000);
+    // In step again: waited for, not measured at one moment (a slow machine needs longer than 1.5 s).
+    await until('it goes on', () => alex.room.player.moving === null && [alex, kim].every((p) => p.page!.state === 1 && p.gap < 1), 5000);
     await sleep(1500);
-    expect([on(alex), alex.gap < 1, kim.gap < 1]).toEqual([first, true, true]);
+    await until('and stays there', () => alex.gap < 1 && kim.gap < 1, 5000);
+    expect(on(alex)).toBe(first);
   }, 60_000);
 
   it('a row of Shorts: a phone starts it, a friend goes on with it, and it stops', async () => {

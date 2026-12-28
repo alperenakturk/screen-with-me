@@ -44,6 +44,7 @@ import { SyncEngine } from '@swm/shared/sync-engine';
 import { JoinFilter, personKey } from '@swm/shared/sound-policy';
 import { isPoolRegionChoice, POOL_KINDS, type PoolKind, type PoolRegionChoice } from '@swm/shared/youtube-search';
 import type { FeedKind } from '@swm/shared/feed';
+import type { BothRoom } from './ui/both.ts';
 import type { ShortsMotion } from './ui/shorts-motion.ts';
 import type { ShortsSpare } from './ui/shorts-spare.ts';
 import { canInstallExtension, canShareSheet, hasMouse, isPhone, isPhoneLayout, isTouch, onPhoneLayout, onTabletUpright } from './device.ts';
@@ -111,7 +112,7 @@ import { debugHooks, debugTap, lazyLabHooks, setDebugRoom, type RoomLab } from '
 import { icon, setIcon } from './ui/icons.ts';
 import type { createTvRemote } from './ui/tv-remote.ts';
 import type { createPhoneRoom } from './ui/phone-room.ts';
-import { loadChunk, songHold, type SongRoom } from './ui/lazy.ts';
+import { loadChunk, songHold, whenIdle, type SongRoom } from './ui/lazy.ts';
 import { createWakeLock } from './ui/wake-lock.ts';
 import { frameOwner } from './ui/frame-owner.ts';
 import { createBlocks } from './ui/blocks.ts';
@@ -682,6 +683,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
             <label class="set-row queue-auto"><span class="set-text"><b data-i18n="autoNext"></b></span><input type="checkbox" role="switch" class="switch" id="opt-autonext" /></label>
             <p class="muted small queue-hint" data-i18n="voteExplain"></p>
             <div id="feed-row" class="feed-qrow"></div>
+            <div class="feed-qrow"><button id="both-open" type="button" class="btn small-btn"><span aria-hidden="true">🎟</span> <span data-i18n="both.title"></span></button></div>
             <ol id="queue" class="queue"></ol>
             <p id="queue-empty" class="muted small" data-i18n="queueEmpty"></p>
           </div>
@@ -1959,6 +1961,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         lastBy = null;
         void applyState(message.state);
         countAlong();
+        // APP31: a new connection hears of a running round by itself; without one the old one is over.
+        if (bothUsed) bothSays(null);
         pins.set(message.pins ?? null);
         // Özel emojiler welcome'dan sonra tek tek gelir. Nothing of mine is uploaded automatically (security review 1).
         reactions.clearStickers();
@@ -2032,6 +2036,11 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         const item = state.item;
         if (by.id !== myId && (action === 'play' || action === 'pause' || action === 'seek' || action === 'rate')) {
           showActionNotice(by, t(`action.${action}`, { name: displayName(by), title: '', time: formatTime(state.position), rate: state.rate.toLocaleString(lang()) }));
+        }
+        // APP31: "Picked together: …" said it already; nobody alone opened it.
+        if (action === 'load' && item?.media.kind === 'youtube' && item.media.id === pickedId) {
+          pickedId = '';
+          break;
         }
         addActivity(() => {
           const title = item ? itemTitle(item) : '';
@@ -2173,6 +2182,18 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       case 'recap-pose':
       case 'recap-photo':
         recapStage?.on(message);
+        break;
+      case 'both': {
+        const { found } = message;
+        if (found) {
+          pickedId = found.id;
+          addActivity(() => t('both.found', { title: found.title }));
+        }
+        if (!tv) bothSays(message);
+        break;
+      }
+      case 'touch':
+        void handChunk().then((m) => m?.handCame(message, bothRoom));
         break;
       case 'rate':
         filmRate = message.rate;
@@ -3745,6 +3766,33 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       });
     });
   }
+  // Card APP31: "Pick together" and a held hand, as in the phone app. Both are lazy chunks (ui/both.ts, ui/hand.ts).
+  /** The video everybody just agreed on: its start needs no line of its own. */
+  let pickedId = '';
+  let bothUsed = false;
+  const bothChunk = () => loadChunk(() => import('./ui/both.ts'));
+  const bothRoom: BothRoom = {
+    send,
+    me: () => myId,
+    members: () => members,
+    queue: () => queue.items,
+    may: () => !roomSettings.hostOnly || amHost(),
+    playing: () => roomState?.item ?? null,
+    leaveFull: () => fullscreen.isActive() && fullscreen.toggle(),
+    ring: () => playSound('gameInvite'),
+    now: () => clock.now(),
+  };
+  function bothSays(message: Parameters<typeof import('./ui/both.ts').bothCame>[0]): void {
+    bothUsed = true;
+    void bothChunk().then((m) => m?.bothCame(message, bothRoom));
+  }
+  const pickTogether = () => void bothChunk().then((m) => m?.openBoth(bothRoom));
+  $('#both-open').addEventListener('click', pickTogether);
+  lazyLabHooks('both', async () => { const m = await bothChunk(); return m && (() => m.bothLab(bothRoom)); });
+  const handChunk = () => loadChunk(() => import('./ui/hand.ts'));
+  // It listens to the faces itself.
+  whenIdle(() => void handChunk().then((m) => m?.startHands(bothRoom)));
+  lazyLabHooks('hand', async () => { const m = await handChunk(); return m && (() => m.handLab(bothRoom)); });
   /** Card FD1: "Only the host can start a feed" is on and I am not the host (pausing stays open). */
   const feedLocked = () => roomSettings.feedHostOnly === true && !amHost();
   // Card FD1: Test Lab `feed.start` opens the drawer, picks ▶ Videos · 🔥 Popular (or the kind / pool given) and starts
@@ -4362,7 +4410,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   // above all, or a game invite) wait beside the video: in the empty bottom left corner on a computer, in the slim
   // bar's message slot on a phone. They used to sit on the video, over the player.
   const noticeShorts = el('div', { class: 'yt-notices yt-notices-shorts' });
-  const NOTICES = '#waiting-banner, #sync-badge, #game-invite, .end-card, .countdown';
+  const NOTICES = '#waiting-banner, #sync-badge, #game-invite, #both-invite, .end-card, .countdown';
   function placeNotices(): void {
     const wrap = $('.player-wrap');
     const html = document.documentElement;
@@ -4616,6 +4664,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   // Card SRC2: ⠿ and the empty room's "🔍 Search a video" open "What are we watching?" (big tiles, category chips).
   const sources = createSources(mediaForm, mediaInput, $<HTMLButtonElement>('#media-sources'), {
     feed: (kind) => openFeed(kind),
+    both: pickTogether,
     games: () =>
       requestAnimationFrame(() => {
         const tab = document.documentElement.classList.contains('ph-room') ? document.querySelector<HTMLButtonElement>('#ph-tab-games') : null;

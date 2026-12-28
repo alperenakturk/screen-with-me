@@ -88,13 +88,17 @@ export function flashHint(anchor: HTMLElement, text: string, ms = 2800, below = 
   close();
   const bubble = el('div', { class: 'hint-bubble', role: 'status' }, text);
   document.body.append(bubble);
+  // A note about something in the side panel stays in it: never over the rail or the video beside it.
+  const side = anchor.closest('.side')?.getBoundingClientRect();
+  const inside = !!side && side.width >= 200;
+  if (inside) bubble.style.maxWidth = `${Math.min(320, side.width - 16)}px`;
   const r = anchor.getBoundingClientRect();
   const w = bubble.offsetWidth;
   // Centered on the button and kept on screen; below it when there is no room above (or when asked).
   // Card ROOM1 R1: a button that is not on screen (no box) never puts its note in the top left corner over the logo
   // and the room head: the note sits at the top centre of the video's place instead (else of the window).
   const spot = shortsSpot(anchor, bubble) ?? (r.width || r.height ? railSpot(anchor, bubble) : homeSpot(bubble));
-  const left = spot?.left ?? Math.min(Math.max(8, r.left + r.width / 2 - w / 2), innerWidth - w - 8);
+  const left = spot?.left ?? Math.min(Math.max(inside ? side.left + 8 : 8, r.left + r.width / 2 - w / 2), innerWidth - w - 8);
   const above = r.top - bubble.offsetHeight - 8;
   const top = spot?.top ?? (above > 8 && !below ? above : r.bottom + 8);
   bubble.style.left = `${left}px`;

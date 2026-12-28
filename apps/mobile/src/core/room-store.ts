@@ -3,7 +3,8 @@ import {
   type BanEntry, type ChatMessage, type ChatReact, type ErrorCode, type KnockEntry, type Member, type Pin, type PinList, type PlaybackAction, type PlaybackState, type QueueChange, type QueueItem,
   type RoomGame, type RoomSettings, type ServerMessage,
 } from '@swm/shared/protocol';
-import type { Both, BothCard } from '@swm/shared/both';
+import type { BothCard } from '@swm/shared/both';
+import { answered, type MyBoth } from '@swm/shared/both-view';
 import type { FeedInfo } from '@swm/shared/feed';
 import type { RoomBlocks } from './blocks.ts';
 
@@ -83,8 +84,8 @@ export interface RoomState {
   /** The page of older messages to ask for (`null` = that is all). */
   older: number | null;
   reacts: ReadonlyMap<string, readonly ChatReact[]>;
-  /** The room chooses a video in secret (`room/both.ts`): the cards, who takes part, and what I said to each (`null`: I do not take part). */
-  both: { round: Both; mine: string | null } | null;
+  /** The room chooses a video in secret (`shared/both-view.ts`): the cards, who takes part, and what I said to each (`null`: I do not take part). */
+  both: MyBoth | null;
   /** The card everybody said yes to last; `key` tells two apart. */
   agreed: { key: number; card: BothCard } | null;
   /** People at the door; only the host gets them. */
@@ -346,7 +347,7 @@ export function createRoomStore(now: () => number, blocks?: RoomBlocks): RoomSto
     answered(round, card, yes) {
       const { both } = state;
       if (!both || both.mine === null || both.round.id !== round || card >= both.mine.length) return;
-      change({ both: { ...both, mine: both.mine.slice(0, card) + (yes ? 'y' : 'n') + both.mine.slice(card + 1) } });
+      change({ both: { ...both, mine: answered(both.mine, card, yes) } });
     },
     tell(code) { change({ notice: { key: ++count, code } }); },
     linesBy(who, count) {

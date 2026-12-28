@@ -1,38 +1,5 @@
-/* Card FD1: the ♾ / ▶ feed drawer (lazy, with feed-window.ts). On the right edge below the top bar, no backdrop: the
-   video stays visible. An upright phone gets a half sheet (the top ~40 % keeps the video). Nothing scrolls at 1366 × 768
+/* Card FD1: the ♾ / ▶ feed drawer (lazy, with feed-window.ts; where it stands: drawer.css). Nothing scrolls at 1366 × 768
    or on an iPhone 13: on short screens the tiles drop their second line. */
-.feed-drawer {
-  position: fixed;
-  z-index: 70;
-  top: 64px;
-  right: 0;
-  bottom: 0;
-  width: min(400px, 100vw);
-  display: flex;
-  flex-direction: column;
-  padding: 12px 14px;
-  background: var(--surface);
-  color: var(--text);
-  border-left: 1px solid var(--border);
-  box-shadow: -18px 0 40px rgb(0 0 0 / 0.4);
-  overflow: hidden;
-  animation: feed-in 0.18s ease-out;
-}
-
-@keyframes feed-in {
-  from {
-    transform: translateX(24px);
-    opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .feed-drawer {
-    animation: none;
-  }
-}
-
-.feed-body,
 .feed-picker {
   display: flex;
   flex-direction: column;
@@ -40,12 +7,7 @@
   min-height: 0;
 }
 
-.feed-body {
-  flex: 1;
-}
-
 /* Nothing squeezes into its neighbour: what does not fit is cut at the bottom (the checks catch it). */
-.feed-body > *,
 .feed-picker > * {
   flex-shrink: 0;
 }
@@ -285,27 +247,7 @@
   }
 }
 
-/* Upright phones: a half sheet over the bottom; the top keeps the video. 44 px targets. */
-html.phone:not(.sideways) .feed-drawer {
-  top: auto;
-  left: 0;
-  width: auto;
-  max-height: 72dvh;
-  padding: 8px 12px 8px;
-  border-left: 0;
-  border-top: 1px solid var(--border);
-  border-radius: 18px 18px 0 0;
-  box-shadow: 0 -18px 40px rgb(0 0 0 / 0.4);
-  animation-name: feed-up;
-}
-
-@keyframes feed-up {
-  from {
-    transform: translateY(24px);
-    opacity: 0;
-  }
-}
-
+/* 44 px targets on a phone. */
 html.phone .feed-window :is(.btn, .feed-pool, .feed-tab, select, input) {
   min-height: 44px;
 }
@@ -320,7 +262,7 @@ html.phone:not(.sideways) .feed-window .yt-attrib {
   font-size: 11px;
 }
 
-html.phone:not(.sideways) :is(.feed-body, .feed-picker) {
+html.phone:not(.sideways) .feed-window :is(.drawer-body, .feed-picker) {
   gap: 6px;
 }
 

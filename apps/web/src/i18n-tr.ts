@@ -942,6 +942,8 @@ export const tr: Record<I18nKey, string> = {
   'feed.stoppedBy': '{name}, {owner} adlı kişinin akışını durdurdu',
   'feed.stoppedBySelf': '{name} akışı durdurdu',
   'feed.videos': 'Video akışı',
+  'both.title': 'Birlikte seç',
+  'both.found': 'Birlikte seçildi: {title}',
   'feed.startShorts': 'Shorts akışı başlat: sıra azaldıkça yeni Shorts kendiliğinden gelir',
   'feed.startVideos': 'Video akışı başlat: sıra azaldıkça yeni videolar kendiliğinden gelir',
   'feed.pausedTag': 'duraklatıldı',

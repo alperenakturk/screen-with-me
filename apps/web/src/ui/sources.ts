@@ -49,6 +49,8 @@ export type Placement = 'video' | 'side' | 'sheet' | 'dock';
 
 export interface SourceActions {
   feed: (kind: 'shorts' | 'videos') => void;
+  /** Card APP31: "Pick together". */
+  both: () => void;
   games: () => void;
   placement: () => Placement;
 }

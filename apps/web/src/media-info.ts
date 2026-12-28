@@ -9,9 +9,12 @@ export function rememberTitle(itemId: string, title: string): void {
   lateTitles.set(itemId, title);
 }
 
+/** Its own title, if the server has found it (it often comes after the video itself). */
+export const foundTitle = (item: QueueItem): string | null => item.title ?? lateTitles.get(item.id) ?? null;
+
 /** Sıra öğesinin ekranda görünecek adı. */
 export function itemTitle(item: QueueItem): string {
-  const title = item.title ?? lateTitles.get(item.id);
+  const title = foundTitle(item);
   if (title) return title;
   if (item.media.kind === 'test') return t('syncTestTitle');
   if (item.media.kind === 'song') return item.song?.q ?? '♪';

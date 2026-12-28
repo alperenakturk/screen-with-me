@@ -27,7 +27,7 @@ export function tiktokUrl(words: string): string {
 
 type Chip = 'all' | 'videos' | 'shorts' | 'music' | 'link';
 const CHIPS: readonly Chip[] = ['all', 'videos', 'shorts', 'music', 'link'];
-type TileId = 'youtube' | 'shorts' | 'videos' | 'tiktok' | 'vimeo' | 'ytmusic' | 'radio' | 'dailymotion' | 'link' | 'web' | 'extension' | 'games';
+type TileId = 'youtube' | 'shorts' | 'videos' | 'tiktok' | 'vimeo' | 'ytmusic' | 'radio' | 'dailymotion' | 'link' | 'web' | 'extension' | 'games' | 'both';
 
 /** The picker's own words (a lazy chunk keeps its texts, `check-game-text.mjs`). */
 const TEXT = {
@@ -71,6 +71,8 @@ const TEXT = {
     'extension.line': 'With the extension',
     'games.name': 'Games',
     'games.line': 'Opens the games hall',
+    'both.name': 'Pick together',
+    'both.line': 'The first one you all want',
     'subs.name': 'Subscription services',
     'subs.line': 'Everyone with their own subscription, through the extension',
     'subs.note': 'Subscription services are coming: everyone watches with their own subscription, through the extension.',
@@ -116,6 +118,8 @@ const TEXT = {
     'extension.line': 'Eklentiyle',
     'games.name': 'Oyunlar',
     'games.line': 'Oyun salonunu açar',
+    'both.name': 'Birlikte seç',
+    'both.line': 'Hepinizin istediği ilk video',
     'subs.name': 'Abonelik hizmetleri',
     'subs.line': 'Herkes kendi aboneliğiyle, eklenti üzerinden',
     'subs.note': 'Abonelik hizmetleri geliyor: herkes kendi aboneliğiyle, eklenti üzerinden izler.',
@@ -141,12 +145,14 @@ const TILES: readonly TileDef[] = [
   { id: 'vimeo', glyph: '🎞', chip: 'videos', kind: 'source' },
   // Card CR2 is live: a playlist or album link fills the queue, so the tile points at the box.
   { id: 'ytmusic', glyph: '♫', chip: 'music', kind: 'action' },
-  // Card SRC3 (Planner, 22 Nov 2026): 📻 Radio takes the "Dailymotion · Coming" place until DM1 lands (card UI6d took 🎙 Podcasts out: 11 tiles).
+  // Card SRC3 (Planner, 22 Nov 2026): 📻 Radio takes the "Dailymotion · Coming" place until DM1 lands (card UI6d took 🎙 Podcasts out).
   { id: 'radio', glyph: '📻', chip: 'music', kind: 'source' },
   { id: 'link', glyph: '🔗', chip: 'link', kind: 'action' },
   { id: 'web', glyph: '🌐', chip: 'link', kind: 'source' },
   { id: 'extension', glyph: '🧩', chip: 'link', kind: 'action' },
   { id: 'games', glyph: '🎮', chip: null, kind: 'action' },
+  // Card APP31: the grid's twelfth place.
+  { id: 'both', glyph: '🎟', chip: 'videos', kind: 'action' },
 ];
 const SOURCE_OF: Partial<Record<TileId, Source>> = { youtube: 'youtube', vimeo: 'vimeo', radio: 'radio', web: 'web' };
 
@@ -279,6 +285,10 @@ export function createPicker(deps: PickerDeps): Picker {
       case 'games':
         close();
         actions.games();
+        break;
+      case 'both':
+        close();
+        actions.both();
         break;
     }
   }

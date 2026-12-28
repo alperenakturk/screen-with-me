@@ -28,7 +28,16 @@ export interface Both {
 /** `said`: a letter for every card, "y", "n" or "-" (not yet). `out`: not taking part now, but what they said stays. */
 interface Person { said: string; out?: true }
 /** The server's own record. */
-export interface BothRound { id: string; by: string; opener: string; at: number; cards: BothCard[]; people: Record<string, Person> }
+export interface BothRound {
+  id: string;
+  by: string;
+  opener: string;
+  at: number;
+  cards: BothCard[];
+  people: Record<string, Person>;
+  /** It was over once: whoever leaves it then, to lay out new cards, does not set it going again. */
+  over?: true;
+}
 
 /** The cards somebody sent: only YouTube videos with a title, each once. `null`: too few to choose from. */
 export function cleanBothCards(list: unknown): BothCard[] | null {
@@ -77,7 +86,7 @@ const NOBODY: ReadonlySet<string> = new Set();
 export function bothState(round: BothRound, here: ReadonlySet<string>, away = NOBODY): { found: number | null; over: boolean } {
   const saidBy = (some: ReadonlySet<string>) => inBoth(round, some).map((who) => round.people[who]!.said);
   const [said, before] = [saidBy(here), saidBy(away)];
-  if (said.length < 2) return { found: null, over: false };
+  if (said.length < 2) return { found: null, over: round.over === true };
   const found = round.cards.findIndex((_, i) => said.every((one) => one[i] === 'y') && before.every((one) => one[i] !== 'n'));
-  return { found: found < 0 ? null : found, over: found < 0 && said.every((one) => !one.includes('-')) };
+  return { found: found < 0 ? null : found, over: found < 0 && (round.over === true || said.every((one) => !one.includes('-'))) };
 }

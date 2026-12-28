@@ -12,6 +12,7 @@ import type { QueueItem } from '@swm/shared/protocol';
 import { POOL_KINDS, POOL_REGIONS, type PoolKind, type PoolRegionChoice, isPoolRegionChoice } from '@swm/shared/youtube-search';
 import { el } from '../dom.ts';
 import { lang, t } from '../i18n.ts';
+import { openDrawer } from './drawer.ts';
 import type { LazyFeed as RoomFeed } from './feed-lazy.ts';
 import { ytLogo } from './yt-logo.ts';
 // JS1: the English texts of this lazy chunk (i18n-more.ts).
@@ -180,7 +181,6 @@ export function feedWindowLab(): { state: () => Record<string, unknown> | null; 
 export function openFeedWindow(opts: FeedWindowOptions): void {
   openNow?.close();
   const tx = TEXT[lang() === 'tr' ? 'tr' : 'en'];
-  const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   let kind = opts.kind;
   // Card FC1: a kind chip and the own words are picked independently and combine (Japan + "hay" + 🎵 Music).
   let pick: Choice = { pool: null, own: '' };
@@ -189,9 +189,8 @@ export function openFeedWindow(opts: FeedWindowOptions): void {
   let region = opts.region();
   /** On a short phone a running feed folds the picker away ("Start a different feed ▾"). */
   let pickerOpen = false;
-  const closeX = el('button', { type: 'button', class: 'icon-btn', id: 'feed-close', title: tx.close, 'aria-label': tx.close }, '✕');
-  const body = el('div', { class: 'feed-body' });
-  const dialog = el('div', { class: 'feed-window feed-drawer', id: 'feed-window', role: 'dialog', 'aria-labelledby': 'feed-title' }, body);
+  const { dialog, body, closeX, close } = openDrawer({ id: 'feed-window', cls: 'feed-window', titleId: 'feed-title', closeWord: tx.close, onClose: () => (openNow = null) });
+  closeX.id = 'feed-close';
   const playingId = () => {
     const item = opts.playing();
     return item?.media.kind === 'youtube' ? item.media.id : null;
@@ -458,38 +457,7 @@ export function openFeedWindow(opts: FeedWindowOptions): void {
     );
   }
 
-  function close(): void {
-    dialog.remove();
-    document.removeEventListener('keydown', onKey, true);
-    removeEventListener('resize', place);
-    openNow = null;
-    if (opener?.isConnected) opener.focus();
-  }
-  const onKey = (event: KeyboardEvent) => {
-    if (event.key !== 'Escape' || !dialog.contains(document.activeElement)) return;
-    event.stopImmediatePropagation();
-    close();
-  };
-  /** Below the room's top bar on a computer (the drawer covers the side panel, never the video). */
-  function place(): void {
-    const bar = document.querySelector('.topbar')?.getBoundingClientRect();
-    dialog.style.top = bar && bar.height > 0 && bar.bottom < innerHeight / 3 ? `${Math.round(bar.bottom)}px` : '';
-    // A phone's tab bar stays usable: the sheet stands on it.
-    const tabs = document.querySelector('.ph-tabs')?.getBoundingClientRect();
-    const floor = tabs && tabs.height > 0 && tabs.top > innerHeight / 2 ? tabs.top : innerHeight;
-    dialog.style.bottom = floor < innerHeight ? `${Math.round(innerHeight - floor)}px` : '';
-    // An upright phone's sheet never reaches over the player (nothing of ours over a YouTube player).
-    const html = document.documentElement;
-    const playing = document.querySelector('#player .slot:not(.spare) iframe, #player video');
-    const player = playing && html.classList.contains('phone') && !html.classList.contains('sideways') ? document.querySelector('.player-wrap')?.getBoundingClientRect() : null;
-    dialog.style.maxHeight = player && player.height > 0 && player.bottom < floor ? `${Math.round(floor - Math.max(player.bottom, 0) - 4)}px` : '';
-  }
-  closeX.addEventListener('click', close);
-  document.addEventListener('keydown', onKey, true);
-  addEventListener('resize', place);
   render();
-  document.body.append(dialog);
-  place();
   // ROOM2 (3): a change from the room (the queue, the feed, the rules) waits while someone types in one of the
   // drawer's boxes, so a redraw never lands mid-word (or mid-composition on a Turkish / phone keyboard); it comes
   // when the box loses the focus.

@@ -1,6 +1,6 @@
-import type { Member } from '@swm/shared/protocol';
+import type { Member } from './protocol.ts';
 import { describe, expect, it } from 'vitest';
-import { AGAIN_MS, BEAT_MS, GONE_MS, handOf, heldOf, untilBeat } from './touch.ts';
+import { AGAIN_MS, BEAT_MS, GONE_MS, handOf, heldOf, untilBeat } from './hand.ts';
 
 const me: Member = { id: 'me', name: 'Kim' };
 const sam: Member = { id: 's', name: 'Sam' };
