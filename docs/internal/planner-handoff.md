@@ -5,8 +5,11 @@ The Planner's working memory, so a fresh Planner session can continue without th
 rules stay in `CLAUDE.md`, cards in `CARDS.md` / `cards-games.md` / `cards-proposed.md`, the owner's lists in `STATUS.md`.
 
 ## State on 28 Dec 2026, early morning (local main session)
+- **The owner's request of 28 Dec, 05:13:** work on the app until 11:00 without questions: the picked cards, what the site has and the app lacks, categories, motion,
+  name and privacy right everywhere, what differs on iPhone and Android (researched and written down). No store, account or money steps.
+- **APP15 (a roll of tickets between two Shorts)** is done in [#1123](https://github.com/alperenakturk/screen-with-me/pull/1123), tried on an emulator only.
 - **APP14 (the video stays above a board)** is done in [#1122](https://github.com/alperenakturk/screen-with-me/pull/1122), tried on an emulator only.
-- **Next step:** APP15 (a roll of tickets between two Shorts), then the cards in their order. What the owner reports from the phone goes first; voice (step 3) starts as soon as the phone is connected by USB.
+- **Next step:** APP16 (3-2-1), then the cards in their order. What the owner reports from the phone goes first; voice (step 3) starts as soon as the phone is connected by USB.
 - **MobSF** has its record in the owner's tool box (28 Dec); not downloaded, that still waits for a yes. Everything else open with the owner is unchanged (below).
 
 ## State on 27 Dec 2026, night (local main session)

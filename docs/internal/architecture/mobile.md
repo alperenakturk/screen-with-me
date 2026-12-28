@@ -156,6 +156,10 @@ bridge to the player. Screens read `session.store` and call the session; no scre
   page only when it has let go of the Short before (`player.shows`, from the page's message `opens`): it never plays where
   nobody can see it, never shows the old picture on the new page, and nothing lies over it. YouTube's own dark loading
   screen may be seen for a moment; hiding it would be against its rules.
+- **The roll** (`Roll` in `pager.tsx`, who is named: `seams` in `pages.ts`): between two pages lies a perforated strip, 44 points high, outside the
+  window at rest and never on a page. While the page turns (0.62 s, slow at the end, so the name can be read) it says who turned it, "Up next" if the
+  Short was over; at rest it holds what my finger would do, or that only the host moves on. `mover` gives strip and row the same person at the same moment.
+  From my own move to a film the window jumps (`APART`), else the film slid in backwards. "Reduce motion": no slide, no strip.
 - **The strip** (`strip.tsx`, words in `pill.ts`): the swipe is heard from the video's lower edge down, never on the video. The page follows
   the finger up to 40 %. A swipe counts only for the page it began on, and not within 0.4 s after somebody else's move
   (`meantBefore`). A tap whose finger was lifted elsewhere is a swipe that a slow phone has lost.

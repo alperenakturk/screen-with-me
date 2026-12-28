@@ -86,10 +86,6 @@ connected; what the owner reports from the phone goes first.
   looked at by a fresh reviewer (instead of a Test Lab hook). A change of the server is an optional field (no new protocol number), tested in `protocol.test.ts` and e2e, and an old page or app goes on working.
 - Owner's pick: 27 Dec 2026.
 
-### APP15. A roll of tickets between two Shorts (🔨 Developer + 🎨 Design)
-- What: between the Short that goes and the one that comes a perforated strip says who moved on (`short-roll`). Nothing lies over a player.
-- Done when: twenty in a row by three people stay in step as in APP7 and the new one starts no later than today.
-
 ### APP16. 3-2-1 for the whole room (🔨 Developer; server, app, site)
 - What: one countdown of the server that everybody sees at the same moment. (1) `starts`: a video chosen while a friend is still on the way stands ready and starts with 3-2-1 when they are in and loaded; the invitation says so before the tap that
   joins; "Start now" is always there. (2) "One minute": a pause with a reason (tea, door), "I'm back" counts 3-2-1.
