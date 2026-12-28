@@ -35,7 +35,7 @@ function Phone({ width, at, playing, tilt, who, pressed, say, onPress }: {
             <Path d={`M0 ${ground}Q${w * 0.2} ${h * 0.44} ${w * 0.42} ${ground}T${w} ${h * 0.58}V${h}H0z`} fill={color.seatLow} />
             <Path d={`M0 ${h * 0.86}Q${w * 0.32} ${h * 0.62} ${w * 0.62} ${h * 0.82}T${w} ${h * 0.76}V${h}H0z`} fill={color.night} />
           </Svg>
-          {!playing && <View style={styles.stopped}><Icon name="pause" size={Math.round(h * 0.42)} /></View>}
+          {!playing && <View style={styles.stopped}><View style={[styles.sign, { width: h * 0.5, height: h * 0.5 }]}><Icon name="pause" size={Math.round(h * 0.34)} /></View></View>}
           <View style={styles.line}><Animated.View style={[styles.done, line]} /></View>
         </View>
       </View>
@@ -81,6 +81,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, overflow: 'hidden', backgroundColor: color.night },
   moon: { position: 'absolute', left: 0, top: 0, width: 26, height: 26, borderRadius: 13, backgroundColor: color.gold },
   stopped: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
+  sign: { borderRadius: 99, backgroundColor: color.night, alignItems: 'center', justifyContent: 'center' },
   line: { position: 'absolute', left: 10, right: 10, bottom: 8, height: 4, borderRadius: 2, backgroundColor: color.seam },
   done: { height: 4, borderRadius: 2, backgroundColor: color.gold },
   face: { position: 'absolute', left: -4, bottom: -10 },

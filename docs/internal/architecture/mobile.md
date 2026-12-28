@@ -216,6 +216,15 @@ The owner's pick of 23 Dec 2026: a ticket with the date, the people and what was
 - **What YouTube's page told us (a video's title and id) is dropped after 30 days** (YouTube's developer policies, III.E.4.d); the ticket then says how many videos it was. "Delete my Moviemigo data" clears the tickets too.
 - Diagnostics → "Write three tickets" makes some to look at.
 
+## What it is for, privacy, thanks (card APP28)
+- **"What is this?"** (`app/about.tsx`, texts `what.*`; from the first screen and the settings) shows it instead of telling it: two little phones, a tap on
+  one stops both (`ui/same-moment.tsx`, our own drawing, nothing is loaded), seats, a ticket (`SlipPaper` in `ui/slip.tsx`, shared with the evening's stub).
+- **The settings' group "About Moviemigo"** opens help, privacy, terms and the thanks on the site, in the app's language.
+- **`privacy.html#phone-app`** says what the app does differently from the site. Whatever the app starts to keep or send changes that section first (both languages).
+- **Thanks** (`apps/web/public/app-notices.txt`): the licences of everything in the app, written by `node scripts/notices.mjs` from the bundle
+  (needs the development server). A test fails when `package.json` has a library the page does not name.
+- **Search says whose results they are** (`Source` in `sheets/find.tsx`: YouTube's own logo, unchanged, and a link to its terms).
+
 ## Settings and "Delete my Moviemigo data"
 - Plain rows in the phone's own colours and font, light or dark (`plain` in `theme.ts`); the rest of the app is always dark. From the first screen
   or my own row in a room.

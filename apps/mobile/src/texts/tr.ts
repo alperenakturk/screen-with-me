@@ -13,7 +13,7 @@ export const tr: Record<TextKey, string> = {
   'what.you.go': 'Sen oynattın, ikinizde de oynuyor',
   'what.friend.stop': 'Arkadaşın durdurdu, sende de durdu',
   'what.friend.go': 'Arkadaşın oynattı, ikinizde de oynuyor',
-  'what.same': 'Uzaktasınız, aynı saniyedesiniz',
+  'what.same': 'Uzakta, ama aynı anda',
   'what.same.body': 'Herkes kendi telefonunda ya da bilgisayarında izler. Biri oynatınca, durdurunca ya da sarınca hepinizde olur.',
   'what.said': 'Bir dakika, çay hazır!',
   'what.row': 'Yan yana gibi',

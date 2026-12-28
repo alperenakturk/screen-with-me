@@ -1,0 +1,1 @@
+- The privacy policy has a section about the phone app, which is still being tested: what it does differently from the website, what it keeps on the phone and how to delete it. The terms name the app too.

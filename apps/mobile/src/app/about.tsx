@@ -5,11 +5,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { mine, useLanguage } from '../phone.ts';
 import { t } from '../texts/index.ts';
 import { Face } from '../ui/face.tsx';
+import { titleSize } from '../ui/fit.ts';
 import { Page } from '../ui/page.tsx';
 import { SameMoment } from '../ui/same-moment.tsx';
 import { FACE_TOP, Seat } from '../ui/seat.tsx';
 import { Slip } from '../ui/slip.tsx';
-import { color } from '../ui/theme.ts';
+import { color, font } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
 
 const ROW = ['fairy', 'captain', 'detective'] as const;
@@ -38,6 +39,7 @@ export default function About() {
   const place = width - insets.left - insets.right - 44;
   const beside = place >= 620;
   const wide = beside ? Math.min(330, (place - 48) / 3) : Math.min(400, place);
+  const size = titleSize(t('what.title'), Math.min(place, 1100) - 44, { most: 29, least: 19, lines: 1 });
   const part = (picture: ReactNode, title: string, body: string) => (
     <View style={[styles.part, { width: wide }]}>
       <View style={beside && styles.picture}>{picture}</View>
@@ -47,7 +49,7 @@ export default function About() {
   );
   return (
     <Page onBack={() => router.back()} top={beside ? 14 : 10} whole>
-      <Words kind="title" header style={styles.title}>{t('what.title')}</Words>
+      <Words header max={1.3} style={[styles.title, { fontSize: size, lineHeight: Math.round(size * 1.15) }]}>{t('what.title')}</Words>
       <View style={beside ? styles.columns : styles.parts}>
         {part(<SameMoment width={wide} me={mine.get()} />, t('what.same'), t('what.same.body'))}
         {part(<Row />, t('what.row'), t('what.row.body'))}
@@ -59,7 +61,7 @@ export default function About() {
 }
 
 const styles = StyleSheet.create({
-  title: { marginLeft: 44, marginBottom: 6 },
+  title: { fontFamily: font.title, marginLeft: 44, marginBottom: 6 },
   parts: { gap: 26, alignItems: 'center' },
   columns: { flexDirection: 'row', justifyContent: 'center', gap: 24 },
   part: { gap: 6 },
