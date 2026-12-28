@@ -8,9 +8,9 @@ import { REACH } from '../touch/aim.ts';
  * The board turned upright for a phone: two columns of twelve points, each a lying triangle half the board wide, the bar
  * across the middle. My home is at the bottom right, my checkers come down to it and leave into the tray above it.
  */
-export const backgammonShape: BoardShape = { cols: 11, rows: 13, rim: 6, most: 50 };
+export const backgammonShape: BoardShape = { cols: 11, rows: 13, rim: 6, most: 50, least: 24 };
 /** As it lies on a table, for a place that is wider than high: the bar in the middle, the trays right of both homes. */
-export const lyingShape: BoardShape = { cols: 14, rows: 11, rim: 6, most: 50 };
+export const lyingShape: BoardShape = { cols: 14, rows: 11, rim: 6, most: 50, least: 24 };
 const HALF = 5.5;
 /** Of the strip in the middle of the upright board: their tray, both bars, my tray. */
 const TRAY = 3;

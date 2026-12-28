@@ -73,7 +73,7 @@ export function SingleBoard({ kind, game, side, can, places, still, onMove }: Bo
       {game.last !== undefined && game.winner === null && (kind === 'reversi'
         ? <View pointerEvents="none" style={box(game.last)}><View style={[styles.last, { width: cell - 2, height: cell - 2 }]} /></View>
         : <View pointerEvents="none" style={[box(game.last), styles.corner]}><View style={styles.lastMark} /></View>)}
-      {game.line?.map((id) => <View key={`w${id}`} pointerEvents="none" style={box(id)}><View style={[styles.won, kind === 'xox' ? { width: cell - 8, height: cell - 8, borderRadius: 19 } : { width: cell * 0.94, height: cell * 0.94, borderRadius: cell }]} /></View>)}
+      {game.line?.map((id) => <View key={`w${id}`} pointerEvents="none" style={box(id)}><View style={[styles.won, kind === 'xox' ? { width: cell - 8, height: cell - 8, borderRadius: corner(cell) + 1 } : { width: cell * 0.94, height: cell * 0.94, borderRadius: cell }]} /></View>)}
       <Squares kind={kind} game={game} moves={moves} cell={cell} box={box} onMove={onMove} />
     </View>
   );
@@ -92,6 +92,9 @@ function Squares({ kind, game, moves, cell, box, onMove }: { kind: SingleKind; g
   return <SaidPlaces places={ids.map((id) => ({ id, label: label(id), style: style(id), can: moves.includes(id) }))} onPress={onMove} />;
 }
 
+/** Round corners that stay corners on a small board. */
+const corner = (cell: number) => Math.min(18, cell / 5);
+
 function Under({ kind, cell }: { kind: SingleKind; cell: number }) {
   const { cols, rows, rim } = singleShape[kind];
   const w = cols * cell + 2 * rim;
@@ -103,7 +106,7 @@ function Under({ kind, cell }: { kind: SingleKind; cell: number }) {
       <Box width={w} height={h} rx={26} fill={board.hole} />
       {Array.from({ length: cols * rows }, (_, id) => (
         <Box
-          key={id} x={rim + (id % cols) * cell + 5} y={rim + Math.floor(id / cols) * cell + 5} width={cell - 10} height={cell - 10} rx={18} fill={board.dark}
+          key={id} x={rim + (id % cols) * cell + 5} y={rim + Math.floor(id / cols) * cell + 5} width={cell - 10} height={cell - 10} rx={corner(cell)} fill={board.dark}
         />
       ))}
     </Svg>

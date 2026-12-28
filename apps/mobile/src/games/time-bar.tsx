@@ -77,7 +77,7 @@ export function TimeBar({ place, title, left, endsAt, total, still, waiting, nex
         </View>
       </View>
       {!next && (
-        <View style={[styles.figure, last && styles.last]} accessible={figures} accessibilityRole="timer" accessibilityLabel={say('seconds', { n: seconds })}>
+        <View collapsable={false} style={[styles.figure, last && styles.last]} accessible={figures} accessibilityRole="timer" accessibilityLabel={say('seconds', { n: seconds })}>
           {figures && <Words kind={last ? 'name' : 'bold'} tone={last ? 'ink' : 'cream'} center lines={1} max={1.1} style={styles.digits}>{total > 120_000 && !last ? clock(seconds) : say('s', { n: seconds })}</Words>}
         </View>
       )}

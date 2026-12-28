@@ -238,6 +238,10 @@ We did not take `expo-sharing` for this: it hands the old text back when the pho
   `*-session.ts` (what the screen may do) and a `*-layout.ts` or shape (rectangles, whole numbers).
 - **`table-screen.tsx`** is the frame of every table: way back, name, menu, rules, leaving, "Connection lost" (over the chat's row on a phone, never over a name).
   `table-layout.ts` says where the game, the video, the chat's row or panel stand; the video is whole and at least 200 x 200, or `null` and then YouTube's page is taken away.
+- **The video above a board** (APP14): it stays by default wherever `canKeep` (each board's `least` square with the video over it; the test sweeps over ten thousand windows). The button in the top line (`either`: a video is on, it fits,
+  not a phone's Quiz, Duel or drawing) switches `keep`; `wholeBoard` in `phone.ts` remembers it. `boardPlaces` puts the two plates into one `row` when that keeps the squares large enough; such a plate is `isNarrow` (sign on the face, brief lines `*.brief`).
+  Without the chat's row the top line has the chat button; `newFor` (`room/chat-lines.ts`) gives it its dot. `chatSheet` opens the chat at the right edge of a lying tablet and the game moves over (`aside`).
+- **`collapsable={false}`** on a view that gets its ground only later (a plate whose turn comes): Android (React Native 0.88) otherwise leaves it out and draws it with square corners when it comes back.
 - **Boards:** `match/boards.tsx` is the list (shape, rules, pieces); `single-board.tsx` (tap), `pair-board.tsx` (from–to, tap or drag), `backgammon-board.tsx` (upright on a
   phone, lying where that gives larger squares). `touch/aim.ts` finds what a finger means: the nearest place that can be played.
 - **A move shows at once** (`ahead`) and is taken back if the server refuses it.

@@ -32,11 +32,11 @@ thumbnail.
 
 | Window | Boards | Draw & Guess, Quiz, Five Frames Duel |
 |---|---|---|
-| Phone | The video rests. "Keep the video" in the table's menu puts it back above the board, at YouTube's smallest height, where the board still has squares of 38 (backgammon: points of 24; Sea Battle: squares of 27, aimed at through the glass): from an iPhone of 390 x 844 on | The video rests: with the keyboard or the four answers there is no room for 200 points of it, and a film's sound against the clock helps nobody. The duel's seven rows and its keys take the whole height too |
+| Phone | The video stays above the board (his pick of 27 Dec 2026, card APP14) wherever every square stays at least 40 (chess, draughts, reversi: 38; backgammon: points of 24; Sea Battle: 26, aimed at through the glass): from about 360 x 780 on. On a smaller phone it rests; tic-tac-toe keeps it everywhere. One button in the top line gives the board the whole screen and brings the video back | The video rests: with the keyboard or the four answers there is no room for 200 points of it, and a film's sound against the clock helps nobody. The duel's seven rows and its keys take the whole height too |
 | Tablet, foldable | It stays above or beside the board | Quiz and the duel: it stays where it fits. Draw & Guess: it rests, because the keyboard would take its place at every guess and YouTube would start again |
 
-Rests = this phone takes YouTube's page away; the room plays on for the others and nobody waits for this phone. Back in the room the video is at the room's second. **Why resting is the start on a phone (my call):** the board gets the whole
-width, which is the difference between 37 and 48 points a square on a small phone; and who opens a game has chosen the game. The choice is remembered.
+Rests = this phone takes YouTube's page away; the room plays on for the others and nobody waits for this phone. Back in the room the video is at the room's second. The choice of the button is remembered on the phone, for every game
+and room. On a lying tablet "the whole screen" takes the chat beside the board along too: it becomes the row at the bottom and opens at the right edge, where the game makes room for it.
 
 - **Voice goes on** untouched. **The light still means one thing: talking.** So whose turn it is is never shown with light or a gold ring; the player's plate turns cream and says "Your turn" / "Sam's turn".
 - **Chat:** the bottom strip known from Shorts: the last message (a tap opens the chat as a sheet over the game), the microphone when voice comes. In Draw & Guess the guesses are the game's own and stay apart from the chat; what somebody I have blocked writes there is left out.
@@ -79,11 +79,11 @@ One pure function, `src/games/table-layout.ts`, like the room's: window, safe ed
 | | Small phone 375 x 667 | Phone 390 x 844 | Tablet 820 x 1180 / 1180 x 820 |
 |---|---|---|---|
 | Top row | Back, the game's name, menu: 48 | 48 | 48 |
-| Video | – | – or 390 x 219 above the board | above (upright) / left (lying) |
-| Other player | plate 48 | 56 | 64 |
+| Video | – | 200 to 219 high above the board, or – | above (upright) / right (lying) |
+| Other player | plate 48 | 56; where the squares would get too small, both people share one row over the board | 64 |
 | Board | 351 square (43 a square on 8 x 8) | 366 (45) | up to 640 (80) |
 | You | plate 48 | 56 | 64 |
-| Actions, strip | 52 | 52 + 52 | chat panel beside the board when lying |
+| Actions, strip | 52 | 52 + 52; without room for the strip a speech bubble in the top line (gold dot = something new) | chat panel beside the board when lying |
 
 Rules it keeps: nothing touches the video; the video is absent or at least 200 x 200; buttons at least 48 (56 with large text); the board is a whole number of points a square; plates give way before the board, the strip before the plates. Under 480 of
 height (a phone lying down) the board stands left and everything else in a column on its right.
@@ -139,7 +139,7 @@ before, there is no room); night colours (built); Snack Bar and Window Garden co
 | Question | Recommendation |
 |---|---|
 | Where do games live in the room? | "Play" beside "Watch" in the Add sheet, and the ticket above the chat |
-| Does the video rest or stay above the board on a phone? | Boards: it stays where it fits (waiting for the other's move is when one looks up at the film), and the menu puts it away. Draw & Guess and Quiz: it rests. Built today: it rests at first in all of them; changing that is one word in the room's screen |
+| Does the video rest or stay above the board on a phone? | Boards: it stays where it fits (waiting for the other's move is when one looks up at the film), and the menu puts it away. Draw & Guess and Quiz: it rests. He chose: it stays, with a button for the whole screen |
 | Last Heart in the app? | Leave it out until the store's age rating is decided. Apple's table (developer.apple.com, "Age ratings values and definitions", read by the main session on 24 Dec 2026) puts frequent simulated gambling at 18+ and infrequent at 13+; Google Play's rule is not looked up yet |
 | Snack Bar and Window Garden in the app? | Leave them out; they live beside a video on a computer |
 | Boards in our night colours, or wood and felt like the site? | Night colours |

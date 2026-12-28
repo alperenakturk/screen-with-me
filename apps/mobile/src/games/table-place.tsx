@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GAME_KINDS, type GameKind } from '@swm/shared/games/protocol';
 import type { RoomState } from '../core/room-store.ts';
 import type { Rect } from '../layout/room-layout.ts';
+import { newFor } from '../room/chat-lines.ts';
 import { at } from '../room/place.ts';
 import { Face } from '../ui/face.tsx';
 import { Icon } from '../ui/icon.tsx';
@@ -21,6 +22,7 @@ import { GamePicture } from './pictures.tsx';
 import { QuizScreen } from './quiz/quiz-screen.tsx';
 import { SeaScreen } from './sea/sea-screen.tsx';
 import { say } from './texts/common.ts';
+import { chatSheet } from './table-layout.ts';
 import type { Around } from './table-screen.tsx';
 
 /** A sheet's title row. */
@@ -35,6 +37,8 @@ export interface TablePlaceProps {
   room: Pick<RoomState, 'lines' | 'me'>;
   /** The height the open keyboard covers. */
   keyboard: number;
+  /** A video is on in the room. */
+  film: boolean;
   keep: boolean;
   onKeep(keep: boolean): void;
   /**
@@ -49,7 +53,7 @@ export interface TablePlaceProps {
 }
 
 /** The table I am at, over the whole window. The room stands behind it and gives it the video and the chat. */
-export function TablePlace({ desk, table, room, keyboard, keep, onKeep, onVideo, asks, chat }: TablePlaceProps) {
+export function TablePlace({ desk, table, room, keyboard, film, keep, onKeep, onVideo, asks, chat }: TablePlaceProps) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const { silent } = useSyncExternalStore(desk.subscribe, desk.get);
@@ -57,18 +61,28 @@ export function TablePlace({ desk, table, room, keyboard, keep, onKeep, onVideo,
   const [video, setVideo] = useState<Rect | null>(null);
   const hear = useCallback((place: Rect | null | undefined) => { setVideo(place ?? null); onVideo(place); }, [onVideo]);
   useBack(over !== null, () => setOver(null));
+  const newest = room.lines.at(-1)?.id ?? null;
+  /** The last line I have seen: in the room, in the chat's row, in the chat. */
+  const [seen, setSeen] = useState(newest);
+  const inChat = over === 'chat';
+  useEffect(() => { if (inChat) setSeen(newest); }, [inChat, newest]);
+
+  const sheet = overVideo(video, { x: insets.left, y: insets.top + 48, w: width - insets.left - insets.right, h: height - keyboard - insets.top - 48 });
+  const talk = chatSheet(sheet);
 
   const around: Around = {
-    onBack: desk.back, onLeave: desk.leave, keep, onKeep, asks,
+    onBack: desk.back, onLeave: desk.leave, film, keep, onKeep, asks,
     onVideo: hear,
-    strip: (where) => <Strip place={where} room={room} asks={asks} onPress={() => setOver('chat')} />,
+    strip: (where) => <Strip place={where} room={room} asks={asks} onSeen={setSeen} onPress={() => setOver('chat')} />,
+    onChat: () => setOver('chat'),
+    news: newFor(room.me, room.lines, seen),
+    aside: inChat && talk.w < sheet.w ? talk.w : undefined,
     panel: (all) => {
       // Somebody writes into it: its lower edge goes up to the keyboard.
       const where = keyboard > 0 ? { ...all, h: Math.max(PANEL_LEAST, Math.min(all.h, height - keyboard - 8 - all.y)) } : all;
       return <View style={[at(where), styles.panel]}>{chat({ ...where, x: 0, y: 0 })}</View>;
     },
   };
-  const sheet = overVideo(video, { x: insets.left, y: insets.top + 48, w: width - insets.left - insets.right, h: height - keyboard - insets.top - 48 });
   const free = sheet.h - HEAD - (keyboard ? 0 : insets.bottom);
   return (
     <>
@@ -77,7 +91,7 @@ export function TablePlace({ desk, table, room, keyboard, keep, onKeep, onVideo,
           : table.what === 'duel' ? <DuelScreen session={table.session} around={around} />
             : table.what === 'sea' ? <SeaScreen session={table.session} around={around} />
               : <MatchScreen session={table.session} around={around} onOther={() => setOver('boards')} />}
-      {over === 'chat' && <Sheet title={say('chat')} place={sheet} safe={0} onClose={() => setOver(null)}>{chat({ x: 0, y: 0, w: sheet.w, h: free })}</Sheet>}
+      {over === 'chat' && <Sheet title={say('chat')} place={talk} safe={0} onClose={() => setOver(null)}>{chat({ x: 0, y: 0, w: talk.w, h: free })}</Sheet>}
       {over === 'boards' && table.what === 'match' && (
         <Sheet title={say('menu.other')} place={sheet} safe={insets.bottom} onClose={() => setOver(null)}>
           <Shelf now={table.session.store.get().kind} width={sheet.w} onPick={(kind) => { setOver(null); table.session.change(kind, true); }} />
@@ -113,7 +127,9 @@ export function Shelf({ now, width, onPick }: { now: GameKind; width: number; on
 }
 
 /** The chat in one row while a game is played: who wrote last, and what. */
-function Strip({ place, room, asks, onPress }: { place: Rect; room: TablePlaceProps['room']; asks: string | null; onPress(): void }) {
+function Strip({ place, room, asks, onSeen, onPress }: { place: Rect; room: TablePlaceProps['room']; asks: string | null; onSeen(line: string | null): void; onPress(): void }) {
+  const newest = room.lines.at(-1)?.id ?? null;
+  useEffect(() => { onSeen(newest); }, [newest, onSeen]);
   if (asks) {
     return (
       <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [at(place), styles.strip, pressed && styles.pressed]}>

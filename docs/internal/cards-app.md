@@ -86,11 +86,6 @@ connected; what the owner reports from the phone goes first.
   looked at by a fresh reviewer (instead of a Test Lab hook). A change of the server is an optional field (no new protocol number), tested in `protocol.test.ts` and e2e, and an old page or app goes on working.
 - Owner's pick: 27 Dec 2026.
 
-### APP14. The video stays above a board (🎮 Game Studio)
-- What: on a phone the video stays above chess, backgammon, draughts, reversi, Four in a Row, tic-tac-toe and Sea Battle where it fits (`table-layout.ts` knows when); one button at the table gives the board the whole screen and brings the
-  video back, and the phone remembers it. His note says "full screen if the UI allows": taken as the board's.
-- Done when: every board keeps the least square of `mobile-app-games.md` §3 with the video above it, else the video rests; the button is found without the menu.
-
 ### APP15. A roll of tickets between two Shorts (🔨 Developer + 🎨 Design)
 - What: between the Short that goes and the one that comes a perforated strip says who moved on (`short-roll`). Nothing lies over a player.
 - Done when: twenty in a row by three people stay in step as in APP7 and the new one starts no later than today.

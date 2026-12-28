@@ -6,7 +6,7 @@ import type { BoardShape } from '../table-layout.ts';
 
 /** The games where a piece goes from one square to another. */
 export type PairKind = 'dama' | 'chess';
-export const pairShape: BoardShape = { cols: 8, rows: 8, rim: 6, most: 80 };
+export const pairShape: BoardShape = { cols: 8, rows: 8, rim: 6, most: 80, least: 38 };
 const SQUARES = 64;
 
 /** Where a square is drawn: whoever plays O sees the board from their own side. */

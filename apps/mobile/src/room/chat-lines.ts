@@ -10,6 +10,11 @@ export function begins(line: ChatLine, before: ChatLine | undefined): boolean {
   return personOf(line.who) !== personOf(before.who) || line.to?.id !== before.to?.id || line.at - before.at > PAUSE_MS;
 }
 
+/** Has somebody else written after the line `seen` (`null`: the chat was empty when I last looked)? */
+export function newFor(me: string | null, lines: readonly ChatLine[], seen: string | null): boolean {
+  return lines.slice(lines.findIndex((line) => line.id === seen) + 1).some((line) => line.kind === 'said' && !line.deleted && line.who.id !== me);
+}
+
 const ONE = /^(?:[\u203c\u2049\u231a-\u23ff\u2600-\u27bf\u2b05-\u2b55]|[\ud83c-\ud83e][\udc00-\udfff]|[\u200d\ufe0f\s])+$/;
 /** One to three emoji and nothing else are shown big, as everywhere else people chat. */
 export function onlyEmoji(text: string): boolean {

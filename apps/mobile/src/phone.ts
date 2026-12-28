@@ -62,6 +62,8 @@ function flag(key: string) {
 export const swiped = flag('swiped');
 /** No light ticks in the hand. */
 export const unfelt = flag('unfelt');
+/** A board game takes the whole screen, the video rests meanwhile. */
+export const wholeBoard = flag('whole-board');
 setHand((what) => { if (!unfelt.get()) onHand(what); });
 
 const LANGUAGE = 'language';
