@@ -1,0 +1,4 @@
+- The phone app (still being tested, not in any store): its first page shows what is on in your rooms right now, and "Shorts" starts scrolling Shorts together with one tap.
+- The app's chat says when something was written.
+- A video the app cannot play has a "Watch on the website" button that opens the same room in your phone's browser.
+- You can turn flying emojis off in the app; your friends still see them.

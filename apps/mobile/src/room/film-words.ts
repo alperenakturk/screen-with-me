@@ -5,7 +5,15 @@ import { getLanguage, t } from '../texts/index.ts';
 /** The room's time on this phone's clock. */
 export const onPhone = (session: RoomSession, at: number): number => at - session.facts().offset;
 
-export const hourWords = (at: number): string => new Date(toMinute(at)).toLocaleTimeString(getLanguage(), { hour: 'numeric', minute: '2-digit' });
+/** "9:05 AM", "09:05". */
+const hourOf = (at: number): string => new Date(at).toLocaleTimeString(getLanguage(), { hour: getLanguage() === 'tr' ? '2-digit' : 'numeric', minute: '2-digit' });
+export const hourWords = (at: number): string => hourOf(toMinute(at));
+
+/** When a message was sent: the hour, before today with its day, before the last week with its date. */
+export function saidAt(at: number, now: number): string {
+  const days = -dayFrom(now, at);
+  return days < 1 ? hourOf(at) : `${new Date(at).toLocaleDateString(getLanguage(), days < 7 ? { weekday: 'short' } : { day: 'numeric', month: 'short' })} ${hourOf(at)}`;
+}
 
 /** "Today", "Tomorrow", then the day's name. */
 export function dayWords(at: number, now: number): string {

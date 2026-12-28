@@ -3,7 +3,7 @@ import { useCallback, useState, useSyncExternalStore } from 'react';
 import { Linking } from 'react-native';
 import { goHome, toAbout, toMe } from '../go.ts';
 import { canChime } from '../native.ts';
-import { blocks, chooseLanguage, deletion, glow, hands, mine, ORIGIN, rooms, sounds, unfelt, useGlow, useHandsOn, useLanguage, useSounds, visits } from '../phone.ts';
+import { blocks, chooseLanguage, deletion, flying, glow, hands, mine, ORIGIN, rooms, sounds, unfelt, useFlying, useGlow, useHandsOn, useLanguage, useSounds, visits } from '../phone.ts';
 import { LANGUAGES, t } from '../texts/index.ts';
 import { ask, tell } from '../ui/ask.ts';
 import { Face } from '../ui/face.tsx';
@@ -13,6 +13,7 @@ import { Group, Item, PlainPage, PlainSwitch } from '../ui/plain.tsx';
 export default function Settings() {
   const language = useLanguage();
   const glows = useGlow();
+  const flies = useFlying();
   const holds = useHandsOn();
   const heard = useSounds();
   const [me, setMe] = useState(mine.get);
@@ -59,6 +60,7 @@ export default function Settings() {
         <PlainSwitch title={t('settings.ticks')} value={ticks} onChange={(on) => { unfelt.set(!on); setTicks(on); }} />
         {canChime && <PlainSwitch title={t('settings.sounds')} body={t('settings.sounds.body')} value={heard} onChange={sounds.set} />}
         <PlainSwitch title={t('settings.hand')} body={t('settings.hand.body')} value={holds} onChange={hands.set} />
+        <PlainSwitch title={t('settings.flying')} body={t('settings.flying.body')} value={flies} onChange={flying.set} />
         <PlainSwitch title={t('settings.party')} body={t('settings.party.body')} value={glows} onChange={glow.set} />
       </Group>
       <Group title={t('settings.safe')}>

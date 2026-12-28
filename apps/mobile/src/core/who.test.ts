@@ -1,9 +1,27 @@
 import { describe, expect, it } from 'vitest';
 import { t } from '../texts/index.ts';
-import { others, thereWords } from './who.ts';
+import { askNow, nowWords, others, thereWords } from './who.ts';
 
 const people = (...names: string[]) => names.map((name) => ({ name, avatar: null }));
 const info = (count: number, ...names: string[]) => ({ name: null, playing: null, waits: false, count, people: people(...names) });
+
+describe('what is on in a room', () => {
+  it('is told while somebody is there', () => {
+    expect(nowWords({ ...info(1, 'Sam'), playing: 'Big Buck Bunny' }, t)).toBe('On now: Big Buck Bunny');
+    expect(nowWords({ ...info(0), playing: 'Big Buck Bunny' }, t)).toBeNull();
+    expect(nowWords(info(1, 'Sam'), t)).toBeNull();
+    expect(nowWords(null, t)).toBeNull();
+    expect(nowWords(undefined, t)).toBeNull();
+  });
+
+  it('is asked for the room in the light every time, for the other first ones once a minute', () => {
+    const ids = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+    expect(askNow(ids, 'b', {}, 100_000)).toEqual(['b', 'a', 'c', 'd', 'e', 'f']);
+    expect(askNow(ids, 'b', { a: 100_000, b: 100_000, c: 100_000, d: 100_000, e: 40_000, f: 40_001 }, 100_000)).toEqual(['b', 'e']);
+    expect(askNow(ids, 'h', { a: 100_000, b: 100_000, c: 100_000, d: 100_000, e: 100_000, f: 100_000 }, 100_000)).toEqual(['h']);
+    expect(askNow([], undefined, {}, 0)).toEqual([]);
+  });
+});
 
 describe('who is there', () => {
   it('says names as far as there are some, else how many', () => {

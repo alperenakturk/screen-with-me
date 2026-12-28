@@ -148,9 +148,10 @@ const person = (by: Member) => (by.id === SYSTEM_MEMBER_ID ? null : by);
 
 /**
  * `now`: the server's time, so our small lines stand in the right place between the messages. `blocks`: whom this phone
- * leaves out. It happens here and not on the screens, so none of them can forget it.
+ * leaves out. It happens here and not on the screens, so none of them can forget it. `flying`: does it show the emojis of
+ * others? Mine is always seen, or nothing would answer my tap.
  */
-export function createRoomStore(now: () => number, blocks?: RoomBlocks): RoomStore {
+export function createRoomStore(now: () => number, blocks?: RoomBlocks, flying: () => boolean = () => true): RoomStore {
   let state = START;
   /** What the screens get: the same without the people I blocked. */
   let view = START;
@@ -321,7 +322,7 @@ export function createRoomStore(now: () => number, blocks?: RoomBlocks): RoomSto
         if (m.on) return who && !hides(who) ? { touch: { key: ++count, by: m.by } } : null;
         return state.touch?.by === m.by ? { touch: null } : null;
       }
-      case 'reaction': return hides(m.by) ? null : { reactions: [...state.reactions, { key: ++count, by: m.by.id, emoji: m.emoji ?? PICTURE }].slice(-REACTIONS_MAX) };
+      case 'reaction': return hides(m.by) || (m.by.id !== state.me && !flying()) ? null : { reactions: [...state.reactions, { key: ++count, by: m.by.id, emoji: m.emoji ?? PICTURE }].slice(-REACTIONS_MAX) };
       case 'error': {
         const ended = ENDINGS[m.code];
         return ended ? { place: 'ended', ended } : { notice: { key: ++count, code: m.code } };

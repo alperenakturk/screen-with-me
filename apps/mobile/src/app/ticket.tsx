@@ -30,7 +30,7 @@ const WHOLE_MS = 700;
 export default function TicketPage() {
   const language = useLanguage();
   const [goal] = useState(getGoal);
-  const room = goal && goal !== 'new' ? goal.room : null;
+  const room = goal && typeof goal !== 'string' ? goal.room : null;
   const [info, setInfo] = useState<RoomInfo | null | undefined>(undefined);
   const { width: window, height, fontScale } = useWindowDimensions();
   const still = useReducedMotion();

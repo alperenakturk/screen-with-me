@@ -1,12 +1,12 @@
 import { friendlyRoomName } from '@swm/shared/room-id';
 import Constants from 'expo-constants';
 import { Link, router, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { AppState, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { SavedRoom } from '../core/saved-rooms.ts';
 import type { RoomInfo } from '../core/site-api.ts';
-import { others, thereWords } from '../core/who.ts';
+import { askNow, nowWords, others, playingIn, thereWords } from '../core/who.ts';
 import { goIn, shared, throughDoor, toAbout, toEvening, toJoin, toSettings } from '../go.ts';
 import { takeDoor, takeSharedText } from '../native.ts';
 import { deletion, evenings, mine, nameOf, rooms, site, useLanguage, visits } from '../phone.ts';
@@ -20,6 +20,7 @@ import { fanOf, lampAbove, lineBelow, MOST } from '../ui/fan.ts';
 import { FirstLight, lightReach } from '../ui/first-light.tsx';
 import { titleSize, titleWidth } from '../ui/fit.ts';
 import { Ground } from '../ui/ground.tsx';
+import { Playing } from '../ui/playing.tsx';
 import { SharedCard } from '../ui/shared-card.tsx';
 import { Stub } from '../ui/stub.tsx';
 import { color, font } from '../ui/theme.ts';
@@ -42,6 +43,7 @@ function useHome() {
   const [tickets, setTickets] = useState(evenings.list);
   const [pointed, turnTo] = useState<string | null>(null);
   const [answers, setAnswers] = useState<Readonly<Record<string, RoomInfo | null>>>({});
+  const askedAt = useRef<Record<string, number>>({});
   const lit = list.find((one) => one.id === pointed) ?? list[0];
   const asked = lit?.id;
   // "Delete my Moviemigo data" goes on when its page is closed: the end of it may find this screen open.
@@ -51,9 +53,13 @@ function useHome() {
     const look = () => {
       setList(rooms.list());
       setTickets(evenings.list());
-      const room = rooms.list().find((one) => one.id === asked);
-      if (!room || AppState.currentState !== 'active') return;
-      void site.info(room.id).then((info) => { if (here) setAnswers((all) => ({ ...all, [room.id]: info && others(info, room, mine.get()?.name ?? null) })); });
+      if (AppState.currentState !== 'active') return;
+      const all = rooms.list();
+      const now = Date.now();
+      for (const id of askNow(all.map((one) => one.id), all.some((one) => one.id === asked) ? asked : undefined, askedAt.current, now)) {
+        askedAt.current[id] = now;
+        void site.info(id).then((info) => { if (here) setAnswers((was) => ({ ...was, [id]: info && others(info, rooms.list().find((one) => one.id === id), mine.get()?.name ?? null) })); });
+      }
     };
     const first = setTimeout(look, pointed === null ? 0 : REST_MS);
     const again = setInterval(look, ASK_MS);
@@ -65,7 +71,8 @@ function useHome() {
   const forget = (room: SavedRoom) => ask(t('home.forget', { room: nameOf(room) }), t('home.forget.body'), {
     text: t('home.forget.yes'), onPress: () => { rooms.forget(room.id); setList(rooms.list()); },
   });
-  return { list, tickets, lit, turnTo, info: lit && answers[lit.id], forget };
+  const playing = (id: string) => { const title = playingIn(answers[id]); return title === null ? null : { title, say: nowWords(answers[id], t)! }; };
+  return { list, tickets, lit, turnTo, info: lit && answers[lit.id], playing, forget };
 }
 
 /** This screen lies under every other page, so it is the one that asks the phone what came from outside: a shared text, a door. */
@@ -86,7 +93,7 @@ function useSharedText() {
 /** The first screen: the last room stands in the light, and the light can be turned to three more. Before the first room it says what this is. */
 export default function Home() {
   useLanguage();
-  const { list, tickets, lit, turnTo, info, forget } = useHome();
+  const { list, tickets, lit, turnTo, info, playing, forget } = useHome();
   const waiting = useSharedText();
   const { width, height, fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -125,7 +132,11 @@ export default function Home() {
   const biggest = last ? (scale > 1 ? 54 * scale : 41) : 29 * Math.max(1, scale * 0.9);
   const face = room < 164 ? 36 : Math.round(44 * Math.max(1, scale * 0.85));
   // Under the name: faces, who is there, the way in. The place is kept before we know who is there.
-  const rest = lying ? Math.max(face, 48) + 38 : face + (wide ? 38 : 58) + 57;
+  const on = last ? playing(last.id) : null;
+  const usualRest = lying ? Math.max(face, 48) + 38 : face + (wide ? 38 : 58) + 57;
+  // A small light has no place for one more line: what is on stands there then, and the faces say who is there.
+  const instead = on !== null && !under && 2.1 * reach - usualRest < 96;
+  const rest = usualRest + (on && !instead ? 20 : 0);
   const title = titleSize(name, room, { most: Math.round(under ? Math.min(biggest, 34) : biggest), least: 15, lines: last ? (under ? 2 : 3) : 4, ...(last && !under ? { high: (lying ? 1.88 : 2.1) * reach - rest } : {}) });
   const there = info === undefined ? null : info === null ? t('home.offline') : thereWords(info, t);
   // Cream words cannot be read on the light: a whole sentence starts below its far end, a short row below the lamp. "Nobody is
@@ -159,21 +170,29 @@ export default function Home() {
   const detail = (tone: 'ink' | 'cream') => (last ? (
     <>
       {beside ? <View style={styles.beside}>{faces(tone)}{back(tone)}</View> : faces(tone)}
-      {there && !wordless && <Words kind="bold" tone={tone} live style={styles.there}>{there}</Words>}
+      {there && !wordless && (
+        <View>
+          {!instead && <Words kind="bold" tone={tone} live style={styles.there}>{there}</Words>}
+          {on && <Playing title={on.title} say={instead ? `${there}. ${on.say}` : on.say} tone={tone} />}
+        </View>
+      )}
       {!beside && back(tone)}
     </>
   ) : <Words kind="strong" tone={tone} style={styles.body}>{t('first.body')}</Words>);
+  const shorts = <Button label={t('home.shorts')} say={t('home.shorts.say')} look="outline" onPress={() => void goIn('shorts')} style={!wide && styles.word} />;
   const buttons = last ? (
     <>
-      <Button label={t('home.new')} look="bright" onPress={() => void goIn('new')} style={!wide && styles.half} />
-      <Button label={t('home.join')} look="outline" onPress={toJoin} style={!wide && styles.half} />
+      <Button label={t('home.new')} look="bright" onPress={() => void goIn('new')} style={!wide && styles.part} />
+      <Button label={t('home.join')} look="outline" onPress={toJoin} style={!wide && styles.part} />
+      {shorts}
     </>
   ) : (
     <>
       <Button label={t(tickets.length > 0 ? 'home.new' : 'first.open')} onPress={() => void goIn('new')} />
       <View style={styles.row}>
-        <Button label={t('home.join')} look="outline" onPress={toJoin} style={!wide && styles.half} />
-        {!low && <Button label={t('first.what')} look="outline" onPress={toAbout} style={!wide && styles.half} />}
+        <Button label={t('home.join')} look="outline" onPress={toJoin} style={!wide && styles.part} />
+        {shorts}
+        {!low && <Button label={t('first.what')} look="outline" onPress={toAbout} style={!wide && styles.part} />}
       </View>
     </>
   );
@@ -189,7 +208,10 @@ export default function Home() {
       style={({ pressed }) => [styles.room, pressed && styles.pressed]}
     >
       <Face avatar={one.face} name={nameOf(one)} size={40} />
-      <Words lines={1} style={wide ? undefined : styles.grow}>{nameOf(one)}</Words>
+      <View style={wide ? styles.short : styles.grow}>
+        <Words lines={1}>{nameOf(one)}</Words>
+        {playing(one.id) && <Playing {...playing(one.id)!} tone="soft" />}
+      </View>
     </Pressable>
   ));
   // Evenings that were. In a low window there is no room for looking back, on a small phone the rooms come first.
@@ -209,7 +231,7 @@ export default function Home() {
       {fan ? (
         <TurningLight
           fan={fan}
-          rooms={around.map((one) => ({ id: one.id, name: nameOf(one) }))}
+          rooms={around.map((one) => ({ id: one.id, name: nameOf(one), now: playing(one.id) }))}
           lit={turned}
           left={left}
           room={room}
@@ -283,13 +305,19 @@ const styles = StyleSheet.create({
   pastRow: { gap: 12, paddingHorizontal: 22, paddingVertical: 10 },
   /** The list is as wide as the screen, what stands in it is not: only the tickets run off the edge. */
   edge: { marginHorizontal: -22 },
-  columnList: { flexGrow: 1, gap: 4, paddingHorizontal: 22 },
+  /** The dark ring around the first faces needs its place at the top. */
+  columnList: { flexGrow: 1, gap: 4, paddingHorizontal: 22, paddingTop: 4 },
   rowList: { gap: 28, paddingHorizontal: 4 },
   room: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 4 },
   grow: { flex: 1 },
+  /** Beside each other: a long title ends in dots, not at the buttons. */
+  short: { maxWidth: 280 },
   buttons: { gap: 12 },
   row: { flexDirection: 'row', gap: 12 },
-  half: { flex: 1, paddingHorizontal: 8 },
+  /** Three beside each other: each as wide as its words, and what is left is shared. */
+  part: { flexGrow: 1, flexShrink: 1, paddingHorizontal: 8 },
+  /** One word cannot go on two lines. */
+  word: { flexGrow: 1, paddingHorizontal: 8 },
   pressed: { opacity: 0.7 },
   dev: { position: 'absolute', color: color.soft, fontFamily: font.text, fontSize: 14 },
 });

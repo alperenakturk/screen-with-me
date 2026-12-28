@@ -1,10 +1,21 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { setLanguage } from '../texts/index.ts';
-import { dayWords, hourWords, leftWords, ticketWords, whenWords } from './film-words.ts';
+import { dayWords, hourWords, leftWords, saidAt, ticketWords, whenWords } from './film-words.ts';
 
 const at = (day: number, hour: number, minute = 0) => new Date(2027, 4, day, hour, minute).getTime();
 /** The space between the hour and "PM" is a narrow one. */
 const plain = (words: string) => words.replace(/\s/g, ' ');
+
+describe('when something was said', () => {
+  afterEach(() => setLanguage('en'));
+
+  it('the hour today, with the day in the last week, with the date before that', () => {
+    const now = at(20, 16);
+    expect([at(20, 9, 5) + 59_900, at(19, 23, 59), at(14, 21), at(13, 21)].map((when) => plain(saidAt(when, now)))).toEqual(['9:05 AM', 'Wed 11:59 PM', 'Fri 9:00 PM', 'May 13 9:00 PM']);
+    setLanguage('tr');
+    expect([at(20, 9, 5), at(19, 21), at(13, 21)].map((when) => plain(saidAt(when, now)))).toEqual(['09:05', 'Çar 21:00', '13 May 21:00']);
+  });
+});
 
 describe('the words of the film time', () => {
   afterEach(() => setLanguage('en'));

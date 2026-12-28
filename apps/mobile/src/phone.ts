@@ -42,6 +42,8 @@ export const glow = createGlow(phoneStore);
 export const hands = createGlow(phoneStore, 'hands');
 /** The sounds of the foyer (card APP21). */
 export const sounds = createGlow(phoneStore, 'sounds');
+/** The emojis others send; my own I always see. */
+export const flying = createGlow(phoneStore, 'flying-emojis');
 const ring = createRing();
 export function chime(what: Chime): void {
   const playback = visits.current()?.session.store.get().playback;
@@ -63,6 +65,7 @@ export const visits = createVisits({
   session: createRoomSession,
   desk: (room, who) => createDesk({ room, sit: sitAt(ORIGIN, who) }),
   ...(canTalk ? { voice: (room) => createRoomVoice({ ...room, phone: phoneVoice }) } : {}),
+  flying: flying.get,
   feed: (source, kind, page) => site.feed(source, { kind, page, language: getLanguage() }),
   now: Date.now,
 });
@@ -127,7 +130,7 @@ async function forgetPhoneData(): Promise<void> {
   try {
     // The slow part first, so nobody can write something new between the rest and the end.
     await clearTraces();
-    await forgetPhone(phoneSecret, phoneStore, [rooms, blocks, evenings, glow, hands, sounds]);
+    await forgetPhone(phoneSecret, phoneStore, [rooms, blocks, evenings, glow, hands, sounds, flying]);
   } finally {
     chooseLanguage(getLanguage());
   }
@@ -136,6 +139,7 @@ export const deletion = createDeletion({ leave: () => visits.leave(), reach: let
 
 export const useGlow = (): boolean => useSyncExternalStore(glow.subscribe, glow.get);
 export const useSounds = (): boolean => useSyncExternalStore(sounds.subscribe, sounds.get);
+export const useFlying = (): boolean => useSyncExternalStore(flying.subscribe, flying.get);
 export const useHandsOn = (): boolean => useSyncExternalStore(hands.subscribe, hands.get);
 /** Every screen that shows words calls it, so all of them change at once. */
 export const useLanguage = (): Language => useSyncExternalStore(onLanguage, getLanguage);

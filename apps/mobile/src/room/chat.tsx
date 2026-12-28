@@ -13,6 +13,7 @@ import { ChatPicture } from './chat-picture.tsx';
 import { color, names } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
 import { begins, onlyEmoji, onlySaid } from './chat-lines.ts';
+import { saidAt } from './film-words.ts';
 import { isMine, tintOf } from './people.ts';
 import { Reacts, seenOf } from './reacts.tsx';
 import { peopleOf, SaidText, type People } from './said-text.tsx';
@@ -67,7 +68,8 @@ const Line = memo(function Line({ line, me, mine, first, face, tint, reacts, cho
       </Pressable>
     );
   }
-  if (line.kind !== 'said') return <View style={[styles.quiet, indent]}><Words kind="small" tone="soft">{lineWords(line, me)}</Words></View>;
+  const when = saidAt(line.at, Date.now());
+  if (line.kind !== 'said') return <View style={[styles.quiet, indent]}><Words kind="small" tone="soft">{lineWords(line, me)}<Words kind="smallest" tone="soft">{`  ${when}`}</Words></Words></View>;
   const { who } = line;
   const name = mine ? t('room.you') : who.name;
   const secret = line.to && (mine ? t('chat.private.mine', { name: line.to.name }) : t('chat.private'));
@@ -103,6 +105,7 @@ const Line = memo(function Line({ line, me, mine, first, face, tint, reacts, cho
           <Words tone={line.deleted ? 'soft' : 'cream'}>
             <Words kind="bold" {...(tint === null ? {} : { style: { color: names[tint] } })} {...(mine || !onPerson ? {} : { onPress: () => onPerson(who) })}>{name}</Words>
             {secret && <Words kind="small" tone="soft">{`  (${secret})`}</Words>}
+            <Words kind="smallest" tone="soft">{`  ${when}`}</Words>
             {!big && '  '}
             {!big && words}
           </Words>

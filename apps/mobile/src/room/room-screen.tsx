@@ -8,7 +8,7 @@ import { StatusBar } from 'expo-status-bar';
 import { BackHandler, Keyboard, Linking, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { readLink } from '../core/links.ts';
+import { inviteLink, readLink } from '../core/links.ts';
 import type { ChatLine } from '../core/room-store.ts';
 import type { Shared } from '../core/shared-link.ts';
 import type { Visit } from '../core/visits.ts';
@@ -217,6 +217,8 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
     Keyboard.dismiss();
     ask(t('chat.link.ask', { site: siteOf(address) }), address.length > 200 ? `${address.slice(0, 200)}…` : address, { text: t('chat.link.yes'), onPress: () => { Linking.openURL(address).catch(() => say(t('chat.link.no'))); } });
   }, [session, desk, show, say]);
+  /** What the app cannot play the website can. In the browser I am one more person of the room. */
+  const onSite = useCallback(() => { Linking.openURL(inviteLink(ORIGIN, roomId)).catch(() => say(t('chat.link.no'))); }, [roomId, say]);
   /** The round of "Pick together" I said "not now" to. */
   const [later, setLater] = useState<string | null>(null);
   const { agreed, both } = state;
@@ -485,7 +487,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
       <View key="video" style={player ? [at(player), styles.video] : styles.gone}>
         {player && pictures(pages).map(({ page: number, video }) => <Leaf key={number} page={number} height={player.h} turning={turning}><Still video={video} /></Leaf>)}
         {player && <Roll pages={pages} me={me} mine={may.steer ? myself : null} waits={state.queue.length > 0} width={player.w} height={player.h} turning={turning} />}
-        {player && <Leaf key="player" page={pages.lies} height={player.h} turning={turning}><VideoPlace session={session} state={state} place={player} docked={layout.dock !== null || layout.kind === 'phone'} onAdd={add} /></Leaf>}
+        {player && <Leaf key="player" page={pages.lies} height={player.h} turning={turning}><VideoPlace session={session} state={state} place={player} docked={layout.dock !== null || layout.kind === 'phone'} onAdd={add} onSite={onSite} /></Leaf>}
       </View>
       {!bare && layout.strip && (
         <Strip

@@ -17,6 +17,21 @@ let time: number;
 beforeEach(() => { time = 1000; store = createRoomStore(() => time++); });
 const kinds = () => store.get().lines.map((l) => (l.kind === 'said' ? l.text : `${l.kind}:${('who' in l ? l.who : null)?.name ?? ''}`));
 
+describe('flying emojis switched off on this phone', () => {
+  const flies = (by: Member) => store.receive({ t: 'reaction', by, emoji: '😂' } as ServerMessage);
+  it('mine is still seen, those of others are not; switched on again they come', () => {
+    let on = false;
+    store = createRoomStore(() => time++, undefined, () => on);
+    store.receive(welcome());
+    flies(sam);
+    flies(alex);
+    expect(store.get().reactions.map((r) => r.by)).toEqual(['a']);
+    on = true;
+    flies(sam);
+    expect(store.get().reactions.map((r) => r.by)).toEqual(['a', 's']);
+  });
+});
+
 describe('coming in', () => {
   it('starts outside and is in with the welcome', () => {
     expect(store.get()).toMatchObject({ place: 'joining', me: null, members: [] });
