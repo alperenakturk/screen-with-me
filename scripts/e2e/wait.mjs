@@ -66,6 +66,11 @@ await a.wait((m) => m.t === 'waiting' && m.ids.includes(wc.you), 'waiting for ca
 const t0 = Date.now();
 const timeout = await a.wait((m) => m.t === 'state' && m.by.id === 'system' && !m.state.paused, 'timeout resume', 16000);
 ok(timeout && Date.now() - t0 > 10000, `Max hazır olmayınca ${Math.round((Date.now() - t0) / 1000)} sn sonra oda onsuz devam etti`);
+// Card APP18: the room plays on without Max, so everybody sees that their video is still loading.
+const slowNow = (name) => (m) => m.t === 'members' && m.members.some((x) => x.name === name && x.slow === true);
+const slowOver = (name) => (m) => m.t === 'members' && m.members.some((x) => x.name === name) && !m.members.some((x) => x.name === name && x.slow);
+await a.wait(slowNow('Max'), 'Max is behind');
+ok(true, 'Everybody sees that Max is still loading once the room goes on without them');
 
 await sleep(300);
 a.inbox.length = 0;
@@ -73,6 +78,7 @@ c.send({ t: 'ready', ready: true });
 c.send({ t: 'ready', ready: false });
 await sleep(800);
 ok(!a.inbox.some((m) => m.t === 'state' && m.by.id === 'system'), 'Max hemen tekrar bekletemiyor (bekleme arası)');
+ok(a.inbox.filter((m) => m.t === 'members').length === 1 && a.inbox.some(slowOver('Max')), 'Max is there again, and does not step back once more within five seconds');
 // Security L3: the cooldown belongs to the person; reconnecting (a new member id, same browser) does not reset it.
 {
   c.ws.close();
@@ -98,6 +104,10 @@ for (const [move, there] of [[{ t: 'seek', position: 200, at: Date.now() }, 200]
   await a.wait((m) => m.t === 'waiting' && m.ids.length === 0, `cancel by ${move.t}`);
   const on = await b.wait((m) => m.t === 'state' && m.action === move.t, `state after ${move.t}`);
   ok(!on.state.paused && Math.abs(on.state.position - there) < 1, `A ${move.t} while the room waits: it plays on from there`);
+  if (move.t === 'seek') {
+    await b.wait(slowNow('Robin'), 'Robin is behind after the jump');
+    ok(true, 'The room does not wait for Robin any more: everybody sees that they are still loading');
+  }
   a.inbox.length = 0;
   d.send({ t: 'ready', ready: true });
   d.send({ t: 'ready', ready: false });
@@ -146,11 +156,15 @@ a.send({ t: 'settings', hostOnly: false });
 await b.wait((m) => m.t === 'settings' && m.settings.hostOnly === false, 'host mode off');
 b.send({ t: 'settings', waitForAll: false });
 await b.wait((m) => m.t === 'settings' && m.settings.waitForAll === false, 'settings off');
+const f = client({ name: 'Kai', cid: 'waitKai000001' });
+await f.wait((m) => m.t === 'welcome', 'welcome f');
 a.inbox.length = 0;
-d.send({ t: 'ready', ready: true });
-d.send({ t: 'ready', ready: false });
-await sleep(800);
+f.send({ t: 'ready', ready: false });
+await a.wait(slowNow('Kai'), 'Kai is behind');
 ok(!a.inbox.some((m) => m.t === 'state' && m.by.id === 'system'), 'Bekleme kapalıyken oda durmuyor');
+f.send({ t: 'ready', ready: false, ad: true });
+await a.wait((m) => m.t === 'members' && m.members.some((x) => x.name === 'Kai' && x.ad === true && !x.slow), 'an ad, not loading');
+ok(true, 'With nobody waiting a stalled person is shown as loading, in an advert as that and nothing else');
 
-for (const k of [a, b, c, d]) k.ws.close();
+for (const k of [a, b, c, d, f]) k.ws.close();
 setTimeout(() => process.exit(0), 100);

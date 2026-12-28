@@ -342,6 +342,8 @@ export interface Member {
   voice?: MemberVoice;
   /** Film sayfasında reklam izliyor (oda onu beklemez; bitince yetişir). */
   ad?: boolean;
+  /** Card APP18: their video is still loading while the room plays on without them. Optional, old clients ignore it. */
+  slow?: true;
   /** Yayın yapıyor (ekran paylaşımı ya da kamera; odada aynı anda tek yayın). */
   live?: LiveKind;
   /** Yayını izliyor. */

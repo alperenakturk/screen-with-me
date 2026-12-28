@@ -1,7 +1,7 @@
 import { personOf, type Member } from '@swm/shared/protocol';
 import { useEffect, type ReactNode, type RefObject } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { SEAT, underFilm, type RoomLayout } from '../layout/room-layout.ts';
 import { t } from '../texts/index.ts';
 import { Face } from '../ui/face.tsx';
@@ -38,13 +38,23 @@ const NEARER = 0.06;
 
 interface PersonProps { member: Member; me: string | null; size: number; /** In a seat there is room beside the face. */ seated?: boolean; lit?: boolean; dim?: boolean; edge?: string; waiting: boolean; reaction: Reaction | undefined }
 
-function Person({ member, size, seated, lit, dim, edge, waiting, reaction }: PersonProps) {
-  const badge = member.away ? 'moon' : waiting || member.ad ? 'hourglass' : null;
+/** Somebody who is not with the others just now is this much smaller and paler: a step back. */
+const BACK = { scale: 0.84, light: 0.72 };
+
+function Person({ member, me, size, seated, lit, dim, edge, waiting, reaction }: PersonProps) {
+  // My own video shows me that it loads.
+  const slow = member.slow === true && member.id !== me;
+  const badge = member.away ? 'moon' : waiting || member.ad || slow ? 'hourglass' : null;
+  const apart = member.away === true || member.ad === true || slow;
+  const calm = useReducedMotion();
+  const away = useSharedValue(apart ? 1 : 0);
+  useEffect(() => { away.value = calm ? Number(apart) : withTiming(Number(apart), { duration: 360, easing: Easing.out(Easing.cubic) }); }, [apart, calm, away]);
+  const step = useAnimatedStyle(() => ({ opacity: 1 - (1 - BACK.light) * away.value, transform: [{ scale: 1 - (1 - BACK.scale) * away.value }] }));
   return (
-    <View>
+    <Animated.View style={step}>
       <Face avatar={member.avatar} name={member.name} size={size} badge={badge} {...(lit ? { lit } : {})} {...(dim || member.away ? { dim: true } : {})} {...(edge ? { edge } : {})} />
       {reaction && <Jump key={reaction.key} reaction={reaction} size={size} over={seated ? 0.55 : edge ? 0 : 0.28} />}
-    </View>
+    </Animated.View>
   );
 }
 

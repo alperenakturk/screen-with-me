@@ -20,7 +20,7 @@ export function People({ state, place, whole, floating, safe, onClose, onOpen }:
           {people.map((m) => (
             <Row
               key={m.id}
-              lead={<Face avatar={m.avatar} name={m.name} size={52} badge={m.away ? 'moon' : waiting.includes(m.id) || m.ad ? 'hourglass' : null} dim={m.away === true || blocked.includes(m.id)} />}
+              lead={<Face avatar={m.avatar} name={m.name} size={52} badge={m.away ? 'moon' : waiting.includes(m.id) || m.ad || m.slow ? 'hourglass' : null} dim={m.away === true || blocked.includes(m.id)} />}
               title={m.id === me ? t('people.you', { name: m.name }) : m.name}
               end={stateWords(m, state)}
               more

@@ -194,6 +194,8 @@ interface Attachment {
   voice?: { mic: boolean; track?: string; session?: string; cam?: boolean; switching?: boolean; deaf?: boolean };
   /** Film sayfasında reklam oynuyor (eklenti bildirir): oda bu kişiyi beklemez. */
   ad?: boolean;
+  /** Card APP18: still loading while the room plays on (`markSlow`). */
+  slow?: true;
   /** Yayın yapıyor (odada tek yayın) / yayını izliyor. */
   live?: LiveKind;
   watching?: boolean;
@@ -244,6 +246,9 @@ const STALE_MS = 150_000;
 /** Hayalet ayıklama en fazla bu sıklıkla çalışır. */
 const PRUNE_EVERY_MS = 20_000;
 
+/** Card APP18: so long a face that stepped back or forward stays there at least. */
+const SLOW_GAP_MS = 5000;
+
 type Joined = Attachment & { name: string };
 /** What a closed connection leaves: a reload's seat (SEAT_GRACE_MS) or an away person's (AWAY_SEAT_MS). */
 type SeatKind = 'reload' | 'away';
@@ -271,6 +276,7 @@ function memberOf(attachment: Joined): Member {
     member.voice = { mic: attachment.voice.mic, ...(attachment.voice.track ? { track: attachment.voice.track } : {}), ...(attachment.voice.cam ? { cam: true } : {}), ...(attachment.voice.cam && attachment.voice.switching ? { switching: true } : {}), ...(attachment.voice.deaf ? { deaf: true } : {}) };
   }
   if (attachment.ad) member.ad = true;
+  else if (attachment.slow) member.slow = true;
   if (attachment.live) member.live = attachment.live;
   if (attachment.watching) member.watching = true;
   if (attachment.tv) member.tv = true;
@@ -409,6 +415,8 @@ export class Room extends DurableObject<Env> {
   private lab = false;
   /** Security L3: person key → until when they may not make the room wait (memory only; at most a minute old). */
   private readonly waitCooldowns = new Map<string, number>();
+  /** Card APP18: when each member was last shown as loading, or as there again. */
+  private readonly slowAt = new Map<string, number>();
   /** The last item that started playing (it got its "3-2-1" then, or didn't need one): no second countdown. */
   private counted: string | null = null;
   /** Card SH1 (2): the Short in its lead-in and whose players are primed for it (memory only: lost, the cap still starts it). */
@@ -1420,6 +1428,8 @@ export class Room extends DurableObject<Env> {
         this.waits.setReady(me.id, message.ready || ad);
         await this.evaluateWait();
         await this.saveWaits();
+        if (message.ready || ad) this.markSlow([me.id], false);
+        else if (!this.room.state.paused) this.markSlow([me.id], true);
         if (message.primed) await this.primed(me.id, message.primed);
         return;
       }
@@ -1700,6 +1710,7 @@ export class Room extends DurableObject<Env> {
     this.lead = null;
     this.expecting = null;
     this.waitCooldowns.clear();
+    this.slowAt.clear();
     this.lastReaction.clear();
   }
 
@@ -2992,6 +3003,25 @@ export class Room extends DurableObject<Env> {
   }
 
   /**
+   * Card APP18: these members' video is still loading while the room plays on without them, or is there again. Nobody
+   * steps back more than once in `SLOW_GAP_MS`, however often their phone says so.
+   */
+  private markSlow(ids: readonly string[], on: boolean): void {
+    const now = Date.now();
+    let changed = false;
+    for (const ws of this.openSockets()) {
+      const a = ws.deserializeAttachment() as Attachment | null;
+      if (!a?.name || !ids.includes(a.id) || (a.slow === true) === on || (on && now - (this.slowAt.get(a.id) ?? 0) < SLOW_GAP_MS)) continue;
+      if (on) a.slow = true;
+      else delete a.slow;
+      this.slowAt.set(a.id, now);
+      ws.serializeAttachment(a);
+      changed = true;
+    }
+    if (changed) this.broadcast(this.membersMessage());
+  }
+
+  /**
    * "Herkes hazır": takılan biri varsa odayı durdurur, herkes hazır olunca ya da
    * süre dolunca devam ettirir (kararlar WaitTracker'da).
    */
@@ -3004,6 +3034,7 @@ export class Room extends DurableObject<Env> {
     // Tek kişiyken (aynı tarayıcının birden çok sekmesi de tek kişi) bekleme yok: kişi kendi yüklemesi
     // yüzünden odayı kendine durdurmasın. Senkron özellikleri 2+ kişiyle anlamlı.
     const people = new Set(joined.map((a) => a.cid ?? a.id)).size;
+    const held = this.waits.waiting;
     const decision = this.waits.decide(now, this.settings.waitForAll && people >= 2, !state.paused && state.item !== null, present);
 
     if (decision.kind === 'start') {
@@ -3030,6 +3061,7 @@ export class Room extends DurableObject<Env> {
         this.broadcast({ t: 'state', state: this.room.state, action: 'play', by: SYSTEM });
       }
       this.broadcast({ t: 'waiting', ids: [] });
+      if (decision.timedOut) this.markSlow(held, true);
       this.rememberWaitCooldowns();
     }
     if (decision.kind === 'start' || decision.kind === 'resume') {
@@ -3045,6 +3077,7 @@ export class Room extends DurableObject<Env> {
     if (update.stateAction === null && !update.queueChanged) return;
 
     // Biri elle oynattı/durdurdu/sardı: otomatik bekleme iptal, o ne dediyse o.
+    const held = this.waits.waiting;
     const waited = update.stateAction !== null && this.waits.cancel();
     if (waited) {
       if (this.waitTimer !== null) clearTimeout(this.waitTimer);
@@ -3063,6 +3096,7 @@ export class Room extends DurableObject<Env> {
     // (before, it stayed paused until somebody pressed play).
     if (waited && (update.stateAction === 'seek' || update.stateAction === 'rate') && this.room.state.paused) {
       this.room = { ...this.room, state: { ...this.room.state, paused: false, updatedAt: Date.now() } };
+      this.markSlow(held, true);
     }
     // ROOM-IDLE: a play, pause, seek or new item ends the room's own idle pause ("▶ Continue" goes).
     if (update.stateAction !== null && this.room.state.idle) {
@@ -3572,7 +3606,7 @@ export class Room extends DurableObject<Env> {
     if (this.joined(leaving).some((a) => keyOf(a) === key)) return null;
     // What only lives with a connection (voice, a stream, a table, an ad break) is not held; the address hash never
     // goes to storage.
-    const { voice: _v, live: _l, watching: _w, table: _t, ad: _a, ip, ...rest } = attachment;
+    const { voice: _v, live: _l, watching: _w, table: _t, ad: _a, slow: _s, ip, ...rest } = attachment;
     const held = kind === 'away' && (key === this.hostKey || this.awaySeatFree(leaving, ip)) ? 'away' : 'reload';
     const member: Joined = { ...rest, name: attachment.name };
     if (held === 'away') {
@@ -3788,6 +3822,7 @@ export class Room extends DurableObject<Env> {
     const held = seat && attachment ? await this.holdSeat(leaving, attachment, seat) : null;
     if (attachment) {
       for (const limiter of [this.commandLimit, this.chatLimit, this.chatOlderLimit, this.chatDeleteLimit, this.rtcLimit, this.signalLimit, this.tvLimit, this.awayLimit]) limiter.forget(attachment.id);
+      this.slowAt.delete(attachment.id);
       // Kişi başı tutulanlar: aynı tarayıcının başka bağlantısı kalmadıysa unutulur.
       const key = keyOf(attachment);
       if (!this.joined(leaving).some((other) => keyOf(other) === key)) {

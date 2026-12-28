@@ -76,7 +76,7 @@ export function stateWords(member: Member, { waiting, hostId, blocked }: Pick<Ro
   if (member.id === hostId || (member.away && member.owner)) all.push('people.host');
   if (member.away) all.push('people.away');
   else if (member.ad) all.push('people.ad');
-  else if (waiting.includes(member.id)) all.push('people.waiting');
+  else if (member.slow || waiting.includes(member.id)) all.push('people.waiting');
   return all.map((key) => t(key)).join(', ');
 }
 
