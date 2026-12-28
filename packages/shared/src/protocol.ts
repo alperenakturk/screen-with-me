@@ -309,7 +309,22 @@ export interface PlaybackState {
    * back sees "▶ Continue" in the frame. Gone with the next play / pause / seek / item.
    */
   idle?: true;
+  /** Card APP16: why the paused room stands still. Gone with the next play or item. */
+  hold?: Hold;
 }
+
+/** Card APP16: the reasons somebody can give for a pause ("one minute"). */
+export const HOLD_WHYS = ['tea', 'door', 'minute'] as const;
+export type HoldWhy = (typeof HOLD_WHYS)[number];
+/** `friend` is the room's own reason: a video waits at its start for the friend who was just invited. `by`: who asked for it. */
+export interface Hold {
+  why: HoldWhy | 'friend';
+  by: string;
+}
+/** Card APP16: how long "I have just sent an invitation" (`expect`) makes new videos wait for the friend. */
+export const EXPECT_MS = 30 * 60_000;
+/** Card APP16: the friend is in: at most this long for everybody's player to load before the video starts anyway (the last 3 s are the 3-2-1). */
+export const FRIEND_LEAD_MS = 8000;
 
 /** Bağlantının nereden geldiği: sitedeki oda sayfası mı, eklentiyle film sayfası mı. */
 export type ClientKind = 'web' | 'ext';
@@ -711,6 +726,10 @@ export type ClientMessage =
   | { t: 'prev'; from: string }
   | { t: 'play'; position: number; at: number }
   | { t: 'pause'; position: number; at: number }
+  /** Card APP16: pause and say why; `go`: on from here with 3-2-1; `expect`: I have just sent an invitation (see `EXPECT_MS`). */
+  | { t: 'hold'; why: HoldWhy }
+  | { t: 'go' }
+  | { t: 'expect' }
   | { t: 'seek'; position: number; at: number }
   | { t: 'rate'; rate: number; position: number; at: number }
   | { t: 'react'; emoji: Reaction; sticker?: undefined }
@@ -1443,6 +1462,13 @@ export function parseClientMessage(raw: string): ClientMessage | null {
     case 'seek':
       if (!isPosition(m.position) || !isTimestamp(m.at)) return null;
       return { t: m.t, position: m.position, at: m.at };
+    case 'hold': {
+      const why = HOLD_WHYS.find((w) => w === m.why);
+      return why ? { t: 'hold', why } : null;
+    }
+    case 'go':
+    case 'expect':
+      return { t: m.t };
     case 'rate':
       if (!isValidRate(m.rate) || !isPosition(m.position) || !isTimestamp(m.at)) return null;
       return { t: 'rate', rate: m.rate, position: m.position, at: m.at };

@@ -251,3 +251,33 @@ describe('song lists (card MUS3)', () => {
     expect(replaceItem(room, { ...found, id: 'gone' })).toBeNull();
   });
 });
+
+describe('a pause with a reason (card APP16)', () => {
+  const playing = { ...roomWith('a', ['b']) };
+  const held = applyRoomAction({ ...playing, state: { ...playing.state, paused: false, position: 40, updatedAt: now - 2000 } }, { t: 'hold', why: 'tea', by: 'Sam' }, now);
+
+  it('stands where the video is, says why and who', () => {
+    expect(held.stateAction).toBe('pause');
+    expect(held.data.state).toMatchObject({ paused: true, position: 42, updatedAt: now, hold: { why: 'tea', by: 'Sam' } });
+  });
+
+  it('a video already paused gets the reason too; without a video nothing happens', () => {
+    const paused = { ...playing, state: { ...playing.state, paused: true, position: 7 } };
+    expect(applyRoomAction(paused, { t: 'hold', why: 'door', by: 'Alex' }, now).data.state).toMatchObject({ paused: true, position: 7, hold: { why: 'door', by: 'Alex' } });
+    expect(applyRoomAction(initialRoom(now), { t: 'hold', why: 'door', by: 'Alex' }, now).stateAction).toBeNull();
+  });
+
+  it('"go" plays on from the same second, a little later for everybody', () => {
+    const gone = applyRoomAction(held.data, { t: 'go', lead: 3000 }, now + 60_000);
+    expect(gone.stateAction).toBe('play');
+    expect(gone.data.state).toMatchObject({ paused: false, position: 42, updatedAt: now + 63_000 });
+    expect(gone.data.state.hold).toBeUndefined();
+    expect(applyRoomAction(gone.data, { t: 'go', lead: 3000 }, now + 60_100).stateAction).toBeNull();
+  });
+
+  it('play and a new video end it, moving about in the video does not', () => {
+    expect(applyRoomAction(held.data, { t: 'play', position: 42, at: now }, now).data.state.hold).toBeUndefined();
+    expect(applyRoomAction(held.data, { t: 'next', from: 'a' }, now).data.state.hold).toBeUndefined();
+    expect(applyRoomAction(held.data, { t: 'seek', position: 10, at: now }, now).data.state.hold).toEqual({ why: 'tea', by: 'Sam' });
+  });
+});

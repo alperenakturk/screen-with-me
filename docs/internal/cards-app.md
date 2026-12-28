@@ -91,6 +91,13 @@ connected; what the owner reports from the phone goes first.
   joins; "Start now" is always there. (2) "One minute": a pause with a reason (tea, door), "I'm back" counts 3-2-1.
 - Done when: two phones and a browser start within 0.3 s of each other; somebody who never comes blocks nobody; the site shows the countdown too.
 - Open: is waiting a switch of the room or a choice per video? Tried first as "while I am alone in the room and have just sent an invitation".
+- Decided while building (28 Dec 2026): the server already counts 3-2-1 for a video that starts with two people (`countdown` in `room.ts`: `updatedAt` lies ahead); the app never showed it.
+  - `PlaybackState.hold?: { why: 'friend' | 'tea' | 'door' | 'minute'; by: string }` on a paused state (like `idle`); any play, load or new item drops it.
+  - `{ t: 'expect' }`: I have just sent an invitation. The room keeps only the time (30 min, gone when somebody joins or on "Start now"); while it lasts and I am alone, a video that starts from its beginning stands
+    paused with `hold: friend`. The room's preview says so to whoever opens the link.
+  - A second person joins: the room plays with `updatedAt` up to 8 s ahead (loading), and as soon as everybody's player is `primed` 3 s ahead. Numbers are shown only for the last 3 s. Whoever never loads blocks nobody.
+  - `{ t: 'hold', why }` pauses with a reason, `{ t: 'go' }` starts from the same second with 3-2-1 (alone, or with the countdown switched off: at once). Both need the right to steer the room.
+  - App: the number stands under the video, never on it, with a light tap of the phone; after my own pause the line under the video offers tea / door / one minute, then "I'm back". Site: the same line and the numbers.
 
 ### APP17. Both say yes (🔨 Developer; server, app; needs APP16)
 - What: the same cards on everybody's phone, yes or no in secret; the first card all say yes to starts with 3-2-1 (`two-yes`). A page of "Add", no new button.

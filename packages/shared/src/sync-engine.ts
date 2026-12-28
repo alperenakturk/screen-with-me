@@ -236,6 +236,8 @@ export class SyncEngine {
   private labStallUntil = 0;
   /** Card VS1: this player has shown a moving frame; when it was first told to play; `onStuck` already called. */
   private started = false;
+  /** The item the attached player was asked to load ahead for (`prime`). */
+  private primedItem: string | null = null;
   /** Card VS2: forward steps (seconds) since attach, while playing (see `CREPT_STARTED_S`). */
   private crept = 0;
   private firstPlayAt: number | null = null;
@@ -272,14 +274,20 @@ export class SyncEngine {
     // room, so the lead-in ends as soon as everyone is primed instead of waiting out its cap.
     // Card VS1: a player that can load ahead (YouTube) does so first, so the hold is spent loading, and says "primed"
     // once it can start at once.
+    this.primedItem = null;
+    if (this.holdLeft() > 0) this.prime(player);
+  }
+
+  /** Loads the held item ahead (if the player can) and tells the room, once per attached player and item. */
+  private prime(player: PlayerAdapter): void {
     const item = this.state?.item;
-    if (item && this.holdLeft() > 0) {
-      const primed = () => {
-        if (this.player === player && this.state?.item?.id === item.id) this.options.send({ t: 'ready', ready: this.readyReported, primed: item.id });
-      };
-      if (player.prime) void player.prime().then(primed);
-      else primed();
-    }
+    if (!item || this.primedItem === item.id) return;
+    this.primedItem = item.id;
+    const primed = () => {
+      if (this.player === player && this.state?.item?.id === item.id) this.options.send({ t: 'ready', ready: this.readyReported, primed: item.id });
+    };
+    if (player.prime) void player.prime().then(primed);
+    else primed();
   }
 
   /** Card VS1: has the attached player shown a moving frame yet? */
@@ -372,12 +380,15 @@ export class SyncEngine {
     // SYNC4: the room plays by now, or shows another video: nothing is left of my press.
     if (this.press?.play && (!state.paused || state.item?.id !== this.state?.item?.id)) this.press = null;
     const rateChanged = this.state !== null && this.state.rate !== state.rate;
+    const stoodStill = this.state?.paused === true && this.state.item?.id === state.item?.id;
     this.state = state;
     if (rateChanged) this.nudgeRate = null;
     if (this.holdTimer !== null) clearTimeout(this.holdTimer);
     this.holdTimer = null;
     const hold = this.holdLeft();
     if (hold > 0) this.holdTimer = setTimeout(() => this.enforce(ACTION_SEEK_SECONDS), hold + 10);
+    // Card APP16: the room stood still (waiting for a friend) with my player in place; now it is about to start.
+    if (hold > 0 && stoodStill && player !== null && !this.started) this.prime(player);
     this.enforce(ACTION_SEEK_SECONDS);
   }
 
