@@ -189,6 +189,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
     say(sayGame(`news.${news.what}`));
   }, [news, say]);
   const people = useMemo(() => everyone(members, me), [members, me]);
+  const hands = useHands(session, state, people, handsOn && here, say);
   const show = useCallback((name: SheetName, about?: Member, still = false) => { Keyboard.dismiss(); setHeld(null); setChoosing(false); setStart(undefined); setWho(about); setStill(still); setOpen(name); }, []);
   const hold = useCallback((line: Extract<ChatLine, { kind: 'said' }>) => { Keyboard.dismiss(); setChoosing(false); setHeld(line.id); }, []);
   const reactTo = useCallback((id: string, emoji: Reaction) => { session.send({ t: 'chat-react', id, emoji }); }, [session]);
@@ -298,7 +299,6 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   /** The lights of the house are on. */
   const rests = houseLit(state, lost, count) && !short;
   const lit = alone ? me : notice?.kind === 'paused' || notice?.kind === 'film' || notice?.kind === 'friend' || notice?.kind === 'count' ? null : inList(people, members, acted);
-  const hands = useHands(session, state, people, handsOn && here, say);
   const reactions = new Map([...reacted.values()].map((r) => [inList(people, members, r.by) ?? r.by, r]));
   const input: LayoutInput = {
     width, height, insets, keyboard, textScale: fontScale, people: people.length, voice: 0,

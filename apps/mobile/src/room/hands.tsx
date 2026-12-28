@@ -82,8 +82,8 @@ export function useHands(session: RoomSession, state: RoomState, people: readonl
 /** A face as the light sees it: its middle and how wide it is. */
 export interface Spot { x: number; y: number; size: number }
 
-/** So far my half and theirs reach; together they meet. */
-const HALF = 0.5;
+/** So far my light and theirs reach: a little over each other when both hold. */
+const HALF = 0.72;
 const ALONE = 0.4;
 
 function Ring({ spot, on, beat }: { spot: Spot; on: boolean; beat: SharedValue<number> }) {
@@ -110,15 +110,17 @@ export function HandLight({ me, them, hands: { held, beat } }: { me: Spot; them:
   const far = Math.hypot(dx, dy);
   // It starts at the edge of each face, never on it.
   const long = Math.max(0, far - (me.size + them.size) / 2 - 4);
-  const high = Math.max(8, Math.round(Math.min(me.size, them.size) * 0.16));
+  const high = Math.max(12, Math.round(Math.min(me.size, them.size) * 0.2));
   const whole = useAnimatedStyle(() => ({ transform: [{ rotate: `${Math.atan2(dy, dx)}rad` }, { scaleY: still ? 1 : 1 + 0.6 * beat.value }] }));
-  const left = useAnimatedStyle(() => ({ transform: [{ scaleX: from.value }] }));
-  const right = useAnimatedStyle(() => ({ transform: [{ scaleX: to.value }] }));
+  const left = useAnimatedStyle(() => ({ transform: [{ translateX: -long * (1 - from.value) }] }));
+  const right = useAnimatedStyle(() => ({ transform: [{ translateX: long * (1 - to.value) }] }));
+  const end = { borderRadius: high / 2 };
+  const core = <View style={[styles.core, { top: high * 0.3, bottom: high * 0.3, borderRadius: high / 2 }]} />;
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
-      <Animated.View style={[styles.band, { left: (me.x + them.x) / 2 - long / 2, top: (me.y + them.y) / 2 - high / 2, width: long, height: high, borderRadius: high / 2 }, whole]}>
-        <Animated.View style={[styles.half, styles.mine, left]} />
-        <Animated.View style={[styles.half, styles.theirs, right]} />
+      <Animated.View style={[styles.band, { left: (me.x + them.x) / 2 - long / 2, top: (me.y + them.y) / 2 - high / 2, width: long, height: high }, whole]}>
+        <Animated.View style={[styles.half, end, left]}>{core}</Animated.View>
+        <Animated.View style={[styles.half, end, right]}>{core}</Animated.View>
       </Animated.View>
       <Ring spot={them} on={mine} beat={beat} />
       <Ring spot={me} on={theirs} beat={beat} />
@@ -129,7 +131,7 @@ export function HandLight({ me, them, hands: { held, beat } }: { me: Spot; them:
 const styles = StyleSheet.create({
   band: { position: 'absolute', overflow: 'hidden' },
   half: { ...StyleSheet.absoluteFill, backgroundColor: color.gold },
-  mine: { transformOrigin: 'left' },
-  theirs: { transformOrigin: 'right' },
+  /** Brighter in the middle, as a light is. */
+  core: { position: 'absolute', left: 6, right: 6, backgroundColor: color.cream },
   ring: { position: 'absolute', borderColor: color.gold },
 });

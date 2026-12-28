@@ -4747,6 +4747,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   relayed and in the welcome, bad pose refused, one more after the shot and its 20 s gap); harness
   `scripts/harness/recap/photo.cjs` (CI `site-more`: three browsers, two fake cameras, one avatar and "Not me"). Privacy:
   `privacy.html` "Voice, camera and streams" + the device list, both languages.
+- **Hold a hand (card APP20, 28 Dec 2026; the phone app only so far):** `{t:'touch', on}` is passed on to the other one (`{t:'touch',
+  by, on}`, `by` = a member id) only while exactly two people are in the room, away seats counted (`touchLimit`: 10 at once, then 2 a
+  second). Nothing is kept, no echo, no stats. E2E `touch.mjs`. How the app uses it: `mobile.md` "Hold a hand".
 - **Pick together (card APP17, 28 Dec 2026; `packages/shared/src/both.ts`, the phone app only so far):** the same cards for
   everybody, yes or no in secret, the first card that all of them want starts. `{t:'both', op:'open', cards}` (2 to 20
   YouTube videos, `cleanBothCards`; paced like queue changes; in a host-only room the host alone), `join` / `leave` /
