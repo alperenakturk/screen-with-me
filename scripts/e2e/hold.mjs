@@ -173,8 +173,9 @@ const gone = async () => {
   const me = alex.welcome.members.find((m) => m.id === alex.welcome.you);
   ok(held.state.hold.pk !== undefined && held.state.hold.pk === me.pk, 'The reason carries the person, not only a name (two people can have the same)');
   alex.ws.close();
-  await sleep(400);
-  const info = await (await fetch(`${http}/api/rooms/${room}/info`)).json();
+  let info;
+  do info = await (await fetch(`${http}/api/rooms/${room}/info`)).json();
+  while (info.online > 0);
   ok(info.waits === undefined, 'Nobody is there any more: the preview does not promise that the video starts');
 };
 
