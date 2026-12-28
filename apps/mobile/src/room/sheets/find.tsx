@@ -17,6 +17,7 @@ import { Words } from '../../ui/words.tsx';
 import { everyone } from '../people.ts';
 import { linkPicture, thumbnail } from '../pictures.ts';
 import { Topics } from '../shorts/topics.tsx';
+import { tagFlow } from '../tags.ts';
 import { cameWords, mayOf, timeWords } from '../words.ts';
 import { AddTabs } from './add-tabs.tsx';
 import type { SheetPart } from './types.ts';
@@ -131,6 +132,10 @@ export function Find({ session, state, place, whole, floating, safe, start, stil
   };
 
   const topics = may.feed && !isOff('shorts');
+  const begun = () => { onSay(cameWords(short ? 'shorts' : 'videos', state.queue)); onClose(); };
+  /** Shorts were searched for: more of them can come by themselves. The site has the first page already. */
+  const keep = topics && results !== null && results.short && !results.all && results.items.length > 0 ? results.words : null;
+  const keepComing = (words: string) => { const { label, source } = tagFlow(words); if (session.feed.start(label, source, 'shorts')) begun(); else onSay(t('no.other')); };
   const all = results?.all && !choice ? results.items : null;
   const room = (how: 'load' | 'enqueue') => (all ? fits(state.queue.length, all.length, how) : 0);
   const sendAll = (how: 'load' | 'enqueue') => {
@@ -260,15 +265,16 @@ export function Find({ session, state, place, whole, floating, safe, start, stil
             {topics && (
               <Topics
                 session={session} kind={short ? 'shorts' : 'videos'} feed={state.feed} width={wide} look={whole ? 'raise' : 'night'}
-                onStart={() => { onSay(cameWords(short ? 'shorts' : 'videos', state.queue)); onClose(); }} onFail={() => onSay(t('no.other'))} onMore={() => onOpen('flow')}
+                onStart={begun} onFail={() => onSay(t('no.other'))} onMore={() => onOpen('flow')}
               />
             )}
           </View>
         )}
-        ListHeaderComponent={low || why || linked || results?.all?.skipped ? (
+        ListHeaderComponent={low || why || linked || keep !== null || results?.all?.skipped ? (
           <View onLayout={({ nativeEvent: { layout } }) => { head.current = layout.height; }} style={styles.head}>
             {low && <View style={styles.tabs}>{tabs}</View>}
             {low && top}
+            {keep !== null && !why && <Button small look={whole ? 'raise' : 'night'} icon="again" label={t('find.keep')} say={t('find.keep.say', { words: keep })} onPress={() => keepComing(keep)} style={styles.keep} />}
             {why
               ? <Words tone="soft" live>{t(why)}</Words>
               : results?.all?.skipped ? <Words kind="small" tone="soft" live>{t(results.all.skipped === 1 ? 'find.skipped.one' : 'find.skipped', { n: results.all.skipped })}</Words> : linked && <Image source={{ uri: thumbnail(choice.id) }} style={[styles.picture, styles.linked, linkPicture(wide, low || space === null ? null : space - 28)]} fadeDuration={0} />}
@@ -332,6 +338,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   wrap: { flexWrap: 'wrap' },
   head: { paddingBottom: 12 },
+  keep: { alignSelf: 'flex-start' },
   /** They bring their own way to the edges. */
   tabs: { marginHorizontal: -22 },
   paste: { marginLeft: 'auto', paddingRight: 4 },

@@ -231,17 +231,19 @@ export function Faces({ layout, people, me, lit: acted, waiting, reactions, seat
   }
   const mySpot = me === null ? undefined : spots.get(me);
   const theirs = hands.other === null ? undefined : spots.get(hands.other);
+  /** In a small seat the finger may rest on all of its width. */
+  const reach = theirs && (seated ? Math.max(theirs.size, Math.min(seatW, 56)) : theirs.size);
   return (
     <>
       <Pressable accessibilityRole="button" accessibilityLabel={t(people.length === 1 ? 'room.people.one' : 'room.people', { n: people.length })} onPress={onPress} style={StyleSheet.absoluteFill}>{content}</Pressable>
       {empty}
       {mySpot && theirs && <HandLight me={mySpot} them={theirs} hands={hands} />}
-      {theirs && (
+      {theirs && reach && (
         <Pressable
           accessibilityRole="button" accessibilityLabel={t('hand.hold', { name: people.find((m) => m.id === hands.other)?.name ?? '' })}
           accessibilityActions={[{ name: 'longpress' }]} onAccessibilityAction={() => { hands.hold(true); setTimeout(() => hands.hold(false), ASKED_MS); }}
           delayLongPress={HOLD_MS} pressRetentionOffset={160} onPress={onPress} onLongPress={() => hands.hold(true)} onPressOut={() => hands.hold(false)}
-          style={{ position: 'absolute', left: theirs.x - theirs.size / 2, top: theirs.y - theirs.size / 2, width: theirs.size, height: theirs.size }}
+          style={{ position: 'absolute', left: theirs.x - reach / 2, top: theirs.y - reach / 2, width: reach, height: reach }}
         />
       )}
     </>

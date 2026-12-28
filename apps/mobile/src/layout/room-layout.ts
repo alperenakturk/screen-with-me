@@ -83,6 +83,8 @@ export const LINE = 24;
 export const BIG_FACES_MAX = 3;
 /** A cinema seat around a face, in face widths: how wide it is, how high with a name on its cushion, how high without. */
 export const SEAT = { w: 1.5, h: 1.58, low: 1.3 } as const;
+/** Smaller, and nobody knows a face in its seat any more. */
+const SEAT_FACE_MIN = 38;
 /** The button that closes all messages, with its words. */
 const CLOSE = 148;
 /** Between two buttons of the dock. */
@@ -388,16 +390,20 @@ function phoneRoom(f: Frame): Placed {
   }
   const size = { faceSize: f.bigText ? 52 : 46 };
   const lowest = composer.y - 8;
-  // Smaller seats without names, as many as stand beside each other; from one person more on, faces over each other.
-  const seats = f.bigText ? 0 : Math.floor(wide / (size.faceSize * SEAT.w));
+  // Smaller seats without names, as many as stand beside each other. For one person more than that they move together; from
+  // there on the faces stand without seats.
+  const beside = f.bigText ? 0 : Math.floor(wide / (size.faceSize * SEAT.w));
+  const closer = Math.floor(wide / (f.people * SEAT.w));
+  const seats = beside > 0 && f.people === beside + 1 && closer >= SEAT_FACE_MIN ? f.people : beside;
   if (f.people <= seats) {
-    const high = Math.round(size.faceSize * SEAT.low) + 4;
+    const seated = { faceSize: seats > beside ? closer : size.faceSize };
+    const high = Math.round(seated.faceSize * SEAT.low) + 4;
     const faceArea = line ? rect(16, at, wide, high) : rect(16, below, wide, 13 + high);
     const dock = dockAt(bottom(faceArea) + 10);
     const from = bottom(dock) + 16;
     const alone = aloneFor(from);
     const chat = f.alone ? null : chatFor(from);
-    if (alone || (chat && chat.h >= 96)) return { ...base, ...size, faces: 'small', seats, notice, faceArea, dock, alone, chat };
+    if (alone || (chat && chat.h >= 96)) return { ...base, ...seated, faces: 'small', seats, notice, faceArea, dock, alone, chat };
   }
   const dock = dockAt(at + row + 10);
   const from = bottom(dock) + 16;

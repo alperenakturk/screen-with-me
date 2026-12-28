@@ -10,7 +10,7 @@ import { Field } from '../../ui/field.tsx';
 import { Sheet } from '../../ui/sheet.tsx';
 import { Words } from '../../ui/words.tsx';
 import { flowOf, hasLand, hasOrder, runs, wishOf, type Wish } from '../flow.ts';
-import { Tiles } from '../shorts/topics.tsx';
+import { Tags, Tiles } from '../shorts/topics.tsx';
 import { cameWords, mayOf } from '../words.ts';
 import { Running } from './running.tsx';
 import type { SheetPart } from './types.ts';
@@ -72,6 +72,7 @@ export function Flow({ session, state, place, whole, floating, safe, onClose, on
               returnKeyType="done"
               maxLength={300}
             />
+            {wish.kind === 'shorts' && <Tags now={wish.near ? null : wish.own.trim()} look={look} onPick={(tag) => put({ near: null, own: tag === wish.own.trim() && !wish.near ? '' : tag })} />}
             {playing !== null && (
               <View style={styles.group}>
                 <Words kind="small" tone="soft">{t('flow.near')}</Words>

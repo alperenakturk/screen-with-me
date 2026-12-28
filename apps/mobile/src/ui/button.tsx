@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 import { Icon, type IconName } from './icon.tsx';
 import { color } from './theme.ts';
 import { Words } from './words.tsx';
@@ -40,7 +40,7 @@ export function Button({ label, look = 'gold', icon, onPress, disabled, busy, sm
   );
 }
 
-export interface RoundProps {
+export interface RoundProps extends Pick<PressableProps, 'accessibilityActions' | 'onAccessibilityAction'> {
   icon: IconName;
   label: string;
   onPress(): void;
@@ -54,9 +54,10 @@ export interface RoundProps {
 }
 
 /** A round button with a drawing only; `label` is what a screen reader says. */
-export function Round({ icon, label, onPress, look = 'raise', size = 48, disabled, words, quiet }: RoundProps) {
+export function Round({ icon, label, onPress, look = 'raise', size = 48, disabled, words, quiet, ...actions }: RoundProps) {
   return (
     <Pressable
+      {...actions}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: disabled === true }}

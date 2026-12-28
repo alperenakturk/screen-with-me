@@ -1,7 +1,7 @@
 import type { Member } from '@swm/shared/protocol';
 import type { RoomState } from '../core/room-store.ts';
 import { describe, expect, it } from 'vitest';
-import { cameWords, lineWords, mayOf, mayRemove, noticeWords, noWords, pickedWords, rowWords, stateWords, timeWords } from './words.ts';
+import { cameWords, lineWords, mayOf, mayRemove, noticeWords, noWords, rowWords, stateWords, timeWords } from './words.ts';
 
 const sam: Member = { id: 'sam', name: 'Sam' };
 
@@ -25,11 +25,6 @@ describe('the words of a room', () => {
       'New Shorts are coming into the queue', 'New Shorts are coming into the queue', 'New videos are coming into the queue', 'New Shorts are coming into the queue',
     ]);
     expect([cameWords('shorts', queue(3)), cameWords('videos', queue(2))]).toEqual(Array(2).fill('New ones come by themselves when the queue runs low'));
-  });
-
-  it('says who picked the video over its title', () => {
-    const line = { who: sam };
-    expect([pickedWords(line, 'me'), pickedWords(line, sam.id), pickedWords({ ...line, who: null }, 'me')]).toEqual(['Sam picked this', 'You picked this', 'Next from the queue']);
   });
 
   it('says that a phone was never here, not who it is', () => {

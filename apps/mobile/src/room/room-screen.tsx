@@ -345,7 +345,9 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
 
   // Whoever writes sees the list; so does a place too low for large words, and every place but a phone's room.
   const roomy = tray ? places.chat : chatAt;
-  const titled = layout.kind === 'phone' && input.view === 'room' && !reading && !game && !apart && (keyboard === 0 || open !== null) && roomy !== null && titlesFit(roomy.h, fontScale);
+  /** The upright room: only what people wrote. Everything else is in all messages. */
+  const plain = layout.kind === 'phone' && input.view === 'room' && !reading && !game;
+  const titled = plain && !apart && (keyboard === 0 || open !== null) && roomy !== null && titlesFit(roomy.h, fontScale);
 
   const reader = to && presentOf(members, to);
   const secret = to && { id: reader?.id ?? to.id, name: (reader ?? to).name, gone: reader === null };
@@ -391,7 +393,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   /** Whoever the notice is about, for the face beside the video. */
   const about = !notice ? null : notice.kind === 'door' ? { id: notice.id, name: notice.name } : 'by' in notice && notice.by ? members.find((m) => m.id === notice.by?.id) ?? notice.by : null;
   const chatIn = ({ w, h }: Rect, ground: string | null, low = false) => (
-    <Chat {...touches} {...(may.steer && !lost ? { onJump: session.jump } : {})} state={state} dim={lost} width={w} height={h} low={low} scale={fontScale} ground={ground} onOlder={(number) => session.send({ t: 'chat-older', page: number })} />
+    <Chat {...touches} {...(may.steer && !lost ? { onJump: session.jump } : {})} state={state} dim={lost} width={w} height={h} low={low} plain={plain} scale={fontScale} ground={ground} onOlder={(number) => session.send({ t: 'chat-older', page: number })} />
   );
   const fieldIn = ({ w, h }: Rect, look: 'raise' | 'night') => (
     <Composer
@@ -476,7 +478,8 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
           lit={lit}
           big={fontScale >= 1.3}
           hint={hint && may.steer && state.queue.length > 0}
-          next={may.steer && state.queue.length > 0 ? 'next' : mayAdd ? 'add' : null}
+          steer={may.steer}
+          add={mayAdd}
           turning={turning}
           onTurn={turn}
           onAdd={add}

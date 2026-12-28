@@ -85,10 +85,13 @@ describe('the drawn screens (mobile-app/screens.html)', () => {
     }
   });
 
-  it('four or five people have smaller seats, from six on their faces stand over each other', () => {
+  it('four to six people have smaller seats, from seven on their faces stand beside each other', () => {
     const at = (people: number, over: Partial<LayoutInput> = {}) => roomLayout(drawn({ people, voice: 0, ...over }));
-    expect([3, 4, 5, 6].map((n) => [at(n).faces, at(n).seats])).toEqual([['big', 3], ['small', 5], ['small', 5], ['small', 0]]);
-    for (const l of [at(4), at(5), at(2, { width: 375, height: 667, insets: { ...NONE, top: 20 } }), at(4, { width: 360, height: 740 })]) {
+    expect([3, 4, 5, 6, 7].map((n) => [at(n).faces, at(n).seats])).toEqual([['big', 3], ['small', 5], ['small', 5], ['small', 6], ['small', 0]]);
+    // A sixth seat makes all of them a little smaller, never so small that nobody is known any more.
+    expect(at(6).faceSize).toBeGreaterThanOrEqual(38);
+    expect(at(6, { width: 360, height: 780 }).seats).toBe(0);
+    for (const l of [at(4), at(5), at(6), at(6, { width: 412, height: 915 }), at(2, { width: 375, height: 667, insets: { ...NONE, top: 20 } }), at(4, { width: 360, height: 740 })]) {
       expect(l.seats * l.faceSize * SEAT.w).toBeLessThanOrEqual(l.faceArea!.w);
       expect(l.faceSize * SEAT.low).toBeLessThanOrEqual(l.faceArea!.h);
       expect(l.chat!.h).toBeGreaterThanOrEqual(96);
@@ -367,7 +370,7 @@ describe('every window', () => {
                   const usable = height - (keyboard || insets.bottom) - insets.top;
                   seen++;
                   if (l.video.w < 200 || l.video.h < 200) say('video too small');
-                  if (l.button < 48 || l.faceSize < 44 || (l.tools && (l.tools.w < l.button || l.tools.h < l.button))) say('too small to touch');
+                  if (l.button < 48 || (l.faces !== 'none' && l.faceSize * (l.seats ? SEAT.w : 1) < 44) || (l.tools && (l.tools.w < l.button || l.tools.h < l.button))) say('too small to touch');
                   // With microphone and camera five buttons share the row; in a low window only as many as fit.
                   if (l.dock && l.dock.h > l.dock.w ? l.dock.w < l.button || l.dock.h < 3 * l.button : l.dock && (l.dock.h < l.button || (l.dock.h > l.button ? (l.dock.w - (2 + look.voice) * DOCK_GAP) / (3 + look.voice) < 39 : l.dock.w < 2 * l.button))) say('a button of the dock too small to touch');
                   for (const [name, r] of [...all, ...(l.sheet ? [['sheet', l.sheet] as [string, Rect]] : [])]) {

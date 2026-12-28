@@ -1,6 +1,6 @@
 import type { Member } from '@swm/shared/protocol';
 import { useEffect, useRef } from 'react';
-import { Pressable, StyleSheet, View, type GestureResponderEvent } from 'react-native';
+import { Pressable, StyleSheet, View, type AccessibilityActionEvent, type GestureResponderEvent } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useSharedValue, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -41,8 +41,10 @@ export interface StripProps {
   big: boolean;
   /** This phone has not swiped yet. */
   hint: boolean;
-  /** `add`: nothing waits. */
-  next: 'next' | 'add' | null;
+  /** May I move the room on? A swipe does it; a screen reader has it among the actions. */
+  steer: boolean;
+  /** May I add something? */
+  add: boolean;
   turning: Turning;
   /** `true`: the page turns now. */
   onTurn(way: Way): boolean;
@@ -50,8 +52,8 @@ export interface StripProps {
   onChat(): void;
 }
 
-/** Under a Short that fills the window: who is here, what goes on, "Next". A swipe that begins here moves the Shorts. */
-export function Strip({ area, strip, page, at, pill, people, me, lit, big, hint, next, turning, onTurn, onAdd, onChat }: StripProps) {
+/** Under a Short that fills the window: who is here, what goes on, "Add". A swipe that begins here moves the Shorts. */
+export function Strip({ area, strip, page, at, pill, people, me, lit, big, hint, steer, add, turning, onTurn, onAdd, onChat }: StripProps) {
   const { pull, still } = turning;
   const most = page * PULL_MAX;
   const turn = (way: Way) => { if (!onTurn(way)) pull.value = withTiming(0, SLIDE); };
@@ -80,6 +82,10 @@ export function Strip({ area, strip, page, at, pill, people, me, lit, big, hint,
     },
   };
   const words = `${pill.title}. ${pill.line}`;
+  const acts = {
+    accessibilityActions: steer ? [{ name: 'next', label: t('video.next') }, { name: 'prev', label: t('video.prev') }] : [],
+    onAccessibilityAction: ({ nativeEvent: { actionName } }: AccessibilityActionEvent) => { if (actionName === 'next' || actionName === 'prev') turn(actionName); },
+  };
   const { shown } = lineUp(people, me, lit, big ? 2 : strip.w >= 340 ? 3 : strip.w >= 310 ? 2 : 1);
   const inLight = shown.findIndex((m) => m.id === lit);
   /** The middle of a small face in the pill. */
@@ -93,12 +99,12 @@ export function Strip({ area, strip, page, at, pill, people, me, lit, big, hint,
     who = (
       <>
         <View style={styles.faces}>{shown.map((m, i) => <Face key={m.id} avatar={m.avatar} name={m.name} size={48} lit={i === inLight} />)}</View>
-        <Round icon="chat" size={56} look={pill.urgent ? 'gold' : 'raise'} label={`${words}. ${t('shorts.chat')}`} onPress={onChat} />
+        <Round icon="chat" size={56} look={pill.urgent ? 'gold' : 'raise'} label={`${words}. ${t('shorts.chat')}`} onPress={onChat} {...acts} />
       </>
     );
   } else if (hint && !pill.urgent) {
     who = (
-      <Pressable accessibilityRole="button" accessibilityLabel={`${t('shorts.hint')}. ${words}`} accessibilityHint={t('shorts.chat')} {...press} style={[styles.pill, styles.hint]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${t('shorts.hint')}. ${words}`} accessibilityHint={t('shorts.chat')} {...acts} {...press} style={[styles.pill, styles.hint]}>
         <Icon name="swipe" size={34} tint={color.gold} />
         <Words kind="smallStrong" lines={2} max={1.2} style={styles.fill}>{t('shorts.hint')}</Words>
       </Pressable>
@@ -109,6 +115,7 @@ export function Strip({ area, strip, page, at, pill, people, me, lit, big, hint,
         accessibilityRole="button"
         accessibilityLabel={words}
         accessibilityHint={t('shorts.chat')}
+        {...acts}
         {...press}
         style={({ pressed }) => [styles.pill, { borderRadius: half }, styles.raised, pill.urgent && styles.urgent, pressed && styles.pressed]}
       >
@@ -128,12 +135,7 @@ export function Strip({ area, strip, page, at, pill, people, me, lit, big, hint,
         {inPill && <Light x={inLight < 0 ? null : strip.x - area.x + middle(inLight)} rest={strip.x - area.x + middle(1)} top={0} size={NEAR.size} down={deep} reach={NEAR.reach} />}
         <View style={[styles.strip, { left: strip.x - area.x, top: strip.y - area.y, width: strip.w, height: strip.h }]}>
           {who}
-          {next && (
-            <Button
-              small look="raise" icon={next === 'next' ? 'down' : 'plus'} label={t(next === 'next' ? 'video.next.short' : 'room.add')} say={t(next === 'next' ? 'video.next' : 'room.add.video')}
-              onPress={() => { if (next === 'next') onTurn('next'); else onAdd(); }} style={[styles.next, { minHeight: strip.h, borderRadius: half }]}
-            />
-          )}
+          {add && <Button small look="raise" icon="plus" label={t('room.add')} say={t('room.add.video')} onPress={onAdd} style={[styles.add, { minHeight: strip.h, borderRadius: half }]} />}
         </View>
       </View>
     </GestureDetector>
@@ -151,6 +153,6 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   // Whoever does not fit is not half there.
   faces: { flex: 1, height: 48, flexDirection: 'row', flexWrap: 'wrap', columnGap: 10, overflow: 'hidden' },
-  next: { paddingLeft: 12, paddingRight: 16, gap: 4 },
+  add: { paddingLeft: 12, paddingRight: 16, gap: 4 },
   pressed: { opacity: 0.7 },
 });

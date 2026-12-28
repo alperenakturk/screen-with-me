@@ -10,6 +10,9 @@ export function begins(line: ChatLine, before: ChatLine | undefined): boolean {
   return personOf(line.who) !== personOf(before.who) || line.to?.id !== before.to?.id || line.at - before.at > PAUSE_MS;
 }
 
+/** The upright room has only what people wrote; who came and what was opened stand in all messages. */
+export const onlySaid = (lines: readonly ChatLine[]): ChatLine[] => lines.filter((line) => line.kind === 'said');
+
 /** What others wrote after the line `seen` (`null`: the chat was empty when I last looked). */
 export function unreadBy(me: string | null, lines: readonly ChatLine[], seen: string | null): Extract<ChatLine, { kind: 'said' }>[] {
   return lines.slice(lines.findIndex((line) => line.id === seen) + 1).filter((line) => line.kind === 'said' && !line.deleted && line.who.id !== me) as Extract<ChatLine, { kind: 'said' }>[];
