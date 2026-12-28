@@ -7,7 +7,7 @@ const LINE = '-'.repeat(114);
 /** In the app's Android part, not in the bundle. The names come from the finished file (META-INF/*.version, lib/*.so). */
 const ANDROID = `Android libraries under the Apache License, Version 2.0 (its text is below):
 
-- AndroidX (activity, annotation, appcompat, autofill, biometric, cardview, coordinatorlayout, core, customview,
+- AndroidX (activity, annotation, appcompat, autofill, biometric, browser, cardview, coordinatorlayout, core, customview,
   documentfile, drawerlayout, dynamicanimation, emoji2, fragment, graphics, lifecycle, loader, profileinstaller,
   recyclerview, savedstate, startup, swiperefreshlayout, tracing, transition, vectordrawable, viewpager, webkit, window)
   and Material Components for Android, Copyright The Android Open Source Project
@@ -17,12 +17,18 @@ const ANDROID = `Android libraries under the Apache License, Version 2.0 (its te
 - zstd-kmp, Copyright Square, Inc.
 - fbjni and SoLoader, Copyright Meta Platforms, Inc. and affiliates
 - JSR-305 annotations and javax.inject
+- Abseil, Copyright The Abseil Authors, and BoringSSL, Copyright The BoringSSL Authors and The OpenSSL Project Authors (both
+  inside WebRTC)
 
 Under the MIT License, the same words as React Native's below: Hermes, Fresco, Yoga and Infer's annotations, Copyright
 Meta Platforms, Inc. and affiliates; giflib, Copyright Eric S. Raymond. SQLite is in the public domain.
 
 Under the BSD 3-Clause License: libwebp, Copyright 2010 Google Inc.; Zstandard, Copyright Meta Platforms, Inc. and
-affiliates; Bolts, Copyright Meta Platforms, Inc. and affiliates. All rights reserved.
+affiliates; Bolts, Copyright Meta Platforms, Inc. and affiliates; WebRTC, Copyright (c) 2011, The WebRTC project authors,
+built by Jitsi, and inside it Opus, Copyright 2001-2023 Xiph.Org, Skype Limited, Octasic, Jean-Marc Valin and others; libvpx,
+Copyright (c) 2010, The WebM Project authors; libyuv, Copyright 2011 The LibYuv Project Authors; libSRTP, Copyright (c)
+2001-2017 Cisco Systems, Inc. All rights reserved. The same without condition (3), the BSD 2-Clause License, for two more parts of
+WebRTC: libaom, Copyright (c) 2016, Alliance for Open Media, and dav1d, Copyright (c) 2018-2026, VideoLAN and dav1d authors.
 
 Redistribution and use in source and binary forms, with or without modification, are permitted provided that the
 following conditions are met: (1) Redistributions of source code must retain the above copyright notice, this list of

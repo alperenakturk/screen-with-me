@@ -1,9 +1,17 @@
 // What a finished Android file must and must not hold. Pure, so it is tested without one (apk-rules.test.mjs).
 
 /** Nothing else may ever appear without somebody deciding it here. */
-export const PERMISSIONS = ['android.permission.INTERNET', 'android.permission.POST_NOTIFICATIONS', 'android.permission.VIBRATE'];
+export const PERMISSIONS = [
+  'INTERNET', 'POST_NOTIFICATIONS', 'VIBRATE',
+  // Voice in the room (modules/phone, Talk.kt).
+  'ACCESS_NETWORK_STATE', 'RECORD_AUDIO', 'MODIFY_AUDIO_SETTINGS', 'FOREGROUND_SERVICE', 'FOREGROUND_SERVICE_MICROPHONE', 'FOREGROUND_SERVICE_MEDIA_PLAYBACK', 'WAKE_LOCK',
+  // Cameras in voice (src/voice/rtc.ts); only while somebody looks at the app, so never the service's kind for it.
+  'CAMERA',
+].map((name) => `android.permission.${name}`);
+/** What a library brings along and the app does not use. */
+const UNUSED = ['com.oney.WebRTCModule.MediaProjectionService'];
 /** For the hostile page: it must fail although the app itself may use them. */
-const DEV_PERMISSIONS = ['android.permission.RECORD_AUDIO', 'android.permission.MODIFY_AUDIO_SETTINGS', 'android.permission.CAMERA', 'android.permission.ACCESS_FINE_LOCATION', 'android.permission.ACCESS_COARSE_LOCATION'];
+const DEV_PERMISSIONS = ['android.permission.ACCESS_FINE_LOCATION', 'android.permission.ACCESS_COARSE_LOCATION'];
 /** What another app may start: the app itself, "Share" (modules/phone), and Android's own part that only the system's tools may call. */
 export const doors = (appId) => [`${appId}.MainActivity`, 'com.moviemigo.phone.ShareActivity', 'androidx.profileinstaller.ProfileInstallReceiver'];
 /** Stands in every page of src/dev, so its absence shows that a file has no test tools. */
@@ -26,10 +34,13 @@ export function problems({ manifest, permissions, backupRules, code, script, all
   const own = `${appId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`;
   const allowed = [...PERMISSIONS, own, ...(dev ? DEV_PERMISSIONS : [])];
   for (const p of permissions) say(!allowed.includes(p), `asks for ${p}`);
+  // The voice library ends the whole app where it may not ask which network the phone is on, and does not bring the permission along.
+  say(!permissions.includes('android.permission.ACCESS_NETWORK_STATE'), 'cannot see the network, which voice needs');
 
   for (const [, , lines] of manifest.matchAll(/E: (activity|activity-alias|service|receiver|provider) [^\n]*\n((?:\s+A: [^\n]*\n?)*)/g)) {
     const name = /:name\(0x[0-9a-f]+\)="([^"]+)"/.exec(lines)?.[1];
     say(/:exported\(0x[0-9a-f]+\)=true/.test(lines) && !doors(appId).includes(name), `other apps can open ${name}`);
+    say(UNUSED.includes(name), `still holds ${name}`);
   }
 
   say(!new RegExp(`package="${appId.replaceAll('.', '\\.')}"`).test(manifest), `is not ${appId}`);

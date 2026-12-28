@@ -12,7 +12,7 @@ import { addressIn } from './chat-parts.ts';
 import { ChatPicture } from './chat-picture.tsx';
 import { color, names } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
-import { begins, onlyEmoji } from './chat-lines.ts';
+import { begins, onlyEmoji, onlySaid } from './chat-lines.ts';
 import { isMine, tintOf } from './people.ts';
 import { Reacts, seenOf } from './reacts.tsx';
 import { peopleOf, SaidText, type People } from './said-text.tsx';
@@ -129,6 +129,8 @@ export interface ChatProps {
   height: number;
   /** There is little height for it even when nothing else is open there. */
   low?: boolean;
+  /** Without who came, what was opened and what was added. */
+  plain?: boolean;
   /** The phone's text size. */
   scale: number;
   onOlder(page: number): void;
@@ -148,8 +150,9 @@ export interface ChatProps {
 }
 
 /** The newest line stands at the lower edge; who reads older ones is not pulled away when a new one comes. */
-export function Chat({ state, dim, ground, width, height, low = false, scale, onOlder, onPerson, onChoose, chosen, onReact, onLink, onPicture, onJump }: ChatProps) {
-  const { lines, me, members, reacts, older, playback, pictures } = state;
+export function Chat({ state, dim, ground, width, height, low = false, plain = false, scale, onOlder, onPerson, onChoose, chosen, onReact, onLink, onPicture, onJump }: ChatProps) {
+  const { me, members, reacts, older, playback, pictures } = state;
+  const lines = useMemo(() => (plain ? onlySaid(state.lines) : state.lines), [plain, state.lines]);
   const people = useMemo(() => peopleOf(members, me), [members, me]);
   const playing = playback?.item?.id;
   const mine = (line: ChatLine) => line.kind === 'said' && isMine(line.who, members, me);

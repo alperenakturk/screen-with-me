@@ -17,10 +17,12 @@ export interface FaceProps {
   badge?: IconName | null;
   /** The colour behind it, as a gap where faces overlap. */
   edge?: string;
+  /** The next face lies over this one's side: the sign moves to where it is seen. */
+  covered?: 'right' | 'bottom';
 }
 
 /** A person's face. Not read out: the name stands beside it, or the group around it says who is there. */
-export function Face({ avatar, name, size, lit, dim, badge, edge }: FaceProps) {
+export function Face({ avatar, name, size, lit, dim, badge, edge, covered }: FaceProps) {
   const mark = Math.max(24, size * 0.32);
   const ring = lit ? 4 : edge ? 3 : 0;
   return (
@@ -32,7 +34,7 @@ export function Face({ avatar, name, size, lit, dim, badge, edge }: FaceProps) {
           : <Words kind="bold" max={1} style={{ fontSize: size * 0.42, lineHeight: size * 0.56 }}>{[...name][0]?.toUpperCase() ?? '?'}</Words>}
       </View>
       {badge && (
-        <View style={[styles.badge, { width: mark, height: mark, borderRadius: mark / 2 }]}><Icon name={badge} size={mark * 0.62} /></View>
+        <View style={[styles.badge, covered === 'right' ? styles.left : styles.right, covered === 'bottom' ? styles.high : styles.low, { width: mark, height: mark, borderRadius: mark / 2 }]}><Icon name={badge} size={mark * 0.62} /></View>
       )}
     </View>
   );
@@ -54,7 +56,11 @@ const styles = StyleSheet.create({
   face: { flex: 1, overflow: 'hidden', backgroundColor: color.face, alignItems: 'center', justifyContent: 'center' },
   picture: { width: '100%', height: '100%' },
   dim: { opacity: DIM },
-  badge: { position: 'absolute', right: -4, bottom: -2, backgroundColor: color.night, alignItems: 'center', justifyContent: 'center' },
+  left: { left: -4 },
+  right: { right: -4 },
+  high: { top: -2 },
+  low: { bottom: -2 },
+  badge: { position: 'absolute', backgroundColor: color.night, alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row' },
   front: { zIndex: 1 },
 });

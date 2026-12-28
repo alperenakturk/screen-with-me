@@ -1,4 +1,4 @@
-import { readLink, type Found } from './links.ts';
+import { readLink, tidyLink, type Found } from './links.ts';
 
 /** What another app handed over ("Share" → Moviemigo). It waits until there is a room to watch it in. */
 export interface Shared { text: string; found: Found; key: number }
@@ -26,7 +26,7 @@ export function createSharedLinks({ origin, inRoom, ticket }: { origin: string; 
       const found = text === null ? null : readLink(text, origin);
       if (!text || !found) return;
       if (found.kind === 'room' && !inRoom()) { set(null); return ticket(found.id); }
-      set({ text: text.trim(), found, key: ++key });
+      set({ text: tidyLink(text, found), found, key: ++key });
     },
     clear: () => set(null),
     subscribe(listener) { listeners.add(listener); return () => { listeners.delete(listener); }; },

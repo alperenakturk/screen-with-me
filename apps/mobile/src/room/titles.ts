@@ -1,25 +1,14 @@
 import type { ChatLine } from '../core/room-store.ts';
 
 export type Said = Extract<ChatLine, { kind: 'said' }>;
-type Opened = Extract<ChatLine, { kind: 'opened' }>;
 
-/** No phone shows more lines than this under the large one. */
+/** No phone shows more lines than this above the large one. */
 const MOST = 12;
 
-/** The chat as subtitles: the newest thing somebody said is the large line, or the title of a video that began after it; the rest follows, the newest first. */
-export function lastWords(lines: readonly ChatLine[]): { now: Said | Opened | null; before: ChatLine[] } {
-  let now: Said | Opened | null = null;
-  const before: ChatLine[] = [];
-  for (let i = lines.length - 1; i >= 0 && before.length < MOST; i--) {
-    const line = lines[i]!;
-    if (line.kind === 'said') {
-      if (line.deleted) continue;
-      if (now) before.push(line);
-      else now = line;
-    } else if (now === null && line.kind === 'opened' && line.title !== null) now = line;
-    else if (i === lines.length - 1 || lines[i + 1]!.kind === 'said') before.push(line);
-  }
-  return { now, before };
+/** The chat as subtitles: only what people wrote. The newest is the large line, what was said before it stands above, the oldest first. */
+export function lastWords(lines: readonly ChatLine[]): { now: Said | null; before: Said[] } {
+  const said = lines.filter((line): line is Said => line.kind === 'said' && !line.deleted).slice(-MOST - 1);
+  return { now: said.at(-1) ?? null, before: said.slice(0, -1) };
 }
 
 /** Letters of the large line by its length: up to so many signs, how high they are, the space from line to line. */
@@ -29,8 +18,8 @@ const TEXT = 17;
 /** Large letters grow with the phone's text size only so far, or a word would fill a line. */
 const GROW = 1.5;
 const NAME = { line: 27, max: 1.6 };
-/** The button to all messages, under the lines. */
-const BAR = 48;
+/** The button to all messages, above the lines. */
+export const BAR = 48;
 
 export interface Large {
   size: number;
@@ -38,7 +27,7 @@ export interface Large {
   /** How far the phone's text size enlarges it. */
   max: number;
   lines: number;
-  /** Heights of the name over it and of the button under everything (0: there is none). */
+  /** Heights of the name over it and of the button above everything (0: there is none). */
   name: number;
   bar: number;
 }
@@ -53,7 +42,7 @@ function placed(size: number, line: number, height: number, scale: number, bar: 
 const LETTER = 0.6;
 
 /**
- * How the newest words are drawn in this place. The button under them, if it is `wanted`, goes before it cuts something off: a tap on the words does the same.
+ * How the newest words are drawn in this place. The button above them, if it is `wanted`, goes before it cuts something off: a tap on the words does the same.
  * Where they are too long either way it stays, and says where the rest is.
  */
 export function wordsAt(text: string, { w, h }: { w: number; h: number }, scale: number, wanted = true): Large {

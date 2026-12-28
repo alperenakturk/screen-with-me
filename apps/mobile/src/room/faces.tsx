@@ -16,7 +16,7 @@ import { lineUp, rowOf, seatsOf } from './people.ts';
 import { REACTION_MS, type Reaction } from './use-room.ts';
 
 /** A reaction lands on the face of whoever sent it, at its right edge; `over`: so much of it stands beside the face, in widths of the emoji. Never higher than the face: the video is there. */
-function Jump({ reaction, size, over }: { reaction: Reaction; size: number; over: number }) {
+export function Jump({ reaction, size, over }: { reaction: Reaction; size: number; over: number }) {
   const still = useReducedMotion();
   const grown = useSharedValue(still ? 1 : 0);
   const seen = useSharedValue(1);
@@ -37,12 +37,12 @@ function Jump({ reaction, size, over }: { reaction: Reaction; size: number; over
 /** So much larger are people while the lights of the house are on; the seats stand further apart than that. */
 const NEARER = 0.06;
 
-interface PersonProps { member: Member; me: string | null; size: number; /** In a seat there is room beside the face. */ seated?: boolean; lit?: boolean; dim?: boolean; edge?: string; waiting: boolean; reaction: Reaction | undefined }
+interface PersonProps { member: Member; me: string | null; size: number; /** In a seat there is room beside the face. */ seated?: boolean; lit?: boolean; /** They talk too. */ ring?: boolean; dim?: boolean; edge?: string; covered?: 'right' | 'bottom'; waiting: boolean; reaction: Reaction | undefined }
 
 /** Somebody who is not with the others just now is this much smaller and paler: a step back. */
 const BACK = { scale: 0.84, light: 0.72 };
 
-function Person({ member, me, size, seated, lit, dim, edge, waiting, reaction }: PersonProps) {
+function Person({ member, me, size, seated, lit, ring, dim, edge, covered, waiting, reaction }: PersonProps) {
   // My own video shows me that it loads.
   const slow = member.slow === true && member.id !== me;
   const badge = member.away ? 'moon' : waiting || member.ad || slow ? 'hourglass' : null;
@@ -53,7 +53,7 @@ function Person({ member, me, size, seated, lit, dim, edge, waiting, reaction }:
   const step = useAnimatedStyle(() => ({ opacity: 1 - (1 - BACK.light) * away.value, transform: [{ scale: 1 - (1 - BACK.scale) * away.value }] }));
   return (
     <Animated.View style={step}>
-      <Face avatar={member.avatar} name={member.name} size={size} badge={badge} {...(lit ? { lit } : {})} {...(dim || member.away ? { dim: true } : {})} {...(edge ? { edge } : {})} />
+      <Face avatar={member.avatar} name={member.name} size={size} badge={badge} {...(lit || ring ? { lit: true } : {})} {...((dim && !ring) || member.away ? { dim: true } : {})} {...(edge ? { edge } : {})} {...(covered ? { covered } : {})} />
       {reaction && <Jump key={reaction.key} reaction={reaction} size={size} over={seated ? 0.55 : edge ? 0 : 0.28} />}
     </Animated.View>
   );
@@ -65,6 +65,8 @@ export interface FacesProps {
   me: string | null;
   /** Who stands in the light. */
   lit: string | null;
+  /** Everybody who talks now; one of them has the light, the others a ring. */
+  talking: readonly string[];
   waiting: readonly string[];
   reactions: ReadonlyMap<string, Reaction>;
   /** Who sat where, kept by the room: a sheet over the seats does not mix them up. */
@@ -84,7 +86,7 @@ const HOLD_MS = 280;
 const ASKED_MS = 6000;
 
 /** Everybody in the room, under the video that throws its light on whoever did something last. A tap shows the whole list. */
-export function Faces({ layout, people, me, lit: acted, waiting, reactions, seating, near, onPress, onInvite, hands }: FacesProps) {
+export function Faces({ layout, people, me, lit: acted, talking, waiting, reactions, seating, near, onPress, onInvite, hands }: FacesProps) {
   // Nobody moves or stands out while two hold hands.
   const lit = hands.held === 'none' ? acted : null;
   const up = useHouse(near);
@@ -98,7 +100,7 @@ export function Faces({ layout, people, me, lit: acted, waiting, reactions, seat
   useEffect(() => { if (seated) seating.current = seated; });
   if (!faceArea || faces === 'none') return null;
   const nameOf = (m: Member) => (m.id === me ? t('room.you') : m.name);
-  const props = (m: Member, size: number) => ({ member: m, me, size, waiting: waiting.includes(m.id), reaction: reactions.get(m.id) });
+  const props = (m: Member, size: number) => ({ ring: talking.includes(m.id), member: m, me, size, waiting: waiting.includes(m.id), reaction: reactions.get(m.id) });
   /** From the video's lower edge to our place. */
   const gap = faceArea.y - (video.y + video.h);
   const falls = underFilm(layout);
@@ -198,7 +200,7 @@ export function Faces({ layout, people, me, lit: acted, waiting, reactions, seat
         <View style={styles.column}>
           {shown.map((m, i) => (
             <View key={m.id} style={[i > 0 && { marginTop: step - faceSize }, i === at && styles.front]}>
-              <Person {...props(m, faceSize)} lit={i === at} dim={at >= 0 && i !== at} {...(loose ? {} : { edge: color.glow })} />
+              <Person {...props(m, faceSize)} lit={i === at} dim={at >= 0 && i !== at} {...(loose ? {} : { edge: color.glow, covered: 'bottom' as const })} />
             </View>
           ))}
           {more > 0 && <Words kind="bold" max={1.2} style={styles.rest}>{t('room.more', { n: more })}</Words>}
@@ -221,27 +223,29 @@ export function Faces({ layout, people, me, lit: acted, waiting, reactions, seat
         <View key="line" style={styles.line}>
           {shown.map((m, i) => (
             <Animated.View key={m.id} style={[i > 0 && { marginLeft: step - faceSize }, i === inLight && styles.front, loose && nearer]}>
-              <Person {...props(m, faceSize)} lit={i === inLight} dim={inLight >= 0 && i !== inLight} {...(loose ? {} : { edge: color.glow })} />
+              <Person {...props(m, faceSize)} lit={i === inLight} dim={inLight >= 0 && i !== inLight} {...(loose ? {} : { edge: color.glow, covered: 'right' as const })} />
             </Animated.View>
           ))}
-          {more > 0 && <Words kind="bold" max={1.2} style={styles.more}>{t('room.more', { n: more })}</Words>}
+          {more > 0 && <Words kind="bold" max={1.2} style={[styles.more, faceArea.w < faceSize + 40 && styles.near]}>{t('room.more', { n: more })}</Words>}
         </View>
       </>
     );
   }
   const mySpot = me === null ? undefined : spots.get(me);
   const theirs = hands.other === null ? undefined : spots.get(hands.other);
+  /** In a small seat the finger may rest on all of its width. */
+  const reach = theirs && (seated ? Math.max(theirs.size, Math.min(seatW, 56)) : theirs.size);
   return (
     <>
       <Pressable accessibilityRole="button" accessibilityLabel={t(people.length === 1 ? 'room.people.one' : 'room.people', { n: people.length })} onPress={onPress} style={StyleSheet.absoluteFill}>{content}</Pressable>
       {empty}
       {mySpot && theirs && <HandLight me={mySpot} them={theirs} hands={hands} />}
-      {theirs && (
+      {theirs && reach && (
         <Pressable
           accessibilityRole="button" accessibilityLabel={t('hand.hold', { name: people.find((m) => m.id === hands.other)?.name ?? '' })}
           accessibilityActions={[{ name: 'longpress' }]} onAccessibilityAction={() => { hands.hold(true); setTimeout(() => hands.hold(false), ASKED_MS); }}
           delayLongPress={HOLD_MS} pressRetentionOffset={160} onPress={onPress} onLongPress={() => hands.hold(true)} onPressOut={() => hands.hold(false)}
-          style={{ position: 'absolute', left: theirs.x - theirs.size / 2, top: theirs.y - theirs.size / 2, width: theirs.size, height: theirs.size }}
+          style={{ position: 'absolute', left: theirs.x - reach / 2, top: theirs.y - reach / 2, width: reach, height: reach }}
         />
       )}
     </>
@@ -266,4 +270,6 @@ const styles = StyleSheet.create({
   rest: { marginTop: 10 },
   line: { flex: 1, flexDirection: 'row', alignItems: 'center', paddingLeft: 6 },
   more: { marginLeft: 8 },
+  /** Beside the buttons of the narrowest phone there is only just room for one face and the number. */
+  near: { marginLeft: 1 },
 });

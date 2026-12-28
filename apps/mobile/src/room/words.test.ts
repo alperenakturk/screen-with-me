@@ -1,7 +1,7 @@
 import type { Member } from '@swm/shared/protocol';
 import type { RoomState } from '../core/room-store.ts';
 import { describe, expect, it } from 'vitest';
-import { cameWords, lineWords, mayOf, mayRemove, noticeWords, noWords, pickedWords, rowWords, stateWords, timeWords } from './words.ts';
+import { cameWords, lineWords, mayOf, mayRemove, noticeWords, noWords, rowWords, stateWords, timeWords } from './words.ts';
 
 const sam: Member = { id: 'sam', name: 'Sam' };
 
@@ -25,11 +25,6 @@ describe('the words of a room', () => {
       'New Shorts are coming into the queue', 'New Shorts are coming into the queue', 'New videos are coming into the queue', 'New Shorts are coming into the queue',
     ]);
     expect([cameWords('shorts', queue(3)), cameWords('videos', queue(2))]).toEqual(Array(2).fill('New ones come by themselves when the queue runs low'));
-  });
-
-  it('says who picked the video over its title', () => {
-    const line = { who: sam };
-    expect([pickedWords(line, 'me'), pickedWords(line, sam.id), pickedWords({ ...line, who: null }, 'me')]).toEqual(['Sam picked this', 'You picked this', 'Next from the queue']);
   });
 
   it('says that a phone was never here, not who it is', () => {
@@ -70,14 +65,27 @@ describe('the words of a room', () => {
 
   it('says what somebody is busy with; a host with a locked phone is still the host', () => {
     const room = { waiting: ['sam'], hostId: 'alex', blocked: [] };
-    expect(stateWords(sam, room)).toBe('Loading');
-    expect(stateWords({ ...sam, slow: true }, { ...room, waiting: [] })).toBe('Loading');
+    expect(stateWords(sam, room)).toBe('Video loading');
+    expect(stateWords({ ...sam, slow: true }, { ...room, waiting: [] })).toBe('Video loading');
     expect(stateWords({ ...sam, first: true }, { ...room, waiting: [] })).toBe('First time here');
     expect(stateWords({ ...sam, ad: true }, room)).toBe('Advert');
     expect(stateWords({ ...sam, away: true, owner: true }, room)).toBe('Host, Away');
     expect(stateWords({ ...sam, id: 'alex' }, room)).toBe('Host');
     expect(stateWords(sam, { waiting: [], hostId: null, blocked: [] })).toBe('');
     expect(stateWords({ ...sam, away: true }, { ...room, blocked: [sam.id] })).toBe('Blocked, Away');
+  });
+
+  it('says who is in voice, who talks and whom I cannot hear', () => {
+    const room = { waiting: [], hostId: null, blocked: [] };
+    const talks = { ...sam, voice: { mic: true } };
+    const said = (m: Member, talking: string[] = [], unreached: string[] = []) => stateWords(m, room, { talking, unreached });
+    expect(said(sam)).toBe('');
+    expect(said(talks)).toBe('In voice');
+    expect(said(talks, ['sam'])).toBe('Talking');
+    expect(said({ ...sam, voice: { mic: false } })).toBe('Listening');
+    expect(said(talks, [], ['sam'])).toBe('In voice, not connected to you');
+    expect(stateWords(talks, { ...room, hostId: 'sam' })).toBe('Host, In voice');
+    expect(stateWords(talks, { ...room, blocked: ['sam'] })).toBe('Blocked');
   });
 
   it('knows who may do what', () => {

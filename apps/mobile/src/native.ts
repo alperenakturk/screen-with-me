@@ -1,4 +1,4 @@
-import { requireOptionalNativeModule } from 'expo';
+import { requireOptionalNativeModule, type EventSubscription } from 'expo';
 import { PermissionsAndroid, Platform } from 'react-native';
 import type { Door, Outside } from './core/outside.ts';
 
@@ -6,9 +6,14 @@ import type { Door, Outside } from './core/outside.ts';
 interface PhonePart {
   takeSharedText?(): string | null;
   takeDoor?(): Door | null;
+  canBrowse?(): boolean;
+  browse?(address: string, add: string, none: string): Promise<void>;
   showOutside?(what: string): void;
   mayNotify?(): boolean;
   sharePicture?(view: number, words: string): Promise<void>;
+  talk?(mic: boolean, words: TalkWords): Promise<void>;
+  hush?(): Promise<void>;
+  addListener?(what: 'talkEnd', heard: () => void): EventSubscription;
   hold?(what: string): void;
   chime?(name: string, loud: number): void;
   keepOutOfBackups?(): boolean;
@@ -18,6 +23,13 @@ const part = requireOptionalNativeModule<PhonePart>('MoviemigoPhone');
 
 /** What another app shared with us since the last time we asked (Android). */
 export const takeSharedText = (): string | null => part?.takeSharedText?.() ?? null;
+
+/** Can the phone's own browser open a page over the app, with our button under it? (Android, and not every browser.) */
+export const canBrowse = (): boolean => part?.canBrowse?.() ?? false;
+/** Opens it. A tap on the button (`add`) brings the address of the open page back like a shared text; `none` is said when there is nothing to play on it. */
+export async function browse(address: string, words: { add: string; none: string }): Promise<boolean> {
+  try { await part?.browse?.(address, words.add, words.none); return true; } catch { return false; }
+}
 
 /** Which door outside the app somebody came through since the last time we asked (Android: the held icon, the widget, a reminder). */
 export const takeDoor = (): Door | null => part?.takeDoor?.() ?? null;
@@ -38,6 +50,16 @@ export async function sharePicture(view: number | null, words: string): Promise<
   if (!part?.sharePicture || view === null) return false;
   try { await part.sharePicture(view, words); return true; } catch { return false; }
 }
+
+/** What the phone writes while I am in voice, with a way out of it. */
+export interface TalkWords { channel: string; title: string; text: string; leave: string }
+/** Can this phone talk in a room? (Android; an iPhone has no part for it yet.) */
+export const canTalk = part?.talk !== undefined;
+/** The loudspeaker for friends' voices, and a phone that goes on with them while it is locked. `mic`: mine is part of it. */
+export const beginTalk = (mic: boolean, words: TalkWords): void => { part?.talk?.(mic, { ...words }).catch(() => {}); };
+export const endTalk = (): void => { part?.hush?.().catch(() => {}); };
+/** The phone ended voice, or somebody did from its list of notes. */
+export const onTalkEnd = (heard: () => void): void => { part?.addListener?.('talkEnd', heard); };
 
 /** "Hold a hand" in this hand (Android): a hum of about a second, one heartbeat, or stillness. */
 export const holdMotor = (what: 'hum' | 'beat' | 'still'): void => { try { part?.hold?.(what); } catch { /* A phone without a motor. */ } };

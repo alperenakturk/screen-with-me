@@ -76,6 +76,12 @@ export function edgeAt({ width, scale, open, x: px, y: py }: Beam, x: number, an
   return py + along * sin + side * (start + slope * along) * cos;
 }
 
+/** The light keeps between the head of the page and what stands under it: it gets smaller first, then it moves up. */
+export function lampAbove({ top, bottom, middle, open }: { top: number; bottom: number; middle: number; open: number }): { middle: number; open: number } {
+  const less = Math.min(open, Math.floor((bottom - top) / 2));
+  return { middle: Math.min(middle, bottom - less), open: less };
+}
+
 /** How far under the middle of a light that is not turned a line in cream begins that ends at `x`: none of it stands on the light. */
 export const lineBelow = (x: number, width: number, open: number, scale: number) =>
   8 + SOURCE * scale + (open - SOURCE * scale) * Math.min(1, Math.max(0, (x - BEGIN * scale) / (width - BEGIN * scale)));

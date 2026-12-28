@@ -14,6 +14,8 @@ export interface DockItem {
   count?: number;
   /** The one thing to do right now: it takes the colour of the light. */
   wanted?: boolean;
+  /** I am heard through it: a ring in the colour of the light. */
+  open?: boolean;
   disabled?: boolean;
   onPress(): void;
 }
@@ -34,7 +36,7 @@ export function Dock({ items, width, height, button }: { items: readonly DockIte
   const letter = Math.min(15, Math.floor(((width - gap * (items.length - 1)) / items.length - 8) / (long * 0.58 * Math.min(1.5, fontScale))));
   return (
     <View style={[styles.row, tall && styles.tall, { gap }]}>
-      {shown.map(({ icon, word, say, count = 0, wanted, disabled, onPress }) => (
+      {shown.map(({ icon, word, say, count = 0, wanted, open, disabled, onPress }) => (
         <Pressable
           key={icon}
           accessibilityRole="button"
@@ -42,10 +44,10 @@ export function Dock({ items, width, height, button }: { items: readonly DockIte
           accessibilityState={{ disabled: disabled === true }}
           disabled={disabled}
           onPress={onPress}
-          style={({ pressed }) => [styles.tile, low && styles.low, wanted && styles.wanted, pressed && styles.pressed, disabled && styles.off]}
+          style={({ pressed }) => [styles.tile, low && styles.low, wanted && styles.wanted, open && styles.open, pressed && styles.pressed, disabled && styles.off]}
         >
           <View>
-            <Icon name={icon} size={24} tint={wanted ? color.ink : color.cream} />
+            <Icon name={icon} size={24} tint={wanted ? color.ink : open ? color.gold : color.cream} />
             {count > 0 && <View style={styles.count}><Words kind="smallest" tone="ink" max={1} style={styles.number}>{count > 99 ? '99' : String(count)}</Words></View>}
           </View>
           {!low && <Words kind="smallStrong" tone={wanted ? 'ink' : 'cream'} lines={1} max={1.5} style={{ fontSize: letter, lineHeight: 19 }}>{word}</Words>}
@@ -61,6 +63,7 @@ const styles = StyleSheet.create({
   tile: { flex: 1, borderRadius: 20, backgroundColor: color.raise, alignItems: 'center', justifyContent: 'center', gap: 3 },
   low: { borderRadius: 24 },
   wanted: { backgroundColor: color.gold },
+  open: { borderWidth: 2, borderColor: color.gold },
   count: { position: 'absolute', left: 17, top: -5, minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, backgroundColor: color.gold, alignItems: 'center', justifyContent: 'center' },
   number: { fontSize: 13, lineHeight: 17 },
   pressed: { opacity: 0.82, transform: [{ scale: 0.96 }] },

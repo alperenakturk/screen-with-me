@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- In the lower bar of the browser, under YouTube's page (Browse.kt). -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:layout_width="match_parent"
+  android:layout_height="60dp"
+  android:background="@color/phone_ink">
+  <TextView
+    android:id="@+id/phone_browse_add"
+    android:layout_width="match_parent"
+    android:layout_height="48dp"
+    android:layout_gravity="center"
+    android:layout_marginHorizontal="16dp"
+    android:background="@drawable/phone_button"
+    android:ellipsize="end"
+    android:gravity="center"
+    android:maxLines="1"
+    android:paddingHorizontal="20dp"
+    android:textColor="@color/phone_ink"
+    android:textSize="17dp"
+    android:textStyle="bold" />
+</FrameLayout>

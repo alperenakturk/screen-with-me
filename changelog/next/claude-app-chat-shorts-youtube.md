@@ -1,0 +1,4 @@
+- The phone app (still being tested, not in any store) has voice: talk with the people in your room, from the app to the website and back. You can also just listen, set how loud you hear each friend, and go on talking while the phone is locked.
+- The phone app has cameras too: see your friends beside the film and show yourself, turn the camera round. It goes off when you lock the phone or leave the app.
+- The phone app can open YouTube in your phone's browser with an "Add this to the room" button.
+- The privacy page says what all of it means for you.

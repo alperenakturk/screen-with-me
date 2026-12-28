@@ -1,0 +1,30 @@
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Button, Round } from '../ui/button.tsx';
+import { Icon } from '../ui/icon.tsx';
+import { color } from '../ui/theme.ts';
+import type { Mic } from './mic.ts';
+
+/** The microphone where there is no dock: beside the faces, under a Short, on a tablet. With `worded` it carries its word, with `under` the word stands below it. */
+export function MicButton({ mic, size, look, worded, under, disabled, onPress, style }: { mic: Mic; size: number; look: 'raise' | 'night'; worded?: boolean; under?: boolean; disabled?: boolean; onPress(): void; style?: StyleProp<ViewStyle> }) {
+  const off = disabled === true || mic.busy;
+  if (worded) return <Button small icon={mic.icon} look={look} label={mic.count > 0 ? `${mic.word} ${mic.count}` : mic.word} say={mic.say} disabled={off} onPress={onPress} style={[style, mic.open && styles.open]} />;
+  return (
+    <View style={style}>
+      <Round icon={mic.icon} look={look} size={size} label={mic.say} {...(under ? { words: mic.word } : {})} disabled={off} onPress={onPress} />
+      {(mic.open || mic.seen || mic.count > 0) && (
+        <View pointerEvents="none" style={[styles.over, { width: size, height: size, borderRadius: size / 2 }, mic.open && styles.open]}>
+          {mic.count > 0 && <View style={styles.dot} />}
+          {mic.seen && <View style={styles.seen}><Icon name="cam" size={14} tint={color.ink} /></View>}
+        </View>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  over: { position: 'absolute', top: 0, alignSelf: 'center' },
+  open: { borderWidth: 2, borderColor: color.gold },
+  /** Friends are in voice. How many the button says to a screen reader; the list of people has their names. */
+  dot: { position: 'absolute', right: 0, top: 0, width: 14, height: 14, borderRadius: 7, backgroundColor: color.gold },
+  seen: { position: 'absolute', right: -5, top: -5, width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: color.gold },
+});

@@ -3,20 +3,20 @@ import type { RoomState } from './room-store.ts';
 
 /**
  * Card APP21, the sounds of the foyer (owner's pick, 27 Dec 2026): a ticket is punched, a bell stands on the counter, the
- * curtain opens. The two of the microphone come with the voice.
+ * curtain opens, a brass switch goes up and down with the microphone.
  */
-export const CHIMES = ['join', 'leave', 'message', 'reaction', 'next_short', 'invite_tear', 'film_start', 'your_turn', 'win', 'error'] as const;
+export const CHIMES = ['join', 'leave', 'message', 'reaction', 'next_short', 'invite_tear', 'film_start', 'your_turn', 'win', 'error', 'mic_on', 'mic_off'] as const;
 export type Chime = (typeof CHIMES)[number];
 
 /** The sounds are made as loud as they should be to each other; beside a film all of them step back, the small ones more. */
 const BESIDE: Record<Chime, number> = {
-  join: 0.4, leave: 0.35, message: 0.35, reaction: 0.25, next_short: 0.3, invite_tear: 0.5, film_start: 0.6, your_turn: 0.6, win: 0.6, error: 0.5,
+  join: 0.4, leave: 0.35, message: 0.35, reaction: 0.25, next_short: 0.3, invite_tear: 0.5, film_start: 0.6, your_turn: 0.6, win: 0.6, error: 0.5, mic_on: 0.4, mic_off: 0.4,
 };
 export const loudOf = (chime: Chime, film: boolean): number => (film ? BESIDE[chime] : 1);
 
 /** The same sound at most once in so many ms: six people who come at once are one bell. */
 const GAP: Record<Chime, number> = {
-  join: 3000, leave: 3000, message: 4000, reaction: 1500, next_short: 400, invite_tear: 1000, film_start: 10_000, your_turn: 1500, win: 1000, error: 300,
+  join: 3000, leave: 3000, message: 4000, reaction: 1500, next_short: 400, invite_tear: 1000, film_start: 10_000, your_turn: 1500, win: 1000, error: 300, mic_on: 200, mic_off: 200,
 };
 const MOST = 3;
 const WINDOW_MS = 2000;

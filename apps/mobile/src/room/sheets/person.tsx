@@ -3,12 +3,13 @@ import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { blocks } from '../../phone.ts';
 import { t } from '../../texts/index.ts';
 import { ask } from '../../ui/ask.ts';
-import { Button } from '../../ui/button.tsx';
+import { Button, Round } from '../../ui/button.tsx';
 import { Face } from '../../ui/face.tsx';
 import { Row, Rows } from '../../ui/row.tsx';
 import { Sheet } from '../../ui/sheet.tsx';
 import { color } from '../../ui/theme.ts';
 import { Words } from '../../ui/words.tsx';
+import { louder, quieter } from '../mic.ts';
 import { presentOf } from '../people.ts';
 import { mayOf, mayRemove, stateWords } from '../words.ts';
 import type { SheetPart } from './types.ts';
@@ -28,8 +29,24 @@ export function askRemove(session: SheetPart['session'], who: Member, after: () 
   });
 }
 
+/** How loud I have this friend; nobody else hears a difference. */
+function Loud({ session: { voice }, who }: { session: SheetPart['session']; who: Member }) {
+  if (!voice) return null;
+  const now = voice.volumeOf(who);
+  const [less, more] = [quieter(now), louder(now)];
+  const words = now === 0 ? t('person.volume.none') : `${Math.round(now * 100)}%`;
+  return (
+    <View style={styles.loud}>
+      <Words kind="bold" lines={2} max={1.4} style={styles.words}>{t('person.volume')}</Words>
+      <Round icon="minus" look="night" label={t('person.quieter')} disabled={less === null} onPress={() => { if (less !== null) voice.volume(who, less); }} />
+      <Words kind="smallStrong" center live max={1.3} style={styles.much}>{words}</Words>
+      <Round icon="plus" look="night" label={t('person.louder')} disabled={more === null} onPress={() => { if (more !== null) voice.volume(who, more); }} />
+    </View>
+  );
+}
+
 /** What can be done about one person. Somebody who has left can still be blocked and reported. */
-export function Person({ who, session, state, roomId, place, whole, floating, safe, onClose, onOpen, onWrite, onSay }: SheetPart) {
+export function Person({ who, session, state, voice, roomId, place, whole, floating, safe, onClose, onOpen, onWrite, onSay }: SheetPart) {
   // Beside the button there is no room left for large letters.
   const large = useWindowDimensions().fontScale > 1.3;
   if (!who) return null;
@@ -43,7 +60,7 @@ export function Person({ who, session, state, roomId, place, whole, floating, sa
   });
   const { host } = mayOf(state);
   return (
-    <Sheet title={name} note={here ? stateWords(here, state) : t('person.gone')} lead={<Face avatar={person.avatar} name={name} size={48} />} place={place} whole={whole} floating={floating} safe={0} onClose={onClose}>
+    <Sheet title={name} note={here ? stateWords(here, state, voice) : t('person.gone')} lead={<Face avatar={person.avatar} name={name} size={48} />} place={place} whole={whole} floating={floating} safe={0} onClose={onClose}>
       <ScrollView contentContainerStyle={[styles.body, { paddingBottom: safe + 16 }]}>
         {blocked && (
           <View style={[styles.done, large && styles.under]}>
@@ -51,6 +68,7 @@ export function Person({ who, session, state, roomId, place, whole, floating, sa
             <Button small look="raise" label={t('person.undo')} say={t('person.undo.say', { name })} onPress={() => mine.remove(person)} />
           </View>
         )}
+        {here?.voice && voice?.on === 'yes' && !blocked && here.id !== state.me && <Loud session={session} who={here} />}
         <Rows>
           {here && !blocked && <Row icon="lock" title={t('person.message')} onPress={() => onWrite(here)} />}
           {!blocked && <Row icon="hide" title={t('person.block')} body={t('person.block.body', { name })} onPress={() => mine.add(person)} />}
@@ -67,5 +85,7 @@ const styles = StyleSheet.create({
   body: { paddingHorizontal: 22 },
   done: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: color.night, borderRadius: 20, paddingLeft: 16, paddingRight: 8, paddingVertical: 8, marginTop: 6, marginBottom: 6 },
   words: { flex: 1 },
+  loud: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 60, paddingVertical: 6 },
+  much: { width: 76 },
   under: { flexDirection: 'column', alignItems: 'stretch', paddingRight: 16, paddingVertical: 12 },
 });

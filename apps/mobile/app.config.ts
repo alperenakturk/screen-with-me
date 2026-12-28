@@ -2,8 +2,9 @@ import type { ExpoConfig } from 'expo/config';
 import site from '../../site.config.json';
 
 /**
- * Two kinds of builds. Without APP_VARIANT it is the one other people get: no test tools, no permissions.
- * APP_VARIANT=development adds the diagnostics page and the permissions its hostile page tries to abuse.
+ * Two kinds of builds. Without APP_VARIANT it is the one other people get: no test tools, and only the permissions our own
+ * part of the phone asks for (modules/phone, its manifest). APP_VARIANT=development adds the diagnostics page and the
+ * permissions its hostile page tries to abuse.
  */
 const development = process.env.APP_VARIANT === 'development';
 
@@ -74,6 +75,7 @@ const config: ExpoConfig = {
     ],
     './plugins/with-no-backup.js',
     './plugins/with-share-targets.js',
+    './plugins/with-voice.js',
   ],
   // A development build may live on a server on this computer (APP_ORIGIN=http://localhost:8787, with `adb reverse`).
   extra: { origin: (development && process.env.APP_ORIGIN) || site.origin, appId: APP_ID, development },

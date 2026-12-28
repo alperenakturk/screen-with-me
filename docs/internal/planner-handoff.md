@@ -4,11 +4,22 @@ The Planner's working memory, so a fresh Planner session can continue without th
 "keep contexts small, everything needed must be in the repo"). The Planner rewrites this file at every handoff;
 rules stay in `CLAUDE.md`, cards in `CARDS.md` / `cards-games.md` / `cards-proposed.md`, the owner's lists in `STATUS.md`.
 
+## State on 28 Dec 2026, afternoon (local main session)
+- **The owner's two messages of 28 Dec, about 13:00:** he likes the app; the upright chat shows messages only, the older above (APP34); how do six people look; "let's add voice and camera to the phone now"; what does the site have that the app lacks; Shorts with "Add" and tags (APP35);
+  "why can't we walk through YouTube like that other app?" (APP36).
+- **Done, tried on an emulator only:** APP34, 35, 36 (cards in `archive/cards-done.md`). **Voice (APP37)** is built and connects with the website in a browser; it waits for a real phone. **Cameras (APP38)** are built too and were tried with up to three website friends at once (`architecture/mobile.md` "Cameras in voice"); they wait for the same phone.
+- **Why not YouTube inside our own window:** YouTube's and Google Play's rules (`research/mobile-app/outside-films.md`); the phone's own browser over the app is the allowed way with nearly the same feel.
+- **Measured on the way:** in the test build the room needs 4 to 5 s to lay itself out after the phone is turned on its side, with and without voice; most of it is the unoptimised code. Measured again with the finished build: 1.3 to 1.9 s, with two cameras 2 to 3 s, on an emulator that draws without a graphics chip; nothing to repair before a real phone says otherwise.
+- **Open question to the owner (28 Dec):** which things of the website the app gets next (APP39 in `cards-app.md`, his own question).
+- **App file for the owner's phone:** `Moviemigo-2026-12-28-4.apk` in the owner's own Drive (arm64, public test key: only for the owner), with all of this; it needs no new server. 49 MB instead of 36: the engine for voice and cameras. The finished app was tried against the real site too: a new person's first pages, voice and cameras with three browsers.
+- **Found while doing that:** on a new phone without a room the card of a shared link was squeezed to nothing; the light now leaves it its place (`lampAbove` in `ui/fan.ts`).
+- Live: everything up to #1131, tests green. Everything else open with the owner is unchanged (below).
+
 ## State on 28 Dec 2026, late morning (local main session)
 - **The phone app got everything of the owner's request below:** APP16, 17, 18, 19, 20, 24, 25, 26, 27, 28, 29, 30, 32 and 33 are done (pull requests #1124 to #1129 and the one that brought this line; cards with their notes in `archive/cards-done.md`), APP21 "Sounds" waits for the owner's ear.
   All of it was tried on an emulator with scripted friends on a local server, **nothing on a real phone, nothing on an iPhone**. What Android alone has: `architecture/mobile.md` "Outside the app".
 - **Two real faults of the room found on the way and repaired:** a late answer to our own small speed step made the whole room play at 1.05x (#1126, live since the morning), and a jump while the room waited for somebody left it paused (#1129).
-- **App file for the owner's phone:** `Moviemigo-2026-12-28-3.apk` in the owner's own Drive (arm64, public test key: only for the owner). Its new parts need the server of #1129. The finished (shrunk) app was tried on the emulator against the real site too: rooms, shortcuts and sounds work there.
+- **App file for the owner's phone (the one before):** `Moviemigo-2026-12-28-3.apk` in the owner's own Drive (arm64, public test key: only for the owner). Its new parts need the server of #1129. The finished (shrunk) app was tried on the emulator against the real site too: rooms, shortcuts and sounds work there.
 - **APP31 (owner's go, 28 Dec, noon):** the website takes part in "Pick together", can start it, and shows and gives a held hand. Tried with the app on the emulator in one local room.
   The first look also saw older cut-off words in the ⠿ picker on a phone ("Herhangi bir fil…" and four lines); not touched, `STATUS.md` ideas.
 - **Next step:** what the owner reports from the phone, then step 3 "Voice" once the phone is connected by USB. Everything else open with the owner is unchanged (below, 27 Dec).

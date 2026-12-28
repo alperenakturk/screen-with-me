@@ -1,11 +1,26 @@
 # Cards of the phone and tablet app (`apps/mobile`)
 
 Part of the card board (`CARDS.md`), split out on 27 Dec 2026 to keep each file small. Same rules: a finished card moves verbatim to
-`docs/internal/archive/cards-done.md`. The picks APP11 to APP21 and APP24 to APP30 are built (28 Dec 2026). Next: step 3 "Voice" of `design/mobile-app-spec.md` §12 as soon as the owner's phone is
-connected; what the owner reports from the phone goes first.
+`docs/internal/archive/cards-done.md`. The picks APP11 to APP21 and APP24 to APP30 are built (28 Dec 2026). Now, by the owner's word of 28 Dec 2026: voice (APP37) and cameras (APP38)
+without waiting for a phone on the cable; what only a real phone can prove is said as open. What the owner reports from the phone goes first.
 
 ## In progress
 (built and tried on an emulator; each says what is missing for "done", mostly a real phone)
+
+### APP37. Voice in the app: step 3 (owner, 28 Dec 2026: "let's add voice and camera to the phone now"; 🔨 Developer, main session)
+- Why: the second core feature after watching together; the site has it, the app does not.
+- What: `design/mobile-app-spec.md` §12 step 3 and `design/mobile-app.md` "Decided while drawing": join, mute, leave, up to eight, the light on whoever talks, a friend's volume and mute, goes on with a locked phone; the shared `voice-p2p.ts`; the
+  phone's microphone is asked for only by the tap that needs it; what others see of me is said before the first talk; the privacy page in both languages.
+- Done when: app and site hear each other on the emulator, locked too; the owner has heard a friend beside a film on a real phone (`research/mobile-app/device-test.md` 1, 2, 5).
+- Tests: unit tests, `npm run room` with a real server, emulator with a browser.
+- State (28 Dec 2026): built (`architecture/mobile.md` "Voice"). On the emulator app and website hear each other, also with a locked screen; mute, listen only, a friend's volume, block, leaving from the note and by leaving the room are tried. Missing for "done": a real phone (how a voice sounds beside a film, headphones, mobile data, battery).
+
+### APP38. Cameras in the app: step 5 (owner, 28 Dec 2026, same words; 🔨 Developer, main session)
+- Why: the site has faces, the app only drawings of them.
+- What: my camera on, off and turned round; others' cameras in the seats, at most four live (`design/mobile-app.md` "Cameras"), never over a video; off when the app goes to the back.
+- Done when: app and site see each other on the emulator; heat and battery on a real phone (`device-test.md` 4).
+- Tests: as APP37.
+- State (28 Dec 2026): built and tried on the emulator with the website (`architecture/mobile.md` "Cameras in voice"). Missing for "done": a real phone (heat, battery, mobile data, a real face in the picture).
 
 ### APP1. A real phone and tablet app: research, design direction, first designs (owner, 23 Dec 2026; 🔎 Research + 🎨 Design)
 - Why: the owner wants a real app for the App Store and Google Play ("not the web in an app version"), phone and tablet, Shorts full
@@ -92,7 +107,7 @@ connected; what the owner reports from the phone goes first.
   looked at by a fresh reviewer (instead of a Test Lab hook). A change of the server is an optional field (no new protocol number), tested in `protocol.test.ts` and e2e, and an old page or app goes on working.
 - Owner's pick: 27 Dec 2026.
 
-### APP22. With voice and cameras (waits for steps 3 and 5 of the app)
+### APP22. With voice and cameras (after APP37 and APP38)
 - What: whispering that the room can see (`whisper`; if the private way is not certain nothing is sent); the good-night light, voice ends half an hour after the last video (`good-night`); a microphone that opens at a pause only for those who
   switched that on (APP19); during my own Short a tap shrinks it and shows my friend's camera large (`their-face`; the player stays whole and at least 200 x 200).
 
@@ -100,4 +115,11 @@ connected; what the owner reports from the phone goes first.
 - What: both drawn anew for one thumb and a small screen, not the site's page in a frame; a design page with pictures first, the owner sees it before it is built. Last Heart stays out of the app (the stores' age limits for simulated gambling).
 
 ## Proposed (found while building, 28 Dec 2026; each waits for the owner's yes)
-- Nothing is open here.
+
+### APP39. What the website has and the app does not (the owner asked for the list on 28 Dec 2026)
+- **Small, useful every evening (recommended first):** "Scroll Shorts together" from the first page; what is on right now in each saved room on the first page; the time on chat messages; hiding flying emojis and notes only for me; a link that opens a video "that plays on a computer".
+- **Bigger:** sending pictures and GIFs (the app only shows them); watching a friend's shared screen, later sharing one's own; Vimeo, direct video files, SoundCloud, TikTok; the evening's recap with a group photo; the video over the whole screen of a lying phone; themes and fonts;
+  the volume of the room's sounds; moving name and rooms to another phone; pasting a list of songs; own emojis; "Sync everyone to me"; rating a film (never for YouTube); radio.
+- **Has cards already:** Snack Bar and Window Garden (APP23), whispering and the good-night light (APP22).
+- **Not planned for a phone:** films on any site (the stores do not allow it), Last Heart (age limits), TV as a second screen, keyboard shortcuts, floating windows.
+- Owner's pick: which of these, in which order.

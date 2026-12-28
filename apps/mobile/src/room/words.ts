@@ -2,6 +2,7 @@ import type { FeedKind } from '@swm/shared/feed';
 import type { Member } from '@swm/shared/protocol';
 import type { ChatLine, RoomState } from '../core/room-store.ts';
 import { LOW, mayAdd, mayFeed } from '../core/shorts-feed.ts';
+import type { VoiceState } from '../core/voice.ts';
 import { t, type TextKey } from '../texts/index.ts';
 import { whenWords } from './film-words.ts';
 import type { Notice } from './notice.ts';
@@ -51,9 +52,6 @@ export function noticeWords(notice: Notice, me: string | null): string {
   }
 }
 
-/** Over the large title of a video that has just begun. */
-export const pickedWords = ({ who }: { who: { id: string; name: string } | null }, me: string | null): string => (!who ? t('chat.picked.next') : who.id === me ? t('chat.picked.you') : t('chat.picked', { name: who.name }));
-
 /** A small line between the messages. */
 export function lineWords(line: Exclude<ChatLine, { kind: 'said' }>, me: string | null): string {
   if (line.kind === 'opened') {
@@ -75,13 +73,15 @@ export function lineWords(line: Exclude<ChatLine, { kind: 'said' }>, me: string 
   return t(`chat.${line.kind}`, { name: line.who.name });
 }
 
-/** What somebody is busy with, for the list of people. */
-export function stateWords(member: Member, { waiting, hostId, blocked }: Pick<RoomState, 'waiting' | 'hostId' | 'blocked'>): string {
-  const all: TextKey[] = blocked.includes(member.id) ? ['people.blocked'] : [];
+/** What somebody is busy with, for the list of people. `voice`: what this phone hears, while I am in voice. */
+export function stateWords(member: Member, { waiting, hostId, blocked }: Pick<RoomState, 'waiting' | 'hostId' | 'blocked'>, voice?: Pick<VoiceState, 'talking' | 'unreached'> | null): string {
+  const mine = blocked.includes(member.id);
+  const all: TextKey[] = mine ? ['people.blocked'] : [];
   if (member.id === hostId || (member.away && member.owner)) all.push('people.host');
   if (member.away) all.push('people.away');
   else if (member.ad) all.push('people.ad');
   else if (member.slow || waiting.includes(member.id)) all.push('people.waiting');
+  if (member.voice && !mine) all.push(voice?.unreached.includes(member.id) ? 'people.unreached' : voice?.talking.includes(member.id) ? 'people.talking' : member.voice.mic ? 'people.voice' : 'people.mute');
   if (member.first) all.push('people.first');
   return all.map((key) => t(key)).join(', ');
 }

@@ -11,32 +11,22 @@ const opened = (id: string, over: object = {}): ChatLine => ({ kind: 'opened', i
 const ids = (lines: readonly ChatLine[]) => lines.map((line) => line.id);
 
 describe('the last words', () => {
-  it('the newest thing somebody said is the large one; what was before it follows, the newest first', () => {
+  it('the newest thing somebody said is the large one; what was said before it stands above, the oldest first', () => {
     const { now, before } = lastWords([said('a'), said('b'), said('c')]);
-    expect([now?.id, ids(before)]).toEqual(['c', ['b', 'a']]);
+    expect([now?.id, ids(before)]).toEqual(['c', ['a', 'b']]);
   });
 
-  it('who comes and goes never becomes the large line, and of several in a row only the last stands there', () => {
-    const { now, before } = lastWords([came('1'), came('2'), said('a'), came('3'), came('4')]);
-    expect([now?.id, ids(before)]).toEqual(['a', ['4', '2']]);
-    expect(lastWords([came('1')])).toEqual({ now: null, before: [came('1')] });
+  it('only what people wrote: who came, what was opened and what was added stand in all messages', () => {
+    const { now, before } = lastWords([came('1'), said('a'), opened('2'), said('b'), came('3'), opened('4')]);
+    expect([now?.id, ids(before)]).toEqual(['b', ['a']]);
+    expect(lastWords([came('1'), opened('2')])).toEqual({ now: null, before: [] });
   });
 
-  it('a video that has just begun has its title there, until somebody speaks', () => {
-    expect(lastWords([said('a'), opened('1')])).toEqual({ now: opened('1'), before: [said('a')] });
-    expect(lastWords([said('a'), opened('1'), came('2')])).toEqual({ now: opened('1'), before: [came('2'), said('a')] });
-    // Only the newest video, and only while nothing was said after it.
-    expect(lastWords([opened('1'), opened('2')])).toEqual({ now: opened('2'), before: [] });
-    const { now, before } = lastWords([opened('1'), said('b')]);
-    expect([now?.id, ids(before)]).toEqual(['b', ['1']]);
-    // Without a title there is nothing to write large.
-    expect(lastWords([said('a'), opened('1', { title: null })]).now?.id).toBe('a');
-    expect(lastWords([said('a'), opened('1'), said('b', { deleted: 'self' })]).now?.id).toBe('1');
-  });
-
-  it('a deleted message is not shown; no more lines than anybody could see are handed on', () => {
-    expect(ids(lastWords([said('a'), said('b'), said('c', { deleted: 'self' })]).before)).toEqual(['a']);
-    expect(lastWords(Array.from({ length: 100 }, (_, i) => said(`${i}`))).before.length).toBeLessThanOrEqual(12);
+  it('a deleted message is not shown; no more lines than anybody could see are handed on, and those are the newest', () => {
+    expect([lastWords([said('a'), said('b'), said('c', { deleted: 'self' })]).now?.id, ids(lastWords([said('a'), said('b', { deleted: 'host' }), said('c')]).before)]).toEqual(['b', ['a']]);
+    const { before } = lastWords(Array.from({ length: 100 }, (_, i) => said(`${i}`)));
+    expect(before.length).toBeLessThanOrEqual(12);
+    expect(before.at(-1)?.id).toBe('98');
   });
 });
 

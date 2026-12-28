@@ -13,6 +13,8 @@ android {
 dependencies {
   // For the pictures' store (Fresco), which React Native brings along.
   implementation 'com.facebook.react:react-android'
+  // YouTube in the phone's own browser, over the app (Browse.kt).
+  implementation 'androidx.browser:browser:1.10.0'
   // The one react-native-webview brings along, no second copy.
   implementation 'androidx.webkit:webkit:1.14.0'
 }

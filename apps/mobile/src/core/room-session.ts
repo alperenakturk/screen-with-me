@@ -11,6 +11,7 @@ import type { RoomBlocks } from './blocks.ts';
 import { pour, type Pourable } from './pour.ts';
 import { createRoomStore, type RoomStore, type Way } from './room-store.ts';
 import { createFeedRunner, type Feed, type FeedOptions } from './shorts-feed.ts';
+import type { RoomVoice } from './voice.ts';
 
 /** The part of `RoomConnection` the session uses, so a test can play the server. */
 export type Line = Pick<RoomConnection, 'connect' | 'close' | 'reconnect' | 'send' | 'setAway' | 'setIdentity'>;
@@ -32,8 +33,8 @@ export interface RoomSessionOptions {
   onSeat(memberId: string): void;
   /** Asks for more videos of the row that keeps the queue filled. */
   feed?: FeedOptions['ask'];
-  /** In voice the line stays open while the phone is locked. */
-  inVoice?(): boolean;
+  /** Talking in the room, where this phone can. While somebody does, the line stays open although the phone is locked. */
+  voice?(room: { store: RoomStore; send(message: ClientMessage): boolean }): RoomVoice;
   connect?(options: RoomConnectionOptions): Line;
 }
 
@@ -41,6 +42,8 @@ export interface RoomSessionOptions {
 export interface RoomSession {
   store: RoomStore;
   engine: SyncEngine;
+  /** `null`: this phone, or this version, has no voice. */
+  voice: RoomVoice | null;
   send(message: ClientMessage): boolean;
   /** The video to put up first and its second; later ones the session asks for itself. `null`: nothing YouTube can play. */
   first(): { videoId: string; start: number } | null;
@@ -109,7 +112,8 @@ const REFUSED = [2, 100, 101, 150];
 export function createRoomSession(options: RoomSessionOptions): RoomSession {
   const clock = new ServerClock();
   const store = createRoomStore(() => clock.now(), options.blocks);
-  const { inVoice = () => false } = options;
+  const voice = options.voice?.({ store, send: (message) => line.send(message) }) ?? null;
+  const inVoice = () => voice !== null && voice.get().on !== 'no';
   let { create } = options;
   let page = false;
   let voted: ReadonlySet<string> = new Set();
@@ -295,6 +299,7 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
     if (gone) return;
     const seat = store.get().me;
     store.receive(message, message.t === 'state' && message.action === 'next' && !store.get().player.moving && atEnd());
+    voice?.message(message);
     switch (message.t) {
       case 'welcome':
         busy = 0;
@@ -349,10 +354,13 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
     onStatus: (status) => { if (status === 'open') lines++; store.link(status); }, handover: false, ...(options.prev ? { prev: options.prev } : {}),
   });
   line.connect();
+  // "Leave voice" on the locked phone: from then on I am away like everybody else.
+  voice?.subscribe(() => { if (hidden && !gone && !inVoice()) line.close(AWAY_CLOSE_CODE); });
 
   return {
     store,
     engine,
+    voice,
     send(message) {
       if (gone || !line.send(message)) return false;
       if (message.t === 'chat') pending.push({ text: message.text, to: message.to ?? null, on: lines });
@@ -458,10 +466,12 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
       if (on) {
         // The engine lets go first: our own pause must never reach the room.
         stop();
+        voice?.away(true);
         line.setAway(true);
         if (!inVoice()) line.close(AWAY_CLOSE_CODE);
         return;
       }
+      voice?.away(false);
       line.setAway(false);
       backAt = Date.now();
       if (broken) newPage();
@@ -478,6 +488,7 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
       gone = true;
       stop();
       for (const end of pouring) end();
+      voice?.close();
       store.close();
       engine.destroy();
       bridge.destroy();

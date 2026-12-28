@@ -29,6 +29,8 @@ export interface VisitsOptions {
   cid(roomId: string): Promise<string>;
   session(options: RoomSessionOptions): RoomSession;
   desk(room: RoomSession, who: Who): Desk;
+  /** Talking in the room, where this phone can. */
+  voice?: NonNullable<RoomSessionOptions['voice']>;
   /** Asks for more videos of a row (site-api.ts). */
   feed: NonNullable<RoomSessionOptions['feed']>;
   now(): number;
@@ -41,7 +43,7 @@ export function noteOf(state: RoomState): { name: string | null; face?: NonNulla
   return { name: state.settings.name ?? null, ...(friend?.avatar ? { face: friend.avatar } : {}) };
 }
 
-export function createVisits({ origin, rooms, blocks, evenings, cid, session, desk, feed, now }: VisitsOptions): Visits {
+export function createVisits({ origin, rooms, blocks, evenings, cid, session, desk, voice, feed, now }: VisitsOptions): Visits {
   let visit: Visit | null = null;
   let seat: Who | null = null;
   let unwatch = () => {};
@@ -100,7 +102,7 @@ export function createVisits({ origin, rooms, blocks, evenings, cid, session, de
         going = null;
         const prev = saved(roomId)?.me;
         const made = session({
-          origin, roomId, name: who.name, avatar: who.avatar, cid: id, blocks: blocks.room(roomId), feed, onSeat: () => {},
+          origin, roomId, name: who.name, avatar: who.avatar, cid: id, blocks: blocks.room(roomId), feed, onSeat: () => {}, ...(voice ? { voice } : {}),
           ...(prev ? { prev } : {}), ...(create === undefined ? {} : { create }),
         });
         seat = { name: who.name, avatar: who.avatar, cid: id };
