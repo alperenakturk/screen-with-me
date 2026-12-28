@@ -62,7 +62,7 @@ export function Crew({ place, stacked, table, shown, onLook, onBot }: { place: R
         {n <= 2
           ? <Plate place={inner} name={name} avatar={player.avatar} stub={player.bot !== undefined} line={line} turn={on} dim={!player.online && !player.bot} />
           : (
-            <View style={[styles.chip, on && styles.turn]}>
+            <View collapsable={false} style={[styles.chip, on && styles.turn]}>
               <View style={[styles.top, n > 4 && styles.close]}>
                 {player.bot ? <Stub pose="waiting" size={n > 4 ? 24 : 28} /> : <Face avatar={player.avatar} name={player.name} size={n > 4 ? 24 : 28} dim={!player.online || player.out} />}
                 {phase === 'place' ? player.ready && <Words kind="smallStrong" tone="gold" max={1.1}>✓</Words> : (
@@ -104,7 +104,8 @@ export function Fleet({ name, lengths, sunk, width }: { name: string; lengths: r
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1 },
+  // Half a row: the words need every point of it.
+  fill: { flex: 1, paddingHorizontal: 8, paddingVertical: 0 },
   seen: { backgroundColor: color.raise },
   pressed: { opacity: 0.7 },
   chip: { flex: 1, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },

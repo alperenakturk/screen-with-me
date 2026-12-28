@@ -4,14 +4,17 @@ The Planner's working memory, so a fresh Planner session can continue without th
 "keep contexts small, everything needed must be in the repo"). The Planner rewrites this file at every handoff;
 rules stay in `CLAUDE.md`, cards in `CARDS.md` / `cards-games.md` / `cards-proposed.md`, the owner's lists in `STATUS.md`.
 
+## State on 28 Dec 2026, early morning (local main session)
+- **APP14 (the video stays above a board)** is done in [#1122](https://github.com/alperenakturk/screen-with-me/pull/1122), tried on an emulator only.
+- **Next step:** APP15 (a roll of tickets between two Shorts), then the cards in their order. What the owner reports from the phone goes first; voice (step 3) starts as soon as the phone is connected by USB.
+- **MobSF** has its record in the owner's tool box (28 Dec); not downloaded, that still waits for a yes. Everything else open with the owner is unchanged (below).
+
 ## State on 27 Dec 2026, night (local main session)
 - **SYNC5** (#1118) is live (0.9.97.352): joining a paused room starts the video for nobody any more. The owner's go: 27 Dec.
 - **The owner answered all 29 questions of the page of choices.** Written down: `design/mobile-app.md` §9 (every pick), `STATUS.md`, thirteen cards APP11 to APP23 in the new `cards-app.md`
   (all APP cards moved there from `CARDS.md`). HOST2, PARTY1 and APP5 are done and in the archive.
 - **APP11 (the light) and APP12 (coloured names, chat like subtitles)** are done in #1120, tried on an emulator only. The owner has an app file with both (27 Dec, own Drive).
 - **APP13 (icon, first screen, invitation)** is done in [#1121](https://github.com/alperenakturk/screen-with-me/pull/1121), tried on an emulator only.
-- **Next step:** APP14 (the video stays above a board), then the cards in their order. What the owner reports from the phone (the app file in the owner's own Drive) goes first; voice (step 3) starts as soon as the phone is
-  connected by USB.
 - **MobSF** (a look into the app file for security holes, needs a download): the owner wants to look at it later, it is on the owner's own list. Do not download it before a yes.
 - Open with the owner, unchanged: the phone by USB, `WIPE_TOKEN`, ten hand tests on the board, the lawyer's ten questions, 2FA and contact e-mail of the publisher account, Edge Partner Center,
   `moviemigo.com`, the idle-turn time of Sea Battle and the Duel (G9).

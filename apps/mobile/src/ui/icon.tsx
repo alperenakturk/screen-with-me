@@ -26,6 +26,10 @@ const icons = {
   again: 'M20 12a8 8 0 1 1-2.5-5.8M20 4v5h-5',
   pin: 'M9 4h6l-.8 6.200 3.300 3.300h-11l3.300-3.300zM12 13.500V20',
   thumb: 'M7 11l4-7c1.5 0 2.5 1 2 3l-.5 3H19a1.5 1.5 0 0 1 1.5 2l-2 6a2 2 0 0 1-2 1H7zM7 11H4v8h3',
+  /** The game takes the whole screen. */
+  whole: 'M4 9.5V4h5.5M14.5 4H20v5.5M20 14.5V20h-5.5M9.5 20H4v-5.5',
+  /** The video, where it is not to be seen. */
+  video: 'M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM10 9l5 3-5 3z',
   search: `${circle(11, 11, 6.5)}M16 16l5 5`,
   send: 'M5 12h14M13 6l6 6-6 6',
   moon: 'M19 14.5A8 8 0 0 1 9.5 5a8 8 0 1 0 9.5 9.5z',

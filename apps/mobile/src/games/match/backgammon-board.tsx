@@ -206,11 +206,12 @@ export function Dice({ game: state, can, still, height, onMove }: Pick<BoardProp
   );
 }
 /** What the other side rolled, on its plate until I roll. */
-export function Rolled({ game: state, side }: { game: BoardState; side: Mark }) {
+export function Rolled({ game: state, side, small }: { game: BoardState; side: Mark; small: boolean }) {
   const { turn, dice, rolled, winner } = state as BackgammonState;
   const [a, b] = rolled;
   if (turn === side || dice.length > 0 || winner !== null || a === undefined || b === undefined) return null;
-  return <View style={styles.rolled} accessible accessibilityLabel={say('rolled', { a, b })}><Die value={a} size={26} still /><Die value={b} size={26} still /></View>;
+  const size = small ? 20 : 26;
+  return <View style={styles.rolled} accessible accessibilityLabel={say('rolled', { a, b })}><Die value={a} size={size} still /><Die value={b} size={size} still /></View>;
 }
 /** There is something to roll or to see. */
 export const hasDice = (game: BoardState, can: boolean): boolean => can || (game as BackgammonState).dice.length > 0;

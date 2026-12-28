@@ -12,7 +12,7 @@ export const singleShape: Record<SingleKind, BoardShape> = {
   xox: { cols: 3, rows: 3, rim: 8, most: 160 },
   // One row more than the board has: there the disc hangs before it falls.
   four: { cols: COLS, rows: ROWS + 1, rim: 6, most: 78 },
-  reversi: { cols: 8, rows: 8, rim: 6, most: 80 },
+  reversi: { cols: 8, rows: 8, rim: 6, most: 80, least: 38 },
 };
 
 /** The moves of the side whose turn it is. */

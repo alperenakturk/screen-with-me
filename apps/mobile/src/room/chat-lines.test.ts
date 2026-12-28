@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ChatLine } from '../core/room-store.ts';
-import { begins, onlyEmoji } from './chat-lines.ts';
+import { begins, newFor, onlyEmoji } from './chat-lines.ts';
 
 const said = (id: string, at: number, over: object = {}): ChatLine => ({ kind: 'said', id: `${id}${at}`, at, who: { id, name: id }, text: 'hi', picture: false, deleted: false, to: null, ...over });
 
@@ -17,6 +17,16 @@ describe('the lines of the chat', () => {
     expect(begins(said('sam', 400_000), said('sam', 0))).toBe(true);
     expect(begins(said('sam', 1000), { kind: 'came', id: 'x', at: 0, who: { id: 'alex', name: 'Alex' } })).toBe(true);
     expect(begins(said('sam', 1000, { to: { id: 'me', name: 'Kim' } }), said('sam', 0))).toBe(true);
+  });
+
+  it('somebody else has written since I last looked', () => {
+    const lines = [said('sam', 0), said('me', 1), said('alex', 2)];
+    expect(newFor('me', lines, 'sam0')).toBe(true);
+    expect(newFor('me', lines, 'alex2')).toBe(false);
+    // My own words, a deleted line and "Kim came in" are no news.
+    expect(newFor('me', [said('sam', 0), said('me', 1), said('alex', 2, { deleted: true }), { kind: 'came', id: 'x', at: 3, who: { id: 'kim', name: 'Kim' } }], 'sam0')).toBe(false);
+    // I have looked at an empty chat, and at a line that is no longer kept.
+    expect([newFor('me', [], null), newFor('me', lines, null), newFor('me', lines, 'long gone')]).toEqual([false, true, true]);
   });
 
   it('up to three emoji alone are big', () => {

@@ -19,7 +19,7 @@ import { goHome, shared } from '../go.ts';
 import { besideWords, LINE, roomLayout, toastPlace, type LayoutInput, type Rect, type RoomLayout } from '../layout/room-layout.ts';
 import { trayPlace } from '../layout/tray.ts';
 import type { Way } from '../core/room-store.ts';
-import { swiped, useGlow, useLanguage } from '../phone.ts';
+import { swiped, useGlow, useLanguage, wholeBoard } from '../phone.ts';
 import { t } from '../texts/index.ts';
 import { ask, onQuestion, question } from '../ui/ask.ts';
 import { Button } from '../ui/button.tsx';
@@ -117,7 +117,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   const { table, front, news } = useSyncExternalStore(desk.subscribe, desk.get);
   /** The table I am at fills the window; the room stands behind it and lends it the video and the chat. */
   const game = front ? table : null;
-  const [keep, setKeep] = useState(false);
+  const [keep, setKeep] = useState(() => !wholeBoard.get());
   /** Where the table wants the video; `undefined`: it has not said so yet, the room's own place counts. */
   const [videoAt, setVideoAt] = useState<Rect | null | undefined>();
   const open = game ? null : opened;
@@ -327,8 +327,9 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
           table={game}
           room={state}
           keyboard={keyboard}
+          film={item != null}
           keep={keep}
-          onKeep={setKeep}
+          onKeep={(next) => { wholeBoard.set(!next); setKeep(next); }}
           onVideo={setVideoAt}
           asks={door && doorWords(door)}
           chat={chatAtTable}
