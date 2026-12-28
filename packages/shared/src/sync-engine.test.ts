@@ -2084,6 +2084,19 @@ describe('card SYNC2: a player that may take a step of 5 % (YouTube)', () => {
     expect(sent).toEqual([]);
   });
 
+  it.each([400, 1200])('a step answered after %i ms never becomes the speed of the room when the player is handed over anew meanwhile', async (answerMs) => {
+    await off(-0.45);
+    tube.answerMs = answerMs;
+    for (let i = 0; i < 100 && tube.asked.length === 0; i++) await run(50);
+    expect(tube.asked).toEqual([1.05]);
+    engine.detach();
+    engine.attach(tube);
+    await run(6000);
+    expect(rates()).toEqual([]);
+    expect(engine.getState()!.rate).toBe(1);
+    expect(tube.rate).toBe(1);
+  });
+
   it('a speed somebody picks during a step goes to the room once, and there are no steps at that speed', async () => {
     await off(-0.45);
     await until(() => tube.rate === 1.05);

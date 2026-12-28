@@ -191,7 +191,7 @@ export class SyncEngine {
   private driftCooldownUntil = 0;
   private nudgeRate: number | null = null;
   /** SYNC2: the last step asked of a player that only may take it: its speed, when, and whether the player runs at it. */
-  private step: { rate: number; wall: number; taken: boolean } | null = null;
+  private step: { player: PlayerAdapter; rate: number; wall: number; taken: boolean } | null = null;
   /** SYNC2: this player was asked for a step and did something else: it is not asked again. */
   private stepRefusedBy: PlayerAdapter | null = null;
   /** SYNC2: since when the video has run evenly, and until when the next step waits. */
@@ -257,7 +257,8 @@ export class SyncEngine {
     this.player = player;
     this.lastSample = null;
     this.nudgeRate = null;
-    this.step = null;
+    // The same player handed over anew may still answer the step from before: that is ours, not a person's.
+    if (this.step?.player !== player) this.step = null;
     this.stepRestUntil = 0;
     this.started = false;
     this.crept = 0;
@@ -888,7 +889,7 @@ export class SyncEngine {
     if (player === this.stepRefusedBy || player.mayNudge?.() !== true) return;
     const rate = diff > 0 ? 1 - NUDGE_FACTOR : 1 + NUDGE_FACTOR;
     this.nudgeRate = rate;
-    this.step = { rate, wall, taken: false };
+    this.step = { player, rate, wall, taken: false };
     this.steps++;
     this.command('step');
     player.setRate(rate);
