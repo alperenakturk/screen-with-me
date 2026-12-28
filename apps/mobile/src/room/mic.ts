@@ -26,7 +26,7 @@ export function micOf(voice: VoiceState | null, others: number, held = false): M
   if (on === 'yes') {
     const seen = cam === 'yes';
     const say = (now: string) => (seen ? `${now}. ${t('cam.on')}` : now);
-    if (held && mic !== 'none') return { icon: mic === 'on' ? 'mic' : 'mute', word: t('voice.hold'), say: say(t(mic === 'on' ? 'voice.hold.on' : 'voice.hold.say')), count: 0, open: mic === 'on', seen, busy: false, hold: true };
+    if (held && mic !== 'none') return { icon: mic === 'on' ? 'mic' : 'mute', word: t(mic === 'on' ? 'voice.on' : 'voice.hold'), say: say(t(mic === 'on' ? 'voice.hold.on' : 'voice.hold.say')), count: 0, open: mic === 'on', seen, busy: false, hold: true };
     return mic === 'on'
       ? { icon: 'mic', word: t('voice.on'), say: say(t('voice.on.say')), count: 0, open: true, seen, busy: false, hold: false }
       : { icon: 'mute', word: t('voice.off'), say: say(t('voice.off.say')), count: 0, open: false, seen, busy: false, hold: false };

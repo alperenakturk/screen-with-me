@@ -416,7 +416,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   const end = height - Math.max(keyboard, insets.bottom);
   // Beside the video of a lying phone it takes the whole narrow column, down to the way to the chat.
   const column = lying && !layout.panel ? layout.notice ?? layout.faceArea : null;
-  const beside = column && { ...column, y: layout.opener?.y ?? end };
+  const beside = column && { ...column, y: layout.tools?.y ?? layout.opener?.y ?? end };
   const near = game ? { x: page.x + 16, y: floor, w: page.w - 32, h: 52 } : over ?? composer ?? layout.strip ?? layout.reacts ?? beside;
   const toastAt = near && toastPlace(player, near, page.y, end);
   const lift = over ? end - Math.min(end, over.y + over.h) + 96 : near ? end - near.y + 10 : 0;
@@ -542,7 +542,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
       {!bare && layout.faceArea && (
         <View style={at(layout.faceArea)}>
           {grid
-            ? <Cams place={layout.faceArea} grid={grid} spots={spots} big={big} onBig={mayGrow ? setGrown : null} people={people} me={me} pictures={cams} front={voice?.front !== false} talking={talking} waiting={state.waiting} reactions={reactions} stage={stage} onPeople={() => show('people')} onPerson={person} onTurn={() => void session.voice?.turn()} />
+            ? <Cams place={layout.faceArea} grid={grid} spots={spots} big={big} onBig={mayGrow ? setGrown : null} people={people} me={me} pictures={cams} front={voice?.front !== false} talking={talking} waiting={state.waiting} reactions={reactions} stage={stage} covered={(who) => session.voice?.isCovered(who) === true} onPeople={() => show('people')} onPerson={person} onTurn={() => void session.voice?.turn()} />
             : <Faces layout={layout} people={people} me={me} lit={lit} talking={talking} waiting={state.waiting} reactions={reactions} seating={seating} near={rests} onPress={() => show('people')} onInvite={lost ? null : () => show('invite')} hands={hands} />}
         </View>
       )}
@@ -550,7 +550,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
       {!bare && !short && mic && layout.tools && (
         <View style={[at(layout.tools), styles.mic, layout.tools.h < 2 * layout.button && styles.side]}>
           {cam && camBeside && <Round icon="cam" label={cam.say ?? cam.word} size={layout.button} look={cam.open ? 'gold' : 'raise'} disabled={lost} onPress={cam.onPress} />}
-          <MicButton mic={camBeside ? { ...mic, seen: false } : mic} size={layout.button} look="raise" worded={worded} disabled={lost} onMic={talk.onMic} {...(worded ? { style: layout.tools.h < 2 * layout.button ? styles.fill : styles.wide } : {})} />
+          <MicButton mic={camBeside || grid ? { ...mic, seen: false } : mic} size={layout.button} look="raise" worded={worded} disabled={lost} onMic={talk.onMic} {...(worded ? { style: layout.tools.h < 2 * layout.button ? styles.fill : styles.wide } : {})} />
         </View>
       )}
       {!bare && layout.grip && !short && <Fold place={layout.grip} beside={lying} onPress={() => { setHeld(null); setReading(false); }} />}

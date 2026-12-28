@@ -39,7 +39,7 @@ export function Button({ label, look = 'gold', icon, onPress, disabled, busy, sm
       style={({ pressed }) => [styles.button, small && styles.small, icon !== undefined && styles.withIcon, styles[look], pressed && styles.pressed, disabled && styles.off, style]}
     >
       {icon && <Icon name={icon} size={22} tint={color[tone]} />}
-      <Words kind="bold" tone={tone} center lines={2} max={1.6} style={small ? styles.smallWords : undefined}>{label}</Words>
+      <Words kind="bold" tone={tone} center lines={2} max={1.6} style={[styles.words, small && styles.smallWords]}>{label}</Words>
     </Pressable>
   );
 }
@@ -80,6 +80,8 @@ export function Round({ icon, label, onPress, look = 'raise', size = 48, disable
 const styles = StyleSheet.create({
   button: { minHeight: 54, borderRadius: 27, paddingHorizontal: 22, paddingVertical: 6, flexDirection: 'row', gap: 7, alignItems: 'center', justifyContent: 'center' },
   small: { minHeight: 48, borderRadius: 24, paddingHorizontal: 18 },
+  // Large letters in a narrow button take a second line; without this they push the drawing onto its edge.
+  words: { flexShrink: 1 },
   smallWords: { fontSize: 16, lineHeight: 21 },
   withIcon: { paddingLeft: 14 },
   over: { alignItems: 'center', gap: 3 },

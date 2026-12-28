@@ -4,7 +4,7 @@ import { Linking } from 'react-native';
 import type { RoomSession } from '../core/room-session.ts';
 import type { VoiceState } from '../core/voice.ts';
 import { feel } from '../games/feel.ts';
-import { chime, isOff, knowsCam, knowsVoice, pushed, usePushed } from '../phone.ts';
+import { chime, isOff, knowsCam, knowsVoice, pushed, useLanguage, usePushed } from '../phone.ts';
 import { t } from '../texts/index.ts';
 import { ask } from '../ui/ask.ts';
 import { createHold } from './hold.ts';
@@ -108,5 +108,7 @@ export function useTalk(session: RoomSession, members: readonly Member[], people
 
   const talking = useMemo(() => [...new Set((voice?.talking ?? []).flatMap((id) => inList(people, members, id) ?? []))], [voice?.talking, people, members]);
   const pictures = useMemo(() => new Map([...(voice?.pictures ?? [])].map(([id, at]) => [inList(people, members, id) ?? id, at])), [voice?.pictures, people, members]);
-  return { voice, mic: useMemo(() => micOf(voice, inVoice(people, me), held), [voice, people, me, held]), talking, onTalk, onMic, pictures, onCam };
+  // Its words are remembered too, so another language makes them anew.
+  const language = useLanguage();
+  return { voice, mic: useMemo(() => micOf(voice, inVoice(people, me), held), [voice, people, me, held, language]), talking, onTalk, onMic, pictures, onCam };
 }

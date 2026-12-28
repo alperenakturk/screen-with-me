@@ -6,7 +6,6 @@ import { feel } from '../games/feel.ts';
 import { type Grid, type Spot, spotsOf } from '../layout/cam-grid.ts';
 import type { Rect } from '../layout/room-layout.ts';
 import { t } from '../texts/index.ts';
-import { Round } from '../ui/button.tsx';
 import { Face } from '../ui/face.tsx';
 import { Icon } from '../ui/icon.tsx';
 import { color } from '../ui/theme.ts';
@@ -44,6 +43,8 @@ export interface CamsProps {
   reactions: ReadonlyMap<string, Reaction>;
   /** Kept by the room: a sheet over the pictures does not mix them up. */
   stage: ReturnType<typeof createStage>;
+  /** I do not want to see this one's camera. */
+  covered(who: Member): boolean;
   onPeople(): void;
   onPerson(who: Member): void;
   onTurn(): void;
@@ -53,7 +54,7 @@ export interface CamsProps {
  * Card APP38: cameras are on, so large pictures stand where the faces were; whoever has none stands there with their face.
  * A tap makes one camera large and small again (card APP41), a longer press asks what can be done about somebody.
  */
-export function Cams({ place, grid, spots, big, onBig, people, me, pictures, front, talking, waiting, reactions, stage, onPeople, onPerson, onTurn }: CamsProps) {
+export function Cams({ place, grid, spots, big, onBig, people, me, pictures, front, talking, waiting, reactions, stage, covered, onPeople, onPerson, onTurn }: CamsProps) {
   const large = spots ? big : null;
   const places = spots?.length ?? grid.n;
   const actors = useMemo(() => people.map(({ id }) => ({ id, cam: pictures.has(id), big: id === large })), [people, pictures, large]);
@@ -87,22 +88,26 @@ export function Cams({ place, grid, spots, big, onBig, people, me, pictures, fro
         const name = mine ? t('room.you') : m.name;
         const grows = picture !== undefined && onBig !== null;
         const who = mine ? undefined : () => onPerson(m);
+        const hid = !mine && m.voice?.cam === true && covered(m);
+        // The number of people lies in the first one's corner; in a low picture a face stands beside it.
+        const aside = i === 0 && onBig !== null && h < 110;
         return (
           <Animated.View key={m.id} layout={LinearTransition.duration(MOVE_MS)} style={[styles.tile, { left: x, top: y, width: w, height: h }]}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={grows ? t(m.id === large ? 'cam.small' : 'cam.big', { name }) : t(people.length === 1 ? 'room.people.one' : 'room.people', { n: people.length })}
-              onPress={grows ? () => { feel('tick'); onBig(m.id === large ? null : m.id); } : onPeople}
+              accessibilityLabel={hid ? t('cam.hidden', { name }) : grows ? t(m.id === large ? 'cam.small' : 'cam.big', { name }) : t(people.length === 1 ? 'room.people.one' : 'room.people', { n: people.length })}
+              onPress={grows ? () => { feel('tick'); onBig(m.id === large ? null : m.id); } : hid ? who : onPeople}
               {...(grows && who ? { onLongPress: who, accessibilityActions: [{ name: 'person', label: t('cam.person', { name }) }], onAccessibilityAction: who } : {})}
               style={styles.whole}
             >
               {picture !== undefined
                 ? <View style={styles.picture}><Suspense fallback={null}><Picture at={picture} mirror={mine && front} /></Suspense></View>
-                : <View style={styles.drawn}><Face avatar={m.avatar} name={m.name} size={Math.round(small * 0.52)} badge={m.away ? 'moon' : waiting.includes(m.id) || m.ad || (m.slow && !mine) ? 'hourglass' : null} /></View>}
+                : <View style={[styles.drawn, aside && styles.aside]}><Face avatar={m.avatar} name={m.name} size={Math.round(small * 0.52)} badge={m.away ? 'moon' : waiting.includes(m.id) || m.ad || (m.slow && !mine) ? 'hourglass' : null} /></View>}
               <View style={[styles.frame, talking.includes(m.id) && styles.talks]} />
               <View style={styles.foot}>
                 <View style={styles.name}>
                   {m.voice && !m.voice.mic && <Icon name="mute" size={14} />}
+                  {hid && <Icon name="hide" size={14} />}
                   <Words kind="smallest" tone="cream" lines={1} max={1.3} style={styles.shrink}>{name}</Words>
                 </View>
                 {m.id === counted && <View style={styles.name}><Words kind="smallest" tone="cream" lines={1} max={1.3}>{t('room.more', { n: more })}</Words></View>}
@@ -116,7 +121,11 @@ export function Cams({ place, grid, spots, big, onBig, people, me, pictures, fro
         const { x, y, w, h } = at[i]!;
         // Beside a large one mine may be too small for it; a tap makes it large first.
         if (m.id !== me || !pictures.has(m.id) || (spots && Math.min(w, h) < 2 * TURN)) return null;
-        return <View key={m.id} style={[styles.over, { left: x + w - TURN - 2, top: y + 2 }]}><Round icon="flip" look="night" size={TURN} label={t('cam.turn')} onPress={onTurn} /></View>;
+        return <View key={m.id} style={[styles.over, { left: x + w - TURN - 2, top: y + 2 }]}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('cam.turn')} onPress={onTurn} style={({ pressed }) => [styles.turn, pressed && styles.pressed]}>
+            <View style={styles.round}><Icon name="flip" size={18} /></View>
+          </Pressable>
+        </View>;
       })}
       {/* A tap on a camera makes it large, so everybody who is here has a way of their own. */}
       {onBig && corner && (
@@ -134,6 +143,7 @@ const styles = StyleSheet.create({
   whole: { flex: 1 },
   picture: { position: 'absolute', left: FRAME, right: FRAME, top: FRAME, bottom: FRAME, backgroundColor: color.night },
   drawn: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', paddingBottom: 14 },
+  aside: { paddingLeft: TURN },
   frame: { ...StyleSheet.absoluteFill, borderRadius: ROUND, borderWidth: FRAME, borderColor: color.raise },
   talks: { borderColor: color.gold },
   foot: { position: 'absolute', left: FRAME + 3, right: FRAME + 3, bottom: FRAME + 3, flexDirection: 'row', justifyContent: 'space-between', gap: 4 },
@@ -142,5 +152,8 @@ const styles = StyleSheet.create({
   reaction: { position: 'absolute', right: FRAME, top: FRAME, width: '60%', height: '60%' },
   over: { position: 'absolute' },
   count: { minWidth: TURN, minHeight: TURN, paddingLeft: FRAME + 3, paddingTop: FRAME + 3, alignItems: 'flex-start' },
+  // As large as a finger, but it hides little of a small picture.
+  turn: { width: TURN, height: TURN, padding: FRAME, alignItems: 'flex-end' },
+  round: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: color.night },
   pressed: { opacity: 0.7 },
 });

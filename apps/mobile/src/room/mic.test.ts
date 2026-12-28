@@ -30,7 +30,7 @@ it('a friend is made louder or quieter in steps, from silent to twice as loud', 
 
 it('push to talk: the button is held, and says so', () => {
   expect(micOf({ ...out, on: 'yes', mic: 'off' }, 1, true)).toMatchObject({ icon: 'mute', word: 'Hold', say: 'Hold to talk. Your friends do not hear you now', hold: true, open: false });
-  expect(micOf({ ...out, on: 'yes', mic: 'on' }, 1, true)).toMatchObject({ icon: 'mic', word: 'Hold', say: 'Your friends hear you. Let go to stop', hold: true, open: true });
+  expect(micOf({ ...out, on: 'yes', mic: 'on' }, 1, true)).toMatchObject({ icon: 'mic', word: 'Mic', say: 'Your friends hear you. Let go to stop', hold: true, open: true });
   // Whoever only listens is asked for the microphone first, and that is a tap.
   expect(micOf({ ...out, on: 'yes' }, 1, true)).toMatchObject({ hold: false, word: 'Muted' });
   expect(micOf(out, 1, true)).toMatchObject({ hold: false, word: 'Talk' });

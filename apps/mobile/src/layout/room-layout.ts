@@ -297,11 +297,20 @@ function sideWatch(f: Frame, chat: boolean): Placed | null {
   const video = rect((f.width - w - SIDE.gap - side) / 2, f.top + (high - h) / 2, w, h);
   const x = right(video) + SIDE.gap;
   const from = f.top + 8;
-  const opener = chat ? rect(x + (side - f.button) / 2, f.floor - 8 - f.button, f.button, f.button) : null;
-  const until = opener ? opener.y - 10 : f.floor - 8;
+  // In voice the microphone is in reach here too: a held one is of no use behind the chat.
+  const both = chat && f.voice === 2 && side >= 2 * f.button + 8;
+  const low = f.floor - 8 - f.button;
+  const opener = chat ? rect(x + (side - f.button) / 2 + (both ? f.button / 2 + 4 : 0), low, f.button, f.button) : null;
+  const tools = f.voice === 2 ? rect(x + (side - f.button) / 2 - (both ? f.button / 2 + 4 : 0), chat && !both ? low - 10 - f.button : low, f.button, f.button) : null;
+  const until = Math.min(opener?.y ?? Infinity, tools?.y ?? Infinity, f.floor + 2) - 10;
   const column = (y: number, end: number) => rect(x, y, side, end - y);
-  const base = { ...EMPTY, faceSize: 48, video, opener };
-  if (f.notice !== 'none') return { ...base, faces: 'none', notice: column(from, until) };
+  const base = { ...EMPTY, faceSize: 48, video, opener, tools };
+  if (f.notice !== 'none') {
+    // Friends who are seen stay while the film is paused: two pictures above three lines of words, a button and its own words.
+    const asks = 150 * Math.min(1.3, f.scale);
+    if (f.cams > 0 && f.notice === 'line' && until - from >= asks + 10 + 2 * 62) return { ...base, faces: 'column', faceArea: column(from, until - asks - 10), notice: column(until - asks, until) };
+    return { ...base, faces: 'none', notice: column(from, until) };
+  }
   // Three lines of small words and who says them.
   const words = 74 * Math.min(1.3, f.scale);
   const said = opener && until - from >= words + 8 + 2 * 62 ? column(until - words, until) : null;

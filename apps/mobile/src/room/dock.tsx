@@ -74,10 +74,11 @@ function Tile({ item: { icon, word, say, count = 0, wanted, open, disabled }, lo
 const styles = StyleSheet.create({
   row: { flex: 1, flexDirection: 'row' },
   tall: { flexDirection: 'column' },
-  tile: { flex: 1, borderRadius: 20, backgroundColor: color.raise, alignItems: 'center', justifyContent: 'center', gap: 3 },
+  // The rim is always there, or the gold one of a camera that is on would make its button wider than the others.
+  tile: { flex: 1, borderWidth: 2, borderColor: color.raise, borderRadius: 20, backgroundColor: color.raise, alignItems: 'center', justifyContent: 'center', gap: 3 },
   low: { borderRadius: 24 },
-  wanted: { backgroundColor: color.gold },
-  open: { borderWidth: 2, borderColor: color.gold },
+  wanted: { backgroundColor: color.gold, borderColor: color.gold },
+  open: { borderColor: color.gold },
   count: { position: 'absolute', left: 17, top: -5, minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, backgroundColor: color.gold, alignItems: 'center', justifyContent: 'center' },
   number: { fontSize: 13, lineHeight: 17 },
   pressed: { opacity: 0.82, transform: [{ scale: 0.96 }] },

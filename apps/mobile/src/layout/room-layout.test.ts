@@ -287,6 +287,37 @@ describe('a phone lying down', () => {
     expect(l.opener).toMatchObject({ w: 48, h: 48 });
   });
 
+  it('in voice the microphone stays in reach beside the film, next to the way to the chat, whatever is said', () => {
+    for (const over of [{}, { cams: 3 }, { notice: 'line' as const }, { width: 1000, height: 400, insets: NONE }, { textScale: 2 }]) {
+      const l = lying({ voice: 2, ...over });
+      expect(l.tools).toMatchObject({ w: l.button, h: l.button });
+      expect(l.tools!.x).toBeGreaterThanOrEqual(end(l.video) + 8);
+      const without = lying({ voice: 0, ...over });
+      expect(l.video).toEqual(without.video);
+      // Beside it where the column is wide enough, else above it; there is still room for two pictures.
+      const column = (l.faceArea ?? l.notice)!;
+      if (column.w >= 2 * l.button + 8) expect([l.tools!.y, column.h]).toEqual([l.opener!.y, (without.faceArea ?? without.notice)!.h]);
+      else expect(l.tools!.y + l.tools!.h).toBeLessThanOrEqual(l.opener!.y - 8);
+      expect(l.tools!.y).toBeGreaterThanOrEqual(column.y + column.h + 8);
+      expect(column.h).toBeGreaterThanOrEqual(130);
+    }
+  });
+
+  it('a paused film takes nobody off the screen: two pictures stay above what is said, where the column is high enough', () => {
+    const long = (over: Partial<LayoutInput> = {}) => lying({ width: 914, height: 411, voice: 2, cams: 3, notice: 'line', ...over });
+    const l = long();
+    expect(names(l)).toEqual(['faceArea', 'notice', 'opener', 'tools', 'video']);
+    expect(l.faceArea!.h).toBeGreaterThanOrEqual(2 * 60 + 8);
+    expect(l.notice!.y).toBeGreaterThanOrEqual(l.faceArea!.y + l.faceArea!.h + 8);
+    // Words over three lines, a button and its own words.
+    expect(l.notice!.h).toBeGreaterThanOrEqual(144);
+    expect(long({ notice: 'card' }).faceArea).toBeNull();
+    expect(long({ height: 350 }).faceArea).toBeNull();
+    expect(long({ cams: 0 }).faceArea).toBeNull();
+  });
+
+  it('friends in voice without me change nothing there', () => expect(lying({ voice: 1 }).tools).toBeNull());
+
   it('a wide phone keeps video and column together in the middle, not one at each edge', () => {
     const l = lying({ width: 1000, height: 400, insets: NONE });
     const left = l.video.x;
