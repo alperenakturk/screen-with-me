@@ -227,7 +227,13 @@ function place(input: LayoutInput, bare: boolean): RoomLayout {
  * under it. Nobody writes here: with a keyboard the video would be lower than YouTube allows. Without room for a column, the video alone.
  */
 /** How wide the chat, a sheet or a question is beside the video of a lying phone, with its 4 dp to the window's edge. */
-export const besideWidth = (width: number, video = FILM_MIN): number => Math.min(between(width * 0.4, 260, 340), width - SIDE.gap - video);
+const besideWidth = (width: number, video = FILM_MIN): number => Math.min(between(width * 0.4, 260, 340), width - SIDE.gap - video);
+/** A question's card beside the video of a lying phone, exactly over the chat's place; `null`: there is none, so it takes the lower edge. All sizes without the phone's own edges. */
+export function questionWidth(width: number, height: number, scale = 1): number | null {
+  if (height >= LYING_HEIGHT || height >= width) return null;
+  const card = besideWidth(width) - 4;
+  return card >= SIDE_CHAT - 4 && height >= VIDEO_MIN + 10 + (scale >= 1.3 ? 56 : 48) ? card : null;
+}
 
 function lying(f: Frame, view: View, typing: boolean, open: boolean): Placed {
   const film = view === 'room';
@@ -243,7 +249,10 @@ function lying(f: Frame, view: View, typing: boolean, open: boolean): Placed {
   if (typing || high < 240) return only;
   const beside = besideWidth(f.width, film ? FILM_MIN : VIDEO_MIN + 2 * (f.button + 16));
   const panel = beside >= SIDE_CHAT ? rect(f.width - beside, f.top + 4, beside - 4, high - 8) : null;
-  if (film) return (open && panel && sideChat(f, panel)) || sideWatch(f, panel !== null) || only;
+  if (film) {
+    const chat = panel && sideChat(f, panel);
+    return (open && chat) || sideWatch(f, chat !== null) || only;
+  }
   if (!panel) return only;
 
   // A Short leaves so much free that the chat is always there: faces and the way out left of it, back and on right of it.

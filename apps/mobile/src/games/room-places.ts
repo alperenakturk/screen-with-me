@@ -1,4 +1,4 @@
-import type { Rect, RoomLayout } from '../layout/room-layout.ts';
+import { roomLayout, type LayoutInput, type Rect, type RoomLayout } from '../layout/room-layout.ts';
 
 /** The games' places in the room, taken out of what `roomLayout` gives to the chat. Whole numbers in, whole numbers out. */
 export const ROW = 60;
@@ -18,6 +18,20 @@ export function rowPlace({ chat, alone }: Pick<RoomLayout, 'chat' | 'alone'>, te
   const left = { ...from, y: from.y + ROW + GAP, h: from.h - ROW - GAP };
   const rest = left.h >= least ? left : null;
   return { row: { ...from, h: ROW }, chat: chat && rest, alone: chat ? alone : rest };
+}
+
+/**
+ * The room with the way to a game in it. `notice`: what the room says comes first, or it may give way to that row, because
+ * the smallest phones have one row left beside a Short. It gives way only where the row fits then. `null`: there is no game.
+ */
+export function roomWithRow(input: LayoutInput, notice: 'first' | 'may give way' | null): RowPlaces & { layout: RoomLayout } {
+  const full = roomLayout(input);
+  if (notice === null) return { layout: full, row: null, chat: full.chat, alone: full.alone };
+  const places = rowPlace(full, input.textScale);
+  if (places.row || notice === 'first' || input.notice === 'none') return { layout: full, ...places };
+  const quiet = roomLayout({ ...input, notice: 'none' });
+  const without = rowPlace(quiet, input.textScale);
+  return without.row ? { layout: quiet, ...without } : { layout: full, ...places };
 }
 
 export interface ChatPlaces { bar: Rect | null; chat: Rect | null; field: Rect }

@@ -15,10 +15,12 @@ export interface ToolsProps {
   onTurn(way: Way): void;
   /** Without it there is no "Add" here. */
   onAdd: (() => void) | null;
+  /** In the place of "Add" for whoever may not add, where nothing else leads to the games. */
+  onGames: (() => void) | null;
 }
 
 /** Back and on beside a Short that does not fill the window: on a tablet side by side, on a phone under each other. */
-export function Tools({ layout: { tools, panel, button, kind }, next, words, onTurn, onAdd }: ToolsProps) {
+export function Tools({ layout: { tools, panel, button, kind }, next, words, onTurn, onAdd, onGames }: ToolsProps) {
   const { fontScale } = useWindowDimensions();
   if (!tools) return null;
   const go = (way: Way) => () => onTurn(way);
@@ -53,6 +55,7 @@ export function Tools({ layout: { tools, panel, button, kind }, next, words, onT
       {places >= 2 && <Round icon="up" size={button} label={t('video.prev')} words={worded && t('video.prev.short')} onPress={go('prev')} />}
       <Round icon="down" size={button} label={t('video.next')} words={worded && t('video.next.short')} disabled={!next} onPress={go('next')} />
       {places >= 3 && onAdd && <Round icon="plus" size={button} label={t('room.add.video')} words={worded && t('room.add')} onPress={onAdd} />}
+      {places >= 3 && !onAdd && onGames && <Round icon="dice" size={button} label={t('add.games')} words={worded && t('add.games')} onPress={onGames} />}
     </View>
   );
 }

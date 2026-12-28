@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { roomLayout, type LayoutInput, type Rect } from '../layout/room-layout.ts';
-import { chatPlaces, ROW, rowPlace } from './room-places.ts';
+import { chatPlaces, ROW, roomWithRow, rowPlace } from './room-places.ts';
 
 const windows: Record<string, Pick<LayoutInput, 'width' | 'height' | 'insets'>> = {
   'small phone': { width: 360, height: 640, insets: { top: 24, right: 0, bottom: 0, left: 0 } },
@@ -58,5 +58,27 @@ describe("the room's chat at a table", () => {
     const { bar, chat, field } = chatPlaces({ x: 0, y: 0, w: 750, h: 78 }, true, 1);
     expect([bar, chat]).toEqual([null, null]);
     expect(field).toMatchObject({ y: 14, h: 52 });
+  });
+});
+
+describe('words of the room and the way to a game', () => {
+  const lying = { width: 800, height: 360, insets: { top: 0, right: 0, bottom: 0, left: 0 } };
+  const input = (window: Pick<LayoutInput, 'width' | 'height' | 'insets'>, more: Partial<LayoutInput>): LayoutInput => ({ ...window, keyboard: 0, textScale: 1, people: 2, view: 'room', voice: 0, notice: 'line', alone: false, sheet: false, ...more });
+
+  it('the words give way on the smallest phone, where the row fits without them', () => {
+    const { layout, row } = roomWithRow(input(windows['small phone']!, { view: 'short-chat' }), 'may give way');
+    expect(layout.notice).toBeNull();
+    expect(row).not.toBeNull();
+  });
+
+  it('they stay where no row would fit without them either: a lying phone', () => {
+    const { layout, row } = roomWithRow(input(lying, {}), 'may give way');
+    expect(layout.notice).not.toBeNull();
+    expect(row).toBeNull();
+  });
+
+  it('a lost line and somebody at the door always come first; without a game there is no row', () => {
+    expect(roomWithRow(input(windows['small phone']!, { view: 'short-chat' }), 'first').layout.notice).not.toBeNull();
+    expect(roomWithRow(input(windows.iPhone!, { notice: 'none' }), null).row).toBeNull();
   });
 });

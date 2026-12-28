@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DOCK_GAP, roomLayout, SEAT, toastPlace, type LayoutInput, type Rect, type RoomLayout, underFilm } from './room-layout.ts';
+import { DOCK_GAP, questionWidth, roomLayout, SEAT, toastPlace, type LayoutInput, type Rect, type RoomLayout, underFilm } from './room-layout.ts';
 
 const NONE = { top: 0, right: 0, bottom: 0, left: 0 };
 /** The phone the pictures are drawn on. */
@@ -395,5 +395,29 @@ describe('every window', () => {
                 }
     expect(wrong).toEqual([]);
     expect(seen).toBeGreaterThan(10_000);
+  });
+});
+
+describe('a question beside the video of a lying phone', () => {
+  const none = { top: 0, right: 0, bottom: 0, left: 0 };
+  it('has a place where the chat has one', () => {
+    for (const [width, height] of [[844, 390], [800, 360], [640, 360], [568, 320]] as const) {
+      const place = questionWidth(width, height);
+      expect(place, String(width)).toBeGreaterThanOrEqual(190);
+      const { video } = roomLayout({ width, height, insets: none, keyboard: 0, textScale: 1, people: 2, view: 'room', voice: 0, notice: 'none', alone: false, sheet: false, reading: true });
+      expect(video.x + video.w, String(width)).toBeLessThanOrEqual(width - place!);
+    }
+  });
+  it('has none in a narrow or a very low window; there it takes the lower edge', () => {
+    for (const [width, height] of [[411, 270], [393, 270], [360, 270], [500, 300], [700, 250], [900, 230]] as const) expect(questionWidth(width, height), `${width}x${height}`).toBeNull();
+    expect(questionWidth(360, 800)).toBeNull();
+    expect(questionWidth(1280, 800)).toBeNull();
+  });
+  it('the chat has no button where it could not open', () => {
+    for (const height of [240, 250, 257]) {
+      const watch = { width: 700, height, insets: none, keyboard: 0, textScale: 1, people: 2, view: 'room', voice: 0, notice: 'none', alone: false, sheet: false } as const;
+      const opens = roomLayout({ ...watch, reading: true }).panel !== null;
+      expect(roomLayout(watch).opener !== null, String(height)).toBe(opens);
+    }
   });
 });

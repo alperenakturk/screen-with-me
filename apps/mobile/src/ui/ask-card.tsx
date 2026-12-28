@@ -2,7 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Keyboard, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { besideWidth } from '../layout/room-layout.ts';
+import { questionWidth } from '../layout/room-layout.ts';
 import { t } from '../texts/index.ts';
 import { answer, onQuestion, question, type Question } from './ask.ts';
 import { Button } from './button.tsx';
@@ -20,10 +20,10 @@ export function AskCard() {
   useEffect(() => { if (now) { Keyboard.dismiss(); setShown(now); } }, [now]);
   const one = now ?? shown;
   const no = () => { if (now) answer(now, now.no === null); };
-  const lying = width > height && height < 480;
-  const side = lying ? besideWidth(width - insets.left - insets.right) - 4 : 0;
+  const side = questionWidth(width - insets.left - insets.right, height - insets.top - insets.bottom, fontScale);
+  const lying = side !== null;
   // Long words in large letters stand under each other.
-  const stacked = one !== null && ((lying ? side : width) < 340 || Math.max(one.yes.text.length, (one.no?.text ?? t('cancel')).length) * fontScale > 17);
+  const stacked = one !== null && ((side ?? width) < 340 || Math.max(one.yes.text.length, (one.no?.text ?? t('cancel')).length) * fontScale > 17);
   return (
     <Modal visible={now !== null} transparent statusBarTranslucent navigationBarTranslucent animationType={calm ? 'none' : 'slide'} onRequestClose={no}>
       <Pressable style={styles.beside} onPress={no} accessible={false} importantForAccessibility="no" />
