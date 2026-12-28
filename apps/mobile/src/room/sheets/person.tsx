@@ -46,9 +46,9 @@ function Loud({ session: { voice }, who }: { session: SheetPart['session']; who:
 }
 
 /** What can be done about one person. Somebody who has left can still be blocked and reported. */
-export function Person({ who, session, state, voice, roomId, place, whole, floating, safe, onClose, onOpen, onWrite, onSay }: SheetPart) {
+export function Person({ who, session, state, voice, roomId, place, whole, floating, safe, big, onBig, onClose, onOpen, onWrite, onSay }: SheetPart) {
   // Beside the button there is no room left for large letters.
-  const large = useWindowDimensions().fontScale > 1.3;
+  const roomless = useWindowDimensions().fontScale > 1.3;
   if (!who) return null;
   const here = presentOf(state.members, who);
   const person = here ?? who;
@@ -59,17 +59,22 @@ export function Person({ who, session, state, voice, roomId, place, whole, float
     text: t('person.host'), onPress: () => { onNow(session, person, (id) => { session.send({ t: 'make-host', id }); }, onSay, false); onClose(); },
   });
   const { host } = mayOf(state);
+  const films = here?.voice?.cam === true && voice?.on === 'yes' && !blocked && here.id !== state.me;
+  const covered = films && session.voice?.isCovered(here) === true;
+  const large = big !== null && big === here?.id;
   return (
     <Sheet title={name} note={here ? stateWords(here, state, voice) : t('person.gone')} lead={<Face avatar={person.avatar} name={name} size={48} />} place={place} whole={whole} floating={floating} safe={0} onClose={onClose}>
       <ScrollView contentContainerStyle={[styles.body, { paddingBottom: safe + 16 }]}>
         {blocked && (
-          <View style={[styles.done, large && styles.under]}>
-            <Words kind="small" live style={!large && styles.words}>{t('person.blocked', { name })}</Words>
+          <View style={[styles.done, roomless && styles.under]}>
+            <Words kind="small" live style={!roomless && styles.words}>{t('person.blocked', { name })}</Words>
             <Button small look="raise" label={t('person.undo')} say={t('person.undo.say', { name })} onPress={() => mine.remove(person)} />
           </View>
         )}
         {here?.voice && voice?.on === 'yes' && !blocked && here.id !== state.me && <Loud session={session} who={here} />}
         <Rows>
+          {films && !covered && onBig && <Row icon="cam" title={t(large ? 'person.cam.small' : 'person.cam.big')} onPress={() => { onBig(large ? null : here.id); onClose(); }} />}
+          {films && <Row icon={covered ? 'cam' : 'hide'} title={t(covered ? 'person.cam.show' : 'person.cam.hide')} body={!covered && t('person.cam.hide.body', { name })} onPress={() => { session.voice?.cover(here, !covered); onClose(); }} />}
           {here && !blocked && <Row icon="lock" title={t('person.message')} onPress={() => onWrite(here)} />}
           {!blocked && <Row icon="hide" title={t('person.block')} body={t('person.block.body', { name })} onPress={() => mine.add(person)} />}
           <Row icon="flag" more title={t('person.report')} onPress={() => onOpen('report', person)} />

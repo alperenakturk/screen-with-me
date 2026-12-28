@@ -16,6 +16,7 @@ import { NEAR, torchOf } from '../../ui/torch-shape.ts';
 import { Words } from '../../ui/words.tsx';
 import type { Mic } from '../mic.ts';
 import { MicButton } from '../mic-button.tsx';
+import type { MicPress } from '../use-press.ts';
 import { lineUp } from '../people.ts';
 import { SLIDE, type Turning } from './pager.tsx';
 import { swipeOf } from './pages.ts';
@@ -54,7 +55,7 @@ export interface StripProps {
   onChat(): void;
   /** The microphone, once there is somebody to talk to. */
   mic: Mic | null;
-  onMic(): void;
+  onMic: MicPress;
 }
 
 /** Under a Short that fills the window: who is here, what goes on, "Add". A swipe that begins here moves the Shorts. */
@@ -142,7 +143,7 @@ export function Strip({ area, strip, page, at, pill, people, me, lit, big, hint,
         {inPill && <Light x={inLight < 0 ? null : strip.x - area.x + middle(inLight)} rest={strip.x - area.x + middle(1)} top={0} size={NEAR.size} down={deep} reach={NEAR.reach} />}
         <View style={[styles.strip, { left: strip.x - area.x, top: strip.y - area.y, width: strip.w, height: strip.h }]}>
           {who}
-          {mic && <MicButton mic={mic} size={strip.h} look="raise" onPress={onMic} />}
+          {mic && <MicButton mic={mic} size={strip.h} look="raise" onMic={onMic} />}
           {add && <Button small look="raise" icon="plus" label={t('room.add')} say={t('room.add.video')} onPress={onAdd} style={[styles.add, { minHeight: strip.h, borderRadius: half }]} />}
         </View>
       </View>

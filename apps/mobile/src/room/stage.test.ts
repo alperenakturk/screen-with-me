@@ -72,3 +72,23 @@ it('the number of the people without a picture stands on a friend, not on me', (
   expect(countOn(['sam', 'alex'], 'me')).toBe('alex');
   expect(countOn(['me'], 'me')).toBe('me');
 });
+
+it('the picture I made large stands first, whoever talks, until I make it small again', () => {
+  const stage = createStage();
+  const large = (id: string | null) => crowd('bcdef').map((one) => ({ ...one, big: one.id === id }));
+  stage(crowd('bcdef'), 'm', [], 0);
+  const next = stage(large('f'), 'm', [], 100);
+  expect(next.shown[0]).toBe('f');
+  expect(next.shown).toHaveLength(4);
+  expect(stage(large('f'), 'm', ['b', 'c', 'd', 'e'], 60_000).shown[0]).toBe('f');
+  // My own too.
+  expect(ids(stage(crowd('mb', 'mab').map((one) => ({ ...one, big: one.id === 'm' })), 'm', [], 70_000))).toMatch(/^m/);
+  expect(placesOf(6, 1, true)).toBe(4);
+  expect(placesOf(2, 1, true)).toBe(2);
+});
+
+it('with a large picture there is a fourth place: I stand there too, without a camera of my own', () => {
+  const stage = createStage();
+  expect(stage(crowd('ab', 'mabc'), 'm', [], 0)).toMatchObject({ shown: ['a', 'b', 'c'], more: 1 });
+  expect(stage(crowd('ab', 'mabc').map((one) => ({ ...one, big: one.id === 'a' })), 'm', ['a'], 100, 4)).toMatchObject({ shown: ['a', 'b', 'c', 'm'], more: 0 });
+});

@@ -31,14 +31,15 @@ class FakeLine implements Line {
 }
 
 /** Somebody who talks in the room, or only sits in it. What voice itself does is tested in voice.test.ts. */
-let voiced: { did: string[]; end(): void };
+let voiced: { did: string[]; end(): void; talking(ids: readonly string[]): void };
 const talks = (on: boolean): RoomSessionOptions['voice'] => ({ send }) => {
-  let state: VoiceState = { offered: true, on: on ? 'yes' : 'no', mic: 'on', cam: 'no', front: true, pictures: new Map(), talking: [], unreached: [], problem: null, volumes: new Map() };
-  let heard = () => {};
+  let state: VoiceState = { offered: true, on: on ? 'yes' : 'no', mic: 'on', cam: 'no', front: true, pictures: new Map(), covered: new Set(), talking: [], unreached: [], problem: null, volumes: new Map() };
+  const listeners = new Set<() => void>();
+  const heard = () => { for (const one of listeners) one(); };
   const leave = () => { state = { ...state, on: 'no' }; heard(); };
-  voiced = { did: [], end: leave };
+  voiced = { did: [], end: leave, talking(ids) { state = { ...state, talking: ids }; heard(); } };
   return {
-    get: () => state, subscribe: (one) => { heard = one; return () => {}; }, join: async () => {}, mic: async () => {}, cam: async () => {}, turn: async () => {}, leave, volume: () => {}, volumeOf: () => 1,
+    get: () => state, subscribe: (one) => { listeners.add(one); return () => void listeners.delete(one); }, join: async () => {}, mic: async () => {}, cam: async () => {}, turn: async () => {}, leave, volume: () => {}, volumeOf: () => 1, cover: () => {}, isCovered: () => false,
     message: (m) => { voiced.did.push(m.t); }, away: (away) => { voiced.did.push(`away:${away}`); },
     close: () => { voiced.did.push('close'); send({ t: 'voice', on: false }); },
   } satisfies RoomVoice;
@@ -1143,4 +1144,38 @@ it('leaving gives the seat back and ends everything', async () => {
   session.away(false);
   await later(5000);
   expect(line.did).toHaveLength(2);
+});
+
+describe('the film gets quieter while somebody talks', () => {
+  it('only where this phone wants it, and back again when nobody does or voice is over', () => {
+    let wants = false;
+    start({ voice: talks(true), quieter: () => wants });
+    line.says(welcome(playing(item('one', A))));
+    screen();
+    page.ready();
+    voiced.talking(['s']);
+    expect(page.isSoft).toBe(false);
+    voiced.talking([]);
+    wants = true;
+    voiced.talking(['s']);
+    expect(page.isSoft).toBe(true);
+    voiced.talking([]);
+    expect(page.isSoft).toBe(false);
+    // My own words: a microphone that takes the film for them would turn it down and up without end.
+    voiced.talking(['a']);
+    expect(page.isSoft).toBe(false);
+    voiced.talking(['s']);
+    voiced.end();
+    expect(page.isSoft).toBe(false);
+  });
+
+  it('a new page hears of it as soon as YouTube is there', () => {
+    start({ voice: talks(true), quieter: () => true });
+    line.says(welcome(playing(item('one', A))));
+    voiced.talking(['s']);
+    screen();
+    expect(page.isSoft).toBe(false);
+    page.ready();
+    expect(page.isSoft).toBe(true);
+  });
 });

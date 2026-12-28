@@ -41,7 +41,7 @@ function run(options = good) {
     next: null as null | { videoId: string; startSeconds: number },
     cueVideoById: vi.fn(), setPlaybackRate: vi.fn(), getVideoLoadedFraction: () => 0.4,
     playVideo: vi.fn(), pauseVideo: vi.fn(), seekTo: vi.fn(),
-    muted: false, mute: vi.fn(() => { player.muted = true; }), unMute: vi.fn(() => { player.muted = false; }), isMuted: () => player.muted, volume: 100, getVolume: () => player.volume,
+    muted: false, mute: vi.fn(() => { player.muted = true; }), unMute: vi.fn(() => { player.muted = false; }), isMuted: () => player.muted, volume: 100, getVolume: () => player.volume, setVolume: vi.fn((to: number) => { player.volume = to; }),
     getVideoUrl: () => player.url, getCurrentTime: () => player.time, getDuration: () => 100, getPlaybackRate: () => 1, getPlayerState: () => player.state,
   };
   let tick = () => {};
@@ -52,7 +52,7 @@ function run(options = good) {
   window.onYouTubeIframeAPIReady();
   let nr = 0;
   const tell = (name: string, ...given: unknown[]) => window.app[name](++nr, ...given);
-  return { tell, player, sent, ready: () => events.onReady!(), change: (data = player.state) => { player.state = data; events.onStateChange!({ data }); }, tick: () => tick(), fail: (code: number) => events.onError!({ data: code }), block: () => events.onAutoplayBlocked!() };
+  return { window, tell, player, sent, ready: () => events.onReady!(), change: (data = player.state) => { player.state = data; events.onStateChange!({ data }); }, tick: () => tick(), fail: (code: number) => events.onError!({ data: code }), block: () => events.onAutoplayBlocked!() };
 }
 
 it('a video asked for before YouTube is ready is not lost', () => {
@@ -431,4 +431,58 @@ it('only one file of the app may open a web page', () => {
   const root = fileURLToPath(new URL('../', import.meta.url));
   const users = readdirSync(root, { recursive: true, encoding: 'utf8' }).filter((f) => /\.tsx?$/.test(f) && !/\.test\.ts$/.test(f) && /react-native-webview|<iframe|WebBrowser/.test(readFileSync(root + f, 'utf8')));
   expect(users.map((f) => f.replaceAll('\\', '/'))).toEqual(['player/youtube-view.tsx']);
+});
+
+describe('quieter while somebody talks', () => {
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  it('goes down to about a third within a moment, not at once, and comes back as it was', () => {
+    const page = run();
+    page.ready();
+    page.window.app.soft(true);
+    vi.advanceTimersByTime(100);
+    expect(page.player.volume).toBeLessThan(100);
+    expect(page.player.volume).toBeGreaterThan(40);
+    vi.advanceTimersByTime(1000);
+    expect(page.player.volume).toBe(35);
+    page.window.app.soft(false);
+    vi.advanceTimersByTime(1000);
+    expect(page.player.volume).toBe(100);
+  });
+
+  it('said twice, or turned round on the way, it still knows how loud it was', () => {
+    const page = run();
+    page.ready();
+    page.window.app.soft(true);
+    page.window.app.soft(true);
+    vi.advanceTimersByTime(1000);
+    page.window.app.soft(false);
+    vi.advanceTimersByTime(100);
+    page.window.app.soft(true);
+    vi.advanceTimersByTime(1000);
+    expect(page.player.volume).toBe(35);
+    page.window.app.soft(false);
+    vi.advanceTimersByTime(1000);
+    expect(page.player.volume).toBe(100);
+    page.player.setVolume.mockClear();
+    page.window.app.soft(false);
+    vi.advanceTimersByTime(1000);
+    expect(page.player.setVolume).not.toHaveBeenCalled();
+  });
+
+  it('is no command: the page counts nothing and reports nothing for it', () => {
+    const page = run();
+    page.ready();
+    const before = page.sent.length;
+    page.window.app.soft(true);
+    expect(page.sent.length).toBe(before);
+  });
+
+  it('a page that broke while it was quiet leaves nothing behind for the next one', () => {
+    const page = run();
+    page.player.volume = 35;
+    page.ready();
+    expect(page.player.volume).toBe(100);
+  });
 });

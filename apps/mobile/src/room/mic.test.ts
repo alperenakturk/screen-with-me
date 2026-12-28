@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import type { VoiceState } from '../core/voice.ts';
 import { louder, micOf, quieter } from './mic.ts';
 
-const out: VoiceState = { offered: true, on: 'no', mic: 'none', cam: 'no', front: true, pictures: new Map(), talking: [], unreached: [], problem: null, volumes: new Map() };
+const out: VoiceState = { offered: true, on: 'no', mic: 'none', cam: 'no', front: true, pictures: new Map(), covered: new Set(), talking: [], unreached: [], problem: null, volumes: new Map() };
 
 it('the one button of voice says what a tap does, and shows how my microphone is', () => {
   expect(micOf(null, 0)).toBeNull();
@@ -26,4 +26,13 @@ it('while my camera is on the button shows it, wherever I do not see myself', ()
 it('a friend is made louder or quieter in steps, from silent to twice as loud', () => {
   expect([louder(0), louder(1), louder(1.5), louder(2)]).toEqual([0.25, 1.5, 2, null]);
   expect([quieter(2), quieter(1), quieter(0.25), quieter(0)]).toEqual([1.5, 0.75, 0, null]);
+});
+
+it('push to talk: the button is held, and says so', () => {
+  expect(micOf({ ...out, on: 'yes', mic: 'off' }, 1, true)).toMatchObject({ icon: 'mute', word: 'Hold', say: 'Hold to talk. Your friends do not hear you now', hold: true, open: false });
+  expect(micOf({ ...out, on: 'yes', mic: 'on' }, 1, true)).toMatchObject({ icon: 'mic', word: 'Hold', say: 'Your friends hear you. Let go to stop', hold: true, open: true });
+  // Whoever only listens is asked for the microphone first, and that is a tap.
+  expect(micOf({ ...out, on: 'yes' }, 1, true)).toMatchObject({ hold: false, word: 'Muted' });
+  expect(micOf(out, 1, true)).toMatchObject({ hold: false, word: 'Talk' });
+  expect(micOf({ ...out, on: 'yes', mic: 'on' }, 1)).toMatchObject({ hold: false });
 });

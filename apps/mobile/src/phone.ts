@@ -44,6 +44,10 @@ export const hands = createGlow(phoneStore, 'hands');
 export const sounds = createGlow(phoneStore, 'sounds');
 /** The emojis others send; my own I always see. */
 export const flying = createGlow(phoneStore, 'flying-emojis');
+/** The film gets quieter while somebody talks. Off at first, as on the website. */
+export const quieter = createGlow(phoneStore, 'quieter-film', false);
+/** Push to talk. */
+export const pushed = createGlow(phoneStore, 'push-to-talk', false);
 const ring = createRing();
 export function chime(what: Chime): void {
   const playback = visits.current()?.session.store.get().playback;
@@ -66,6 +70,7 @@ export const visits = createVisits({
   desk: (room, who) => createDesk({ room, sit: sitAt(ORIGIN, who) }),
   ...(canTalk ? { voice: (room) => createRoomVoice({ ...room, phone: phoneVoice }) } : {}),
   flying: flying.get,
+  quieter: quieter.get,
   feed: (source, kind, page) => site.feed(source, { kind, page, language: getLanguage() }),
   now: Date.now,
 });
@@ -130,7 +135,7 @@ async function forgetPhoneData(): Promise<void> {
   try {
     // The slow part first, so nobody can write something new between the rest and the end.
     await clearTraces();
-    await forgetPhone(phoneSecret, phoneStore, [rooms, blocks, evenings, glow, hands, sounds, flying]);
+    await forgetPhone(phoneSecret, phoneStore, [rooms, blocks, evenings, glow, hands, sounds, flying, quieter, pushed]);
   } finally {
     chooseLanguage(getLanguage());
   }
@@ -141,5 +146,7 @@ export const useGlow = (): boolean => useSyncExternalStore(glow.subscribe, glow.
 export const useSounds = (): boolean => useSyncExternalStore(sounds.subscribe, sounds.get);
 export const useFlying = (): boolean => useSyncExternalStore(flying.subscribe, flying.get);
 export const useHandsOn = (): boolean => useSyncExternalStore(hands.subscribe, hands.get);
+export const useQuieter = (): boolean => useSyncExternalStore(quieter.subscribe, quieter.get);
+export const usePushed = (): boolean => useSyncExternalStore(pushed.subscribe, pushed.get);
 /** Every screen that shows words calls it, so all of them change at once. */
 export const useLanguage = (): Language => useSyncExternalStore(onLanguage, getLanguage);

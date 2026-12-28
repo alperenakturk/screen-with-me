@@ -1,10 +1,11 @@
 import type { PlainStore } from './stores.ts';
 
-/** A switch of this phone that is on until somebody turns it off: a room's party lights (the room and everybody else keep theirs), "Hold a hand". */
+/** A switch of this phone that is on until somebody turns it off (`start` false: off until somebody turns it on): a room's party lights (the room and everybody else keep theirs), "Hold a hand". */
 export interface Glow { get(): boolean; set(on: boolean): void; subscribe(listener: () => void): () => void; /** The phone has been wiped. */ clear(): void }
 
-export function createGlow(plain: PlainStore, key = 'party-lights'): Glow {
-  let on = plain.get(key) !== 'off';
+export function createGlow(plain: PlainStore, key = 'party-lights', start = true): Glow {
+  const kept = plain.get(key);
+  let on = kept === null ? start : kept !== 'off';
   const listeners = new Set<() => void>();
   const tell = (next: boolean) => { on = next; for (const listener of [...listeners]) listener(); };
   return {
@@ -17,6 +18,6 @@ export function createGlow(plain: PlainStore, key = 'party-lights'): Glow {
       listeners.add(listener);
       return () => void listeners.delete(listener);
     },
-    clear: () => tell(true),
+    clear: () => tell(start),
   };
 }

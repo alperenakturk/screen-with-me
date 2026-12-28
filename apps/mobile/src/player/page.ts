@@ -20,6 +20,10 @@ const SHORT_S = 181;
 /** A jump we asked for may take this long; an old time further than this from the new one is from before. */
 const JUMP_MS = 3000;
 const OLD_S = 2;
+/** While somebody talks this much of the sound is left; the way there takes six small steps. */
+const SOFT = 0.35;
+const SOFT_STEPS = 6;
+const SOFT_MS = 50;
 
 /** Our page's key is only in this script: other frames cannot read it, and a page that replaces ours does not have it. */
 export function playerPage({ videoId, start, key, appId }: PageOptions): string {
@@ -179,6 +183,8 @@ export function playerPage({ videoId, start, key, appId }: PageOptions): string 
       events: {
         onReady: () => {
           player = made;
+          // YouTube remembers how loud it was. A page that went away while somebody talked must not leave its quiet behind; how loud a phone is its own buttons say.
+          player.setVolume(100);
           send({ t: 'ready' });
           if (early) show(early);
           report();
@@ -189,6 +195,24 @@ export function playerPage({ videoId, start, key, appId }: PageOptions): string 
         onAutoplayBlocked: () => { if (warming) cool(); else send({ t: 'blocked' }); },
       },
     });
+  };
+  // Quieter while somebody talks, in small steps, and back to what it was.
+  let loudness = null;
+  let level = 0;
+  let fading = null;
+  const soft = (on) => {
+    if (!player || (!on && loudness === null)) return;
+    if (loudness === null) loudness = level = player.getVolume();
+    const to = on ? loudness * ${SOFT} : loudness;
+    const step = loudness * ${(1 - SOFT) / SOFT_STEPS};
+    clearTimeout(fading);
+    const go = () => {
+      level = Math.abs(to - level) <= step ? to : level + Math.sign(to - level) * step;
+      player.setVolume(Math.round(level));
+      if (level !== to) fading = setTimeout(go, ${SOFT_MS});
+      else if (!on) loudness = null;
+    };
+    go();
   };
   let quarter = 0;
   setInterval(() => {
@@ -228,6 +252,7 @@ export function playerPage({ videoId, start, key, appId }: PageOptions): string 
   };
   // Each has its number and is answered with it, so the app can tell a word from before its last command.
   window.app = Object.fromEntries(Object.entries(commands).map(([name, run]) => [name, (nr, ...given) => { done = nr; run(...given); report(); }]));
+  window.app.soft = soft;
 })();
 </script>
 <script nonce="${key}" src="https://www.youtube.com/iframe_api"></script>

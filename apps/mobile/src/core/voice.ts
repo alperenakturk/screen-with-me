@@ -72,6 +72,8 @@ export interface VoiceState {
   unreached: readonly string[];
   /** `key` tells two of the same kind apart. */
   problem: { key: number; code: VoiceProblem } | null;
+  /** Whose camera I do not want to see (`personOf`), on this phone only. */
+  covered: ReadonlySet<string>;
   /** How loud I want whom (`personOf`); whoever is not in it is as loud as they come. */
   volumes: ReadonlyMap<string, number>;
 }
@@ -79,10 +81,10 @@ export interface VoiceState {
 export interface RoomVoice {
   get(): VoiceState;
   subscribe(listener: () => void): () => void;
-  /** Goes in, with the microphone or only to listen. */
-  join(talk: boolean): Promise<void>;
-  /** Opens or closes my microphone; whoever only listened is asked for it now. */
-  mic(on: boolean): Promise<void>;
+  /** Goes in, with the microphone or only to listen. `closed`: with the microphone, but nobody hears me yet (push to talk). */
+  join(talk: boolean, closed?: boolean): Promise<void>;
+  /** Opens or closes my microphone; whoever only listened is asked for it now, and with `closed` nobody hears them yet. */
+  mic(on: boolean, closed?: boolean): Promise<void>;
   /** Shows me to everybody in voice, or not any more. Out of sight the app films nobody; it goes on when somebody looks again. */
   cam(on: boolean): Promise<void>;
   /** The other camera of the phone. */
@@ -90,6 +92,9 @@ export interface RoomVoice {
   leave(): void;
   volume(who: Member, how: number): void;
   volumeOf(who: Member): number;
+  /** I do not want to see this friend's camera, or do again. Nobody is told. */
+  cover(who: Member, on: boolean): void;
+  isCovered(who: Member): boolean;
   /** The room said something; its state has heard it already. */
   message(message: ServerMessage): void;
   /** Nobody looks at the app: nobody needs to see who talks. The voices go on. */
@@ -103,7 +108,7 @@ const LOOK_MS = 250;
 const SPEECH = { threshold: 0.02, minLoud: 2, window: 800, hold: 1000 };
 
 const NOBODY: ReadonlyMap<string, string> = new Map();
-const START: VoiceState = { offered: false, on: 'no', mic: 'none', cam: 'no', front: true, pictures: NOBODY, talking: [], unreached: [], problem: null, volumes: new Map() };
+const START: VoiceState = { offered: false, on: 'no', mic: 'none', cam: 'no', front: true, pictures: NOBODY, covered: new Set(), talking: [], unreached: [], problem: null, volumes: new Map() };
 const same = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((one, i) => one === b[i]);
 
 export function createRoomVoice({ store, send, phone }: { store: RoomStore; send(message: ClientMessage): boolean; phone: VoicePhone }): RoomVoice {
@@ -147,6 +152,7 @@ export function createRoomVoice({ store, send, phone }: { store: RoomStore; send
 
   const isBlocked = (id: string) => store.get().blocked.includes(id);
   const volumeOf = (who: Member) => state.volumes.get(personOf(who)) ?? 1;
+  const isCovered = (who: Member) => state.covered.has(personOf(who));
   function loud(id: string) {
     const stream = streams.get(id);
     const who = store.get().members.find((m) => m.id === id);
@@ -157,7 +163,7 @@ export function createRoomVoice({ store, send, phone }: { store: RoomStore; send
     const { members, me } = store.get();
     const now = new Map<string, string>();
     if (me !== null && engine?.camera) now.set(me, phone.address(engine.camera));
-    for (const [id, stream] of videos) if (!isBlocked(id) && members.some((m) => m.id === id && m.voice?.cam)) now.set(id, phone.address(stream));
+    for (const [id, stream] of videos) if (!isBlocked(id) && members.some((m) => m.id === id && m.voice?.cam && !isCovered(m))) now.set(id, phone.address(stream));
     const cam = engine?.camera ? 'yes' : asking || (wanted && !hidden) ? 'coming' : 'no';
     const before = state.pictures;
     const pictures = now.size === before.size && [...now].every(([id, at]) => before.get(id) === at) ? before : now;
@@ -263,7 +269,7 @@ export function createRoomVoice({ store, send, phone }: { store: RoomStore; send
     }
   }
 
-  async function join(talk: boolean) {
+  async function join(talk: boolean, closed = false) {
     if (!state.offered || state.on !== 'no') return;
     const mine = ++turn;
     change({ on: 'coming', problem: null });
@@ -272,7 +278,7 @@ export function createRoomVoice({ store, send, phone }: { store: RoomStore; send
       if (mine !== turn) return;
       if (said !== 'yes') return out(said);
     }
-    await enter(talk, talk);
+    await enter(talk, talk && !closed);
   }
 
   const unwatch = store.subscribe(() => {
@@ -285,7 +291,7 @@ export function createRoomVoice({ store, send, phone }: { store: RoomStore; send
     get: () => state,
     subscribe(listener) { listeners.add(listener); return () => void listeners.delete(listener); },
     join,
-    async mic(on) {
+    async mic(on, closed = false) {
       if (state.on !== 'yes' || !engine) return;
       if (state.mic !== 'none') {
         engine.setMic(on);
@@ -297,7 +303,7 @@ export function createRoomVoice({ store, send, phone }: { store: RoomStore; send
       if (mine !== turn) return;
       if (said !== 'yes') return change(problem(said));
       engine.leave();
-      await enter(true, true);
+      await enter(true, !closed);
     },
     async cam(on) {
       if (state.on !== 'yes') return;
@@ -326,6 +332,13 @@ export function createRoomVoice({ store, send, phone }: { store: RoomStore; send
       for (const m of store.get().members) if (personOf(m) === personOf(who)) loud(m.id);
     },
     volumeOf,
+    cover(who, on) {
+      const covered = new Set(state.covered);
+      if (on) covered.add(personOf(who)); else covered.delete(personOf(who));
+      change({ covered });
+      if (state.on === 'yes') show();
+    },
+    isCovered,
     message(message) {
       switch (message.t) {
         case 'welcome': {

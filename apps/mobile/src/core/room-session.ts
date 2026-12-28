@@ -31,6 +31,8 @@ export interface RoomSessionOptions {
   blocks?: RoomBlocks;
   /** Does this phone show the emojis others send? */
   flying?(): boolean;
+  /** Does the film get quieter here while somebody talks? */
+  quieter?(): boolean;
   /** Who I am in the room now, to be kept for the next start. */
   onSeat(memberId: string): void;
   /** Asks for more videos of the row that keeps the queue filled. */
@@ -175,6 +177,9 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
     room: () => store.get(), asleep: () => gone || hidden, send: (message) => line.send(message),
     ask: options.feed ?? (() => Promise.resolve({ error: 'off' })), ended: (why) => store.tell(why),
   });
+
+  // Not for my own words: a microphone that takes the film for my voice would turn it down and up without end.
+  voice?.subscribe(() => { const { on, talking } = voice.get(); bridge.soft(on === 'yes' && talking.some((id) => id !== store.get().me) && options.quieter?.() === true); });
 
   function detach() { attached = false; engine.detach(); }
   /** Where the room is now. Without the server's clock a wrong phone clock could be hours off. */

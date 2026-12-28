@@ -1,7 +1,9 @@
 import type { Member } from '@swm/shared/protocol';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { type Grid, TILE_GAP } from '../layout/cam-grid.ts';
+import Animated, { LinearTransition } from 'react-native-reanimated';
+import { feel } from '../games/feel.ts';
+import { type Grid, type Spot, spotsOf } from '../layout/cam-grid.ts';
 import type { Rect } from '../layout/room-layout.ts';
 import { t } from '../texts/index.ts';
 import { Round } from '../ui/button.tsx';
@@ -19,10 +21,18 @@ const Picture = lazy(() => import('../voice/picture.tsx'));
 const FRAME = 5;
 const ROUND = 16;
 const TURN = 44;
+const MOVE_MS = 220;
 
 export interface CamsProps {
   place: Rect;
+  /** Where each stands while all are as large as each other. */
   grid: Grid;
+  /** Where each stands while one is large; that one is the first. */
+  spots: readonly Spot[] | null;
+  /** Whose camera is large, by their place in `people`. */
+  big: string | null;
+  /** Makes one large, or none. `null`: here is no room for that. */
+  onBig: ((id: string | null) => void) | null;
   people: readonly Member[];
   me: string | null;
   /** Whose camera is on, by their place in `people`, and what draws it. */
@@ -34,92 +44,103 @@ export interface CamsProps {
   reactions: ReadonlyMap<string, Reaction>;
   /** Kept by the room: a sheet over the pictures does not mix them up. */
   stage: ReturnType<typeof createStage>;
-  onPress(): void;
+  onPeople(): void;
+  onPerson(who: Member): void;
   onTurn(): void;
 }
 
-/** Card APP38: cameras are on, so large pictures stand where the faces were; whoever has none stands there with their face. */
-export function Cams({ place, grid, people, me, pictures, front, talking, waiting, reactions, stage, onPress, onTurn }: CamsProps) {
-  const actors = useMemo(() => people.map(({ id }) => ({ id, cam: pictures.has(id) })), [people, pictures]);
-  const [{ shown, more }, setSeen] = useState(() => stage(actors, me, talking, Date.now(), grid.n));
+/**
+ * Card APP38: cameras are on, so large pictures stand where the faces were; whoever has none stands there with their face.
+ * A tap makes one camera large and small again (card APP41), a longer press asks what can be done about somebody.
+ */
+export function Cams({ place, grid, spots, big, onBig, people, me, pictures, front, talking, waiting, reactions, stage, onPeople, onPerson, onTurn }: CamsProps) {
+  const large = spots ? big : null;
+  const places = spots?.length ?? grid.n;
+  const actors = useMemo(() => people.map(({ id }) => ({ id, cam: pictures.has(id), big: id === large })), [people, pictures, large]);
+  const [{ shown, more }, setSeen] = useState(() => stage(actors, me, talking, Date.now(), places));
   useEffect(() => {
     let later: ReturnType<typeof setTimeout> | undefined;
     const look = () => {
-      const next = stage(actors, me, talking, Date.now(), grid.n);
+      const next = stage(actors, me, talking, Date.now(), places);
       setSeen((before) => (before.more === next.more && before.shown.join() === next.shown.join() ? before : next));
       if (next.again !== null) later = setTimeout(look, next.again);
     };
     look();
     return () => clearTimeout(later);
-  }, [actors, me, talking, stage, grid.n]);
+  }, [actors, me, talking, stage, places]);
 
-  const { cols, w, h } = grid;
-  // A camera that goes off makes the grid smaller a moment before the stage: never more pictures than it has places, or they would stand on the video.
-  const here = shown.flatMap((id) => people.find((m) => m.id === id) ?? []).slice(-grid.n);
-  const lines = Array.from({ length: Math.ceil(here.length / cols) }, (_, i) => here.slice(i * cols, (i + 1) * cols));
+  // The stage follows a moment later: never more pictures than there are places, or they would stand on the video, and the large one is the first at once.
+  const seen = shown.flatMap((id) => people.find((m) => m.id === id) ?? []);
+  const first = large === null ? undefined : people.find((m) => m.id === large);
+  const here = first ? [first, ...seen.filter((m) => m !== first).slice(1 - places)] : seen.slice(-places);
+  const at = spots ?? spotsOf(grid, here.length, place);
   const counted = more > 0 ? countOn(here.map((m) => m.id), me) : undefined;
-  const wide = { width: w, height: h };
-  const small = Math.min(w, h);
-  const mine = me !== null && pictures.has(me);
+  const [corner] = at;
   return (
     <View style={[styles.all, { width: place.w, height: place.h }]}>
-      <Pressable accessibilityRole="button" accessibilityLabel={t(people.length === 1 ? 'room.people.one' : 'room.people', { n: people.length })} onPress={onPress} style={styles.lines}>
-        {lines.map((line, i) => (
-          <View key={i} style={styles.line}>
-            {line.map((m) => {
-              const at = pictures.get(m.id);
-              const reaction = reactions.get(m.id);
-              return (
-                <View key={m.id} style={[wide, styles.tile]}>
-                  {at !== undefined
-                    ? <View style={styles.picture}><Suspense fallback={null}><Picture at={at} mirror={m.id === me && front} /></Suspense></View>
-                    : <View style={styles.drawn}><Face avatar={m.avatar} name={m.name} size={Math.round(small * 0.52)} badge={m.away ? 'moon' : waiting.includes(m.id) || m.ad || (m.slow && m.id !== me) ? 'hourglass' : null} /></View>}
-                  <View style={[styles.frame, talking.includes(m.id) && styles.talks]} />
-                  <View style={styles.foot}>
-                    <View style={styles.name}>
-                      {m.voice && !m.voice.mic && <Icon name="mute" size={14} />}
-                      <Words kind="smallest" tone="cream" lines={1} max={1.3} style={styles.shrink}>{m.id === me ? t('room.you') : m.name}</Words>
-                    </View>
-                  </View>
-                  {m.id === counted && <View style={styles.more}><Words kind="smallest" tone="cream" lines={1} max={1.3}>{t('room.more', { n: more })}</Words></View>}
-                  {reaction && <View style={styles.reaction}><Jump key={reaction.key} reaction={reaction} size={Math.round(small * 0.7)} over={0.28} /></View>}
+      {here.map((m, i) => {
+        const { x, y, w, h } = at[i]!;
+        const picture = pictures.get(m.id);
+        const reaction = reactions.get(m.id);
+        const small = Math.min(w, h);
+        const mine = m.id === me;
+        const name = mine ? t('room.you') : m.name;
+        const grows = picture !== undefined && onBig !== null;
+        const who = mine ? undefined : () => onPerson(m);
+        return (
+          <Animated.View key={m.id} layout={LinearTransition.duration(MOVE_MS)} style={[styles.tile, { left: x, top: y, width: w, height: h }]}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={grows ? t(m.id === large ? 'cam.small' : 'cam.big', { name }) : t(people.length === 1 ? 'room.people.one' : 'room.people', { n: people.length })}
+              onPress={grows ? () => { feel('tick'); onBig(m.id === large ? null : m.id); } : onPeople}
+              {...(grows && who ? { onLongPress: who, accessibilityActions: [{ name: 'person', label: t('cam.person', { name }) }], onAccessibilityAction: who } : {})}
+              style={styles.whole}
+            >
+              {picture !== undefined
+                ? <View style={styles.picture}><Suspense fallback={null}><Picture at={picture} mirror={mine && front} /></Suspense></View>
+                : <View style={styles.drawn}><Face avatar={m.avatar} name={m.name} size={Math.round(small * 0.52)} badge={m.away ? 'moon' : waiting.includes(m.id) || m.ad || (m.slow && !mine) ? 'hourglass' : null} /></View>}
+              <View style={[styles.frame, talking.includes(m.id) && styles.talks]} />
+              <View style={styles.foot}>
+                <View style={styles.name}>
+                  {m.voice && !m.voice.mic && <Icon name="mute" size={14} />}
+                  <Words kind="smallest" tone="cream" lines={1} max={1.3} style={styles.shrink}>{name}</Words>
                 </View>
-              );
-            })}
-          </View>
-        ))}
-      </Pressable>
-      {mine && shown.at(-1) === me && (
-        // Beside the big button, not in it: a finger and a screen reader find each by itself.
-        <View style={[styles.turn, { left: turnAt(place, grid, here.length).x, top: turnAt(place, grid, here.length).y }]}>
-          <Round icon="flip" look="night" size={TURN} label={t('cam.turn')} onPress={onTurn} />
-        </View>
+                {m.id === counted && <View style={styles.name}><Words kind="smallest" tone="cream" lines={1} max={1.3}>{t('room.more', { n: more })}</Words></View>}
+              </View>
+              {reaction && <View style={styles.reaction}><Jump key={reaction.key} reaction={reaction} size={Math.round(small * 0.7)} over={0.28} /></View>}
+            </Pressable>
+          </Animated.View>
+        );
+      })}
+      {here.map((m, i) => {
+        const { x, y, w, h } = at[i]!;
+        // Beside a large one mine may be too small for it; a tap makes it large first.
+        if (m.id !== me || !pictures.has(m.id) || (spots && Math.min(w, h) < 2 * TURN)) return null;
+        return <View key={m.id} style={[styles.over, { left: x + w - TURN - 2, top: y + 2 }]}><Round icon="flip" look="night" size={TURN} label={t('cam.turn')} onPress={onTurn} /></View>;
+      })}
+      {/* A tap on a camera makes it large, so everybody who is here has a way of their own. */}
+      {onBig && corner && (
+        <Pressable accessibilityRole="button" accessibilityLabel={t(people.length === 1 ? 'room.people.one' : 'room.people', { n: people.length })} onPress={onPeople} style={({ pressed }) => [styles.over, styles.count, { left: corner.x, top: corner.y }, pressed && styles.pressed]}>
+          <View style={styles.name}><Icon name="friend" size={14} /><Words kind="smallest" tone="cream" lines={1} max={1.3}>{String(people.length)}</Words></View>
+        </Pressable>
       )}
     </View>
   );
 }
 
-/** My picture is the last one; the button stands in its upper right corner. */
-function turnAt(place: Rect, { cols, w, h }: Grid, count: number): { x: number; y: number } {
-  const rows = Math.ceil(count / cols);
-  const inLast = count - (rows - 1) * cols;
-  const [wide, high] = [inLast * (w + TILE_GAP) - TILE_GAP, rows * (h + TILE_GAP) - TILE_GAP];
-  return { x: (place.w + wide) / 2 - TURN - 2, y: (place.h + high) / 2 - h + 2 };
-}
-
 const styles = StyleSheet.create({
-  all: { justifyContent: 'center', overflow: 'hidden' },
-  lines: { gap: TILE_GAP },
-  line: { flexDirection: 'row', justifyContent: 'center', gap: TILE_GAP },
-  tile: { borderRadius: ROUND, backgroundColor: color.raise },
+  all: { overflow: 'hidden' },
+  tile: { position: 'absolute', borderRadius: ROUND, backgroundColor: color.raise },
+  whole: { flex: 1 },
   picture: { position: 'absolute', left: FRAME, right: FRAME, top: FRAME, bottom: FRAME, backgroundColor: color.night },
   drawn: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', paddingBottom: 14 },
   frame: { ...StyleSheet.absoluteFill, borderRadius: ROUND, borderWidth: FRAME, borderColor: color.raise },
   talks: { borderColor: color.gold },
-  foot: { position: 'absolute', left: FRAME + 3, right: FRAME + 3, bottom: FRAME + 3, flexDirection: 'row' },
+  foot: { position: 'absolute', left: FRAME + 3, right: FRAME + 3, bottom: FRAME + 3, flexDirection: 'row', justifyContent: 'space-between', gap: 4 },
   name: { flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 1, borderRadius: 10, backgroundColor: color.night },
   shrink: { flexShrink: 1 },
-  more: { position: 'absolute', left: FRAME + 3, top: FRAME + 3, paddingHorizontal: 8, paddingVertical: 1, borderRadius: 10, backgroundColor: color.night },
   reaction: { position: 'absolute', right: FRAME, top: FRAME, width: '60%', height: '60%' },
-  turn: { position: 'absolute' },
+  over: { position: 'absolute' },
+  count: { minWidth: TURN, minHeight: TURN, paddingLeft: FRAME + 3, paddingTop: FRAME + 3, alignItems: 'flex-start' },
+  pressed: { opacity: 0.7 },
 });

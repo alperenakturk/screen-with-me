@@ -450,3 +450,38 @@ describe('cameras', () => {
     expect(engine.camera).toBeNull();
   });
 });
+
+describe('push to talk and a camera I do not want to see', () => {
+  it('goes in with the microphone closed, but ready', async () => {
+    says(welcome([alex, inVoice(sam)]));
+    await voice.join(true, true);
+    expect(phone).toMatchObject({ asked: 1, did: ['begin:true'] });
+    expect(voice.get()).toMatchObject({ on: 'yes', mic: 'off' });
+    expect(sent).toEqual([{ t: 'voice', on: true, mic: false }]);
+  });
+
+  it('whoever only listened gets the microphone, closed too', async () => {
+    says(welcome([alex, inVoice(sam)]));
+    await voice.join(false);
+    await voice.mic(true, true);
+    expect(phone.asked).toBe(1);
+    expect(voice.get()).toMatchObject({ on: 'yes', mic: 'off' });
+  });
+
+  it('hides one friend\'s camera, for me only and also after they came back', async () => {
+    says(welcome([alex, seen(sam), seen(robin)]));
+    await voice.join(true);
+    engine.wires.onRemoteVideo('s', picture('sam'));
+    engine.wires.onRemoteVideo('r', picture('robin'));
+    const before = sent.length;
+    voice.cover(sam, true);
+    expect(voice.isCovered(sam)).toBe(true);
+    expect([...voice.get().pictures.keys()]).toEqual(['r']);
+    says(members([alex, seen(robin), seen({ ...sam, id: 's2' })]));
+    engine.wires.onRemoteVideo('s2', picture('sam again'));
+    expect([...voice.get().pictures.keys()]).toEqual(['r']);
+    voice.cover({ ...sam, id: 's2' }, false);
+    expect([...voice.get().pictures.keys()].sort()).toEqual(['r', 's2']);
+    expect(sent.length).toBe(before);
+  });
+});

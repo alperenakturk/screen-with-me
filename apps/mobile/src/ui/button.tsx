@@ -7,7 +7,10 @@ import { Words } from './words.tsx';
 export type Look = 'gold' | 'cream' | 'ink' | 'night' | 'raise' | 'bright' | 'outline' | 'bare';
 const dark = (look: Look) => look === 'gold' || look === 'cream';
 
-export interface ButtonProps {
+/** For a button that is held (push to talk). */
+type Holds = Pick<PressableProps, 'onPressIn' | 'onPressOut' | 'pressRetentionOffset'>;
+
+export interface ButtonProps extends Holds {
   label: string;
   look?: Look;
   icon?: IconName;
@@ -23,10 +26,11 @@ export interface ButtonProps {
   style?: StyleProp<ViewStyle>;
 }
 
-export function Button({ label, look = 'gold', icon, onPress, disabled, busy, small, say, selected, style }: ButtonProps) {
+export function Button({ label, look = 'gold', icon, onPress, disabled, busy, small, say, selected, style, ...holds }: ButtonProps) {
   const tone = dark(look) ? 'ink' : look === 'bare' ? 'soft' : 'cream';
   return (
     <Pressable
+      {...holds}
       accessibilityRole="button"
       accessibilityLabel={say ?? label}
       accessibilityState={{ disabled: disabled === true || busy === true, busy: busy === true, ...(selected === undefined ? {} : { selected }) }}
@@ -40,7 +44,7 @@ export function Button({ label, look = 'gold', icon, onPress, disabled, busy, sm
   );
 }
 
-export interface RoundProps extends Pick<PressableProps, 'accessibilityActions' | 'onAccessibilityAction'> {
+export interface RoundProps extends Holds, Pick<PressableProps, 'accessibilityActions' | 'onAccessibilityAction'> {
   icon: IconName;
   label: string;
   onPress(): void;

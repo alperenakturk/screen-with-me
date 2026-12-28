@@ -1,0 +1,1 @@
+- The phone app (still being tested, not in any store): the film can get quieter while a friend talks, you can hold the microphone button to talk, and a friend's camera can be made larger or hidden.

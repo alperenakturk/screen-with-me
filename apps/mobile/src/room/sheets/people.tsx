@@ -1,12 +1,16 @@
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { toSettings } from '../../go.ts';
+import { canSoften } from '../../native.ts';
+import { pushed, quieter, usePushed, useQuieter } from '../../phone.ts';
 import { t } from '../../texts/index.ts';
 import { Button } from '../../ui/button.tsx';
 import { Face } from '../../ui/face.tsx';
 import { Row, Rows } from '../../ui/row.tsx';
 import { Sheet } from '../../ui/sheet.tsx';
+import { Toggle } from '../../ui/toggle.tsx';
 import { micOf } from '../mic.ts';
 import { everyone, inVoice } from '../people.ts';
+import { usePress } from '../use-press.ts';
 import { stateWords } from '../words.ts';
 import type { SheetPart } from './types.ts';
 
@@ -15,13 +19,15 @@ export function People({ session, state, voice, place, whole, floating, safe, on
   const { members, me, waiting, blocked } = state;
   const people = everyone(members, me);
   const others = inVoice(people, me);
-  const mic = micOf(voice, others);
+  const [pushes, softer] = [usePushed(), useQuieter()];
+  const mic = micOf(voice, others, pushes);
+  const press = usePress(mic?.hold === true, onMic);
   return (
     <Sheet title={t(people.length === 1 ? 'people.count.one' : 'people.count', { n: people.length })} place={place} whole={whole} floating={floating} safe={safe} onClose={onClose} foot={(
       <>
         {mic && (
           <View style={styles.voice}>
-            <Button small icon={mic.icon} look="night" label={voice?.on === 'yes' ? t(mic.open ? 'voice.close' : 'voice.go') : mic.word} say={mic.say} busy={mic.busy} onPress={onMic} style={styles.half} />
+            <Button small icon={mic.icon} look={mic.hold && mic.open ? 'gold' : 'night'} label={mic.hold ? t('voice.hold.button') : voice?.on === 'yes' ? t(mic.open ? 'voice.close' : 'voice.go') : mic.word} say={mic.say} busy={mic.busy} {...press} style={styles.half} />
             {voice?.on === 'yes' && <Button small icon="cam" look="night" label={t(voice.cam === 'no' ? 'cam.open' : 'cam.close')} onPress={() => onCam()} style={styles.half} />}
             {voice?.on === 'no' && others > 0 && <Button small look="night" label={t('voice.listen')} onPress={() => onTalk(false)} style={styles.half} />}
           </View>
@@ -48,6 +54,8 @@ export function People({ session, state, voice, place, whole, floating, safe, on
               onPress={m.id === me ? toSettings : () => onOpen('person', m)}
             />
           ))}
+          {voice?.on === 'yes' && canSoften && <Toggle title={t('settings.quieter')} value={softer} onChange={quieter.set} />}
+          {voice?.on === 'yes' && <Toggle title={t('settings.pushed')} value={pushes} onChange={pushed.set} />}
         </Rows>
       </ScrollView>
     </Sheet>
