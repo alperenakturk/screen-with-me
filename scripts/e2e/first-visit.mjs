@@ -25,7 +25,7 @@ function client(name, cid) {
     throw new Error('timeout ' + label);
   };
   const closed = new Promise((r) => ws.addEventListener('close', r));
-  return { ws, inbox, wait, send: (m) => ws.send(JSON.stringify(m)), close: () => (ws.close(), closed) };
+  return { ws, inbox, wait, send: (m) => ws.send(JSON.stringify(m)), /** Gone for good (4000): after a plain close the room keeps the seat for 10 s, as for a reload. */ close: () => (ws.close(4000), closed) };
 }
 const there = (name) => (m) => m.t === 'members' && m.members.some((x) => x.name === name);
 const markOf = (m, name) => m.members.find((x) => x.name === name).first;
