@@ -1,6 +1,6 @@
 /* A drawer beside the video (drawer.ts). On the right edge below the top bar, no backdrop: the video stays visible.
    `low`: a sheet under the player (an upright phone, a narrow window). */
-.drawer {
+.side-drawer {
   position: fixed;
   z-index: 70;
   top: 64px;
@@ -39,7 +39,7 @@
   flex-shrink: 0;
 }
 
-.drawer.low {
+.side-drawer.low {
   top: auto !important;
   left: 0;
   width: auto;
@@ -60,7 +60,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .drawer {
+  .side-drawer {
     animation: none;
   }
 }

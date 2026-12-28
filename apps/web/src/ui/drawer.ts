@@ -39,7 +39,7 @@ export function openDrawer({ id, cls, titleId, closeWord, onClose, under = false
   const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
   const closeX = el('button', { type: 'button', class: 'icon-btn', title: closeWord, 'aria-label': closeWord }, '✕');
   const body = el('div', { class: 'drawer-body' });
-  const dialog = el('div', { class: `drawer ${cls}`, id, role: 'dialog', 'aria-labelledby': titleId }, body);
+  const dialog = el('div', { class: `side-drawer ${cls}`, id, role: 'dialog', 'aria-labelledby': titleId }, body);
 
   function close(): void {
     dialog.remove();
