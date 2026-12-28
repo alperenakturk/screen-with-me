@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ChatLine } from '../core/room-store.ts';
-import { begins, newFor, onlyEmoji } from './chat-lines.ts';
+import { begins, newFor, onlyEmoji, unreadBy } from './chat-lines.ts';
 
 const said = (id: string, at: number, over: object = {}): ChatLine => ({ kind: 'said', id: `${id}${at}`, at, who: { id, name: id }, text: 'hi', picture: false, deleted: false, to: null, ...over });
 

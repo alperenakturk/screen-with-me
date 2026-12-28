@@ -24,15 +24,16 @@ export interface DockItem {
  */
 export function Dock({ items, width, height, button }: { items: readonly DockItem[]; width: number; height: number; button: number }) {
   const { fontScale } = useWindowDimensions();
-  // A low window: drawings only, as many as have room (`roomLayout` shares the row between them and the faces).
-  const low = height <= button;
+  // A low window, or a column beside a Short: drawings only, as many as have room (`roomLayout` shares the row between them and the faces).
+  const tall = height > width;
+  const low = tall || height <= button;
   const gap = low ? 6 : DOCK_GAP;
-  const shown = low ? items.slice(0, Math.floor((width + gap) / (button + gap))) : items;
+  const shown = low ? items.slice(0, Math.floor(((tall ? height : width) + gap) / (button + gap))) : items;
   // The longest word decides for all of them, so no button looks louder than its neighbour.
   const long = Math.max(...items.map(({ word }) => word.length));
   const letter = Math.min(15, Math.floor(((width - gap * (items.length - 1)) / items.length - 8) / (long * 0.58 * Math.min(1.5, fontScale))));
   return (
-    <View style={[styles.row, { gap }]}>
+    <View style={[styles.row, tall && styles.tall, { gap }]}>
       {shown.map(({ icon, word, say, count = 0, wanted, disabled, onPress }) => (
         <Pressable
           key={icon}
@@ -56,6 +57,7 @@ export function Dock({ items, width, height, button }: { items: readonly DockIte
 
 const styles = StyleSheet.create({
   row: { flex: 1, flexDirection: 'row' },
+  tall: { flexDirection: 'column' },
   tile: { flex: 1, borderRadius: 20, backgroundColor: color.raise, alignItems: 'center', justifyContent: 'center', gap: 3 },
   low: { borderRadius: 24 },
   wanted: { backgroundColor: color.gold },

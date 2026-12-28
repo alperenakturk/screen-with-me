@@ -26,7 +26,7 @@ export interface LayoutInput {
   alone: boolean;
   /** A sheet is open (queue, find, invite …); the open keyboard belongs to it. */
   sheet: boolean;
-  /** A phone's chat shows all messages instead of the last words: it gets the place of the buttons. */
+  /** A phone's chat shows all messages instead of the last words: it gets the place of the buttons. Lying down it opens beside the video, which gives way. */
   reading?: boolean;
 }
 
@@ -57,6 +57,12 @@ export interface RoomLayout {
   grip: Rect | null;
   chat: Rect | null;
   composer: Rect | null;
+  /** Beside the video of a lying phone: the button that opens the chat. */
+  opener: Rect | null;
+  /** The last words of the chat, for a moment, over that button. */
+  said: Rect | null;
+  /** Under the chat of a lying phone, where the message field would be: nobody writes there (YouTube's least height), but everybody reacts. */
+  reacts: Rect | null;
   notice: Rect | null;
   alone: Rect | null;
   /** Where queue, find and the others open: under the video, on a tablet over the chat. Whatever it covers is `null` while one is open. */
@@ -87,6 +93,15 @@ const BIG_FACES_REST = 200;
 const PANEL_MAX = 480;
 /** So much of a sheet should stay to be seen while somebody types into it; the video gives way down to its minimum. */
 const SHEET_GOOD = 200;
+/** The smallest player of a film: as wide as its least height makes it. */
+const FILM_MIN = Math.ceil((VIDEO_MIN * 16) / 9);
+/** Beside the video of a lying phone: a face, a round button, short words under each other. */
+const SIDE = { least: 84, most: 116, gap: 12 } as const;
+/** The narrowest chat beside a video, and the narrowest place for a sheet. */
+const SIDE_CHAT = 196;
+const SIDE_SHEET = 256;
+/** One row of reactions with its dots, and the line that says where one can write. */
+const REACTS = { row: 82, hint: 24 } as const;
 
 const rect = (x: number, y: number, w: number, h: number): Rect => ({ x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) });
 const between = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value));
@@ -124,7 +139,7 @@ interface Frame {
 }
 
 type Placed = Omit<RoomLayout, 'kind' | 'button' | 'apart' | 'seats'> & { seats?: number };
-const EMPTY = { top: null, faceArea: null, tools: null, dock: null, strip: null, panel: null, grip: null, chat: null, composer: null, notice: null, alone: null, sheet: null } as const;
+const EMPTY = { top: null, faceArea: null, tools: null, dock: null, strip: null, panel: null, grip: null, chat: null, composer: null, opener: null, said: null, reacts: null, notice: null, alone: null, sheet: null } as const;
 
 /** One line of words and a button beside it; in a narrow place the button stands under the words. */
 export const besideWords = (w: number, scale: number): boolean => w >= 300 * Math.max(1, scale);
@@ -137,7 +152,7 @@ const sheetOrNot = (f: Frame, sheet: Rect) => (sheet.h >= f.field + 24 ? sheet :
 const touch = (a: Rect, b: Rect) => a.x < right(b) && b.x < right(a) && a.y < bottom(b) && b.y < bottom(a);
 /** Nothing on anything else, nothing without a size, nothing above the window's usable part (the field is placed from below). */
 function fits(l: RoomLayout, top: number): boolean {
-  const all = [l.top, l.video, l.faceArea, l.tools, l.dock, l.strip, l.grip, l.notice, l.alone, l.chat, l.composer].filter((r) => r !== null);
+  const all = [l.top, l.video, l.faceArea, l.tools, l.dock, l.strip, l.grip, l.notice, l.alone, l.chat, l.composer, l.opener, l.said, l.reacts].filter((r) => r !== null);
   return all.every((a, i) => a.w > 0 && a.h > 0 && a.y >= top && all.slice(i + 1).every((b) => !touch(a, b))) && !(l.panel && touch(l.panel, l.video));
 }
 
@@ -179,7 +194,7 @@ function place(input: LayoutInput, bare: boolean): RoomLayout {
   let placed: Placed;
   if (height < LYING_HEIGHT || height - insets.top - insets.bottom < USABLE_HEIGHT) {
     kind = 'phone-side';
-    placed = lying(width, height - insets.top - insets.bottom, insets.top, view);
+    placed = lying({ ...frame(0), floor: height - insets.bottom }, view, typing, input.reading === true || input.sheet);
   } else if (!tablet) {
     kind = 'phone';
     placed = view === 'room' ? phoneRoom(frame(4)) : view === 'short' ? phoneShort({ ...frame(0), floor: height - insets.bottom }) : phoneShortChat(frame(4));
@@ -194,23 +209,112 @@ function place(input: LayoutInput, bare: boolean): RoomLayout {
     placed = {
       ...placed, faces: under(placed.faceArea) ? placed.faces : 'none', faceArea: under(placed.faceArea), tools: under(placed.tools), dock: under(placed.dock), strip: under(placed.strip), grip: under(placed.grip),
       notice: under(placed.notice), alone: under(placed.alone), chat: under(placed.chat), composer: under(placed.composer),
+      opener: under(placed.opener), said: under(placed.said), reacts: under(placed.reacts),
     };
   }
   const move = (r: Rect | null) => (r ? { ...r, x: r.x + insets.left } : null);
   return {
     kind, button, faces: placed.faces, faceSize: placed.faceSize, seats: placed.faceArea ? placed.seats ?? 0 : 0, video: move(placed.video)!, top: move(placed.top), faceArea: move(placed.faceArea),
-    tools: move(placed.tools), dock: move(placed.dock), strip: move(placed.strip), panel: move(placed.panel), grip: move(placed.grip), chat: move(placed.chat), composer: move(placed.composer),
+    tools: move(placed.tools), dock: move(placed.dock), strip: move(placed.strip), panel: move(placed.panel), grip: move(placed.grip), chat: move(placed.chat), composer: move(placed.composer), opener: move(placed.opener), said: move(placed.said), reacts: move(placed.reacts),
     notice: move(placed.notice), alone: move(placed.alone), sheet: move(placed.sheet),
     apart: false,
   };
 }
 
-/** Step 6 adds faces and chat beside it; until then a lying phone shows the video and nothing else. */
-function lying(width: number, height: number, top: number, view: View): Placed {
-  const ratio = view === 'room' ? 16 / 9 : 9 / 16;
-  const w = between(height * ratio, VIDEO_MIN, width);
-  const h = between(w / ratio, VIDEO_MIN, height);
-  return { ...EMPTY, faces: 'none', faceSize: 44, video: rect((width - w) / 2, top + (height - h) / 2, w, h) };
+/**
+ * A phone lying down (mobile-app/phone-10-sideways.png). Watching: the video as large as it can be, beside it the faces (or
+ * what there is to say) and the way to the chat. With the chat or a sheet open the video gives way, and the buttons stand
+ * under it. Nobody writes here: with a keyboard the video would be lower than YouTube allows. Without room for a column, the video alone.
+ */
+function lying(f: Frame, view: View, typing: boolean, open: boolean): Placed {
+  const film = view === 'room';
+  const high = f.floor - f.top;
+  const ratio = film ? 16 / 9 : 9 / 16;
+  const base = { ...EMPTY, faces: 'none' as const, faceSize: 44 };
+  const middle = (left: number, w: number) => {
+    const h = between(w / ratio, VIDEO_MIN, Math.max(VIDEO_MIN, high));
+    return rect(left, f.top + (high - h) / 2, w, h);
+  };
+  const width = between(high * ratio, VIDEO_MIN, f.width);
+  const only: Placed = { ...base, video: middle((f.width - width) / 2, width) };
+  if (typing || high < 240) return only;
+  const beside = Math.min(between(f.width * 0.4, 260, 340), f.width - SIDE.gap - (film ? FILM_MIN : VIDEO_MIN + 2 * (f.button + 16)));
+  const panel = beside >= SIDE_CHAT ? rect(f.width - beside, f.top + 4, beside - 4, high - 8) : null;
+  if (film) return (open && panel && sideChat(f, panel)) || sideWatch(f, panel !== null) || only;
+  if (!panel) return only;
+
+  // A Short leaves so much free that the chat is always there: faces and the way out left of it, back and on right of it.
+  const left = panel.x - SIDE.gap;
+  const w = between(high * ratio, VIDEO_MIN, left - 2 * (f.button + 16));
+  const video = middle((left - w) / 2, w);
+  const column = video.x - 8;
+  const stack = 3 * f.button + 2 * 6;
+  const dock = rect((column - f.button) / 2, f.floor - 8 - stack, f.button, stack);
+  const faceArea = rect(0, f.top + 8, column, dock.y - 12 - f.top - 8);
+  const seen = faceArea.h >= 50;
+  return {
+    ...base, video, dock, faces: seen ? 'column' : 'none', faceSize: 48, faceArea: seen ? faceArea : null,
+    tools: rect(right(video) + 8, f.top + 8, left - right(video) - 8, high - 16),
+    ...sidePanel(f, panel, panel.y + 14),
+  };
+}
+
+function sideWatch(f: Frame, chat: boolean): Placed | null {
+  const high = f.floor - f.top;
+  const least = SIDE.least * Math.min(1.3, f.scale);
+  const w = Math.min((high * 16) / 9, f.width - least - SIDE.gap);
+  if (w < FILM_MIN) return null;
+  const h = (w * 9) / 16;
+  const side = Math.floor(between(f.width - w - SIDE.gap, least, SIDE.most));
+  const video = rect((f.width - w - SIDE.gap - side) / 2, f.top + (high - h) / 2, w, h);
+  const x = right(video) + SIDE.gap;
+  const from = f.top + 8;
+  const opener = chat ? rect(x + (side - f.button) / 2, f.floor - 8 - f.button, f.button, f.button) : null;
+  const until = opener ? opener.y - 10 : f.floor - 8;
+  const column = (y: number, end: number) => rect(x, y, side, end - y);
+  const base = { ...EMPTY, faceSize: 48, video, opener };
+  if (f.notice !== 'none') return { ...base, faces: 'none', notice: column(from, until) };
+  // Three lines of small words and who says them.
+  const words = 74 * Math.min(1.3, f.scale);
+  const said = opener && until - from >= words + 8 + 2 * 62 ? column(until - words, until) : null;
+  return { ...base, faces: 'column', said, faceArea: column(from, said ? said.y - 8 : until) };
+}
+
+function sideChat(f: Frame, panel: Rect): Placed | null {
+  const high = f.floor - f.top;
+  const left = panel.x - SIDE.gap;
+  const w = between(((high - f.button - 10) * 16) / 9, FILM_MIN, left);
+  const h = Math.max(VIDEO_MIN, (w * 9) / 16);
+  const rest = high - h - 10;
+  if (rest < f.button) return null;
+  // Drawings over words where they fit, drawings alone where they do not.
+  const worded = rest >= dockHeight(f);
+  const row = worded ? dockHeight(f) : f.button;
+  const video = rect((left - w) / 2, f.top + (rest - row) / 2, w, h);
+  const y = bottom(video) + 10;
+  const buttons = Math.min(video.w, worded ? Math.round(4 * 64 * Math.min(1.3, f.scale)) + 3 * DOCK_GAP : 4 * f.button + 3 * 6);
+  const free = video.w - buttons - 10;
+  const seen = free >= 90;
+  const grip = Math.min(panel.w - 16, Math.round(CLOSE * Math.min(1.4, f.scale)));
+  const close = rect(right(panel) - 8 - grip, panel.y + 6, grip, f.button);
+  return {
+    ...EMPTY, faces: seen ? 'small' : 'none', faceSize: 44, video,
+    faceArea: seen ? rect(video.x, y + (row - f.button) / 2, free, f.button) : null,
+    dock: rect(right(video) - buttons, y, buttons, row), grip: close,
+    ...sidePanel(f, panel, bottom(close) + 4),
+  };
+}
+
+/** Notice, invitation or chat, and the reactions, in the panel beside a lying phone's video. */
+function sidePanel(f: Frame, panel: Rect, from: number): Pick<Placed, 'panel' | 'chat' | 'reacts' | 'notice' | 'alone' | 'sheet'> {
+  const pad = panel.w < SIDE_SHEET ? 12 : 18;
+  const row = REACTS.row + Math.round(REACTS.hint * Math.min(1.4, f.scale));
+  const place = (until: number) => talk(f, panel.x + pad, from, panel.w - 2 * pad, until);
+  const reacts = f.alone ? null : rect(panel.x + 10, bottom(panel) - 8 - row, panel.w - 20, row);
+  const words = place(reacts ? reacts.y - 6 : bottom(panel) - 14);
+  // The words before the reactions, where only one of them fits.
+  const both = !reacts || (words.chat !== null && words.chat.h >= 2 * f.line);
+  return { panel, reacts: both ? reacts : null, sheet: panel.w >= SIDE_SHEET ? panel : null, ...(both ? words : place(bottom(panel) - 14)) };
 }
 
 /** A drawing over a word. In a low window the drawing alone, as high as any button (`dock.h === button`). */

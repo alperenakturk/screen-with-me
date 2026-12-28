@@ -1,0 +1,41 @@
+import { describe, expect, it, vi } from 'vitest';
+import type { Notice } from './notice.ts';
+import { actsOf } from './notice-acts.ts';
+
+const session = { send: vi.fn(() => true), play: vi.fn(), next: vi.fn(), retry: vi.fn() };
+const about = { session: session as never, me: 'me', onAdd: null, onSay: vi.fn() };
+const press = (notice: unknown, i = 0, over = {}) => actsOf(notice as Notice, { ...about, ...over })[i]!.onPress();
+
+describe('what can be done about a notice', () => {
+  it('the door has two answers, "no" first and quiet, and a refusal is said back', () => {
+    const door = { kind: 'door', id: 'k1', name: 'Sam' };
+    expect(actsOf(door as Notice, about).map((a) => [a.icon, a.quiet === true])).toEqual([['x', true], ['check', false]]);
+    press(door, 0);
+    expect(session.send).toHaveBeenLastCalledWith({ t: 'knock-answer', id: 'k1', allow: false });
+    expect(about.onSay).toHaveBeenCalledTimes(1);
+    press(door, 1);
+    expect(session.send).toHaveBeenLastCalledWith({ t: 'knock-answer', id: 'k1', allow: true });
+    expect(about.onSay).toHaveBeenCalledTimes(1);
+  });
+
+  it('a waiting video and a pause with a reason go on with 3-2-1, an ordinary pause at once', () => {
+    press({ kind: 'friend', mine: true });
+    expect(session.send).toHaveBeenLastCalledWith({ t: 'go' });
+    press({ kind: 'held', mine: true, why: 'tea', by: { id: 'me' }, name: 'Kim' });
+    expect(session.send).toHaveBeenLastCalledWith({ t: 'go' });
+    press({ kind: 'paused', mine: true, own: false, by: null });
+    expect(session.play).toHaveBeenCalledTimes(1);
+  });
+
+  it('whoever may not steer the room gets the words without a button', () => {
+    for (const kind of ['friend', 'held', 'paused', 'film'] as const) expect(actsOf({ kind, mine: false } as Notice, about)).toEqual([]);
+    expect(actsOf({ kind: 'over', mine: false, next: true } as Notice, about)).toEqual([]);
+    expect(actsOf({ kind: 'over', mine: false, next: false } as Notice, about)).toEqual([]);
+  });
+
+  it('a lost line can be tried again by anybody, words and 3-2-1 have no button', () => {
+    press({ kind: 'lost' });
+    expect(session.retry).toHaveBeenCalledTimes(1);
+    expect([actsOf({ kind: 'sound' } as Notice, about), actsOf({ kind: 'count', left: 2 } as Notice, about)]).toEqual([[], []]);
+  });
+});

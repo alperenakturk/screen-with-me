@@ -1,0 +1,111 @@
+import type { Member } from '@swm/shared/protocol';
+import { useEffect, useRef, useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import Animated, { FadeInDown, FadeOut, ZoomIn } from 'react-native-reanimated';
+import type { ChatLine } from '../core/room-store.ts';
+import type { RoomSession } from '../core/room-session.ts';
+import type { Rect } from '../layout/room-layout.ts';
+import { t } from '../texts/index.ts';
+import { Round } from '../ui/button.tsx';
+import { Face } from '../ui/face.tsx';
+import { color, font } from '../ui/theme.ts';
+import { Words } from '../ui/words.tsx';
+import { unreadBy } from './chat-lines.ts';
+import { onPhone } from './film-words.ts';
+import { actsOf, type ActsAbout } from './notice-acts.ts';
+import { Left } from './notice-bar.tsx';
+import type { Notice } from './notice.ts';
+import { at } from './place.ts';
+import { noticeWords } from './words.ts';
+
+/** So long the last words stand beside the video; then only their number stays. */
+const SAID_MS = 8000;
+
+export interface News { count: number; last: Extract<ChatLine, { kind: 'said' }> | null }
+
+/** What others wrote while the chat was closed, and the newest of it for a moment. */
+export function useNews(me: string | null, lines: readonly ChatLine[], closed: boolean): News {
+  const newest = lines.at(-1)?.id ?? null;
+  const [seen, setSeen] = useState(newest);
+  const known = closed ? seen : newest;
+  if (known !== seen) setSeen(known);
+  const unread = closed ? unreadBy(me, lines, seen) : [];
+  const last = unread.at(-1) ?? null;
+  const [gone, setGone] = useState<string | null>(null);
+  const id = last?.id;
+  useEffect(() => {
+    if (id === undefined) return;
+    const wait = setTimeout(() => setGone(id), SAID_MS);
+    return () => clearTimeout(wait);
+  }, [id]);
+  return { count: unread.length, last: last && last.id !== gone ? last : null };
+}
+
+/** The last words beside the video of a lying phone; a tap opens the chat. */
+export function Said({ place, line, onPress }: { place: Rect; line: NonNullable<News['last']>; onPress(): void }) {
+  const words = line.picture && !line.text ? t('chat.picture') : line.text;
+  return (
+    <View style={[at(place), styles.low]} pointerEvents="box-none">
+      <Animated.View key={line.id} entering={FadeInDown.duration(180)} exiting={FadeOut.duration(200)}>
+        <Pressable accessibilityRole="button" accessibilityLabel={`${line.who.name}: ${words}`} accessibilityHint={t('shorts.chat')} accessibilityLiveRegion="polite" onPress={onPress} style={({ pressed }) => [styles.said, pressed && styles.pressed]}>
+          <Words kind="smallest" tone="gold" lines={1} max={1.2} style={styles.who}>{line.who.name}</Words>
+          <Words kind="smallest" lines={2} max={1.2}>{words}</Words>
+        </Pressable>
+      </Animated.View>
+    </View>
+  );
+}
+
+/** The way to the chat, with how much is new there. */
+export function Opener({ place, count, onPress }: { place: Rect; count: number; onPress(): void }) {
+  return (
+    <View style={at(place)}>
+      <Round icon="chat" size={place.w} label={count > 0 ? `${t('shorts.chat')}. ${t('chat.new', { n: count })}` : t('shorts.chat')} onPress={onPress} />
+      {count > 0 && <Animated.View key={count} entering={ZoomIn.duration(160)} pointerEvents="none" style={styles.count}><Words kind="smallest" tone="ink" max={1} style={styles.number}>{count > 99 ? '99' : String(count)}</Words></Animated.View>}
+    </View>
+  );
+}
+
+export interface NoticeBesideProps extends Omit<ActsAbout, 'session'> { session: RoomSession; notice: Notice; place: Rect; button: number; /** Whoever it is about. */ who: Member | null }
+
+/** The one thing to say right now, in the narrow column beside the video of a lying phone. */
+export function NoticeBeside({ notice, place, button, who, ...about }: NoticeBesideProps) {
+  const words = noticeWords(notice.kind === 'film' ? { ...notice, at: onPhone(about.session, notice.at) } : notice, about.me);
+  if (notice.kind === 'count') {
+    return (
+      <View style={[at(place), styles.column]} accessible accessibilityLiveRegion="polite" accessibilityLabel={words}>
+        {typeof notice.left === 'number' && <Animated.View key={notice.left} entering={ZoomIn.duration(180)}><Words max={1.1} tone="gold" center style={styles.digit}>{notice.left}</Words></Animated.View>}
+        <Words kind="smallStrong" center lines={4} max={1.3}>{words}</Words>
+      </View>
+    );
+  }
+  const acts = actsOf(notice, about);
+  return (
+    <View style={[at(place), styles.column]}>
+      {who && place.h >= 226 && <Face avatar={who.avatar} name={who.name} size={48} lit />}
+      <Words kind="smallStrong" center lines={place.h >= 226 ? 4 : 3} max={1.3} live>{words}</Words>
+      {notice.kind === 'film' && <Left at={onPhone(about.session, notice.at)} />}
+      <View style={styles.acts}>
+        {acts.map(({ icon, label, say, quiet, onPress }) => (
+          <Pressable key={icon} accessibilityRole="button" accessibilityLabel={say ?? label} onPress={onPress} style={({ pressed }) => [styles.act, pressed && styles.pressed]}>
+            <View pointerEvents="none"><Round icon={icon} look={quiet ? 'raise' : 'gold'} size={acts.length > 1 ? button : button + 6} label={label} onPress={onPress} /></View>
+            <Words kind="smallest" center lines={2} max={1.2}>{label}</Words>
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  low: { justifyContent: 'flex-end' },
+  said: { backgroundColor: color.raise, borderRadius: 16, paddingHorizontal: 10, paddingVertical: 7 },
+  who: { fontFamily: font.bold },
+  count: { position: 'absolute', right: -3, top: -3, minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, backgroundColor: color.gold, alignItems: 'center', justifyContent: 'center' },
+  number: { fontSize: 13, lineHeight: 17 },
+  column: { alignItems: 'center', justifyContent: 'center', gap: 10 },
+  digit: { fontFamily: font.title, fontSize: 64, lineHeight: 70 },
+  acts: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 10 },
+  act: { alignItems: 'center', gap: 4, maxWidth: '100%' },
+  pressed: { opacity: 0.75 },
+});

@@ -132,11 +132,13 @@ export function Titles({ state, dim, sheer, low, width, height, scale, chosen, o
 }
 
 /** Closes all messages again; without room for its words the arrow alone. */
-export function Fold({ place, onPress }: { place: Rect; onPress(): void }) {
+/** `beside`: beside the video of a lying phone it closes the whole chat. */
+export function Fold({ place, beside, onPress }: { place: Rect; beside: boolean; onPress(): void }) {
+  const words = t(beside ? 'shorts.chat.close' : 'chat.last');
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={t('chat.last')} onPress={onPress} style={({ pressed }) => [at(place), styles.fold, pressed && styles.pressed]}>
-      {place.w > 2 * place.h && <Words kind="smallStrong" lines={1} max={1.6}>{t('chat.last')}</Words>}
-      <Icon name="down" size={place.w > 2 * place.h ? 19 : 24} />
+    <Pressable accessibilityRole="button" accessibilityLabel={words} onPress={onPress} style={({ pressed }) => [at(place), styles.fold, pressed && styles.pressed]}>
+      {place.w > 2 * place.h && <Words kind="smallStrong" lines={1} max={1.6}>{words}</Words>}
+      <Icon name={beside ? 'x' : 'down'} size={place.w > 2 * place.h ? 19 : 24} />
     </Pressable>
   );
 }
