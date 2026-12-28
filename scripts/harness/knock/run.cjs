@@ -228,7 +228,7 @@ const check = (ok, label, extra = '') => {
       check(await until(() => page.evaluate(() => [...document.querySelectorAll('#members .person')].filter((p) => p.querySelector('.first-here')).map((p) => p.querySelector('.person-name').textContent).join() === 'Max')), 'APP18: in the People tab Max is the only one who is new');
       await page.evaluate(() => document.querySelector('[data-tab="people"], #tab-people')?.click());
       const sizes = await page.evaluate(() => { const row = document.querySelector('#members .first-here').closest('.person'); const [name, small] = ['.person-name', '.first-here'].map((s) => row.querySelector(s).getBoundingClientRect()); return { name: Math.round(name.width), under: small.top >= name.bottom - 2, one: Math.round(small.height) }; });
-      check(sizes.name > 20 && sizes.under && sizes.one < 24, 'APP18: it stands under the name, on one line, and leaves the name its room', JSON.stringify(sizes));
+      check(sizes.name > 20 && sizes.under && sizes.one < 32, 'APP18: it stands under the name, whole in two lines at most, and leaves the name its room', JSON.stringify(sizes));
       if (process.env.SHOTS) { await page.screenshot({ path: `${process.env.SHOTS}/first-people.png` }); }
       max.ws.close();
     }

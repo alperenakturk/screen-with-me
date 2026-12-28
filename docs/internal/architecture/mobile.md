@@ -355,6 +355,13 @@ the hostile page, both languages, and "Facts over the room": this phone's clock 
 room's, YouTube's last report (`src/dev/room-facts.tsx`). Every other build does not contain them (`metro.config.js`);
 `check-apk.mjs` looks. It also names every part other apps may open: the app, "Share", Android's profile installer.
 
+## The sounds of the foyer (card APP21)
+Ten of the twelve sounds the owner picked (`docs/internal/design/mobile-app/choices/sounds`, made in code; the two of the microphone wait for the voice). `core/chimes.ts` says what one step of the room sounds like (`chimeOf`), how loud beside a
+film (`loudOf`) and how often (`createRing`: each its own gap, at most three in two seconds); `chime` in `phone.ts` plays it. My turn, a win and a wrong guess come with what the hand feels (`feel`), a ticket with its tearing.
+- **The phone's own kind of sound** (`Chimes.kt`, a `SoundPool` as touch sounds): its silent switch and its volume count, and nobody asks the video to be quiet or to stop. Never while the app is out of sight. One switch in the settings (`sounds`).
+- The files: `modules/phone/android/src/main/res/raw/phone_*.ogg`, made from `node make.mjs` with `ffmpeg -c:a libvorbis -q:a 5`; 74 KB together.
+- **iPhone:** silent so far (`canChime` is false, the switch is not shown).
+
 ## Hold a hand (card APP20)
 In a room of exactly two (`handOf` in `core/touch.ts`: nobody away, blocked or a TV) a finger that rests on the other one's face holds their hand: `{t:'touch', on}` goes to them, again every 2 s while it rests; 5 s without a word and it is over
 (`room/hands.tsx` `useHands`). Their phone hums; when both hold, both beat like one heart.
