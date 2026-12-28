@@ -1,17 +1,17 @@
 import type { QueueItem } from '@swm/shared/protocol';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
+import { isOff } from '../../phone.ts';
 import { t } from '../../texts/index.ts';
 import { Button } from '../../ui/button.tsx';
-import { Icon } from '../../ui/icon.tsx';
 import { Sheet } from '../../ui/sheet.tsx';
 import { Stub } from '../../ui/stub.tsx';
-import { color } from '../../ui/theme.ts';
 import { Words } from '../../ui/words.tsx';
 import { moved } from '../order.ts';
-import { mayOf, rowWords } from '../words.ts';
+import { mayOf } from '../words.ts';
 import { OnNow } from './on-now.tsx';
 import { frameOf, newHaul, QueueRow, ROW_GAP } from './queue-row.tsx';
+import { Running } from './running.tsx';
 import type { RoomState } from '../../core/room-store.ts';
 import type { SheetPart } from './types.ts';
 
@@ -56,7 +56,6 @@ export function Queue({ session, state, place, whole, floating, safe, onClose, o
     setGuess({ of: state.queue, list: moved(queue, at, place) });
   };
 
-  const keeps = rowWords(state);
   const note = queue.length > 1 || !may.queue ? <Words kind="small" tone="soft" style={styles.note}>{t(may.queue ? 'queue.note' : 'queue.locked')}</Words> : undefined;
 
   const row = ({ item, index }: { item: QueueItem; index: number }) => (
@@ -99,16 +98,14 @@ export function Queue({ session, state, place, whole, floating, safe, onClose, o
         ListHeaderComponent={
           <>
             <OnNow session={session} state={state} onClose={onClose} />
-            {keeps ? (
+            {(state.feed || may.feed) && !isOff('shorts') && (
               <View style={styles.header}>
-                <View style={[styles.keeps, !whole && styles.dark]}>
-                  <Icon name="again" size={22} tint={color.gold} />
-                  <Words kind="smallStrong" lines={3} max={1.5} style={styles.grow}>{keeps}</Words>
-                  {may.feed && <Button small look="outline" label={t('row.stop')} say={t('row.stop.say')} onPress={() => session.feed.stop()} />}
-                </View>
-                {note}
+                {state.feed
+                  ? <Running session={session} state={state} look={whole ? 'raise' : 'night'} onChange={() => onOpen('flow')} />
+                  : <Button small look={whole ? 'raise' : 'night'} icon="again" label={t('flow.title')} onPress={() => onOpen('flow')} style={styles.start} />}
               </View>
-            ) : note}
+            )}
+            {note}
           </>
         }
         ListEmptyComponent={
@@ -127,10 +124,8 @@ const styles = StyleSheet.create({
   // The small X stands under the sheet's own.
   list: { paddingLeft: 22, paddingRight: 12, gap: ROW_GAP },
   note: { marginBottom: 4 },
-  header: { gap: 10 },
-  keeps: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, marginRight: 10, paddingLeft: 16, paddingRight: 10, paddingVertical: 8, borderRadius: 22, backgroundColor: color.raise },
-  dark: { backgroundColor: color.night },
-  grow: { flex: 1 },
+  header: { marginRight: 10, marginBottom: 10 },
+  start: { alignSelf: 'flex-start' },
   alone: { flexGrow: 1, justifyContent: 'center', paddingRight: 22 },
   empty: { alignItems: 'center', gap: 6, paddingBottom: 12 },
 });

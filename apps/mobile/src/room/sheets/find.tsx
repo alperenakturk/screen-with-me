@@ -17,7 +17,7 @@ import { Words } from '../../ui/words.tsx';
 import { everyone } from '../people.ts';
 import { thumbnail } from '../pictures.ts';
 import { Topics } from '../shorts/topics.tsx';
-import { mayOf, timeWords } from '../words.ts';
+import { cameWords, mayOf, timeWords } from '../words.ts';
 import { AddTabs } from './add-tabs.tsx';
 import type { SheetPart } from './types.ts';
 
@@ -130,6 +130,7 @@ export function Find({ session, state, place, whole, floating, safe, start, stil
     setChoice(null);
   };
 
+  const topics = may.feed && !isOff('shorts');
   const all = results?.all && !choice ? results.items : null;
   const room = (how: 'load' | 'enqueue') => (all ? fits(state.queue.length, all.length, how) : 0);
   const sendAll = (how: 'load' | 'enqueue') => {
@@ -244,14 +245,22 @@ export function Find({ session, state, place, whole, floating, safe, start, stil
         contentContainerStyle={[styles.tiles, { width: wide, paddingBottom: (choice || all ? 0 : safe) + 16 }]}
         columnWrapperStyle={{ gap }}
         extraData={choice?.id}
-        ListEmptyComponent={busy || why || linked || links ? undefined : short && may.feed && !isOff('shorts') ? (
-          <Topics session={session} feed={state.feed} width={wide} look={whole ? 'raise' : 'night'} onStart={() => { onSay(t('find.topics.on')); onClose(); }} onFail={() => onSay(t('no.other'))} />
-        ) : (
+        ListEmptyComponent={busy || why || linked || links ? undefined : (
           <View style={styles.ideas}>
-            <Words kind="small" tone="soft">{t('find.ideas')}</Words>
-            <View style={[styles.row, styles.wrap]}>
-              {IDEAS.map((key) => <Button key={key} small look={whole ? 'raise' : 'night'} label={t(key)} onPress={() => { setText(t(key)); look(t(key)); }} />)}
-            </View>
+            {!(short && topics) && (
+              <View style={styles.idea}>
+                <Words kind="small" tone="soft">{t('find.ideas')}</Words>
+                <View style={[styles.row, styles.wrap]}>
+                  {IDEAS.map((key) => <Button key={key} small look={whole ? 'raise' : 'night'} label={t(key)} onPress={() => { setText(t(key)); look(t(key)); }} />)}
+                </View>
+              </View>
+            )}
+            {topics && (
+              <Topics
+                session={session} kind={short ? 'shorts' : 'videos'} feed={state.feed} width={wide} look={whole ? 'raise' : 'night'}
+                onStart={() => { onSay(cameWords(short ? 'shorts' : 'videos', state.queue)); onClose(); }} onFail={() => onSay(t('no.other'))} onMore={() => onOpen('flow')}
+              />
+            )}
           </View>
         )}
         ListHeaderComponent={low || why || linked || results?.all?.skipped ? (
@@ -329,7 +338,8 @@ const styles = StyleSheet.create({
   busy: { marginTop: 24 },
   picture: { borderRadius: 16, overflow: 'hidden', backgroundColor: color.night },
   linked: { alignSelf: 'center' },
-  ideas: { gap: 12, paddingTop: 6 },
+  ideas: { gap: 22, paddingTop: 6 },
+  idea: { gap: 12 },
   ring: { ...StyleSheet.absoluteFill, borderWidth: 4, borderColor: color.gold, borderRadius: 16 },
   time: { position: 'absolute', right: 6, bottom: 6, backgroundColor: color.night, borderRadius: 8, paddingHorizontal: 6 },
   title: { marginTop: 6 },

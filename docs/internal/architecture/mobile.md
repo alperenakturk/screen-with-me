@@ -147,6 +147,10 @@ bridge to the player. Screens read `session.store` and call the session; no scre
   **The light moves, not the people** (`people.ts` `lineUp`): friends first, me last; only whoever would be hidden behind "+3" takes the last place. Everybody else is drawn at `dim` (0.8); `theme.test.ts` and
   `torch-shape.test.ts` hold every letter, name and number beside the light at 4.5:1. Nothing in it moves by itself: a quiet room draws no frames (measured on the emulator, 27 Dec 2026: 0 in five seconds). "Reduce motion": it changes
   place without gliding. A reaction jumps out of the face, once, and never over the video.
+- **Keep it coming** (card APP26; `sheets/flow.tsx`, what becomes of a choice: `room/flow.ts`): Shorts or long videos that come by themselves, from a topic, own words, a channel, a link, or from the video that is on ("More like it",
+  "More from its channel"), with a country for topics and words and an order for a channel's long videos. What somebody types is read by the same code as on the site (`packages/shared/src/feed-input.ts`). Nothing is asked of YouTube before "Start". Two
+  ways in: the queue ("Keep it coming", or "Change" where a row runs) and under the topics of Find, where one tap on a topic starts it at once. `Running` (`sheets/running.tsx`) says what runs and holds it without ending it, for everybody who may
+  add; only who may start one stops it. The row fills the queue when it runs low, so with a full queue the note says that they come later (`cameWords`).
 - **Many videos in one go** (`core/links.ts`, `core/pour.ts`, `sheets/find.tsx`): a playlist or album (up to 50 videos, `/api/youtube/playlist`) or several links pasted together (up to 30) stand in "Add" as tiles
   with "Play all" and "Add all"; a tap on one tile takes only that one. They go to the room one by one, 300 ms apart (the server takes about four changes a second), also after the sheet is closed; without a line they wait, on leaving they end.
   The sheet says how many of them the queue still takes, and how many links are not YouTube's. A link with a video and a list (`watch?v=…&list=…`) is that one video, as on the site.

@@ -1,6 +1,7 @@
+import type { FeedKind } from '@swm/shared/feed';
 import type { Member } from '@swm/shared/protocol';
 import type { ChatLine, RoomState } from '../core/room-store.ts';
-import { mayAdd, mayFeed } from '../core/shorts-feed.ts';
+import { LOW, mayAdd, mayFeed } from '../core/shorts-feed.ts';
 import { t, type TextKey } from '../texts/index.ts';
 import { whenWords } from './film-words.ts';
 import type { Notice } from './notice.ts';
@@ -93,6 +94,9 @@ export function rowWords({ feed, blocked, settings, hostId }: Pick<RoomState, 'f
   const does = t(locked ? 'row.locked' : feed.paused ? 'row.paused' : feed.kind === 'shorts' ? 'row.shorts' : 'row.videos');
   return of === null ? does : t('row.of', { of, does });
 }
+
+/** After a row was started: what it brings, or that it waits for the queue. What a row before had queued goes. */
+export const cameWords = (kind: FeedKind, queue: RoomState['queue']): string => t(queue.filter((item) => !item.feed).length >= LOW[kind] ? 'flow.later' : kind === 'shorts' ? 'find.topics.on' : 'flow.on');
 
 /** Whoever stands in for a host whose phone is locked never removes them; the server refuses it too. */
 export const mayRemove = (member: Member): boolean => member.owner !== true;

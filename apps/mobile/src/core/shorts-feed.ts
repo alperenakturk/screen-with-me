@@ -9,7 +9,7 @@ import type { RoomState } from './room-store.ts';
  * in one room: who runs it may leave, and somebody else goes on.
  * One difference: a row started while a film plays fills the queue behind it at once, so whoever picked it sees that it works.
  */
-const LOW: Record<FeedKind, number> = { shorts: 3, videos: 2 };
+export const LOW: Record<FeedKind, number> = { shorts: 3, videos: 2 };
 /** Added at a time; the rest of the page waits. */
 const ROUND: Record<FeedKind, number> = { shorts: 8, videos: 3 };
 /** So many pages in a row with nothing new are the end: each one costs a call. */
@@ -34,8 +34,10 @@ export interface FeedOptions {
   ended(why: FeedEnd): void;
 }
 export interface Feed {
-  /** Starts a row of Shorts for the room, or changes the one that runs. `false`: I may not, or there is no line. */
-  start(label: string, source: FeedSource): boolean;
+  /** Starts a row for the room, or changes the one that runs. `false`: I may not, or there is no line. */
+  start(label: string, source: FeedSource, kind?: FeedKind): boolean;
+  /** Nothing new for now, or on with the same. Whoever may add may do this, whoever started it. */
+  pause(on: boolean): boolean;
   stop(): boolean;
 }
 export interface FeedRunner extends Feed {
@@ -183,9 +185,13 @@ export function createFeedRunner({ room, asleep, send, ask, ended }: FeedOptions
       clearTimeout(step);
       step = undefined;
     },
-    start(label, source) {
+    pause(paused) {
+      const { feed, ...state } = room();
+      return feed !== null && mayAdd(state) && send({ t: 'feed', feed: { kind: feed.kind, label: feed.label, source: feed.source, paused } });
+    },
+    start(label, source, kind = 'shorts') {
       const state = room();
-      if (!mayFeed(state) || !send({ t: 'feed', feed: { kind: 'shorts', label, source, paused: false } })) return false;
+      if (!mayFeed(state) || !send({ t: 'feed', feed: { kind, label, source, paused: false } })) return false;
       forget();
       // What the row before has queued goes again; what plays now stays.
       out = state.queue.filter((item) => item.feed).map(({ id }) => ({ t: 'dequeue', id }));
