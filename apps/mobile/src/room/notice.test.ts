@@ -1,7 +1,7 @@
 import type { Member, PlaybackState } from '@swm/shared/protocol';
 import { describe, expect, it } from 'vitest';
 import { createRoomStore, type RoomState } from '../core/room-store.ts';
-import { noticeOf } from './notice.ts';
+import { noticeOf, waits } from './notice.ts';
 
 const sam: Member = { id: 's', name: 'Sam', avatar: 'detective' };
 const playback = (over: Partial<PlaybackState> = {}): PlaybackState => ({
@@ -105,5 +105,15 @@ describe('what is said above the chat', () => {
     expect(noticeOf(room({ knocks }), true)).toEqual({ kind: 'lost' });
     expect(noticeOf(room({ knocks }), false)).toEqual({ kind: 'door', id: 'k', name: 'Max', more: 0 });
     expect(noticeOf(room({ knocks: [...knocks, { id: 'p', name: 'Pat' }] }), false)).toMatchObject({ id: 'k', more: 1 });
+  });
+});
+
+describe('a low screen has no place for both the notice and the open table', () => {
+  it('somebody who waits for my answer comes before the table; what the room only tells gives way', () => {
+    expect(waits({ kind: 'lost' })).toBe(true);
+    expect(waits({ kind: 'door', id: 'x', name: 'Alex', more: 0 })).toBe(true);
+    expect(waits({ kind: 'both', id: 'r', by: null, more: 0 })).toBe(true);
+    expect(waits({ kind: 'paused', by: null, mine: true, own: false })).toBe(false);
+    expect(waits(null)).toBe(false);
   });
 });

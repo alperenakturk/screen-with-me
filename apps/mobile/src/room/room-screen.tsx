@@ -48,7 +48,7 @@ import { createDraft } from './draft.ts';
 import { onPhone } from './film-words.ts';
 import { NoticeBar } from './notice-bar.tsx';
 import { NoticeBeside, Opener, Reads, Said, useNews } from './beside.tsx';
-import { noticeOf } from './notice.ts';
+import { noticeOf, waits } from './notice.ts';
 import { everyone, isMine, inList, presentOf } from './people.ts';
 import { at } from './place.ts';
 import { About } from './sheets/about.tsx';
@@ -297,7 +297,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   // The games' row takes its place from the chat; while somebody writes, every point is the chat's.
   const games = keyboard === 0 && hasRow({ table }, state.tables, members, me);
   const withRow = (l: RoomLayout) => (games ? rowPlace(l, fontScale) : { row: null, chat: l.chat, alone: l.alone });
-  const { layout, ...places } = roomWithRow(input, !games ? null : notice?.kind === 'lost' || notice?.kind === 'door' ? 'first' : 'may give way');
+  const { layout, ...places } = roomWithRow(input, !games ? null : waits(notice) ? 'first' : 'may give way');
   // The whole window for a sheet: nothing to see behind it, or no room left beside the video.
   const whole = open !== null && (layout.apart || !layout.sheet || ((open === 'find' || open === 'games' || open === 'both') && !item));
   const page: Rect = { x: insets.left, y: insets.top, w: width - insets.left - insets.right, h: height - insets.top - keyboard };

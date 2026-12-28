@@ -11,12 +11,17 @@ const LOW_FOOT = 56;
 export const EDGE = 10;
 const UNDER = 12;
 const MARGIN = 22;
-/** "No" and "Yes" side by side. */
+/** The column with "No" and "Yes" beside the card, and what it needs before the two stand side by side in it. */
 const WORDS = 150;
+const PAIR = 230;
 
 export interface DeckPlace {
   /** The buttons stand beside the card, not under it. */
   beside: boolean;
+  /** The buttons stand on each other: side by side their words would break. */
+  stack: boolean;
+  /** No line over the card: what it says stands in the sheet's head. */
+  tight: boolean;
   width: number;
   foot: number;
 }
@@ -25,11 +30,14 @@ export interface DeckPlace {
 export const topHigh = (width: number): number => EDGE + Math.round(((width - 2 * EDGE) * 9) / 16) + UNDER;
 const fits = (high: number, foot: number) => Math.floor(((high - EDGE - UNDER - foot) * 16) / 9) + 2 * EDGE;
 
-export function deckOf({ w, h }: { w: number; h: number }): DeckPlace {
+/** `letters`: how much larger than usual this phone writes. */
+export function deckOf({ w, h }: { w: number; h: number }, letters = 1): DeckPlace {
   const beside = w >= 1.4 * h;
   const wide = beside ? w - 3 * MARGIN - WORDS : Math.min(w - 2 * MARGIN, 480);
-  const high = beside ? h - PEEK - 2 * GAP : h - HEAD - BUTTONS - PEEK - 3 * GAP;
+  const tight = !beside && h < 340;
+  const high = beside ? h - PEEK - 2 * GAP : h - BUTTONS - PEEK - 2 * GAP - (tight ? 0 : HEAD + GAP);
   const large = fits(high, FOOT);
   const foot = large >= Math.min(wide, 240) ? FOOT : LOW_FOOT;
-  return { beside, foot, width: Math.max(160, Math.min(wide, foot === FOOT ? large : fits(high, LOW_FOOT))) };
+  const width = Math.max(150, Math.min(wide, foot === FOOT ? large : fits(high, LOW_FOOT)));
+  return { beside, stack: beside && w - 3 * MARGIN - width < PAIR * letters, tight, foot, width };
 }

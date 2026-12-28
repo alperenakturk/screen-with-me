@@ -1,6 +1,6 @@
 import type { BothCard } from '@swm/shared/both';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { isOff, site } from '../../phone.ts';
 import { getLanguage, t, type TextKey } from '../../texts/index.ts';
 import { feel } from '../../games/feel.ts';
@@ -17,16 +17,20 @@ import { bothWords, mayOf } from '../words.ts';
 import { AddTabs } from './add-tabs.tsx';
 import { CardMatch, Deck, deckOf } from './deck.tsx';
 import { IDEAS, Source, WHY } from './find.tsx';
+import type { SearchError } from '@swm/shared/youtube-search';
 import type { SheetPart } from './types.ts';
 
 /** So long the ticket stands whole before the video has the screen for itself. */
 const MATCH_MS = 2200;
 
+/** Not every word of the search page fits here: there is no field for a link. */
+const why: Record<SearchError, TextKey> = { ...WHY, quota: 'both.quota', failed: 'both.failed', off: 'both.failed' };
+
 /** What the cards are about: a topic, my own words, or what waits in the queue anyway. */
 function Start({ session, state, whole, width, safe, onFail }: Pick<SheetPart, 'session' | 'state' | 'whole' | 'safe'> & { width: number; onFail(): void }) {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
-  const [why, setWhy] = useState<TextKey | null>(null);
+  const [no, setNo] = useState<TextKey | null>(null);
   const alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   const queue = queueCards(state.queue);
@@ -35,13 +39,13 @@ function Start({ session, state, whole, width, safe, onFail }: Pick<SheetPart, '
   async function search(words: string) {
     if (!words.trim() || busy !== null) return;
     setBusy(words);
-    setWhy(null);
+    setNo(null);
     const answer = await site.search(words, { short: false, language: getLanguage() });
     if (!alive.current) return;
     setBusy(null);
-    if ('error' in answer) return setWhy(WHY[answer.error]);
+    if ('error' in answer) return setNo(why[answer.error]);
     const cards = cardsOf(answer.items);
-    if (cards.length < 2) return setWhy('find.none');
+    if (cards.length < 2) return setNo('find.none');
     open(cards);
   }
   const look = whole ? 'raise' : 'night';
@@ -51,13 +55,15 @@ function Start({ session, state, whole, width, safe, onFail }: Pick<SheetPart, '
       {queue.length >= 2 && <Button small icon="queue" look="bright" label={t('both.queue', { n: queue.length })} onPress={() => open(queue)} style={styles.left} />}
       {off ? queue.length < 2 && <Words tone="soft">{t('both.off')}</Words> : (
         <>
-          <Words kind="small" tone="soft">{t('both.what')}</Words>
+          {/* Above the topics: under them it would be below the screen's edge. */}
+          <View style={styles.say}>
+            {busy !== null && <ActivityIndicator color={color.gold} />}
+            <Words kind="small" tone={no ? 'cream' : 'soft'} live={busy !== null || no !== null} style={styles.grow}>{t(busy !== null ? 'both.looking' : no ?? 'both.what')}</Words>
+          </View>
           <View style={styles.chips}>
             {IDEAS.map((key) => <Button key={key} small look={look} label={t(key)} busy={busy !== null} onPress={() => void search(t(key))} />)}
           </View>
           <Field icon="search" outline label={t('both.field')} placeholder={t('both.field')} look={look} value={text} onChangeText={setText} onSubmitEditing={() => void search(text)} returnKeyType="search" maxLength={100} />
-          {busy !== null && <ActivityIndicator color={color.gold} size="large" />}
-          {why && <Words tone="soft" live>{t(why)}</Words>}
           <Source />
         </>
       )}
@@ -100,8 +106,12 @@ export function BothSheet({ session, state, place, whole, floating, safe, still,
   };
   const answer = (to: 'join' | 'leave') => { if (both && !session.send({ t: 'both', op: to, id: both.round.id })) onSay(t('no.other')); };
   const fresh = () => { setAt(null); answer('leave'); };
-  const pack = both && deckOf({ w: size.w, h: size.h - safe });
+  const { fontScale } = useWindowDimensions();
+  const pack = both && deckOf({ w: size.w, h: size.h - safe }, fontScale);
 
+  const card = both && now !== null ? both.round.cards[now] ?? null : null;
+  const back = now !== null && now > 0 && <View style={styles.back}><Round icon="back" look="bare" size={44} label={t('both.back')} onPress={() => setAt(now - 1)} /></View>;
+  const count = both && now !== null && <View accessible accessibilityLabel={t('both.count', { n: now + 1, all: both.round.cards.length })}><Words kind="smallStrong" max={1.3}>{`${now + 1} / ${both.round.cards.length}`}</Words></View>;
   let body: React.ReactNode = null;
   if (match) {
     body = <CardMatch card={match} room={{ w: size.w, h: size.h - safe }} people={pair} />;
@@ -116,20 +126,17 @@ export function BothSheet({ session, state, place, whole, floating, safe, still,
         <Button icon="check" label={t('both.join')} onPress={() => answer('join')} />
       </ScrollView>
     );
-  } else if (both && looking && now !== null && pack) {
+  } else if (both && looking && now !== null && card && pack) {
     const { round } = both;
     const others = view.others;
-    const card = round.cards[now]!;
     const head = (
       <View style={[styles.head, { width: pack.beside ? undefined : pack.width }]}>
-        {now > 0
-          ? <View style={styles.back}><Round icon="back" look="bare" size={44} label={t('both.back')} onPress={() => setAt(now - 1)} /></View>
-          : <FaceRow people={[...(myself ? [myself] : []), ...others].slice(0, 4)} size={30} edge={whole ? color.night : color.raise} />}
-        <Words kind="small" tone="soft" lines={2} max={1.3} style={styles.grow}>{others.length === 0 ? t('both.alone') : t('both.secret')}</Words>
-        <View accessible accessibilityLabel={t('both.count', { n: now + 1, all: round.cards.length })}><Words kind="smallStrong" max={1.3}>{`${now + 1} / ${round.cards.length}`}</Words></View>
+        {back || <FaceRow people={[...(myself ? [myself] : []), ...others].slice(0, 4)} size={30} edge={whole ? color.night : color.raise} />}
+        {pack.stack ? <View style={styles.grow} /> : <Words kind="small" tone="soft" lines={2} max={1.3} style={styles.grow}>{t(others.length === 0 ? 'both.nobody' : 'both.secret')}</Words>}
+        {count}
       </View>
     );
-    body = <Deck key={round.id} pack={pack} card={card} under={round.cards[nextCard(mine.slice(0, now) + '.' + mine.slice(now + 1), now + 1) ?? -1] ?? null} said={mine[now] === '-' ? null : mine[now] === 'y'} head={head} onSay={say} />;
+    body = <Deck key={round.id} pack={pack} wide={Math.min(width, 260 * fontScale)} card={card} under={round.cards[nextCard(mine.slice(0, now) + '.' + mine.slice(now + 1), now + 1) ?? -1] ?? null} said={mine[now] === '-' ? null : mine[now] === 'y'} head={head} onSay={say} />;
   } else if (both && view.kind !== 'cards') {
     const yes = wanted(both.round.cards, mine);
     const over = view.kind === 'over';
@@ -162,7 +169,7 @@ export function BothSheet({ session, state, place, whole, floating, safe, still,
       safe={0}
       still={still}
       onClose={onClose}
-      action={inside && !match ? <Round icon="out" look="bare" label={t('both.leave')} onPress={() => { answer('leave'); onClose(); }} /> : undefined}
+      action={inside && !match ? <>{pack?.tight && looking && <>{back}{count}</>}<Round icon="out" look="bare" label={t('both.leave')} onPress={() => { answer('leave'); onClose(); }} /></> : undefined}
     >
       {/* In a low place the cards need the height; "Add" has the other pages. */}
       {!match && !(looking && place.h < 480) && <AddTabs now="both" both whole={whole} onOpen={onOpen} />}
@@ -175,6 +182,7 @@ const styles = StyleSheet.create({
   body: { flex: 1 },
   start: { alignSelf: 'center', gap: 14, paddingTop: 2 },
   left: { alignSelf: 'flex-start' },
+  say: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 24 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   words: { padding: 22 },
   middle: { alignSelf: 'center', alignItems: 'center', gap: 14, paddingTop: 10, flexGrow: 1 },

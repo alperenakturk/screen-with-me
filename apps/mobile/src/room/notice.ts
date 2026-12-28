@@ -25,6 +25,9 @@ export type Notice =
   /** The video ended and the room does not go on by itself. */
   | { kind: 'over'; next: boolean; mine: boolean };
 
+/** Comes before the row with the open table where only one of them has a place: without me it does not go on. */
+export const waits = (notice: Notice | null): boolean => notice?.kind === 'lost' || notice?.kind === 'door' || notice?.kind === 'both';
+
 /** `lost`: the line has been gone for longer than a moment. `later`: the round I do not want to choose in. */
 export function noticeOf(state: RoomState, lost: boolean, count: Count | null = null, later: string | null = null): Notice | null {
   const { playback, player, last, hostId, me, settings, members } = state;

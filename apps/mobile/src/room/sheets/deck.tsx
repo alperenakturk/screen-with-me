@@ -66,8 +66,10 @@ function Top({ card, width, foot, going, pull, onPush, onGone }: { card: BothCar
 }
 
 /** Cards on each other with "No" and "Yes": what the finger does and what the buttons do is the same. */
-export function Deck({ pack: { beside, width, foot }, card, under, said, head, onSay }: {
+export function Deck({ pack: { beside, stack, tight, width, foot }, wide, card, under, said, head, onSay }: {
   pack: DeckPlace;
+  /** What the buttons may take: under a small card they stay as wide as their words need. */
+  wide: number;
   card: BothCard;
   /** The one after it. */
   under: BothCard | null;
@@ -85,14 +87,14 @@ export function Deck({ pack: { beside, width, foot }, card, under, said, head, o
   const yes = useAnimatedStyle(() => ({ transform: [{ scale: 1 + 0.1 * Math.max(0, pull.value) }] }));
   const high = topHigh(width) + foot;
   const buttons = (
-    <View style={[styles.buttons, !beside && { width }]}>
-      <Animated.View style={[styles.grow, no]}><Button icon="x" look={said === false ? 'cream' : 'bright'} label={t('both.no')} say={`${t('both.no')}. ${card.title}`} {...(said === null ? {} : { selected: !said })} onPress={() => push(false)} /></Animated.View>
-      <Animated.View style={[styles.grow, yes]}><Button icon="check" label={t('both.yes')} say={`${t('both.yes')}. ${card.title}`} {...(said === null ? {} : { selected: said })} onPress={() => push(true)} /></Animated.View>
+    <View style={[styles.buttons, stack && styles.stack, !beside && { width: Math.max(width, wide) }]}>
+      <Animated.View style={[!stack && styles.grow, no]}><Button icon="x" look={said === false ? 'cream' : 'bright'} label={t('both.no')} say={`${t('both.no')}. ${card.title}`} {...(said === null ? {} : { selected: !said })} onPress={() => push(false)} /></Animated.View>
+      <Animated.View style={[!stack && styles.grow, yes]}><Button icon="check" label={t('both.yes')} say={`${t('both.yes')}. ${card.title}`} {...(said === null ? {} : { selected: said })} onPress={() => push(true)} /></Animated.View>
     </View>
   );
   return (
     <View style={beside ? styles.beside : styles.under}>
-      {!beside && <View style={styles.headline}>{head}</View>}
+      {!beside && !tight && <View style={styles.headline}>{head}</View>}
       <View style={{ width, height: high + PEEK }}>
         {under && <View style={[styles.next, { top: PEEK }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><Card card={under} width={width} foot={foot} /></View>}
         <Top key={card.id} card={card} width={width} foot={foot} going={mine} pull={pull} onPush={push} onGone={() => { setGoing(null); if (mine !== null) onSay(mine); }} />
@@ -145,6 +147,7 @@ const styles = StyleSheet.create({
   column: { flex: 1, maxWidth: 340, gap: GAP, alignItems: 'stretch' },
   next: { position: 'absolute', left: 0, opacity: 0.45, transform: [{ scale: 0.95 }] },
   buttons: { flexDirection: 'row', gap: 12 },
+  stack: { flexDirection: 'column', gap: 10 },
   grow: { flex: 1 },
   match: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16 },
   light: { position: 'absolute' },
