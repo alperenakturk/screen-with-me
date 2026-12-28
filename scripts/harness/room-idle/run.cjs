@@ -92,7 +92,8 @@ const SIZES = [
     await page.fill('#name', 'Alex');
     await page.keyboard.press('Enter');
     check(await until(async () => sam.state && !sam.state.paused && sam.state.updatedAt > Date.now(), 10000), 'the friend is in: the video is about to start', sam.state);
-    sam.send({ t: 'ready', ready: true, primed: sam.state.item.id });
+    // Sam's phone never says that it has loaded: the friend sees "…" from the first moment, then 3-2-1 all the same.
+    check(await until(() => page.evaluate(() => document.querySelector('.countdown-n')?.textContent === '…'), 3000), 'the friend sees at once that it is about to start');
     check(await until(() => page.evaluate(() => /^[321]$/.test(document.querySelector('.countdown-n')?.textContent ?? '')), 9000), 'the friend sees 3-2-1, never a bigger number');
     sam.close();
     await ctx.close();
@@ -138,6 +139,11 @@ const SIZES = [
     await page.click('#frame-idle-btn');
     check(await until(() => page.evaluate(() => /^[321]$/.test(document.querySelector('.countdown-n')?.textContent ?? '') && !document.getElementById('frame-idle')), 3000), `${size}: "Go on" counts 3-2-1, the card is gone`);
     check(sam.state && !sam.state.paused && !sam.state.hold && sam.state.updatedAt > Date.now(), `${size}: the start lies ahead for Sam too`, sam.state);
+    await until(async () => sam.state.updatedAt < Date.now(), 5000);
+    const mine = json(await lab(page, 'room.hold', 'door'));
+    check(mine.paused && mine.why === 'door' && /I.m back/.test(mine.says ?? ''), `${size}: Test Lab "room.hold": my own reason reads "I'm back"`, mine);
+    const goes = json(await lab(page, 'room.hold', 'go'));
+    check(!goes.paused && goes.why === null && goes.says === null && /^[321]$/.test(goes.counting ?? ''), `${size}: Test Lab "room.hold go": 3-2-1`, goes);
     await until(async () => sam.state.updatedAt < Date.now(), 5000);
 
     // 2. Alex goes away; the room's place runs 12 hours past the end (as a room left playing did); Alex opens it again

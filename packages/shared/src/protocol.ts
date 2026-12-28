@@ -316,10 +316,11 @@ export interface PlaybackState {
 /** Card APP16: the reasons somebody can give for a pause ("one minute"). */
 export const HOLD_WHYS = ['tea', 'door', 'minute'] as const;
 export type HoldWhy = (typeof HOLD_WHYS)[number];
-/** `friend` is the room's own reason: a video waits at its start for the friend who was just invited. `by`: who asked for it. */
+/** `friend` is the room's own reason: a video waits at its start for the friend who was just invited. `by`: who asked for it, `pk` their person key (names can repeat). */
 export interface Hold {
   why: HoldWhy | 'friend';
   by: string;
+  pk?: string;
 }
 /** Card APP16: how long "I have just sent an invitation" (`expect`) makes new videos wait for the friend. */
 export const EXPECT_MS = 30 * 60_000;

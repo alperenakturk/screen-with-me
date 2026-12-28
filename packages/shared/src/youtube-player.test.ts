@@ -257,6 +257,25 @@ describe('card SYNC5: a guest who joins a paused room starts it for nobody', () 
     expect(sent).toEqual([]);
   });
 
+  it('3-2-1 in the middle of a video (card APP16): the guest gets it ready at its place, not at 0:00', async () => {
+    for (const ms of [5, 95, 400]) {
+      yt.state = -1;
+      yt.time = 0;
+      join(650);
+      await run(ms);
+      const plays = room({ paused: false, updatedAt: Date.now() + 3000 });
+      engine.receive(plays);
+      await run(2900);
+      expect(player.getTime()).toBeCloseTo(12.4, 0);
+      expect(yt.getCurrentTime()).toBeCloseTo(12.4, 0);
+      await run(12_000);
+      expect(yt.state).toBe(1);
+      expect(sent).toEqual([]);
+      expect(Math.abs(yt.getCurrentTime() - expectedPosition(plays, Date.now()))).toBeLessThan(0.3);
+      engine.detach();
+    }
+  });
+
   it('a jump in the paused room moves the guest too and starts nothing', async () => {
     join(650);
     await run(2000);
