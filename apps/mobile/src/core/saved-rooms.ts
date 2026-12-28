@@ -13,13 +13,20 @@ export interface SavedRoom {
   face?: Avatar;
   /** I was its host when I was last in it. */
   mine?: true;
+  /** When its film starts, on this phone's clock; as it was when I was last there. */
+  film?: number;
+  /** I want a word before the film. */
+  remind?: true;
 }
 
 export interface SavedRooms {
   /** Newest first. */
   list(): SavedRoom[];
   seen(room: SavedRoom): void;
+  /** A word before its film, or not. Nothing without a film. */
+  remind(id: string, on: boolean): void;
   forget(id: string): void;
+  subscribe(listener: () => void): () => void;
   /** The phone has been wiped. */
   clear(): void;
 }
@@ -40,28 +47,45 @@ function read(plain: PlainStore): SavedRoom[] {
   if (!Array.isArray(data)) return [];
   return cut(data.flatMap((raw: unknown): SavedRoom[] => {
     if (typeof raw !== 'object' || raw === null) return [];
-    const { id, name, at, me, face, mine } = raw as Record<string, unknown>;
+    const { id, name, at, me, face, mine, film, remind } = raw as Record<string, unknown>;
     if (typeof id !== 'string' || !ROOM_ID_PATTERN.test(id) || typeof at !== 'number' || !Number.isFinite(at)) return [];
     return [{
       id, at, name: cleanRoomName(name),
       ...(typeof me === 'string' && MEMBER_ID.test(me) ? { me } : {}),
       ...(isAvatar(face) ? { face } : {}),
       ...(mine === true ? { mine } : {}),
+      ...(typeof film === 'number' && film > 0 && Number.isFinite(film) ? { film, ...(remind === true ? { remind } : {}) } : {}),
     }];
   }));
 }
 
 export function savedRooms(plain: PlainStore): SavedRooms {
   let rooms = read(plain);
+  const listeners = new Set<() => void>();
+  const tell = () => { for (const listener of [...listeners]) listener(); };
   const keep = (next: SavedRoom[]) => {
     rooms = next;
     // A full phone: the list counts until the app is closed.
     try { plain.set(KEY, JSON.stringify(next)); } catch { /* see above */ }
+    tell();
   };
   return {
     list: () => rooms,
-    seen: (room) => keep(cut([room, ...rooms.filter((r) => r.id !== room.id)])),
+    seen({ remind: _, ...room }) {
+      // Another time takes the reminder along; without a time there is none.
+      const remind = room.film !== undefined && rooms.some((r) => r.id === room.id && r.remind);
+      keep(cut([{ ...room, ...(remind ? { remind } : {}) }, ...rooms.filter((r) => r.id !== room.id)]));
+    },
+    remind(id, on) {
+      if (!rooms.some((r) => r.id === id && r.film !== undefined)) return;
+      keep(rooms.map((r) => {
+        if (r.id !== id) return r;
+        const { remind: _, ...rest } = r;
+        return on ? { ...rest, remind: true } : rest;
+      }));
+    },
     forget: (id) => keep(rooms.filter((r) => r.id !== id)),
-    clear() { rooms = []; },
+    clear() { rooms = []; tell(); },
+    subscribe(listener) { listeners.add(listener); return () => void listeners.delete(listener); },
   };
 }

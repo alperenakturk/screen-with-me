@@ -1,11 +1,41 @@
 import { requireOptionalNativeModule } from 'expo';
+import { PermissionsAndroid, Platform } from 'react-native';
+import type { Door, Outside } from './core/outside.ts';
 
 /** Our own small part inside the phone (modules/phone). Each system has only what it needs. */
-interface PhonePart { takeSharedText?(): string | null; keepOutOfBackups?(): boolean; clearTraces?(): Promise<void> }
+interface PhonePart {
+  takeSharedText?(): string | null;
+  takeDoor?(): Door | null;
+  showOutside?(what: string): void;
+  mayNotify?(): boolean;
+  sharePicture?(view: number, words: string): Promise<void>;
+  keepOutOfBackups?(): boolean;
+  clearTraces?(): Promise<void>;
+}
 const part = requireOptionalNativeModule<PhonePart>('MoviemigoPhone');
 
 /** What another app shared with us since the last time we asked (Android). */
 export const takeSharedText = (): string | null => part?.takeSharedText?.() ?? null;
+
+/** Which door outside the app somebody came through since the last time we asked (Android: the held icon, the widget, a reminder). */
+export const takeDoor = (): Door | null => part?.takeDoor?.() ?? null;
+
+/** The words the phone needs for it. In words with {n} it writes the number. */
+export interface OutsideWords { fresh: string; gone: string; channel: string; soon: string; now: string; begun: string; none: string; next: string; today: string; tomorrow: string }
+/** Android draws it (modules/phone); on an iPhone nothing of it exists yet. `here`: the room I am in needs no reminder. */
+export const showOutside = (what: Outside & { language: string; here: string | null; words: OutsideWords }): void => { part?.showOutside?.(JSON.stringify(what)); };
+export const canRemind = part?.showOutside !== undefined;
+/** Asks for the phone's permission the first time. `false`: not allowed, now or before. */
+export async function mayRemind(): Promise<boolean> {
+  if (Platform.OS === 'android' && Platform.Version >= 33) await PermissionsAndroid.request('android.permission.POST_NOTIFICATIONS').catch(() => {});
+  return part?.mayNotify?.() ?? false;
+}
+
+/** Opens the phone's "share" with a picture of one view. `false`: this phone cannot. */
+export async function sharePicture(view: number | null, words: string): Promise<boolean> {
+  if (!part?.sharePicture || view === null) return false;
+  try { await part.sharePicture(view, words); return true; } catch { return false; }
+}
 
 /** The pictures of videos that were looked at, and what YouTube's page left on this phone. */
 export async function clearTraces(): Promise<void> { await part?.clearTraces?.(); }

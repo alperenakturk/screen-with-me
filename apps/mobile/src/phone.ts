@@ -1,3 +1,4 @@
+import { friendlyRoomName } from '@swm/shared/room-id';
 import Constants from 'expo-constants';
 import { getRandomBytes } from 'expo-crypto';
 import { useSyncExternalStore } from 'react';
@@ -9,18 +10,19 @@ import { createEvenings } from './core/evenings.ts';
 import { forgetRooms, letGo } from './core/forget.ts';
 import { createGlow } from './core/glow.ts';
 import { forgetPhone, loadIdentity } from './core/identity.ts';
+import { doorKey, outsideOf } from './core/outside.ts';
 import { phoneSecret, phoneStore } from './core/phone-stores.ts';
 import { profile } from './core/profile.ts';
 import { createRoomSession } from './core/room-session.ts';
-import { savedRooms } from './core/saved-rooms.ts';
+import { savedRooms, type SavedRoom } from './core/saved-rooms.ts';
 import { createSiteApi } from './core/site-api.ts';
 import { createVisits } from './core/visits.ts';
 import { createDesk } from './games/desk.ts';
 import { setHand } from './games/feel.ts';
 import { sitAt } from './games/sit.ts';
 import { onHand } from './hand.ts';
-import { clearTraces } from './native.ts';
-import { getLanguage, onLanguage, setLanguage, type Language } from './texts/index.ts';
+import { clearTraces, showOutside } from './native.ts';
+import { getLanguage, onLanguage, setLanguage, t, type Language } from './texts/index.ts';
 
 /** The one place where the app's logic meets this phone. The screens take from here, the logic never does. */
 export const ORIGIN = String(Constants.expoConfig?.extra?.origin);
@@ -72,6 +74,21 @@ export function chooseLanguage(language: Language): void {
   setLanguage(language);
   try { phoneStore.set(LANGUAGE, language); } catch { /* A full phone: it counts until the app is closed. */ }
 }
+export const nameOf = (room: SavedRoom): string => room.name ?? friendlyRoomName(room.id, getLanguage());
+/** The phone's own screens (the held icon, the widget, a reminder) follow the list of rooms and the language. */
+function tellOutside(): void {
+  const here = visits.current()?.roomId;
+  showOutside({
+    ...outsideOf(rooms.list(), Date.now(), nameOf), language: getLanguage(), here: here ? doorKey(here) : null,
+    words: {
+      fresh: t('outside.new'), gone: t('outside.gone'), channel: t('film.title'), soon: t('outside.soon'), now: t('outside.now'), begun: t('outside.begun'),
+      none: t('outside.none'), next: t('outside.next'), today: t('film.today'), tomorrow: t('film.tomorrow'),
+    },
+  });
+}
+rooms.subscribe(tellOutside);
+onLanguage(tellOutside);
+tellOutside();
 /** The rooms I host are no longer kept; how many could not be reached. */
 async function letGoOfMyRooms(): Promise<number> {
   const who = mine.get();

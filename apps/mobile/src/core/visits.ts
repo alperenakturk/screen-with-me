@@ -1,6 +1,7 @@
 import type { Desk, Who } from '../games/desk.ts';
 import type { Blocks } from './blocks.ts';
 import type { Evening, Evenings } from './evenings.ts';
+import { toMinute } from './film-time.ts';
 import type { SavedRooms } from './saved-rooms.ts';
 import type { Profile } from './profile.ts';
 import type { RoomSession, RoomSessionOptions } from './room-session.ts';
@@ -51,7 +52,7 @@ export function createVisits({ origin, rooms, blocks, evenings, cid, session, de
 
   const saved = (roomId: string) => rooms.list().find((r) => r.id === roomId);
 
-  function watch(roomId: string, { store }: RoomSession) {
+  function watch(roomId: string, { store, facts }: RoomSession) {
     let last = '';
     return store.subscribe(() => {
       const state = store.get();
@@ -61,10 +62,13 @@ export function createVisits({ origin, rooms, blocks, evenings, cid, session, de
       const before = saved(roomId);
       // A friend's face stays in the list after they have gone.
       const face = note.face ?? before?.face;
-      const next = JSON.stringify([note.name, face, state.me, state.owner]);
+      const { startsAt } = state.settings;
+      // To the minute: the room's clock is known a little better every time, and that is no other time.
+      const film = startsAt === undefined ? undefined : toMinute(startsAt - facts().offset);
+      const next = JSON.stringify([note.name, face, state.me, state.owner, film]);
       if (next === last) return;
       last = next;
-      rooms.seen({ id: roomId, name: note.name, at: now(), me: state.me, ...(face ? { face } : {}), ...(state.owner ? { mine: true } : {}) });
+      rooms.seen({ id: roomId, name: note.name, at: now(), me: state.me, ...(face ? { face } : {}), ...(state.owner ? { mine: true } : {}), ...(film === undefined ? {} : { film }) });
     });
   }
 
