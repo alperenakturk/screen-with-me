@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { SavedRoom } from '../core/saved-rooms.ts';
 import type { RoomInfo } from '../core/site-api.ts';
 import { others, thereWords } from '../core/who.ts';
-import { goIn, shared, toEvening, toJoin, toSettings } from '../go.ts';
+import { goIn, shared, toAbout, toEvening, toJoin, toSettings } from '../go.ts';
 import { takeSharedText } from '../native.ts';
 import { deletion, evenings, mine, rooms, site, useLanguage, visits } from '../phone.ts';
 import { getLanguage, t } from '../texts/index.ts';
@@ -160,7 +160,10 @@ export default function Home() {
   ) : (
     <>
       <Button label={t('first.open')} onPress={() => void goIn('new')} />
-      <Button label={t('home.join')} look="outline" onPress={toJoin} />
+      <View style={styles.row}>
+        <Button label={t('home.join')} look="outline" onPress={toJoin} style={!wide && styles.half} />
+        {!low && <Button label={t('first.what')} look="outline" onPress={toAbout} style={!wide && styles.half} />}
+      </View>
     </>
   );
 
@@ -210,7 +213,7 @@ export default function Home() {
         <>
           <FirstLight width={width} height={height} middle={middle} open={open} scale={scale} />
           <View style={[styles.light, { top: middle - reach, height: 2 * reach, left, width: room }]}>
-            {!last && !under && <Stub pose="happy" size={Math.round(Math.min(104 * scale, 0.9 * reach))} />}
+            {!last && !under && <Stub pose="happy" size={Math.round(Math.min(88 * scale, 0.9 * reach))} />}
             {heading}
             {!under && detail('ink')}
           </View>
@@ -274,7 +277,7 @@ const styles = StyleSheet.create({
   room: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 4 },
   grow: { flex: 1 },
   buttons: { gap: 12 },
-  row: { flexDirection: 'row' },
+  row: { flexDirection: 'row', gap: 12 },
   half: { flex: 1, paddingHorizontal: 8 },
   pressed: { opacity: 0.7 },
   dev: { position: 'absolute', color: color.soft, fontFamily: font.text, fontSize: 14 },

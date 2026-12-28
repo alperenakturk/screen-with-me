@@ -6,8 +6,8 @@ import { Round } from './button.tsx';
 import { Ground } from './ground.tsx';
 import { useKeyboard } from './keyboard.ts';
 
-/** A page with one thing to do: its content in the middle, what to press at the lower edge or on the keyboard. */
-export function Page({ onBack, foot, behind, top = 56, children }: { onBack?: () => void; foot?: ReactNode; behind?: ReactNode; top?: number; children: ReactNode }) {
+/** A page with one thing to do: its content in the middle, what to press at the lower edge or on the keyboard. `whole`: over the whole width. */
+export function Page({ onBack, foot, behind, top = 56, whole, children }: { onBack?: () => void; foot?: ReactNode; behind?: ReactNode; top?: number; whole?: boolean; children: ReactNode }) {
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboard();
   return (
@@ -18,7 +18,7 @@ export function Page({ onBack, foot, behind, top = 56, children }: { onBack?: ()
         alwaysBounceVertical={false}
       >
         {behind}
-        <View style={styles.column}>{children}</View>
+        <View style={[styles.column, whole && styles.whole]}>{children}</View>
       </ScrollView>
       {foot && (
         <View style={[styles.foot, { paddingBottom: keyboard > 0 ? keyboard + 10 : insets.bottom + 18, paddingLeft: insets.left + 22, paddingRight: insets.right + 22 }]}>
@@ -33,5 +33,6 @@ export function Page({ onBack, foot, behind, top = 56, children }: { onBack?: ()
 const styles = StyleSheet.create({
   scroll: { flexGrow: 1, alignItems: 'center', paddingBottom: 16 },
   column: { width: '100%', maxWidth: 460, gap: 12, alignSelf: 'center' },
+  whole: { maxWidth: 1100 },
   foot: { paddingTop: 10 },
 });

@@ -2,7 +2,7 @@ import type { Media } from '@swm/shared/protocol';
 import type { SearchError, SearchResult } from '@swm/shared/youtube-search';
 import * as Clipboard from 'expo-clipboard';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Image, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, Image, Linking, Pressable, StyleSheet, View } from 'react-native';
 import { readLink } from '../../core/links.ts';
 import { isOff, ORIGIN, site } from '../../phone.ts';
 import { getLanguage, t, type TextKey } from '../../texts/index.ts';
@@ -188,7 +188,12 @@ export function Find({ session, state, place, whole, floating, safe, start, stil
         ) : undefined}
         ListFooterComponent={busy
           ? <ActivityIndicator color={color.gold} size="large" style={styles.busy} />
-          : results?.next ? <Button small look="bare" label={t('find.more')} onPress={() => void search(results.words, results.short, results)} /> : undefined}
+          : results && results.items.length > 0 ? (
+            <View>
+              {results.next && <Button small look="bare" label={t('find.more')} onPress={() => void search(results.words, results.short, results)} />}
+              <Source />
+            </View>
+          ) : undefined}
         renderItem={({ item }) => {
           const chosen = item.id === choice?.id;
           return (
@@ -216,7 +221,25 @@ export function Find({ session, state, place, whole, floating, safe, start, stil
   );
 }
 
+const open = (address: string) => void Linking.openURL(address).catch(() => {});
+
+/** Whose results these are, with YouTube's own logo and terms. The clear space around the logo is inside the picture, as YouTube asks. */
+const Source = () => (
+  <View style={styles.source}>
+    <Pressable accessibilityRole="link" accessibilityLabel="YouTube" onPress={() => open('https://www.youtube.com')}>
+      <Image source={require('../../../assets/brand/youtube.png')} style={styles.logo} fadeDuration={0} />
+    </Pressable>
+    <Words kind="smallest" tone="soft" style={styles.grow}>
+      {`${t('find.from')}. `}
+      <Words kind="smallest" tone="soft" style={styles.link} onPress={() => open('https://www.youtube.com/t/terms')}>{t('find.terms')}</Words>
+    </Words>
+  </View>
+);
+
 const styles = StyleSheet.create({
+  source: { flexDirection: 'row', alignItems: 'center', marginTop: 6 },
+  logo: { width: 143, height: 48 },
+  link: { textDecorationLine: 'underline' },
   top: { alignSelf: 'center', gap: 12, paddingBottom: 12 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   wrap: { flexWrap: 'wrap' },

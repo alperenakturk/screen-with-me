@@ -1,20 +1,14 @@
 import { Pressable, StyleSheet, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
 import { dayOf, month, roomOf } from '../core/evening-words.ts';
 import type { Evening } from '../core/evenings.ts';
 import { getLanguage, t } from '../texts/index.ts';
 import { FaceRow } from './face.tsx';
+import { SLIP, SlipPaper } from './slip.tsx';
 import { color, font } from './theme.ts';
 import { Words } from './words.tsx';
 
-export const EVENING_STUB = { w: 208, h: 78 } as const;
-/** Where it is torn off: the date left of it, who and where right of it. */
-const TEAR = 66;
-const ROUND = 14;
-const NOTCH = 7;
-const { w, h } = EVENING_STUB;
-const PAPER = `M${ROUND} 0H${TEAR - NOTCH}A${NOTCH} ${NOTCH} 0 0 0 ${TEAR + NOTCH} 0H${w - ROUND}Q${w} 0 ${w} ${ROUND}V${h - ROUND}Q${w} ${h} ${w - ROUND} ${h}`
-  + `H${TEAR + NOTCH}A${NOTCH} ${NOTCH} 0 0 0 ${TEAR - NOTCH} ${h}H${ROUND}Q0 ${h} 0 ${h - ROUND}V${ROUND}Q0 0 ${ROUND} 0z`;
+export const EVENING_STUB = SLIP;
+const { w, h, tear } = SLIP;
 
 /** A small ticket of an evening that was: when, where, with whom. They lie as somebody has put them down, not in line. */
 export function EveningStub({ evening, tilt, onPress }: { evening: Evening; tilt: number; onPress(): void }) {
@@ -28,10 +22,7 @@ export function EveningStub({ evening, tilt, onPress }: { evening: Evening; tilt
       onPress={onPress}
       style={({ pressed }) => [styles.stub, { transform: [{ rotate: `${tilt}deg` }, { scale: pressed ? 0.96 : 1 }] }]}
     >
-      <Svg width={w} height={h} style={StyleSheet.absoluteFill} accessible={false}>
-        <Path d={PAPER} fill={color.cream} />
-        <Path d={`M${TEAR} ${NOTCH + 6}V${h - NOTCH - 4}`} stroke={color.perforation} strokeWidth={2} strokeDasharray="2 6" strokeLinecap="round" />
-      </Svg>
+      <SlipPaper />
       <View style={styles.date}>
         <Words tone="ink" max={1} style={styles.day}>{String(day)}</Words>
         <Words tone="ink" max={1} lines={1} style={styles.month}>{month(evening, language, 'short')}</Words>
@@ -46,7 +37,7 @@ export function EveningStub({ evening, tilt, onPress }: { evening: Evening; tilt
 
 const styles = StyleSheet.create({
   stub: { width: w, height: h, flexDirection: 'row' },
-  date: { width: TEAR, alignItems: 'center', justifyContent: 'center' },
+  date: { width: tear, alignItems: 'center', justifyContent: 'center' },
   day: { fontFamily: font.title, fontSize: 28, lineHeight: 31 },
   month: { fontFamily: font.strong, fontSize: 14, lineHeight: 18 },
   about: { flex: 1, paddingLeft: 13, paddingRight: 12, justifyContent: 'center', gap: 6 },

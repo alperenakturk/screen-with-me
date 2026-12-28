@@ -1,7 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState, useSyncExternalStore } from 'react';
 import { Linking } from 'react-native';
-import { goHome, toMe } from '../go.ts';
+import { goHome, toAbout, toMe } from '../go.ts';
 import { blocks, chooseLanguage, deletion, glow, mine, ORIGIN, rooms, unfelt, useGlow, useLanguage, visits } from '../phone.ts';
 import { LANGUAGES, t } from '../texts/index.ts';
 import { ask, tell } from '../ui/ask.ts';
@@ -58,9 +58,14 @@ export default function Settings() {
       </Group>
       <Group>
         <Item title={t('blocked.title')} end={blocked.length ? String(blocked.length) : ''} onPress={() => router.navigate('/blocked')} />
+      </Group>
+      <Group title={t('settings.about')}>
+        <Item title={t('what.title')} onPress={toAbout} />
+        <Item title={t('help.title')} onPress={() => router.navigate('/help')} />
+        <Item title={t('settings.guide')} onPress={() => page('help.html')} />
         <Item title={t('settings.privacy')} onPress={() => page('privacy.html')} />
         <Item title={t('settings.terms')} onPress={() => page('terms.html')} />
-        <Item title={t('help.title')} onPress={() => router.navigate('/help')} />
+        <Item title={t('settings.notices')} onPress={() => page('app-notices.txt')} />
       </Group>
       <Group>
         <Item title={t(busy ? 'delete.busy' : 'delete.title')} look="danger" disabled={busy} onPress={mayDelete} />
