@@ -1,5 +1,7 @@
 package com.moviemigo.phone
 
+import android.os.Handler
+import android.os.Looper
 import android.view.View
 import android.webkit.CookieManager
 import android.webkit.WebStorage
@@ -27,6 +29,15 @@ class PhoneModule : Module() {
     Name("MoviemigoPhone")
     Function("takeSharedText") { SharedText.take() }
     Function("takeDoor") { Door.take() }
+
+    // Voice in the room. "talkEnd": it was ended from outside our pages.
+    Events("talkEnd")
+    AsyncFunction("talk") { mic: Boolean, words: Map<String, String> ->
+      Talk.onEnd = { sendEvent("talkEnd") }
+      Talk.begin(context, context as? ReactContext, mic, words)
+    }.runOnQueue(Queues.MAIN)
+    AsyncFunction("hush") { -> Talk.end(context) }.runOnQueue(Queues.MAIN)
+    OnDestroy { appContext.reactContext?.let { context -> Handler(Looper.getMainLooper()).post { Talk.onEnd = null; Talk.end(context) } } }
 
     Function("canBrowse") { Browse.can(context) }
     AsyncFunction("browse") { address: String, add: String, none: String -> Browse.open(appContext.throwingActivity, address, add, none) }.runOnQueue(Queues.MAIN)

@@ -1,6 +1,16 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <!-- For a reminder before a film. Asked for when somebody wants one, never before. -->
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+  <!-- Voice in the room (Talk.kt). The microphone is asked for by the tap that needs it, never before; the rest asks nobody anything:
+       the loudspeaker for the friends' voices, and a phone that goes on with them while it is locked. -->
+  <uses-permission android:name="android.permission.RECORD_AUDIO" />
+  <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+  <uses-permission android:name="android.permission.WAKE_LOCK" />
+  <!-- A tablet without a microphone can still watch, and listen. -->
+  <uses-feature android:name="android.hardware.microphone" android:required="false" />
   <!-- Which browsers can open a page over the app (Browse.kt). -->
   <queries>
     <intent>
@@ -39,6 +49,8 @@
       android:noHistory="true"
       android:taskAffinity=""
       android:theme="@android:style/Theme.NoDisplay" />
+    <!-- Runs only while I am in voice, and goes with the app. -->
+    <service android:name=".TalkService" android:exported="false" android:foregroundServiceType="microphone|mediaPlayback" android:stopWithTask="true" />
     <receiver android:name=".ReminderReceiver" android:exported="false" />
     <receiver android:name=".FilmWidget" android:exported="false" android:label="@string/phone_film">
       <intent-filter>

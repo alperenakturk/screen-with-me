@@ -37,12 +37,12 @@ function Jump({ reaction, size, over }: { reaction: Reaction; size: number; over
 /** So much larger are people while the lights of the house are on; the seats stand further apart than that. */
 const NEARER = 0.06;
 
-interface PersonProps { member: Member; me: string | null; size: number; /** In a seat there is room beside the face. */ seated?: boolean; lit?: boolean; dim?: boolean; edge?: string; waiting: boolean; reaction: Reaction | undefined }
+interface PersonProps { member: Member; me: string | null; size: number; /** In a seat there is room beside the face. */ seated?: boolean; lit?: boolean; /** They talk too. */ ring?: boolean; dim?: boolean; edge?: string; waiting: boolean; reaction: Reaction | undefined }
 
 /** Somebody who is not with the others just now is this much smaller and paler: a step back. */
 const BACK = { scale: 0.84, light: 0.72 };
 
-function Person({ member, me, size, seated, lit, dim, edge, waiting, reaction }: PersonProps) {
+function Person({ member, me, size, seated, lit, ring, dim, edge, waiting, reaction }: PersonProps) {
   // My own video shows me that it loads.
   const slow = member.slow === true && member.id !== me;
   const badge = member.away ? 'moon' : waiting || member.ad || slow ? 'hourglass' : null;
@@ -53,7 +53,7 @@ function Person({ member, me, size, seated, lit, dim, edge, waiting, reaction }:
   const step = useAnimatedStyle(() => ({ opacity: 1 - (1 - BACK.light) * away.value, transform: [{ scale: 1 - (1 - BACK.scale) * away.value }] }));
   return (
     <Animated.View style={step}>
-      <Face avatar={member.avatar} name={member.name} size={size} badge={badge} {...(lit ? { lit } : {})} {...(dim || member.away ? { dim: true } : {})} {...(edge ? { edge } : {})} />
+      <Face avatar={member.avatar} name={member.name} size={size} badge={badge} {...(lit || ring ? { lit: true } : {})} {...((dim && !ring) || member.away ? { dim: true } : {})} {...(edge ? { edge } : {})} />
       {reaction && <Jump key={reaction.key} reaction={reaction} size={size} over={seated ? 0.55 : edge ? 0 : 0.28} />}
     </Animated.View>
   );
@@ -65,6 +65,8 @@ export interface FacesProps {
   me: string | null;
   /** Who stands in the light. */
   lit: string | null;
+  /** Everybody who talks now; one of them has the light, the others a ring. */
+  talking: readonly string[];
   waiting: readonly string[];
   reactions: ReadonlyMap<string, Reaction>;
   /** Who sat where, kept by the room: a sheet over the seats does not mix them up. */
@@ -84,7 +86,7 @@ const HOLD_MS = 280;
 const ASKED_MS = 6000;
 
 /** Everybody in the room, under the video that throws its light on whoever did something last. A tap shows the whole list. */
-export function Faces({ layout, people, me, lit: acted, waiting, reactions, seating, near, onPress, onInvite, hands }: FacesProps) {
+export function Faces({ layout, people, me, lit: acted, talking, waiting, reactions, seating, near, onPress, onInvite, hands }: FacesProps) {
   // Nobody moves or stands out while two hold hands.
   const lit = hands.held === 'none' ? acted : null;
   const up = useHouse(near);
@@ -98,7 +100,7 @@ export function Faces({ layout, people, me, lit: acted, waiting, reactions, seat
   useEffect(() => { if (seated) seating.current = seated; });
   if (!faceArea || faces === 'none') return null;
   const nameOf = (m: Member) => (m.id === me ? t('room.you') : m.name);
-  const props = (m: Member, size: number) => ({ member: m, me, size, waiting: waiting.includes(m.id), reaction: reactions.get(m.id) });
+  const props = (m: Member, size: number) => ({ ring: talking.includes(m.id), member: m, me, size, waiting: waiting.includes(m.id), reaction: reactions.get(m.id) });
   /** From the video's lower edge to our place. */
   const gap = faceArea.y - (video.y + video.h);
   const falls = underFilm(layout);

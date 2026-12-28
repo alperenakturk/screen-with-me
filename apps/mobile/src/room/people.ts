@@ -26,6 +26,9 @@ export function tintOf(who: Member, members: readonly Member[]): number | null {
   return tint === undefined ? null : tint % TINTS;
 }
 
+/** How many others are in voice. */
+export const inVoice = (people: readonly Member[], me: string | null): number => people.filter((m) => m.id !== me && m.voice).length;
+
 export interface Row { shown: Member[]; more: number }
 
 /** Who stands beside the video: the one in the light first, me last, and how many do not fit. */

@@ -4,6 +4,7 @@ import { AppState } from 'react-native';
 import { chimeOf } from '../core/chimes.ts';
 import type { RoomSession } from '../core/room-session.ts';
 import type { RoomState } from '../core/room-store.ts';
+import type { VoiceState } from '../core/voice.ts';
 import { chime } from '../phone.ts';
 import { countOf, nextLook, type Count } from './count.ts';
 import { JUMP_MS, jumpOf, type Jump } from './jump.ts';
@@ -18,6 +19,11 @@ const LIGHT_MS = 3000;
 const TOAST_MS = 3500;
 export const REACTION_MS = 2200;
 export type Reaction = RoomState['reactions'][number];
+
+/** Voice of this room; `null` where this phone has none. */
+export const useVoice = ({ voice }: RoomSession): VoiceState | null => useSyncExternalStore(voice?.subscribe ?? never, voice?.get ?? nothing);
+const never = () => () => {};
+const nothing = () => null;
 
 export const useRoom = (session: RoomSession): RoomState => useSyncExternalStore(session.store.subscribe, session.store.get);
 

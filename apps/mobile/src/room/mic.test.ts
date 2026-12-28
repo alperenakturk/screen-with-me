@@ -1,0 +1,21 @@
+import { expect, it } from 'vitest';
+import type { VoiceState } from '../core/voice.ts';
+import { louder, micOf, quieter } from './mic.ts';
+
+const out: VoiceState = { offered: true, on: 'no', mic: 'none', talking: [], unreached: [], problem: null, volumes: new Map() };
+
+it('the one button of voice says what a tap does, and shows how my microphone is', () => {
+  expect(micOf(null, 0)).toBeNull();
+  expect(micOf({ ...out, offered: false }, 2)).toBeNull();
+  expect(micOf(out, 0)).toMatchObject({ icon: 'mic', word: 'Talk', say: 'Talk with the room', count: 0, open: false, busy: false });
+  expect(micOf(out, 2)).toMatchObject({ say: 'Talk with the room. In voice: 2', count: 2 });
+  expect(micOf({ ...out, on: 'coming' }, 2)).toMatchObject({ busy: true, count: 0 });
+  expect(micOf({ ...out, on: 'yes', mic: 'on' }, 2)).toMatchObject({ icon: 'mic', word: 'On', say: 'Your microphone is on. Turn it off', open: true, count: 0 });
+  expect(micOf({ ...out, on: 'yes', mic: 'off' }, 2)).toMatchObject({ icon: 'mute', word: 'Off', say: 'Your microphone is off. Turn it on', open: false });
+  expect(micOf({ ...out, on: 'yes' }, 2)).toMatchObject({ icon: 'mute', word: 'Off' });
+});
+
+it('a friend is made louder or quieter in steps, from silent to twice as loud', () => {
+  expect([louder(0), louder(1), louder(1.5), louder(2)]).toEqual([0.25, 1.5, 2, null]);
+  expect([quieter(2), quieter(1), quieter(0.25), quieter(0)]).toEqual([1.5, 0.75, 0, null]);
+});

@@ -18,12 +18,14 @@ import { createRoomSession } from './core/room-session.ts';
 import { savedRooms, type SavedRoom } from './core/saved-rooms.ts';
 import { createSiteApi } from './core/site-api.ts';
 import { createVisits } from './core/visits.ts';
+import { createRoomVoice } from './core/voice.ts';
 import { createDesk } from './games/desk.ts';
 import { setHand, type Feel } from './games/feel.ts';
 import { sitAt } from './games/sit.ts';
 import { onHand } from './hand.ts';
-import { clearTraces, playChime, showOutside } from './native.ts';
+import { canTalk, clearTraces, onTalkEnd, playChime, showOutside } from './native.ts';
 import { getLanguage, onLanguage, setLanguage, t, type Language } from './texts/index.ts';
+import { phoneVoice } from './voice/phone-voice.ts';
 
 /** The one place where the app's logic meets this phone. The screens take from here, the logic never does. */
 export const ORIGIN = String(Constants.expoConfig?.extra?.origin);
@@ -60,9 +62,12 @@ export const visits = createVisits({
   cid,
   session: createRoomSession,
   desk: (room, who) => createDesk({ room, sit: sitAt(ORIGIN, who) }),
+  ...(canTalk ? { voice: (room) => createRoomVoice({ ...room, phone: phoneVoice }) } : {}),
   feed: (source, kind, page) => site.feed(source, { kind, page, language: getLanguage() }),
   now: Date.now,
 });
+
+onTalkEnd(() => visits.current()?.session.voice?.leave());
 
 /** Yes or no, kept on this phone. */
 function flag(key: string) {
@@ -73,6 +78,8 @@ function flag(key: string) {
 }
 /** Whoever has moved a Short once needs no words about it. */
 export const swiped = flag('swiped');
+/** Whoever has read once what voice shows of them (an internet address) goes in with one tap. */
+export const knowsVoice = flag('knows-voice');
 /** No light ticks in the hand. */
 export const unfelt = flag('unfelt');
 /** A board game takes the whole screen, the video rests meanwhile. */

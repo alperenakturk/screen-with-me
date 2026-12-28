@@ -75,6 +75,19 @@ describe('the words of a room', () => {
     expect(stateWords({ ...sam, away: true }, { ...room, blocked: [sam.id] })).toBe('Blocked, Away');
   });
 
+  it('says who is in voice, who talks and whom I cannot hear', () => {
+    const room = { waiting: [], hostId: null, blocked: [] };
+    const talks = { ...sam, voice: { mic: true } };
+    const said = (m: Member, talking: string[] = [], unreached: string[] = []) => stateWords(m, room, { talking, unreached });
+    expect(said(sam)).toBe('');
+    expect(said(talks)).toBe('In voice');
+    expect(said(talks, ['sam'])).toBe('Talking');
+    expect(said({ ...sam, voice: { mic: false } })).toBe('In voice, microphone off');
+    expect(said(talks, [], ['sam'])).toBe('In voice, not connected to you');
+    expect(stateWords(talks, { ...room, hostId: 'sam' })).toBe('Host, In voice');
+    expect(stateWords(talks, { ...room, blocked: ['sam'] })).toBe('Blocked');
+  });
+
   it('knows who may do what', () => {
     const settings = { waitForAll: true, hostOnly: true, lockQueue: true, noReactions: true };
     expect(mayOf({ settings, hostId: 'sam', me: 'me' })).toEqual({ host: false, steer: false, queue: false, feed: false, react: false });

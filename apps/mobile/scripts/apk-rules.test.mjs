@@ -16,12 +16,14 @@ it('lets a good file pass', () => {
   expect(problems(good)).toEqual([]);
   // A reminder before a film; the phone asks for it when somebody wants one.
   expect(problems({ ...good, permissions: ['android.permission.INTERNET', 'android.permission.POST_NOTIFICATIONS'] })).toEqual([]);
+  // Voice in the room (card APP37): the microphone, the loudspeaker, and a phone that goes on with it while it is locked.
+  expect(problems({ ...good, permissions: ['RECORD_AUDIO', 'MODIFY_AUDIO_SETTINGS', 'FOREGROUND_SERVICE', 'FOREGROUND_SERVICE_MICROPHONE', 'FOREGROUND_SERVICE_MEDIA_PLAYBACK', 'WAKE_LOCK'].map((p) => `android.permission.${p}`) })).toEqual([]);
 });
 
 it('finds every single thing that must not be', () => {
   const add = (line) => ({ manifest: `${good.manifest}\n A: x:${line}` });
   for (const bad of [
-    { permissions: ['android.permission.RECORD_AUDIO'] }, { permissions: ['android.permission.CAMERA'] }, { permissions: ['android.permission.READ_CONTACTS'] },
+    { permissions: ['android.permission.CAMERA'] }, { permissions: ['android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION'] }, { permissions: ['android.permission.BLUETOOTH_CONNECT'] }, { permissions: ['android.permission.READ_CONTACTS'] },
     { appId: 'com.moviemigo.other' }, add('debuggable(0x0101000f)=true'), add('usesCleartextTraffic(0x010104ec)=true'), add('networkSecurityConfig(0x01010527)=@0x7f150001'),
     { manifest: good.manifest.replace('=false', '=true') }, { manifest: good.manifest.replace('dataExtractionRules', 'other') },
     { backupRules: '' }, { backupRules: good.backupRules.replace(part('device-transfer'), '') }, { backupRules: good.backupRules.replace(part('cloud-backup'), '    E: cloud-backup (line=3)\n') },
@@ -36,6 +38,8 @@ it('lets other apps open only the doors somebody decided', () => {
   const part = (kind, name, open) => `\n  E: ${kind} (line=9)\n    A: x:name(0x01010003)="${name}" (Raw: "${name}")\n    A: x:exported(0x01010010)=${open}\n      E: intent-filter (line=10)`;
   const check = (...parts) => problems({ ...good, manifest: good.manifest + parts.join('') });
   expect(check(part('activity', 'com.moviemigo.devclient.MainActivity', true), part('activity', 'com.moviemigo.phone.ShareActivity', true), part('provider', 'other.Files', false))).toEqual([]);
+  // The service of the voice library that shares a phone's screen (plugins/with-voice.js).
+  expect(check(part('service', 'com.oney.WebRTCModule.MediaProjectionService', false))).toHaveLength(1);
   for (const kind of ['activity', 'activity-alias', 'service', 'receiver', 'provider']) expect(check(part('activity', 'a.B', false), part(kind, 'other.Door', true))).toEqual(['other apps can open other.Door']);
 });
 

@@ -4,6 +4,7 @@ import type { Avatar, ClientMessage, Member, PlaybackState, QueueItem, ServerMes
 import { WaitTracker } from '@swm/shared/waiting';
 import { FakePage } from '../../test/fake-page.ts';
 import { createRoomSession, type Line, type RoomSession, type RoomSessionOptions } from './room-session.ts';
+import type { RoomVoice, VoiceState } from './voice.ts';
 
 const A = 'aqz-KE-bpKQ';
 const B = 'M7lc1UVf-VE';
@@ -28,6 +29,20 @@ class FakeLine implements Line {
   says(m: ServerMessage) { this.options.onMessage(m); }
   kinds() { return this.sent.map((m) => m.t).filter((t) => t !== 'ready'); }
 }
+
+/** Somebody who talks in the room, or only sits in it. What voice itself does is tested in voice.test.ts. */
+let voiced: { did: string[]; end(): void };
+const talks = (on: boolean): RoomSessionOptions['voice'] => ({ send }) => {
+  let state: VoiceState = { offered: true, on: on ? 'yes' : 'no', mic: 'on', talking: [], unreached: [], problem: null, volumes: new Map() };
+  let heard = () => {};
+  const leave = () => { state = { ...state, on: 'no' }; heard(); };
+  voiced = { did: [], end: leave };
+  return {
+    get: () => state, subscribe: (one) => { heard = one; return () => {}; }, join: async () => {}, mic: async () => {}, leave, volume: () => {}, volumeOf: () => 1,
+    message: (m) => { voiced.did.push(m.t); }, away: (away) => { voiced.did.push(`away:${away}`); },
+    close: () => { voiced.did.push('close'); send({ t: 'voice', on: false }); },
+  } satisfies RoomVoice;
+};
 
 let line: FakeLine;
 let page: FakePage;
@@ -268,7 +283,7 @@ it.each(Array.from({ length: 600 }, (_, i) => i + 1))('whatever the others do an
   const pick = (n: number) => { random = (random * 48271) % 2147483647; return random % n; };
   const did: string[] = [];
   const voice = pick(2) === 1;
-  start({ inVoice: () => voice });
+  start({ voice: talks(voice) });
   let now = playing(item('i1'), pick(3000) / 10, pick(2) === 1);
   line.says(welcome(now));
   screen({ there: busy ? 500 + pick(2500) : pick(250), back: pick(busy ? 900 : 200), inner: pick(busy ? 600 : 120), delay: pick(2) * pick(2500), readySaysZero: pick(2) === 1 });
@@ -1020,7 +1035,7 @@ describe('away and back', () => {
   });
 
   it('in voice the line stays, and the player catches up without a new welcome', async () => {
-    await watching({ inVoice: () => true });
+    await watching({ voice: talks(true) });
     session.away(true);
     expect(line.did).toEqual(['connect', 'away:true']);
     line.says({ t: 'state', state: playing(item('i2', B)), action: 'next', by: sam });
@@ -1032,9 +1047,30 @@ describe('away and back', () => {
     expect([page.video, page.state]).toEqual([B, 1]);
   });
 
+  it('whoever leaves voice on the locked phone is away like everybody else', async () => {
+    await watching({ voice: talks(true) });
+    session.away(true);
+    expect(voiced.did.at(-1)).toBe('away:true');
+    voiced.end();
+    expect(line.did).toEqual(['connect', 'away:true', 'close:4101']);
+    session.away(false);
+    expect(line.did.slice(3)).toEqual(['away:false', 'connect']);
+  });
+
+  it('voice hears what the room says, and ends before the line does', async () => {
+    await watching({ voice: talks(true) });
+    voiced.did = [];
+    line.says({ t: 'signal', from: 's', data: { ask: true } });
+    expect(voiced.did).toEqual(['signal']);
+    session.leave();
+    expect(voiced.did).toEqual(['signal', 'close']);
+    expect(line.sent.at(-1)).toEqual({ t: 'voice', on: false });
+    expect(line.did.at(-1)).toMatch(/^close/);
+  });
+
   it('locked for a blink: our own pause comes back late, and the room still hears nothing', async () => {
     for (const [there, back, hold] of [[20, 20, 60], [60, 40, 80], [150, 100, 80], [200, 100, 150], [400, 200, 300]] as const) for (const voice of [false, true]) {
-      await watching({ inVoice: () => voice }, { there, back });
+      await watching({ voice: talks(voice) }, { there, back });
       const { playback } = session.store.get();
       session.away(true);
       await later(hold);

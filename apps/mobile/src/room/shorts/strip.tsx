@@ -14,6 +14,8 @@ import { color } from '../../ui/theme.ts';
 import { Light, Torch } from '../../ui/torch.tsx';
 import { NEAR, torchOf } from '../../ui/torch-shape.ts';
 import { Words } from '../../ui/words.tsx';
+import type { Mic } from '../mic.ts';
+import { MicButton } from '../mic-button.tsx';
 import { lineUp } from '../people.ts';
 import { SLIDE, type Turning } from './pager.tsx';
 import { swipeOf } from './pages.ts';
@@ -50,10 +52,13 @@ export interface StripProps {
   onTurn(way: Way): boolean;
   onAdd(): void;
   onChat(): void;
+  /** The microphone, once there is somebody to talk to. */
+  mic: Mic | null;
+  onMic(): void;
 }
 
 /** Under a Short that fills the window: who is here, what goes on, "Add". A swipe that begins here moves the Shorts. */
-export function Strip({ area, strip, page, at, pill, people, me, lit, big, hint, steer, add, turning, onTurn, onAdd, onChat }: StripProps) {
+export function Strip({ area, strip, page, at, pill, people, me, lit, big, hint, steer, add, turning, onTurn, onAdd, onChat, mic, onMic }: StripProps) {
   const { pull, still } = turning;
   const most = page * PULL_MAX;
   const turn = (way: Way) => { if (!onTurn(way)) pull.value = withTiming(0, SLIDE); };
@@ -86,7 +91,9 @@ export function Strip({ area, strip, page, at, pill, people, me, lit, big, hint,
     accessibilityActions: steer ? [{ name: 'next', label: t('video.next') }, { name: 'prev', label: t('video.prev') }] : [],
     onAccessibilityAction: ({ nativeEvent: { actionName } }: AccessibilityActionEvent) => { if (actionName === 'next' || actionName === 'prev') turn(actionName); },
   };
-  const { shown } = lineUp(people, me, lit, big ? 2 : strip.w >= 340 ? 3 : strip.w >= 310 ? 2 : 1);
+  /** With the microphone beside it the pill has less room. */
+  const faces = strip.w - (mic ? strip.h + 8 : 0);
+  const { shown } = lineUp(people, me, lit, big ? (mic ? 1 : 2) : faces >= 340 ? 3 : faces >= 310 ? 2 : 1);
   const inLight = shown.findIndex((m) => m.id === lit);
   /** The middle of a small face in the pill. */
   const middle = (i: number) => PILL_LEFT + NEAR.size * (0.5 + (1 - ROW_OVER) * i);
@@ -135,6 +142,7 @@ export function Strip({ area, strip, page, at, pill, people, me, lit, big, hint,
         {inPill && <Light x={inLight < 0 ? null : strip.x - area.x + middle(inLight)} rest={strip.x - area.x + middle(1)} top={0} size={NEAR.size} down={deep} reach={NEAR.reach} />}
         <View style={[styles.strip, { left: strip.x - area.x, top: strip.y - area.y, width: strip.w, height: strip.h }]}>
           {who}
+          {mic && <MicButton mic={mic} size={strip.h} look="raise" onPress={onMic} />}
           {add && <Button small look="raise" icon="plus" label={t('room.add')} say={t('room.add.video')} onPress={onAdd} style={[styles.add, { minHeight: strip.h, borderRadius: half }]} />}
         </View>
       </View>
