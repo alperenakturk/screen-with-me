@@ -785,6 +785,7 @@ export const tr: Record<TextKey, string> = {
   'live.watch': 'İzle',
   'live.showing': 'Ekranını paylaşıyorsun',
   'live.showing.n': 'Ekranını paylaşıyorsun. İzleyen: {n}',
+  'live.seen': '{name} ekranını izliyor',
   'live.end': 'Bitir',
   'live.end.say': 'Ekran paylaşımını bitir',
   'live.coming': '{name} paylaşıyor, görüntü geliyor',

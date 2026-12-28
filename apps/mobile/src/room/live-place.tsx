@@ -14,6 +14,9 @@ const Picture = lazy(() => import('../voice/picture.tsx'));
 /** So long the buttons stand on the picture; a tap brings them back, or takes them away sooner. */
 const STAY_MS = 4000;
 
+/** The picture that has come through: small or large, it does not come twice. */
+let through: string | null = null;
+
 /** Somebody has the phone read to them: buttons that come and go are not there for them. */
 function useReader(): boolean {
   const [reads, setReads] = useState(false);
@@ -43,7 +46,9 @@ export interface LivePlaceProps {
  */
 export function LivePlace({ live, place, large, film, onLarge, onStop, onMute }: LivePlaceProps) {
   const name = live.from?.name ?? '';
-  const comes = live.picture === null;
+  /** The line stands a moment before the first picture comes through it. */
+  const [seen, setSeen] = useState(through);
+  const comes = live.picture === null || seen !== live.picture;
   const reads = useReader();
   const [touched, setTouched] = useState({ on: true, n: 0 });
   const shown = touched.on || reads || comes;
@@ -58,9 +63,9 @@ export function LivePlace({ live, place, large, film, onLarge, onStop, onMute }:
   return (
     <View style={styles.black}>
       {live.picture !== null && (
-        <Animated.View entering={FadeIn.duration(220)} style={StyleSheet.absoluteFill}>
-          <Suspense fallback={null}><Picture at={live.picture} mirror={false} whole /></Suspense>
-        </Animated.View>
+        <View style={StyleSheet.absoluteFill}>
+          <Suspense fallback={null}><Picture at={live.picture} mirror={false} whole onSeen={() => { through = live.picture; setSeen(through); }} /></Suspense>
+        </View>
       )}
       {comes ? (
         <View style={styles.comes}>
@@ -89,7 +94,7 @@ export function LivePlace({ live, place, large, film, onLarge, onStop, onMute }:
 
 const styles = StyleSheet.create({
   black: { flex: 1, backgroundColor: color.black },
-  comes: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 16, paddingBottom: 60 },
+  comes: { flex: 1, backgroundColor: color.black, alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 16, paddingBottom: 60 },
   foot: { position: 'absolute', left: 8, right: 8, bottom: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   middle: { justifyContent: 'center' },
   back: { flexShrink: 1 },

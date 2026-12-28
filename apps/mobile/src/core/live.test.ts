@@ -73,6 +73,7 @@ beforeEach(() => {
     sound() { return !this.silent; },
     volume(_, how) { this.volumes.push(how); },
     hear(on) { this.did.push(`hear:${on}`); },
+    seen(name) { this.did.push(`seen:${name}`); },
     show(on) { this.did.push(`show:${on}`); },
   };
   live = createRoomLive({ store, send: (m) => { sent.push(m); return true; }, phone });
@@ -324,6 +325,19 @@ describe('I show my screen', () => {
       expect(now()).toMatchObject({ mine: 'no', problem: { code: said } });
       expect(engine.broadcasting).toBeNull();
     }
+  });
+
+  it('says who watches once their line stands: a still screen sends nothing until something moves on it', async () => {
+    says(welcome([alex, sam]));
+    await live.share();
+    says(members(shows(alex), watches(sam)));
+    expect(phone.did).not.toContain('seen:Sam');
+    engine.wires.onSeen('s');
+    engine.wires.onSeen('nobody');
+    expect(phone.did.filter((one) => one.startsWith('seen'))).toEqual(['seen:Sam']);
+    live.unshare();
+    engine.wires.onSeen('s');
+    expect(phone.did.filter((one) => one.startsWith('seen'))).toEqual(['seen:Sam']);
   });
 
   it('whoever I blocked does not see it', async () => {

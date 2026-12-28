@@ -203,7 +203,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   const reactTo = useCallback((id: string, emoji: Reaction) => { session.send({ t: 'chat-react', id, emoji }); }, [session]);
   const talk = useTalk(session, members, people, me, here && !lost, say, show);
   const { mic, talking, voice, pictures: cams } = talk;
-  const { live, news: shows, onWatch, onShare, onShow } = useShow(session, members, here && !lost, say, show);
+  const { live, news: shows, onWatch, onShare, onShow, onStop } = useShow(session, members, here && !lost, say, show);
   /** A friend's screen stands where the video was; the video itself is gone meanwhile. */
   const watching = live !== null && live.on !== 'no';
   const [filled, setFilled] = useState(false);
@@ -505,7 +505,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
       {!bare && layout.panel && <View style={[at(layout.panel), styles.panel, layout.kind === 'phone' ? { height: height - layout.panel.y } : styles.floating]} />}
       {!bare && layout.strip && layout.video.w > page.w - 1 && <View style={[styles.black, { height: layout.video.y + layout.video.h }]} />}
       <View key="video" style={player ? [at(player), styles.video] : styles.gone}>
-        {player && watching && !filling && <LivePlace live={live} place={player} large={false} film={item != null} onLarge={setFilled} onStop={() => session.live?.stop()} onMute={(on) => session.live?.mute(on)} />}
+        {player && watching && !filling && <LivePlace live={live} place={player} large={false} film={item != null} onLarge={setFilled} onStop={onStop} onMute={(on) => session.live?.mute(on)} />}
         {player && !watching && pictures(pages).map(({ page: number, video }) => <Leaf key={number} page={number} height={player.h} turning={turning}><Still video={video} /></Leaf>)}
         {player && !watching && <Roll pages={pages} me={me} mine={may.steer ? myself : null} waits={state.queue.length > 0} width={player.w} height={player.h} turning={turning} />}
         {player && !watching && <Leaf key="player" page={pages.lies} height={player.h} turning={turning}><VideoPlace session={session} state={state} place={player} docked={layout.dock !== null || layout.kind === 'phone'} onAdd={add} onSite={onSite} /></Leaf>}
@@ -656,7 +656,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
       )}
       {filling && live && (
         <View style={[StyleSheet.absoluteFill, styles.filled, { paddingTop: insets.top, paddingBottom: insets.bottom, paddingLeft: insets.left, paddingRight: insets.right }]} accessibilityViewIsModal>
-          <LivePlace live={live} place={{ x: 0, y: 0, w: width, h: height }} large film={item != null} onLarge={setFilled} onStop={() => session.live?.stop()} onMute={(on) => session.live?.mute(on)} />
+          <LivePlace live={live} place={{ x: 0, y: 0, w: width, h: height }} large film={item != null} onLarge={setFilled} onStop={onStop} onMute={(on) => session.live?.mute(on)} />
         </View>
       )}
       {onTop && (sideways || filling) && <StatusBar hidden />}

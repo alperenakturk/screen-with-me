@@ -22,6 +22,8 @@ export interface Shows {
   /** Shows my screen, or ends that. */
   onShare(told?: boolean): void;
   onShow(what: 'watch' | 'later' | 'end'): void;
+  /** I have seen enough. That is an answer too: it is not offered again. */
+  onStop(): void;
 }
 
 /** Shown screens (card APP42) as the room's page needs them. `there`: I look at the room and it hears me. */
@@ -54,6 +56,8 @@ export function useShow(session: RoomSession, members: readonly Member[], there:
     if (what === 'later') setLater(true); else if (what === 'watch') onWatch(); else onShare();
   }, [onWatch, onShare]);
 
+  const onStop = useCallback(() => { session.live?.stop(); setLater(true); }, [session]);
+
   const problem = live?.problem ?? null;
   const heard = useRef(problem?.key);
   useEffect(() => {
@@ -68,5 +72,5 @@ export function useShow(session: RoomSession, members: readonly Member[], there:
     offer: by && live && !later && !watching && live.mine === 'no' ? { by, what: live.what } : null,
     mine: live?.mine === 'yes' ? live.viewers : null,
   }), [watching, by, live, later]);
-  return { live, news, onWatch, onShare, onShow };
+  return { live, news, onWatch, onShare, onShow, onStop };
 }

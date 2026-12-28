@@ -25,6 +25,8 @@ export interface LiveWires {
   watch(on: boolean): void;
   onStream(stream: MediaStream | null): void;
   onEnded(): void;
+  /** They see mine from now on. */
+  onSeen(id: string): void;
   onFailed(id: string): void;
 }
 export interface LivePhone {
@@ -39,6 +41,8 @@ export interface LivePhone {
   volume(stream: MediaStream, how: number): void;
   /** Its sound comes out of the loudspeaker, next to nobody's ear. */
   hear(on: boolean): void;
+  /** Tells me who sees mine, wherever I am on this phone. Android sends a picture only when something moves on the screen: this does. */
+  seen(name: string): void;
   /** Our clocks go on while I show something else on this phone. */
   show(on: boolean): void;
 }
@@ -155,6 +159,10 @@ export function createRoomLive({ store, send, phone }: { store: RoomStore; send(
       change({ on: 'yes', picture: phone.address(next), sound: !phone.sound(next) ? 'none' : off ? 'off' : 'on' });
     },
     onEnded: () => unshare(),
+    onSeen(id) {
+      const who = state.mine === 'yes' ? known().find((m) => m.id === id) : undefined;
+      if (who) phone.seen(who.name);
+    },
     onFailed: () => { if (state.on === 'coming') over('failed'); },
   };
   const load = () => (making ??= phone.engine(wires).then((made) => (engine = made), (why) => { making = null; throw why; }));

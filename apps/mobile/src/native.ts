@@ -1,5 +1,5 @@
 import { requireOptionalNativeModule, type EventSubscription } from 'expo';
-import { PermissionsAndroid, Platform } from 'react-native';
+import { PermissionsAndroid, Platform, ToastAndroid } from 'react-native';
 import type { Door, Outside } from './core/outside.ts';
 
 /** Our own small part inside the phone (modules/phone). Each system has only what it needs. */
@@ -43,9 +43,13 @@ export interface OutsideWords { fresh: string; gone: string; channel: string; so
 /** Android draws it (modules/phone); on an iPhone nothing of it exists yet. `here`: the room I am in needs no reminder. */
 export const showOutside = (what: Outside & { language: string; here: string | null; words: OutsideWords }): void => { part?.showOutside?.(JSON.stringify(what)); };
 export const canRemind = part?.showOutside !== undefined;
+/** The phone asks once whether we may write notes; after that it knows. */
+async function askNotes(): Promise<void> {
+  if (Platform.OS === 'android' && Platform.Version >= 33) await PermissionsAndroid.request('android.permission.POST_NOTIFICATIONS').catch(() => {});
+}
 /** Asks for the phone's permission the first time. `false`: not allowed, now or before. */
 export async function mayRemind(): Promise<boolean> {
-  if (Platform.OS === 'android' && Platform.Version >= 33) await PermissionsAndroid.request('android.permission.POST_NOTIFICATIONS').catch(() => {});
+  await askNotes();
   return part?.mayNotify?.() ?? false;
 }
 
@@ -73,8 +77,10 @@ export const hearLoud = (on: boolean): void => { part?.hear?.(on).catch(() => {}
 export interface ShowWords { title: string; text: string; end: string }
 /** Can this phone show its screen to a room? (Android.) */
 export const canShow = part?.show !== undefined;
-/** Before Android asks: our clocks go on while something else is on the screen. */
-export const beginShow = async (channel: string): Promise<void> => { await part?.show?.(channel); };
+/** Before Android asks: our clocks go on while something else is on the screen. The note with the way out needs its own yes; a no only hides the note. */
+export const beginShow = async (channel: string): Promise<void> => { await part?.show?.(channel); await askNotes(); };
+/** A line of words over whatever is on the screen, for some seconds. */
+export const sayAnywhere = (words: string): void => { if (Platform.OS === 'android') ToastAndroid.show(words, ToastAndroid.LONG); };
 export const noteShow = (words: ShowWords): void => { part?.showNote?.({ ...words }).catch(() => {}); };
 export const endShow = (): void => { part?.showOver?.().catch(() => {}); };
 /** Somebody ended it from the phone's list of notes. */

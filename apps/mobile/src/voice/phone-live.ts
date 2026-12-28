@@ -1,5 +1,5 @@
 import type { LivePhone } from '../core/live.ts';
-import { beginShow, canShow, endShow, hearLoud, noteShow } from '../native.ts';
+import { beginShow, canShow, endShow, hearLoud, noteShow, sayAnywhere } from '../native.ts';
 import { t } from '../texts/index.ts';
 
 /** Shared screens on this phone. The same large library as for voice, loaded by the first who watches one or shows theirs. */
@@ -16,5 +16,6 @@ export const phoneLive: LivePhone = {
   sound: (stream) => stream.getAudioTracks().length > 0,
   volume: (stream, how) => rtc?.volume(stream, how),
   hear: hearLoud,
+  seen: (name) => sayAnywhere(t('live.seen', { name })),
   show(on) { if (on) begun = beginShow(t('live.channel')); else endShow(); },
 };

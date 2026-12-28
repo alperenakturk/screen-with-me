@@ -785,6 +785,7 @@ export const en = {
   'live.watch': 'Watch',
   'live.showing': 'You are sharing your screen',
   'live.showing.n': 'You are sharing your screen. Watching: {n}',
+  'live.seen': '{name} is watching your screen',
   'live.end': 'Stop',
   'live.end.say': 'Stop sharing your screen',
   'live.coming': 'The picture from {name} is on its way',
