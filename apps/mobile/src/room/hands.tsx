@@ -112,8 +112,9 @@ export function HandLight({ me, them, hands: { held, beat } }: { me: Spot; them:
   const long = Math.max(0, far - (me.size + them.size) / 2 - 4);
   const high = Math.max(12, Math.round(Math.min(me.size, them.size) * 0.2));
   const whole = useAnimatedStyle(() => ({ transform: [{ rotate: `${Math.atan2(dy, dx)}rad` }, { scaleY: still ? 1 : 1 + 0.6 * beat.value }] }));
-  const left = useAnimatedStyle(() => ({ transform: [{ translateX: -long * (1 - from.value) }] }));
-  const right = useAnimatedStyle(() => ({ transform: [{ translateX: long * (1 - to.value) }] }));
+  // At rest not only pushed aside but unseen: a phone that turns or unfolds draws the new width a moment before the new place.
+  const left = useAnimatedStyle(() => ({ opacity: from.value > 0 ? 1 : 0, transform: [{ translateX: -long * (1 - from.value) }] }));
+  const right = useAnimatedStyle(() => ({ opacity: to.value > 0 ? 1 : 0, transform: [{ translateX: long * (1 - to.value) }] }));
   const end = { borderRadius: high / 2 };
   const core = <View style={[styles.core, { top: high * 0.3, bottom: high * 0.3, borderRadius: high / 2 }]} />;
   return (
