@@ -97,8 +97,12 @@ bridge to the player. Screens read `session.store` and call the session; no scre
   people. Empty seats show somebody with a plus: the invitation.
 - **The dock** (`dock.tsx`) is the row under the faces: Add, Queue, Invite, each with its word. `room-screen.tsx` lists the buttons in the order they are shown, and microphone and camera
   will be two more. **Anything new that is not used all evening goes into a sheet or the tray, never into this row.** Too low a window: drawings only, in one row with the faces.
-- **Add** (`sheets/find.tsx`, `sheets/games.tsx`, `add-tabs.tsx`) has two pages, "Video" and "Games" (owner, 25 Dec 2026); where only the host chooses videos the dock shows "Games" alone.
+- **Add** (`sheets/find.tsx`, `sheets/games.tsx`, `add-tabs.tsx`) has three pages, "Video", "Games" (owner, 25 Dec 2026) and "Pick together"; where only the host chooses videos the dock shows "Games" alone.
   Nothing typed yet: six chips to start from. They only fill in a search.
+- **Pick together** (card APP17; `both.ts` what shows, `layout/deck.ts` how large, `sheets/both.tsx` and `sheets/deck.tsx`; the room's side in `reference.md` "Pick together"): the third page of Add. Whoever opens it chooses what the cards
+  are about (a topic, words, or what waits in the queue), the others get a notice with "Join in". A card is a ticket with YouTube's own picture, whole and with nothing on it; pushed right or "Yes", left or "No". Back to an earlier card
+  with the arrow, as often as wanted. When all want the same one its two halves come together and the 3-2-1 starts. Nobody is told that somebody has answered, how far they are or that a card was refused. In a low place the pages'
+  tabs go, then the line over the card, then the buttons stand beside it, on each other where their words would break (`stack`). A notice that waits for my answer comes before the row with the open table (`waits`).
 - **The chat looks like a film's subtitles** (card APP12; `titles.tsx`, sizes and rules in `titles.ts`): the newest thing somebody said stands large under the buttons, older lines smaller below it, the newest first. Who came or left
   is small and never the large line; several of those in a row show the last one only. A line that does not fit whole is not drawn. A tap, a pull, the button "All messages" open the list (`reading` in `room-screen.tsx`): it gets the
   dock's place (`roomLayout` `reading`, the way back is `grip`, beside the faces; Android's back does the same). It is always the list while somebody types, beside a Short, at a table, on a tablet and where the name and two lines

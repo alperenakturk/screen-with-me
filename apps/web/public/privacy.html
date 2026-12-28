@@ -305,6 +305,10 @@
             those rooms stay until their 30 days are over.</li>
           <li><b>The clipboard</b> is read only when you press "Paste", and we keep nothing of it. A link that you share with
             Moviemigo from another app stays on the phone until you add it to a room.</li>
+          <li><b>Pick together:</b> friends in a room get the same cards with YouTube videos and each says yes or no. The room
+            keeps the cards and everyone's answers with the code it knows them by, so that it can find the first video they
+            all want. The others see who takes part, and never an answer: only the video that all of you said yes to, or
+            that there is none. It is deleted when a video is found or somebody closes it, after an hour at the latest.</li>
           <li><b>YouTube</b> plays in the same player as on the website, and is told which app shows it (the app's
             technical name). Pictures of videos come straight from YouTube's image server. Search goes through our server, as on
             the website.</li>
@@ -484,6 +488,7 @@
           <tr><td>Chat history</td><td>the last 1000 messages (with at most 12 of their images, each deleted a day after its message, a week in a saved room), with the room</td></tr>
           <tr><td>Saved recaps</td><td>5 per room (20 in a saved room), at most 90 days</td></tr>
           <tr><td>"Rate the film" answers</td><td>until the host closes the poll, at most an hour</td></tr>
+          <tr><td>"Pick together" cards and answers (phone app)</td><td>until a video is found or somebody closes it, at most an hour</td></tr>
           <tr><td>Saved room's video list</td><td>the last 30 videos, until saving is turned off</td></tr>
           <tr><td>The YouTube videos a room has played (their ids only, so a ♾ / ▶ feed doesn't bring them back)</td><td>with the room; at most the last 2000, each at most 30 days</td></tr>
           <tr><td>A YouTube title in a saved room</td><td>30 days</td></tr>
@@ -539,7 +544,8 @@
           <li><b>28 December 2026:</b> a new section, <a href="#phone-app">The phone app</a>, says what the app, which is still being
             tested, does differently from the website and what it keeps on the phone. Also: a pause can carry a reason ("tea", "the door", "one minute"), and a new video can wait
             for a friend who was just invited. The room keeps the reason with the name of whoever gave it until the video
-            goes on, and the time of the invitation for 30 minutes at most.</li>
+            goes on, and the time of the invitation for 30 minutes at most. And "Pick together" in the phone app: the room
+            keeps the answers for an hour at most and shows them to nobody.</li>
           <li><b>27 December 2026:</b> the room gives every name a colour of its own. For that it keeps a scrambled code made
             from your browser ID and your name together with the number of the colour, until the room is deleted.</li>
           <li><b>22 December 2026:</b> checked against the code again before the store submission. The extension section now
@@ -894,6 +900,11 @@
             kaldırırsan o odalar 30 günleri dolana kadar durur.</li>
           <li><b>Pano</b> yalnızca "Yapıştır"a basınca okunur ve ondan hiçbir şey saklamayız. Başka bir uygulamadan
             Moviemigo'yla paylaştığın bir link, sen onu bir odaya ekleyene kadar telefonda kalır.</li>
+          <li><b>Birlikte seç:</b> odadaki arkadaşlara YouTube videolarından aynı kartlar gelir, herkes evet ya da hayır der.
+            Oda, hepinizin istediği ilk videoyu bulabilmek için kartları ve herkesin cevabını, o kişiyi tanıdığı kodla
+            birlikte tutar. Diğerleri kimlerin katıldığını görür, cevapları asla: yalnızca hepinizin evet dediği videoyu ya
+            da böyle bir video olmadığını öğrenirler. Bunlar bir video bulununca ya da biri kapatınca, en geç bir saat sonra
+            silinir.</li>
           <li><b>YouTube</b> web sitesindeki oynatıcının aynısında oynar ve onu hangi uygulamanın gösterdiğini (uygulamanın
             teknik adını) öğrenir. Videoların resimleri doğrudan YouTube'un resim sunucusundan gelir. Arama, web
             sitesindeki gibi bizim sunucumuzdan geçer.</li>
@@ -1069,6 +1080,7 @@
           <tr><td>Sohbet geçmişi</td><td>son 1000 mesaj (resimlerinden en fazla 12'si; her resim mesajından bir gün sonra, kayıtlı odada bir hafta sonra silinir), odayla birlikte</td></tr>
           <tr><td>Kaydedilen özetler</td><td>odada 5 (kayıtlı odada 20), en fazla 90 gün</td></tr>
           <tr><td>"Filmi puanla" cevapları</td><td>yönetici anketi kapatana kadar, en fazla bir saat</td></tr>
+          <tr><td>"Birlikte seç" kartları ve cevapları (telefon uygulaması)</td><td>bir video bulunana ya da biri kapatana kadar, en fazla bir saat</td></tr>
           <tr><td>Kayıtlı odanın video listesi</td><td>son 30 video, kayıt kapatılana kadar</td></tr>
           <tr><td>Odanın oynattığı YouTube videoları (yalnızca kimlikleri, ♾ / ▶ akış onları tekrar getirmesin diye)</td><td>odayla birlikte; en fazla son 2000 tanesi, her biri en fazla 30 gün</td></tr>
           <tr><td>Kayıtlı bir odadaki YouTube başlığı</td><td>30 gün</td></tr>
@@ -1125,7 +1137,8 @@
           <li><b>28 Aralık 2026:</b> yeni bir bölüm, <a href="#phone-app-tr">Telefon uygulaması</a>, hâlâ denenen uygulamanın web
             sitesinden farkını ve telefonda neler tuttuğunu anlatıyor. Ayrıca: duraklatırken neden söylenebiliyor ("çay", "kapı", "bir dakika") ve yeni bir video az önce
             davet edilen arkadaşı bekleyebiliyor. Oda, nedeni söyleyenin adıyla birlikte video devam edene kadar, davetin
-            saatini de en fazla 30 dakika tutuyor.</li>
+            saatini de en fazla 30 dakika tutuyor. Bir de telefon uygulamasında "Birlikte seç": oda cevapları en fazla bir
+            saat tutuyor ve kimseye göstermiyor.</li>
           <li><b>27 Aralık 2026:</b> oda her ada kendi rengini veriyor. Bunun için tarayıcı kimliğinden ve adından üretilen
             karıştırılmış bir kodu rengin numarasıyla birlikte oda silinene kadar tutuyor.</li>
           <li><b>22 Aralık 2026:</b> mağazaya göndermeden önce kodla yeniden karşılaştırıldı. Eklenti bölümü artık
