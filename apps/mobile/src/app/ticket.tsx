@@ -1,7 +1,7 @@
 import { friendlyRoomName } from '@swm/shared/room-id';
 import { Redirect, router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -17,8 +17,9 @@ import { Page } from '../ui/page.tsx';
 import { Stub } from '../ui/stub.tsx';
 import { tearOf, TORN, type Side } from '../ui/tear.ts';
 import { TearLine, TicketFoot, TicketTop } from '../ui/ticket.tsx';
-import { color, font } from '../ui/theme.ts';
+import { color, font, paper, sheet } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
+import { useWorn } from '../ui/use-worn.ts';
 
 /** Tearing by the button, and the halves on their way out. */
 const TEAR_MS = 260;
@@ -29,6 +30,7 @@ const WHOLE_MS = 700;
 /** The door of a room: whose it is and who is in it. Nothing connects before the ticket is torn or "Just come in" is pressed. */
 export default function TicketPage() {
   const language = useLanguage();
+  useWorn();
   const [goal] = useState(getGoal);
   const room = goal && typeof goal !== 'string' ? goal.room : null;
   const [info, setInfo] = useState<RoomInfo | null | undefined>(undefined);
@@ -110,13 +112,13 @@ export default function TicketPage() {
         <Animated.View style={top}>
           <TicketTop tears width={width} height={upper} whole={whole}>
             <View style={styles.upper}>
-              <View style={styles.name}><Words header max={1} lines={3} style={{ color: color.ink, fontFamily: font.title, fontSize: size, lineHeight: size }}>{name}</Words></View>
-              <Words kind="bold" tone="ink" max={1.3}>{t('ticket.seat')}</Words>
+              <View style={styles.name}><Words header max={1} lines={3} style={{ color: paper.ink, fontFamily: font.title, fontSize: size, lineHeight: size }}>{name}</Words></View>
+              <Words kind="bold" tone="print" max={1.3}>{t('ticket.seat')}</Words>
               <View style={styles.people}>
                 {info?.people.map((p, i) => <Face key={i} {...p} size={52} />)}
-                <View style={styles.you}><Words kind="bold" tone="ink" max={1} style={styles.youWord}>{t('ticket.you')}</Words></View>
+                <View style={styles.you}><Words kind="bold" tone="print" max={1} style={styles.youWord}>{t('ticket.you')}</Words></View>
               </View>
-              {info && <Words kind="smallStrong" tone="ink" max={1.3} live>{thereWords(info, t)}</Words>}
+              {info && <Words kind="smallStrong" tone="print" max={1.3} live>{thereWords(info, t)}</Words>}
             </View>
             <View style={styles.stub}><Stub pose={info ? 'happy' : info === null ? 'sorry' : 'waiting'} size={92} /></View>
           </TicketTop>
@@ -126,8 +128,8 @@ export default function TicketPage() {
             <TicketFoot tears width={width} height={lower} whole={whole}>
               <View style={styles.lower}>
                 <View style={styles.grow}>
-                  <Words tone="ink" max={1.4} style={styles.tear}>{t('ticket.tear')}</Words>
-                  <Words kind="smallStrong" tone="ink" max={1.4}>{t(info?.waits ? 'ticket.waits' : 'ticket.swipe')}</Words>
+                  <Words tone="print" max={1.4} style={styles.tear}>{t('ticket.tear')}</Words>
+                  <Words kind="smallStrong" tone="print" max={1.4}>{t(info?.waits ? 'ticket.waits' : 'ticket.swipe')}</Words>
                 </View>
                 <Round icon="send" look="night" size={56} label={t('ticket.in')} onPress={tearAway} />
               </View>
@@ -146,7 +148,7 @@ export default function TicketPage() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   ticket: { alignSelf: 'center', marginTop: 10 },
   upper: { flex: 1, paddingHorizontal: 26, paddingTop: 28, paddingBottom: 18, justifyContent: 'space-between' },
   people: { flexDirection: 'row', gap: 8 },
@@ -161,4 +163,4 @@ const styles = StyleSheet.create({
   grow: { flex: 1 },
   tear: { fontFamily: font.title, fontSize: 23, lineHeight: 28 },
   offline: { gap: 10, alignItems: 'center' },
-});
+}));

@@ -1,11 +1,11 @@
 import { HOLD_WHYS } from '@swm/shared/protocol';
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import Animated, { ZoomIn } from 'react-native-reanimated';
 import type { RoomSession } from '../core/room-session.ts';
 import { t } from '../texts/index.ts';
 import { Button } from '../ui/button.tsx';
-import { color, font } from '../ui/theme.ts';
+import { color, font, sheet } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
 import { leftWords, onPhone } from './film-words.ts';
 import type { Notice } from './notice.ts';
@@ -99,7 +99,7 @@ export function NoticeBar({ notice, me, asks, session, wide, onAdd, onSay, onBot
   }
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   card: { flex: 1, borderWidth: 2, borderColor: color.gold, borderRadius: 22, paddingHorizontal: 18, paddingVertical: 14, gap: 5, overflow: 'hidden' },
   head: { fontFamily: font.bold, fontSize: 18, lineHeight: 24 },
   body: { fontSize: 16, lineHeight: 22 },
@@ -114,4 +114,4 @@ const styles = StyleSheet.create({
   shrink: { flexShrink: 1 },
   beside: { flexDirection: 'row', gap: 8, alignItems: 'baseline' },
   buttons: { flexDirection: 'row', gap: 8 },
-});
+}));

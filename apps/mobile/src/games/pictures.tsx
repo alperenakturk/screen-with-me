@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import Svg, { Circle, G, Path, Rect as Box } from 'react-native-svg';
 import type { RoomGameKind } from '@swm/shared/protocol';
-import { color } from '../ui/theme.ts';
+import { paper } from '../ui/theme.ts';
 import { board } from './look.ts';
 import { ChessDrawing } from './match/pieces.tsx';
 import type { Pick } from './desk.ts';
@@ -21,9 +21,9 @@ const squares = (cols: number, rows: number, side: number, x0 = 0, y0 = 0) =>
 /** A square of the word games: in place, in the word, not in it. */
 const tile = (x: number, y: number, mark: '+' | '~' | '-', key: number) => (
   <G key={key}>
-    <Box x={x} y={y} width={25} height={25} rx={6} fill={mark === '+' ? color.gold : mark === '~' ? board.hole : board.dark} stroke={mark === '~' ? color.amber : 'none'} strokeWidth={3} />
-    {mark === '+' && <Path d={`M${x + 7} ${y + 13}l4 4 7.5-8.5`} fill="none" stroke={color.ink} strokeWidth={3.2} strokeLinecap="round" strokeLinejoin="round" />}
-    {mark === '~' && <Circle cx={x + 12.5} cy={y + 12.5} r={3.6} fill={color.amber} />}
+    <Box x={x} y={y} width={25} height={25} rx={6} fill={mark === '+' ? paper.gold : mark === '~' ? board.hole : board.dark} stroke={mark === '~' ? paper.amber : 'none'} strokeWidth={3} />
+    {mark === '+' && <Path d={`M${x + 7} ${y + 13}l4 4 7.5-8.5`} fill="none" stroke={paper.ink} strokeWidth={3.2} strokeLinecap="round" strokeLinejoin="round" />}
+    {mark === '~' && <Circle cx={x + 12.5} cy={y + 12.5} r={3.6} fill={paper.amber} />}
   </G>
 );
 
@@ -50,18 +50,18 @@ const PICTURES: Record<Pick, () => ReactNode> = {
     <>
       {[0, 1, 2, 3].map((r) => <Path key={r} d={`M0 ${r * 26}L74 ${r * 26 + 13}L0 ${r * 26 + 26}z`} fill={r % 2 ? board.light : board.dark} />)}
       {disc(14, 13, 11, false)}{disc(38, 13, 11, false)}{disc(14, 65, 11, true)}{disc(38, 65, 11, true)}{disc(62, 65, 11, true)}
-      <G transform="translate(88 18) rotate(-10 16 16)"><Box width={34} height={34} rx={8} fill={color.cream} />{[[9, 9], [25, 9], [17, 17], [9, 25], [25, 25]].map(([x, y]) => <Circle key={`${x}${y}`} cx={x} cy={y} r={3.2} fill={color.ink} />)}</G>
-      <G transform="translate(112 54) rotate(14 16 16)"><Box width={34} height={34} rx={8} fill={color.cream} />{[[9, 9], [25, 25]].map(([x, y]) => <Circle key={`${x}${y}`} cx={x} cy={y} r={3.2} fill={color.ink} />)}</G>
+      <G transform="translate(88 18) rotate(-10 16 16)"><Box width={34} height={34} rx={8} fill={paper.cream} />{[[9, 9], [25, 9], [17, 17], [9, 25], [25, 25]].map(([x, y]) => <Circle key={`${x}${y}`} cx={x} cy={y} r={3.2} fill={paper.ink} />)}</G>
+      <G transform="translate(112 54) rotate(14 16 16)"><Box width={34} height={34} rx={8} fill={paper.cream} />{[[9, 9], [25, 25]].map(([x, y]) => <Circle key={`${x}${y}`} cx={x} cy={y} r={3.2} fill={paper.ink} />)}</G>
     </>
   ),
   draw: () => (
     <>
-      <G transform="rotate(-4 70 52)"><Box x={18} y={12} width={108} height={82} rx={6} fill={color.white} />
+      <G transform="rotate(-4 70 52)"><Box x={18} y={12} width={108} height={82} rx={6} fill={'#ffffff'} />
         <G fill="none" strokeLinecap="round" strokeLinejoin="round" strokeWidth={5}>
           <Path d="M40 78V52h38v26z" stroke="#2f6fdb" /><Path d="M34 54l25-22 25 22" stroke="#e2483d" /><Circle cx={104} cy={30} r={8} stroke="#f0a92b" />
         </G>
       </G>
-      <G transform="translate(104 34) rotate(38)"><Path d="M0 0h13v44H0z" fill={color.gold} /><Path d="M0 44h13L6.5 58z" fill={color.cream} /><Path d="M4.4 53.4h4.2L6.5 58z" fill={color.ink} /><Box y={-9} width={13} height={9} rx={3} fill={color.amber} /></G>
+      <G transform="translate(104 34) rotate(38)"><Path d="M0 0h13v44H0z" fill={paper.gold} /><Path d="M0 44h13L6.5 58z" fill={paper.cream} /><Path d="M4.4 53.4h4.2L6.5 58z" fill={paper.ink} /><Box y={-9} width={13} height={9} rx={3} fill={paper.amber} /></G>
     </>
   ),
   duel: () => (
@@ -80,10 +80,10 @@ const PICTURES: Record<Pick, () => ReactNode> = {
   ),
   quiz: () => (
     <>
-      <Box x={14} y={14} width={96} height={7} rx={3.5} fill={color.gold} /><Box x={114} y={14} width={32} height={7} rx={3.5} fill={board.dark} />
-      {[0, 1, 2].map((i) => <Box key={i} x={14} y={31 + i * 23} width={132} height={18} rx={9} fill={i === 1 ? color.cream : board.dark} />)}
-      <Path d="M24 63l5 5 9-10" fill="none" stroke={color.ink} strokeWidth={3.6} strokeLinecap="round" strokeLinejoin="round" />
-      {[[40, 60], [40, 44], [40, 72]].map(([x, w], i) => <Box key={i} x={i === 1 ? x! + 8 : 28} y={37.5 + i * 23} width={w} height={5} rx={2.5} fill={i === 1 ? color.ink : board.line} />)}
+      <Box x={14} y={14} width={96} height={7} rx={3.5} fill={paper.gold} /><Box x={114} y={14} width={32} height={7} rx={3.5} fill={board.dark} />
+      {[0, 1, 2].map((i) => <Box key={i} x={14} y={31 + i * 23} width={132} height={18} rx={9} fill={i === 1 ? paper.cream : board.dark} />)}
+      <Path d="M24 63l5 5 9-10" fill="none" stroke={paper.ink} strokeWidth={3.6} strokeLinecap="round" strokeLinejoin="round" />
+      {[[40, 60], [40, 44], [40, 72]].map(([x, w], i) => <Box key={i} x={i === 1 ? x! + 8 : 28} y={37.5 + i * 23} width={w} height={5} rx={2.5} fill={i === 1 ? paper.ink : board.line} />)}
     </>
   ),
 };

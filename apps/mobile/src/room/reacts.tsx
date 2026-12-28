@@ -1,6 +1,6 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import type { ChatReact, Reaction } from '@swm/shared/protocol';
-import { color } from '../ui/theme.ts';
+import { color, sheet } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
 
 /** A room's own picture emoji (`s:…`) cannot be shown yet. */
@@ -30,10 +30,10 @@ export function Reacts({ of, center, onReact }: { of: readonly ChatReact[]; cent
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   reacts: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4, marginBottom: 4 },
   center: { justifyContent: 'center' },
   react: { minHeight: 32, borderRadius: 16, paddingHorizontal: 10, justifyContent: 'center', backgroundColor: color.raise, borderWidth: 1.5, borderColor: color.raise },
   mine: { borderColor: color.gold },
   pressed: { opacity: 0.7 },
-});
+}));

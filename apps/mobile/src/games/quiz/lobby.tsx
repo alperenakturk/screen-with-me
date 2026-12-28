@@ -1,9 +1,9 @@
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { QUIZ_MAX_PLAYERS } from '@swm/shared/games/quiz';
 import type { Rect } from '../../layout/room-layout.ts';
 import { at } from '../../room/place.ts';
 import { Button } from '../../ui/button.tsx';
-import { color, font } from '../../ui/theme.ts';
+import { color, font, sheet } from '../../ui/theme.ts';
 import { Words } from '../../ui/words.tsx';
 import { Seats } from '../seats.tsx';
 import type { QuizSession } from './quiz-session.ts';
@@ -37,11 +37,11 @@ export function Lobby({ stage, session, state, table, onTopic }: { stage: Rect; 
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   up: { justifyContent: 'space-evenly' },
   lying: { flexDirection: 'row', gap: 24, alignItems: 'center' },
   half: { flex: 1, gap: 14 },
   people: { gap: 10, alignItems: 'center' },
   line: { fontFamily: font.title, fontSize: 21, lineHeight: 26, maxWidth: 340, marginBottom: 6 },
   summary: { padding: 18, borderRadius: 26, backgroundColor: color.raise },
-});
+}));

@@ -13,6 +13,7 @@ import { ChessPiece, Disc, Sign } from './pieces.tsx';
 import { SingleBoard } from './single-board.tsx';
 import { placeName, singleShape, type SingleKind } from './single.ts';
 import { say } from './words.ts';
+import { OnDark } from '../../ui/on-dark.ts';
 
 export interface BoardProps {
   game: BoardState;
@@ -53,9 +54,9 @@ export interface BoardGame {
   count?(game: BoardState, side: Mark): { short: string; long: string; /** Not a score. */ small?: boolean };
 }
 
-const single = (kind: SingleKind): ComponentType<BoardProps> => function Single(props) { return <SingleBoard kind={kind} {...props} />; };
+const single = (kind: SingleKind): ComponentType<BoardProps> => function Single(props) { return <OnDark value><SingleBoard kind={kind} {...props} /></OnDark>; };
 
-const pair = (kind: PairKind): ComponentType<BoardProps> => function Pair(props) { return <PairBoard kind={kind} {...props} />; };
+const pair = (kind: PairKind): ComponentType<BoardProps> => function Pair(props) { return <OnDark value><PairBoard kind={kind} {...props} /></OnDark>; };
 const KingOf = ({ side }: { side: Mark }) => <ChessPiece kind="k" side={side} size={26} />;
 const SignOf = ({ side }: { side: Mark }) => <Sign side={side} size={22} />;
 const DiscOf = ({ side }: { side: Mark }) => <Disc side={side} size={24} />;

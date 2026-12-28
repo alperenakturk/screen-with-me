@@ -1,7 +1,7 @@
-import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { Button, Round } from '../ui/button.tsx';
 import { Icon } from '../ui/icon.tsx';
-import { color } from '../ui/theme.ts';
+import { color, sheet } from '../ui/theme.ts';
 import type { Mic } from './mic.ts';
 import { usePress, type MicPress } from './use-press.ts';
 
@@ -25,10 +25,10 @@ export function MicButton({ mic, size, look, worded, under, disabled, onMic, sty
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   over: { position: 'absolute', top: 0, alignSelf: 'center' },
   open: { borderWidth: 2, borderColor: color.gold },
   /** Friends are in voice. How many the button says to a screen reader; the list of people has their names. */
   dot: { position: 'absolute', right: 0, top: 0, width: 14, height: 14, borderRadius: 7, backgroundColor: color.gold },
   seen: { position: 'absolute', right: -5, top: -5, width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: color.gold },
-});
+}));

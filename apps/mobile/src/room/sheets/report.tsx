@@ -1,6 +1,6 @@
 import { REPORT_LINES } from '@swm/shared/feedback';
 import { useEffect, useRef, useState } from 'react';
-import { Linking, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Linking, ScrollView, TextInput, View } from 'react-native';
 import { CONTACT, mailTo } from '../../core/contact.ts';
 import { DANGER, noteMax, REASONS, reportOf, type Reason } from '../../core/report.ts';
 import { PICTURE } from '../../core/room-store.ts';
@@ -13,7 +13,7 @@ import { Button, Round } from '../../ui/button.tsx';
 import { useKeyboard } from '../../ui/keyboard.ts';
 import { Row, Rows } from '../../ui/row.tsx';
 import { Sheet } from '../../ui/sheet.tsx';
-import { color, font, size } from '../../ui/theme.ts';
+import { color, font, sheet, size } from '../../ui/theme.ts';
 import { Toggle } from '../../ui/toggle.tsx';
 import { Words } from '../../ui/words.tsx';
 import { presentOf } from '../people.ts';
@@ -116,9 +116,9 @@ export function Report({ who, session, state, roomId, place, whole, floating, sa
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   body: { paddingHorizontal: 22, paddingBottom: 12, gap: 14 },
   problem: { borderWidth: 2, borderColor: color.gold, borderRadius: 18, paddingHorizontal: 16, paddingVertical: 10, gap: 4 },
   link: { textDecorationLine: 'underline' },
   note: { minHeight: 72, maxHeight: 180, borderRadius: 18, backgroundColor: color.night, color: color.cream, fontFamily: font.text, fontSize: size.text, lineHeight: 24, paddingHorizontal: 18, paddingVertical: 12, textAlignVertical: 'top' },
-});
+}));

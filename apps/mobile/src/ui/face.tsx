@@ -1,8 +1,8 @@
 import type { Avatar } from '@swm/shared/protocol';
-import { Image, StyleSheet, View } from 'react-native';
+import { Image, View } from 'react-native';
 import { Icon, type IconName } from './icon.tsx';
 import { avatars } from './pictures.ts';
-import { color, dim as DIM } from './theme.ts';
+import { color, dim as DIM, sheet } from './theme.ts';
 import { Words } from './words.tsx';
 
 export interface FaceProps {
@@ -52,7 +52,7 @@ export function FaceRow({ people, size, edge, lit = -1 }: { people: readonly { n
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   face: { flex: 1, overflow: 'hidden', backgroundColor: color.face, alignItems: 'center', justifyContent: 'center' },
   picture: { width: '100%', height: '100%' },
   dim: { opacity: DIM },
@@ -63,4 +63,4 @@ const styles = StyleSheet.create({
   badge: { position: 'absolute', backgroundColor: color.night, alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row' },
   front: { zIndex: 1 },
-});
+}));

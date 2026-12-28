@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { writeEvenings } from '../dev/evenings.ts';
 import { greedyPage, hostilePage } from '../dev/hostile-page.ts';
@@ -9,7 +9,7 @@ import { createMessageGate, type PlayerMessage } from '../player/messages.ts';
 import type { PlayerView } from '../player/bridge.ts';
 import { LockedPage, PlayerPage } from '../player/youtube-view.tsx';
 import { setLanguage } from '../texts/index.ts';
-import { color, font, size } from '../ui/theme.ts';
+import { color, font, sheet, size } from '../ui/theme.ts';
 
 /** Diagnostics, only in development builds (metro.config.js leaves this file out of every other). English only. */
 export default function Diagnostics() {
@@ -59,10 +59,10 @@ export default function Diagnostics() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   page: { flex: 1, backgroundColor: color.night },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, padding: 12 },
   button: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 16, borderRadius: 24, backgroundColor: color.raise },
   label: { color: color.cream, fontFamily: font.strong, fontSize: size.small },
   text: { color: color.soft, fontFamily: font.text, fontSize: size.smallest, paddingHorizontal: 14 },
-});
+}));

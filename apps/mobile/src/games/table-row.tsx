@@ -1,8 +1,8 @@
 import { useSyncExternalStore, type ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import type { Member, RoomGame } from '@swm/shared/protocol';
 import { Button } from '../ui/button.tsx';
-import { color } from '../ui/theme.ts';
+import { color, sheet } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
 import { canSit, isFull, peopleAt, type Desk, type DeskState, type Table } from './desk.ts';
 import { myTurn } from './my-turn.ts';
@@ -98,7 +98,7 @@ function Row({ shape, kind, picture, title, line, live, onPress, children }: { s
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingRight: 6, paddingLeft: 8, minHeight: 60, borderRadius: 30, backgroundColor: color.raise },
   night: { backgroundColor: color.night },
   narrow: { paddingLeft: 10 },
@@ -106,4 +106,4 @@ const styles = StyleSheet.create({
   picture: { borderRadius: 20, overflow: 'hidden' },
   fill: { flex: 1 },
   web: { maxWidth: 110, paddingRight: 14 },
-});
+}));

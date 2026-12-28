@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { Pressable, Text, View, type LayoutChangeEvent } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { FadeIn, FadeInDown, LayoutAnimationConfig, LinearTransition } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -7,7 +7,7 @@ import type { Member } from '@swm/shared/protocol';
 import type { Rect } from '../layout/room-layout.ts';
 import { t } from '../texts/index.ts';
 import { Icon } from '../ui/icon.tsx';
-import { color, font, names } from '../ui/theme.ts';
+import { color, font, names, sheet } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
 import { addressIn } from './chat-parts.ts';
 import { onlyEmoji } from './chat-lines.ts';
@@ -161,7 +161,7 @@ export function Fold({ place, beside, onPress }: { place: Rect; beside: boolean;
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   place: { flex: 1 },
   sheer: { marginHorizontal: -10, paddingHorizontal: 10, borderRadius: 18, overflow: 'hidden', backgroundColor: `${color.night}73` },
   dim: { opacity: 0.68 },
@@ -179,4 +179,4 @@ const styles = StyleSheet.create({
   more: { position: 'absolute', right: 0, top: 0 },
   fold: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, borderRadius: 28, backgroundColor: color.raise },
   pressed: { opacity: 0.6 },
-});
+}));

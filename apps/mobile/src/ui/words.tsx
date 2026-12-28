@@ -1,12 +1,16 @@
-import { useEffect, type ReactNode } from 'react';
+import { useContext, useEffect, type ReactNode } from 'react';
 import { AccessibilityInfo, Platform, StyleSheet, Text, useWindowDimensions, type StyleProp, type TextStyle } from 'react-native';
-import { color, font, size } from './theme.ts';
+import { OnDark } from './on-dark.ts';
+import { color, film, font, paper, sheet, size } from './theme.ts';
 
 export type Kind = 'title' | 'name' | 'text' | 'strong' | 'bold' | 'small' | 'smallStrong' | 'smallest';
 
+export type Tone = 'cream' | 'soft' | 'gold' | 'ink' | 'print';
+
 export interface WordsProps {
   kind?: Kind;
-  tone?: 'cream' | 'soft' | 'gold' | 'ink';
+  /** `ink`: on the main button's colours. `print`: on a ticket or in the light, which are gold in every look. */
+  tone?: Tone;
   center?: boolean;
   /** Cut off with "…" after so many lines. */
   lines?: number;
@@ -32,11 +36,12 @@ function useSaid(words: string | null) {
 export function Words({ kind = 'text', tone = 'cream', center, lines, least, max, header, live, onPress, style, children }: WordsProps) {
   useSaid(live && typeof children === 'string' ? children : null);
   const { fontScale } = useWindowDimensions();
+  const tones = useContext(OnDark) ? film : color;
   // On Android React Native (0.88) holds only the letters to `max`, not the space between the lines.
   const high = Platform.OS === 'android' && max !== undefined && fontScale > max ? ((StyleSheet.flatten([styles[kind], style]) as TextStyle).lineHeight ?? 0) * (max / fontScale) : 0;
   return (
     <Text
-      style={[styles[kind], { color: color[tone] }, center && styles.center, style, high > 0 && { lineHeight: high }]}
+      style={[styles[kind], { color: tone === 'print' ? paper.ink : tones[tone] }, center && styles.center, style, high > 0 && { lineHeight: high }]}
       numberOfLines={lines}
       adjustsFontSizeToFit={least !== undefined}
       minimumFontScale={least}
@@ -50,7 +55,7 @@ export function Words({ kind = 'text', tone = 'cream', center, lines, least, max
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   center: { textAlign: 'center' },
   title: { fontFamily: font.title, fontSize: size.title, lineHeight: 32 },
   name: { fontFamily: font.title, fontSize: size.name, lineHeight: 28 },
@@ -60,4 +65,4 @@ const styles = StyleSheet.create({
   small: { fontFamily: font.text, fontSize: size.small, lineHeight: 21 },
   smallStrong: { fontFamily: font.strong, fontSize: size.small, lineHeight: 20 },
   smallest: { fontFamily: font.text, fontSize: size.smallest, lineHeight: 19 },
-});
+}));

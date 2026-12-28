@@ -1,5 +1,7 @@
+import { useContext } from 'react';
 import Svg, { Path } from 'react-native-svg';
-import { color } from './theme.ts';
+import { OnDark } from './on-dark.ts';
+import { color, film } from './theme.ts';
 
 const circle = (x: number, y: number, r: number) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`;
 
@@ -84,9 +86,10 @@ const teeth = 'M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4
 export type IconName = keyof typeof icons;
 
 /** Never the only thing that says what a button does: the button carries the words for a screen reader. */
-export function Icon({ name, size = 24, tint = color.cream }: { name: IconName; size?: number; tint?: string }) {
+export function Icon({ name, size = 24, tint }: { name: IconName; size?: number; tint?: string }) {
+  const cream = (useContext(OnDark) ? film : color).cream;
   return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={tint} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" accessible={false}>
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={tint ?? cream} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" accessible={false}>
       <Path d={icons[name]} />
       {name === 'gear' && <Path d={teeth} strokeWidth={3} />}
     </Svg>

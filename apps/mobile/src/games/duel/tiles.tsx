@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { letters, MAX_TRIES, upper, WORD_LENGTH, type Lang, type Mark } from '@swm/shared/games/five-frames';
 import { Icon } from '../../ui/icon.tsx';
-import { color } from '../../ui/theme.ts';
+import { color, sheet } from '../../ui/theme.ts';
 import { Words } from '../../ui/words.tsx';
 import { board } from '../look.ts';
 import { say } from './words.ts';
@@ -16,7 +16,7 @@ const LATE_MS = 110;
 /** What a mark says besides its colour: a check, a dot, a cross. */
 export function Sign({ mark, size }: { mark: Mark; size: number }) {
   if (mark === 'near') return <View style={{ width: size * 0.62, height: size * 0.62, margin: size * 0.19, borderRadius: size, backgroundColor: color.amber }} />;
-  return <Icon name={mark === 'hit' ? 'check' : 'x'} size={size} tint={mark === 'hit' ? color.ink : board.line} />;
+  return <Icon name={mark === 'hit' ? 'check' : 'x'} size={size} tint={mark === 'hit' ? color.ink : color.soft} />;
 }
 
 const ground = (mark: Mark) => (mark === 'hit' ? styles.hit : mark === 'near' ? styles.near : styles.miss);
@@ -116,15 +116,15 @@ export function MiniBoard({ marks, pitch }: { marks: readonly (readonly Mark[])[
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   row: { flexDirection: 'row' , justifyContent: 'space-between', alignItems: 'center', flex: 1 },
-  tile: { alignItems: 'center', justifyContent: 'center', borderColor: board.dark, flexShrink: 0 },
+  tile: { alignItems: 'center', justifyContent: 'center', borderColor: color.seam, flexShrink: 0 },
   fill: { flex: 1 },
-  typed: { borderColor: board.line },
+  typed: { borderColor: color.line },
   hit: { backgroundColor: color.gold },
-  near: { backgroundColor: board.hole, borderColor: color.amber },
-  miss: { backgroundColor: board.dark },
-  missed: { backgroundColor: board.line },
-  none: { backgroundColor: board.dark },
+  near: { backgroundColor: color.night, borderColor: color.amber },
+  miss: { backgroundColor: color.raise },
+  missed: { backgroundColor: color.line },
+  none: { backgroundColor: color.seam },
   sign: { position: 'absolute' },
-});
+}));

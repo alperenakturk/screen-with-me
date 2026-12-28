@@ -8,8 +8,9 @@ import { Button, Round } from '../ui/button.tsx';
 import { Icon } from '../ui/icon.tsx';
 import { useReader } from '../ui/reader.ts';
 import { Stub } from '../ui/stub.tsx';
-import { color } from '../ui/theme.ts';
+import { film as color, sheet } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
+import { OnDark } from '../ui/on-dark.ts';
 
 const Picture = lazy(() => import('../voice/picture.tsx'));
 
@@ -52,6 +53,7 @@ export function LivePlace({ live, place, large, film, onLarge, onStop, onMute }:
   const roomy = place.w >= 300;
   const back = t(film ? 'live.back' : 'live.stop');
   return (
+    <OnDark value>
     <View style={styles.black}>
       {live.picture !== null && (
         <View style={StyleSheet.absoluteFill}>
@@ -85,10 +87,11 @@ export function LivePlace({ live, place, large, film, onLarge, onStop, onMute }:
         </Animated.View>
       )}
     </View>
+    </OnDark>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   black: { flex: 1, backgroundColor: color.black },
   comes: { flex: 1, backgroundColor: color.black, alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 16, paddingBottom: 60 },
   foot: { position: 'absolute', left: 8, right: 8, bottom: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
@@ -97,4 +100,4 @@ const styles = StyleSheet.create({
   middle: { justifyContent: 'center' },
   back: { flexShrink: 1 },
   right: { flexDirection: 'row', gap: 8, marginLeft: 'auto' },
-});
+}));

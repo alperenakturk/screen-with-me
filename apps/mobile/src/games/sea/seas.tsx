@@ -3,7 +3,7 @@ import { StyleSheet, View, type GestureResponderEvent } from 'react-native';
 import { knownEmpty, shipCells, type ShipPlace } from '@swm/shared/games/sea';
 import type { Rect } from '../../layout/room-layout.ts';
 import { at } from '../../room/place.ts';
-import { color } from '../../ui/theme.ts';
+import { color, sheet } from '../../ui/theme.ts';
 import { Words } from '../../ui/words.tsx';
 import { feel } from '../feel.ts';
 import { board } from '../look.ts';
@@ -176,7 +176,7 @@ export function Shooting({ state, seat, where, room, still, can, mood, onAim, on
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   over: { position: 'absolute', left: RIM.lead, top: RIM.lead },
   lifted: { opacity: 0.95 },
   loose: { overflow: 'visible' },
@@ -186,4 +186,4 @@ const styles = StyleSheet.create({
   lit: { ...StyleSheet.absoluteFill, borderRadius: 10, borderWidth: 2, borderColor: color.cream },
   quiet: { opacity: 0.5 },
   name: { height: GLASS_HEAD, backgroundColor: color.cream, alignItems: 'center', justifyContent: 'center' },
-});
+}));

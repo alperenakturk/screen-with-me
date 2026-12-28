@@ -1,5 +1,5 @@
-import { Pressable, StyleSheet, View } from 'react-native';
-import { color } from '../ui/theme.ts';
+import { Pressable, View } from 'react-native';
+import { color, sheet } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
 
 /** One thing that can be chosen before a game: what it is, and all it can be, one tap each. */
@@ -18,7 +18,7 @@ export function Choice<T extends string | number>({ label, options, chosen, name
   );
 }
 
-export const choices = StyleSheet.create({
+export const choices = sheet(() => ({
   list: { gap: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   label: { width: 88 },
@@ -27,4 +27,4 @@ export const choices = StyleSheet.create({
   option: { flexGrow: 1, flexShrink: 1, minWidth: 44, minHeight: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 9 },
   chosen: { backgroundColor: color.cream },
   pressed: { opacity: 0.7 },
-});
+}));

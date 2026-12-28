@@ -6,7 +6,7 @@ import { other, type BoardState, type Mark } from '@swm/shared/games/board';
 import type { Rect } from '../../layout/room-layout.ts';
 import { at } from '../../room/place.ts';
 import { Button } from '../../ui/button.tsx';
-import { color } from '../../ui/theme.ts';
+import { film as color, sheet } from '../../ui/theme.ts';
 import { Words } from '../../ui/words.tsx';
 import { feel } from '../feel.ts';
 import { board } from '../look.ts';
@@ -216,7 +216,7 @@ export function Rolled({ game: state, side, small }: { game: BoardState; side: M
 /** There is something to roll or to see. */
 export const hasDice = (game: BoardState, can: boolean): boolean => can || (game as BackgammonState).dice.length > 0;
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   goal: { borderRadius: 8, borderWidth: 2, borderColor: board.mark },
   over: { backgroundColor: 'rgba(255,198,90,0.35)' },
   dot: { backgroundColor: board.mark, borderWidth: 1.5, borderColor: board.hole },
@@ -232,4 +232,4 @@ const styles = StyleSheet.create({
   number: { fontSize: 13, lineHeight: 18, minWidth: 20, textAlign: 'center', backgroundColor: color.cream, borderRadius: 9, overflow: 'hidden' },
   roll: { minWidth: 220 },
   dice: { flexDirection: 'row', gap: 12, alignItems: 'center' },
-});
+}));

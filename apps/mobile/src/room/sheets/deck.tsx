@@ -1,6 +1,6 @@
 import type { BothCard } from '@swm/shared/both';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Image, StyleSheet, View } from 'react-native';
+import { Image, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { FadeIn, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
@@ -10,7 +10,7 @@ import { deckOf, EDGE, FOOT, GAP, PEEK, topHigh, type DeckPlace } from '../../la
 import { t } from '../../texts/index.ts';
 import { Button } from '../../ui/button.tsx';
 import { FaceRow } from '../../ui/face.tsx';
-import { color, font, torch } from '../../ui/theme.ts';
+import { color, font, sheet, torch } from '../../ui/theme.ts';
 import { TicketFoot, TicketTop } from '../../ui/ticket.tsx';
 import { Words } from '../../ui/words.tsx';
 import { thumbnail } from '../pictures.ts';
@@ -31,8 +31,8 @@ const Upper = ({ card, width, foot }: { card: BothCard; width: number; foot: num
 const Lower = ({ card, width, foot }: { card: BothCard; width: number; foot: number }) => (
   <TicketFoot width={width} height={foot} whole={topHigh(width) + foot}>
     <View style={styles.words}>
-      <Words tone="ink" lines={foot === FOOT ? 2 : 1} max={foot === FOOT ? 1.15 : 1.3} style={styles.title}>{card.title}</Words>
-      <Words kind="smallest" tone="ink" lines={1} max={1.3}>{card.seconds ? `YouTube, ${timeWords(card.seconds)}` : 'YouTube'}</Words>
+      <Words tone="print" lines={foot === FOOT ? 2 : 1} max={foot === FOOT ? 1.15 : 1.3} style={styles.title}>{card.title}</Words>
+      <Words kind="smallest" tone="print" lines={1} max={1.3}>{card.seconds ? `YouTube, ${timeWords(card.seconds)}` : 'YouTube'}</Words>
     </View>
   </TicketFoot>
 );
@@ -137,7 +137,7 @@ export function CardMatch({ card, room, people }: { card: BothCard; room: { w: n
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   picture: { position: 'absolute', left: EDGE, top: EDGE, borderRadius: 14, backgroundColor: color.night },
   words: { flex: 1, paddingHorizontal: 18, paddingBottom: 6, justifyContent: 'center', gap: 2 },
   title: { fontFamily: font.bold, fontSize: 17, lineHeight: 22 },
@@ -151,4 +151,4 @@ const styles = StyleSheet.create({
   grow: { flex: 1 },
   match: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16 },
   light: { position: 'absolute' },
-});
+}));

@@ -6,7 +6,7 @@ import { CELL, DOTS, ROW, type Tray } from '../layout/tray.ts';
 import { t } from '../texts/index.ts';
 import { Icon, type IconName } from '../ui/icon.tsx';
 import { Ball } from '../ui/party.tsx';
-import { color } from '../ui/theme.ts';
+import { color, sheet } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
 
 /** For a line of the chat, the heart first; every one of them stands in the site's list too. */
@@ -102,7 +102,7 @@ export function ReactTray({ columns, rows = 2, width, look, line, onPick, acts =
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   tray: { flex: 1, borderRadius: 26, overflow: 'hidden' },
   page: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 8, paddingTop: 8 },
   one: { height: CELL, alignItems: 'center', justifyContent: 'center' },
@@ -118,4 +118,4 @@ const styles = StyleSheet.create({
   party: { height: ROW, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line },
   wide: { flex: 1 },
   dim: { opacity: 0.7 },
-});
+}));

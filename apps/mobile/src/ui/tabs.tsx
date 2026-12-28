@@ -1,5 +1,5 @@
-import { Pressable, StyleSheet, View } from 'react-native';
-import { color } from './theme.ts';
+import { Pressable, View } from 'react-native';
+import { color, sheet } from './theme.ts';
 import { Words } from './words.tsx';
 
 export interface TabsProps<Name extends string> {
@@ -23,7 +23,7 @@ export function Tabs<Name extends string>({ tabs, now, look, onChange }: TabsPro
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   row: { flexDirection: 'row', borderRadius: 26, padding: 3, marginHorizontal: 22, marginTop: 2, marginBottom: 14 },
   tab: { minHeight: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10 },
   half: { flex: 1 },
@@ -32,4 +32,4 @@ const styles = StyleSheet.create({
   now: { backgroundColor: color.cream },
   words: { fontSize: 16, lineHeight: 22 },
   pressed: { opacity: 0.8 },
-});
+}));

@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DRAW_MAX_PLAYERS, DRAW_ROUNDS, DRAW_TARGETS, type DrawLang } from '@swm/shared/games/draw';
 import { DRAW_CATEGORIES } from '@swm/shared/games/draw-themes';
@@ -8,7 +8,7 @@ import { at } from '../../room/place.ts';
 import { Button } from '../../ui/button.tsx';
 import { Face } from '../../ui/face.tsx';
 import { Sheet } from '../../ui/sheet.tsx';
-import { color } from '../../ui/theme.ts';
+import { color, sheet } from '../../ui/theme.ts';
 import { Words } from '../../ui/words.tsx';
 import { say as sayTable } from '../texts/common.ts';
 import type { DrawSession, DrawSettings } from './draw-session.ts';
@@ -116,7 +116,7 @@ function Setting({ name, value, onPress }: { name: string; value: string; onPres
     : <View style={[styles.setting, styles.line]}>{row}</View>;
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   under: { alignItems: 'center', justifyContent: 'space-evenly' },
   beside: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 28 },
   part: { gap: 14 },
@@ -133,4 +133,4 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.6 },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingHorizontal: 22, paddingBottom: 22 },
   half: { flexBasis: '46%', flexGrow: 1, paddingHorizontal: 8 },
-});
+}));

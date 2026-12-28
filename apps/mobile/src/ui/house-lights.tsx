@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming, type SharedValue } from 'react-native-reanimated';
 import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
-import { color, house } from './theme.ts';
+import { beam, house } from './theme.ts';
 
 /** They wait a moment, so a quick stop and start leaves the room dark, come up slowly and go down a little faster, as in a cinema. */
 const [WAIT_MS, UP_MS, DOWN_MS] = [450, 1500, 900];
@@ -40,7 +40,7 @@ export function HouseLights({ on, y, width, height }: { on: boolean; y: number; 
           <Defs>
             <RadialGradient id="house" cx="50%" cy="50%" r="50%">
               {/* The lamp itself, at the very wall, where no word stands. */}
-              <Stop offset="0" stopColor={color.gold} stopOpacity={0.8} />
+              <Stop offset="0" stopColor={beam.warm} stopOpacity={0.8} />
               <Stop offset="0.02" stopColor={house.lamp} stopOpacity={0.5} />
               <Stop offset="0.055" stopColor={house.lamp} stopOpacity={house.light} />
               <Stop offset="0.35" stopColor={house.lamp} stopOpacity={house.light * 0.62} />

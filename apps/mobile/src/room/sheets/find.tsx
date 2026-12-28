@@ -17,7 +17,7 @@ import { Field, type Input } from '../../ui/field.tsx';
 import { Icon } from '../../ui/icon.tsx';
 import { useKeyboard } from '../../ui/keyboard.ts';
 import { Sheet } from '../../ui/sheet.tsx';
-import { color } from '../../ui/theme.ts';
+import { color, sheet } from '../../ui/theme.ts';
 import { Words } from '../../ui/words.tsx';
 import { everyone } from '../people.ts';
 import { linkPicture, thumbnail } from '../pictures.ts';
@@ -366,7 +366,7 @@ export const Source = () => (
   </View>
 );
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   source: { flexDirection: 'row', alignItems: 'center', marginTop: 6 },
   logo: { width: 143, height: 48 },
   link: { textDecorationLine: 'underline' },
@@ -392,4 +392,4 @@ const styles = StyleSheet.create({
   chosen: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   grow: { flex: 1 },
   pressed: { opacity: 0.7 },
-});
+}));

@@ -2,7 +2,7 @@ import type { Member } from '@swm/shared/protocol';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
-import { color } from '../../ui/theme.ts';
+import { color, sheet } from '../../ui/theme.ts';
 import { Words } from '../../ui/words.tsx';
 import { thumbnail } from '../pictures.ts';
 import { t } from '../../texts/index.ts';
@@ -80,7 +80,7 @@ export function Still({ video }: { video: string }) {
   return <Image source={{ uri: thumbnail(video, 'hq') }} style={StyleSheet.absoluteFill} resizeMode="cover" fadeDuration={0} accessible={false} />;
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   seam: { position: 'absolute', left: 0, right: 0, top: 0, height: SEAM, paddingHorizontal: 21, flexDirection: 'row', alignItems: 'center', backgroundColor: color.night },
   notch: { position: 'absolute', top: SEAM / 2 - 9, width: 18, height: 18, borderRadius: 9, backgroundColor: color.amber },
   near: { left: -9 },
@@ -93,4 +93,4 @@ const styles = StyleSheet.create({
   right: { flexDirection: 'row-reverse' },
   dot: { width: 6, height: 3, borderRadius: 1.5, backgroundColor: color.amber },
   who: { flexShrink: 1, marginHorizontal: 8 },
-});
+}));

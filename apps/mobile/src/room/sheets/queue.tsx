@@ -110,7 +110,7 @@ export function Queue({ session, state, place, whole, floating, safe, onClose, o
         }
         ListEmptyComponent={
           <View style={styles.empty}>
-            <Stub pose="waiting" size={Math.round(Math.max(84, Math.min(148, place.h * 0.3)))} />
+            <Stub inLook pose="waiting" size={Math.round(Math.max(84, Math.min(148, place.h * 0.3)))} />
             <Words kind="bold" center>{t('queue.empty')}</Words>
             {may.queue && <Words kind="small" tone="soft" center>{t('queue.empty.body')}</Words>}
           </View>

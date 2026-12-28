@@ -1,9 +1,9 @@
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import type { DuelPlayer } from '@swm/shared/games/duel';
 import type { Rect } from '../../layout/room-layout.ts';
 import { at } from '../../room/place.ts';
 import { Face } from '../../ui/face.tsx';
-import { color } from '../../ui/theme.ts';
+import { color, sheet } from '../../ui/theme.ts';
 import { Words } from '../../ui/words.tsx';
 import { ordinal, say as sayTable } from '../texts/common.ts';
 import { Marks, MiniBoard } from './tiles.tsx';
@@ -54,7 +54,7 @@ export function Others({ place, players }: { place: Rect; players: readonly Duel
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   row: { flexDirection: 'row', justifyContent: 'center', gap: 6 },
   plate: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 7, paddingRight: 6, borderRadius: 18, backgroundColor: color.raise },
   column: { alignItems: 'center', justifyContent: 'center', gap: 2, borderRadius: 14, backgroundColor: color.raise },
@@ -65,4 +65,4 @@ const styles = StyleSheet.create({
   name: { fontSize: 15, lineHeight: 19 },
   low: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 5 },
   who: { flexShrink: 1, fontSize: 12, lineHeight: 16 },
-});
+}));

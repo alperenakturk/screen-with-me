@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import type { Avatar } from '@swm/shared/protocol';
 import type { Rect } from '../layout/room-layout.ts';
 import { at } from '../room/place.ts';
 import { Face } from '../ui/face.tsx';
 import { Stub } from '../ui/stub.tsx';
-import { color } from '../ui/theme.ts';
+import { color, sheet } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
 import { board } from './look.ts';
 
@@ -57,7 +57,7 @@ export function Plate({ place, name, avatar, stub, line, turn, dim, empty, sign,
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   plate: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 5, paddingRight: 18 },
   narrow: { gap: 8, paddingRight: 12 },
   // A sign of 32 at two thirds, on the face's lower right.
@@ -65,7 +65,7 @@ const styles = StyleSheet.create({
   turn: { backgroundColor: color.cream },
   empty: { borderWidth: 2, borderStyle: 'dashed', borderColor: color.line },
   stub: { backgroundColor: color.raise, alignItems: 'center', justifyContent: 'center' },
-  sign: { width: 32, height: 32, borderRadius: 16, backgroundColor: board.dark, alignItems: 'center', justifyContent: 'center' },
+  sign: { width: 32, height: 32, borderRadius: 16, backgroundColor: color.seat, alignItems: 'center', justifyContent: 'center' },
   words: { flex: 1 },
   name: { lineHeight: 21 },
-});
+}));

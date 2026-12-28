@@ -1,6 +1,6 @@
 import type { Member } from '@swm/shared/protocol';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeInDown, FadeOut, ZoomIn } from 'react-native-reanimated';
 import type { ChatLine } from '../core/room-store.ts';
 import type { RoomSession } from '../core/room-session.ts';
@@ -9,7 +9,7 @@ import { t } from '../texts/index.ts';
 import { Round } from '../ui/button.tsx';
 import { Face } from '../ui/face.tsx';
 import { Icon } from '../ui/icon.tsx';
-import { color, font } from '../ui/theme.ts';
+import { color, font, sheet } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
 import { unreadBy } from './chat-lines.ts';
 import { onPhone } from './film-words.ts';
@@ -113,7 +113,7 @@ export function NoticeBeside({ notice, place, button, who, ...about }: NoticeBes
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   low: { justifyContent: 'flex-end' },
   said: { backgroundColor: color.raise, borderRadius: 16, paddingHorizontal: 10, paddingVertical: 7 },
   who: { fontFamily: font.bold },
@@ -126,4 +126,4 @@ const styles = StyleSheet.create({
   acts: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 10 },
   act: { alignItems: 'center', gap: 4, maxWidth: '100%' },
   pressed: { opacity: 0.75 },
-});
+}));

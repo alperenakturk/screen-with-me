@@ -1,7 +1,7 @@
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { QUIZ_CATEGORIES, QUIZ_COUNTS, QUIZ_LAPS, QUIZ_LEVELS, QUIZ_WIN_BY, type QuizTopic } from '@swm/shared/games/quiz';
 import { Icon } from '../../ui/icon.tsx';
-import { color } from '../../ui/theme.ts';
+import { color, sheet } from '../../ui/theme.ts';
 import { Words } from '../../ui/words.tsx';
 import { Choice, choices } from '../choice.tsx';
 import type { QuizSettings } from './quiz-session.ts';
@@ -58,11 +58,11 @@ export function Topics({ chosen, onChoose }: { chosen: QuizTopic; onChoose(topic
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   pressed: { opacity: 0.7 },
   topic: { minHeight: 48, alignItems: 'center', paddingLeft: 20, paddingRight: 16 },
   grow: { flex: 1 },
   topics: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 22, paddingBottom: 24 },
   cat: { width: '48.5%', minHeight: 48, borderRadius: 24, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: color.line },
   whole: { width: '100%' },
-});
+}));

@@ -1,10 +1,10 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import type { Rect } from '../../layout/room-layout.ts';
 import { at } from '../../room/place.ts';
 import { Button } from '../../ui/button.tsx';
 import { Face } from '../../ui/face.tsx';
 import { Stub } from '../../ui/stub.tsx';
-import { color } from '../../ui/theme.ts';
+import { color, sheet } from '../../ui/theme.ts';
 import { Words } from '../../ui/words.tsx';
 import { Result, RESULT_HEIGHT } from '../result.tsx';
 import { say as sayTable } from '../texts/common.ts';
@@ -108,7 +108,7 @@ export function Over({ session, state, place }: { session: DrawSession; state: D
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   choose: { justifyContent: 'center', alignItems: 'center', gap: 14 },
   across: { flexDirection: 'row' },
   choice: { width: '100%', maxWidth: 440, minHeight: 88, borderRadius: 28, paddingHorizontal: 20, justifyContent: 'center', backgroundColor: color.raise, borderWidth: 2, borderColor: color.line },
@@ -118,4 +118,4 @@ const styles = StyleSheet.create({
   pen: { position: 'absolute', right: -8, bottom: -4, width: 40, height: 40, borderRadius: 20, backgroundColor: color.cream, alignItems: 'center', justifyContent: 'center' },
   verdict: { alignItems: 'center', justifyContent: 'center' },
   again: { flex: 1 },
-});
+}));

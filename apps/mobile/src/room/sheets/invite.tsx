@@ -8,7 +8,7 @@ import { ORIGIN } from '../../phone.ts';
 import { t } from '../../texts/index.ts';
 import { Button } from '../../ui/button.tsx';
 import { Sheet } from '../../ui/sheet.tsx';
-import { color } from '../../ui/theme.ts';
+import { color, paper } from '../../ui/theme.ts';
 import { Words } from '../../ui/words.tsx';
 import { onPhone, ticketWords, whenWords } from '../film-words.ts';
 import type { SheetPart } from './types.ts';
@@ -34,7 +34,7 @@ function Code({ text, size }: { text: string; size: number }) {
     <View accessible accessibilityRole="image" accessibilityLabel={t('invite.qr')} style={styles.code}>
       <Svg width={size} height={size} viewBox={`0 0 ${side} ${side}`}>
         <Square width={side} height={side} fill={color.white} />
-        <Path d={path} fill={color.ink} />
+        <Path d={path} fill={paper.ink} />
       </Svg>
     </View>
   );

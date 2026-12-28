@@ -1,12 +1,12 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { Keyboard, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Keyboard, Modal, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { questionWidth } from '../layout/room-layout.ts';
 import { t } from '../texts/index.ts';
 import { answer, onQuestion, question, type Question } from './ask.ts';
 import { Button } from './button.tsx';
-import { color, font } from './theme.ts';
+import { color, font, sheet } from './theme.ts';
 import { Words } from './words.tsx';
 
 /** The app's questions: a card at the lower edge, where the thumb is and the video is not (a lying phone: beside the video). Beside it, or Back, is "no". */
@@ -44,7 +44,7 @@ export function AskCard() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   beside: { flex: 1 },
   card: {
     width: '100%', maxWidth: 520, alignSelf: 'center', paddingHorizontal: 22, paddingTop: 24, gap: 20,
@@ -57,4 +57,4 @@ const styles = StyleSheet.create({
   buttons: { flexDirection: 'row-reverse', gap: 12 },
   stacked: { flexDirection: 'column' },
   half: { flex: 1, paddingHorizontal: 12 },
-});
+}));

@@ -10,7 +10,7 @@ import { t } from '../../texts/index.ts';
 import { Button, Round } from '../../ui/button.tsx';
 import { Face, FaceRow, ROW_OVER } from '../../ui/face.tsx';
 import { Icon } from '../../ui/icon.tsx';
-import { color } from '../../ui/theme.ts';
+import { color, sheet } from '../../ui/theme.ts';
 import { Light, Torch } from '../../ui/torch.tsx';
 import { NEAR, torchOf } from '../../ui/torch-shape.ts';
 import { Words } from '../../ui/words.tsx';
@@ -151,7 +151,7 @@ export function Strip({ area, strip, page, at, pill, people, me, lit, big, hint,
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   area: { position: 'absolute' },
   strip: { position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: 8 },
   pill: { flex: 1, height: '100%', flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: PILL_LEFT, paddingRight: 14 },
@@ -164,4 +164,4 @@ const styles = StyleSheet.create({
   faces: { flex: 1, height: 48, flexDirection: 'row', flexWrap: 'wrap', columnGap: 10, overflow: 'hidden' },
   add: { paddingLeft: 12, paddingRight: 16, gap: 4 },
   pressed: { opacity: 0.7 },
-});
+}));

@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import type { Member, RoomGame } from '@swm/shared/protocol';
 import { Button, Round } from '../ui/button.tsx';
 import { FaceRow } from '../ui/face.tsx';
-import { color } from '../ui/theme.ts';
+import { color, sheet } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
 import { useBack } from './back.ts';
 import { canSit, hasBot, isBoard, isFull, peopleAt, type Pick, type Start } from './desk.ts';
@@ -93,7 +93,7 @@ function Card({ game, width, busy, onStart, onBack }: { game: Pick; width: numbe
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   fill: { flex: 1 },
   list: { paddingHorizontal: SIDE, paddingBottom: 20, gap: GAP, alignSelf: 'center', width: '100%', maxWidth: 900 },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP, rowGap: 14 },
@@ -108,4 +108,4 @@ const styles = StyleSheet.create({
   card: { alignItems: 'center', gap: 20, paddingTop: 4, paddingHorizontal: SIDE, paddingBottom: 18 },
   half: { flexGrow: 1, flexBasis: 150, paddingHorizontal: 10 },
   foot: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingHorizontal: SIDE, paddingVertical: 12, alignSelf: 'center', width: '100%', maxWidth: 460 },
-});
+}));

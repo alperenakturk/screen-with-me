@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { HouseLights } from './house-lights.tsx';
 import { PartyLights } from './party.tsx';
-import { color } from './theme.ts';
+import { color, sheet } from './theme.ts';
 
 /** The dark room every screen of ours stands in. `room`: darker, because a video plays in it. `party`: the room's party lights, or `null`. `house`: the lamps on the walls and how high they hang. */
 export function Ground({ room, party = null, house, children }: { room?: boolean; party?: { dim: boolean } | null; house?: { on: boolean; y: number }; children: ReactNode }) {
@@ -35,4 +35,4 @@ export function groundAt(share: number): string {
   return `rgb(${mix(1)}, ${mix(3)}, ${mix(5)})`;
 }
 
-const styles = StyleSheet.create({ ground: { flex: 1, backgroundColor: color.night }, behind: { position: 'absolute' } });
+const styles = sheet(() => ({ ground: { flex: 1, backgroundColor: color.night }, behind: { position: 'absolute' } }));

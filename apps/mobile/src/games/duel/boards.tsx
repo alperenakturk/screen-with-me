@@ -1,9 +1,9 @@
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import type { DuelPlayer } from '@swm/shared/games/duel';
 import type { Rect } from '../../layout/room-layout.ts';
 import { at } from '../../room/place.ts';
 import { Face } from '../../ui/face.tsx';
-import { color } from '../../ui/theme.ts';
+import { color, sheet } from '../../ui/theme.ts';
 import { Words } from '../../ui/words.tsx';
 import { say as sayTable } from '../texts/common.ts';
 import { BOARD_HEAD, boardsGrid } from './duel-layout.ts';
@@ -54,7 +54,7 @@ export function Boards({ grid: { cell, places, tries }, table, players, me, stil
   });
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   one: { alignItems: 'center' },
   head: { height: BOARD_HEAD - 6, marginBottom: 6, flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 3, paddingRight: 10, borderRadius: 18 },
   // The winner's name stands in the light, like the plate of whoever has found it.
@@ -62,4 +62,4 @@ const styles = StyleSheet.create({
   words: { flexShrink: 1 },
   name: { lineHeight: 18 },
   line: { fontSize: 12, lineHeight: 15 },
-});
+}));

@@ -4,7 +4,7 @@ import Svg, { Circle, Defs, Path, RadialGradient, Rect, Stop } from 'react-nativ
 import type { Recap } from '@swm/shared/recap';
 import { Face } from '../../ui/face.tsx';
 import { Stub } from '../../ui/stub.tsx';
-import { color } from '../../ui/theme.ts';
+import { film as color } from '../../ui/theme.ts';
 import { Words } from '../../ui/words.tsx';
 import { Loop } from './loop.tsx';
 import type { Back } from './words.ts';

@@ -1,9 +1,9 @@
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { QUIZ_REVEAL_MS, quizAnswerMs, type QuizPlayer } from '@swm/shared/games/quiz';
 import type { Rect } from '../../layout/room-layout.ts';
 import { at } from '../../room/place.ts';
 import { Icon } from '../../ui/icon.tsx';
-import { color, font } from '../../ui/theme.ts';
+import { color, font, sheet } from '../../ui/theme.ts';
 import { Words } from '../../ui/words.tsx';
 import { feel } from '../feel.ts';
 import { TimeBar } from '../time-bar.tsx';
@@ -111,10 +111,10 @@ function Guess({ session, state, table, places }: PartProps) {
   return <MyGuess place={places.pad} unit={unit} value={state.mine?.num} line={waitingFor(table.players, state.me)} />;
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   ask: { justifyContent: 'center', paddingHorizontal: 4 },
   question: { fontFamily: font.title },
   line: { justifyContent: 'center' },
   outcome: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
   points: { backgroundColor: color.gold, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 3 },
-});
+}));

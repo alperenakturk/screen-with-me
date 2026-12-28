@@ -1,5 +1,5 @@
 import type { Member } from '@swm/shared/protocol';
-import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ScrollView, useWindowDimensions, View } from 'react-native';
 import { blocks } from '../../phone.ts';
 import { t } from '../../texts/index.ts';
 import { ask } from '../../ui/ask.ts';
@@ -7,7 +7,7 @@ import { Button, Round } from '../../ui/button.tsx';
 import { Face } from '../../ui/face.tsx';
 import { Row, Rows } from '../../ui/row.tsx';
 import { Sheet } from '../../ui/sheet.tsx';
-import { color } from '../../ui/theme.ts';
+import { color, sheet } from '../../ui/theme.ts';
 import { Words } from '../../ui/words.tsx';
 import { louder, quieter } from '../mic.ts';
 import { presentOf } from '../people.ts';
@@ -102,7 +102,7 @@ export function Person({ who, session, state, voice, live, roomId, place, whole,
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   body: { paddingHorizontal: 22 },
   done: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: color.night, borderRadius: 20, paddingLeft: 16, paddingRight: 8, paddingVertical: 8, marginTop: 6, marginBottom: 6 },
   words: { flex: 1 },
@@ -111,4 +111,4 @@ const styles = StyleSheet.create({
   pair: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   stack: { flexDirection: 'column', alignItems: 'flex-start' },
   under: { flexDirection: 'column', alignItems: 'stretch', paddingRight: 16, paddingVertical: 12 },
-});
+}));

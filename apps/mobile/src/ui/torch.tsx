@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { color, torch as stops } from './theme.ts';
+import { beam, torch as stops } from './theme.ts';
 import { NEAR, torchOf } from './torch-shape.ts';
 
 /** What floats in the light: from its middle, in face widths, and how large. It stands still, a phone in a quiet room draws nothing. */
@@ -21,14 +21,14 @@ export function Torch({ size, down, reach = 1, pool }: { size: number; down: num
           {stops.map(([at, tint, strong]) => <Stop key={at} offset={at} stopColor={tint} stopOpacity={strong} />)}
         </RadialGradient>
         <LinearGradient id="way" x1="0" y1="0" x2="0" y2={y} gradientUnits="userSpaceOnUse">
-          <Stop offset={0} stopColor={color.cream} stopOpacity={0.14} />
-          <Stop offset={0.5} stopColor={color.gold} stopOpacity={0.075} />
-          <Stop offset={1} stopColor={color.amber} stopOpacity={0} />
+          <Stop offset={0} stopColor={beam.core} stopOpacity={0.14} />
+          <Stop offset={0.5} stopColor={beam.warm} stopOpacity={0.075} />
+          <Stop offset={1} stopColor={beam.edge} stopOpacity={0} />
         </LinearGradient>
       </Defs>
       {far && CONES.map((part) => <Path key={part} d={`M${x - size * 0.3 * part} 0H${x + size * 0.3 * part}L${x + size * 0.95 * part} ${y}H${x - size * 0.95 * part}z`} fill="url(#way)" />)}
       <Ellipse cx={x} cy={y} rx={rx} ry={ry} fill="url(#torch)" />
-      {far && size > 60 && DUST.map(([dx, dy, r], i) => <Circle key={i} cx={x + dx * size} cy={y + dy * size} r={r} fill={color.cream} opacity={0.45 + (i % 3) * 0.15} />)}
+      {far && size > 60 && DUST.map(([dx, dy, r], i) => <Circle key={i} cx={x + dx * size} cy={y + dy * size} r={r} fill={beam.core} opacity={0.45 + (i % 3) * 0.15} />)}
     </Svg>
   );
 }
@@ -42,16 +42,16 @@ function Line({ width }: { width: number }) {
     <Svg width={width} height={REST} accessible={false}>
       <Defs>
         <LinearGradient id="line" x1="0" y1="0" x2="1" y2="0">
-          <Stop offset={0} stopColor={color.gold} stopOpacity={0} />
-          <Stop offset={0.3} stopColor={color.gold} stopOpacity={0.85} />
-          <Stop offset={0.5} stopColor={color.cream} stopOpacity={0.9} />
-          <Stop offset={0.7} stopColor={color.gold} stopOpacity={0.85} />
-          <Stop offset={1} stopColor={color.gold} stopOpacity={0} />
+          <Stop offset={0} stopColor={beam.warm} stopOpacity={0} />
+          <Stop offset={0.3} stopColor={beam.warm} stopOpacity={0.85} />
+          <Stop offset={0.5} stopColor={beam.core} stopOpacity={0.9} />
+          <Stop offset={0.7} stopColor={beam.warm} stopOpacity={0.85} />
+          <Stop offset={1} stopColor={beam.warm} stopOpacity={0} />
         </LinearGradient>
         <RadialGradient id="fall" cx="50%" cy="50%" rx="50%" ry="50%">
-          <Stop offset={0} stopColor={color.gold} stopOpacity={0.42} />
-          <Stop offset={0.5} stopColor={color.amber} stopOpacity={0.15} />
-          <Stop offset={1} stopColor={color.amber} stopOpacity={0} />
+          <Stop offset={0} stopColor={beam.warm} stopOpacity={0.42} />
+          <Stop offset={0.5} stopColor={beam.edge} stopOpacity={0.15} />
+          <Stop offset={1} stopColor={beam.edge} stopOpacity={0} />
         </RadialGradient>
       </Defs>
       <Ellipse cx={width / 2} cy={2} rx={width / 2} ry={REST - 2} fill="url(#fall)" />

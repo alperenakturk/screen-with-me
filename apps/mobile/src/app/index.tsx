@@ -2,7 +2,7 @@ import { friendlyRoomName } from '@swm/shared/room-id';
 import Constants from 'expo-constants';
 import { Link, router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { AppState, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { AppState, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { SavedRoom } from '../core/saved-rooms.ts';
 import type { RoomInfo } from '../core/site-api.ts';
@@ -23,9 +23,10 @@ import { Ground } from '../ui/ground.tsx';
 import { Playing } from '../ui/playing.tsx';
 import { SharedCard } from '../ui/shared-card.tsx';
 import { Stub } from '../ui/stub.tsx';
-import { color, font } from '../ui/theme.ts';
+import { beam, color, font, sheet } from '../ui/theme.ts';
 import { NAME_SIZE, TurningLight } from '../ui/turning-light.tsx';
 import { Words } from '../ui/words.tsx';
+import { useWorn } from '../ui/use-worn.ts';
 
 /** So many evenings lie on the first screen. */
 const TICKETS = 12;
@@ -93,6 +94,7 @@ function useSharedText() {
 /** The first screen: the last room stands in the light, and the light can be turned to three more. Before the first room it says what this is. */
 export default function Home() {
   useLanguage();
+  useWorn();
   const { list, tickets, lit, turnTo, info, playing, forget } = useHome();
   const waiting = useSharedText();
   const { width, height, fontScale } = useWindowDimensions();
@@ -165,9 +167,9 @@ export default function Home() {
       {words}
     </Pressable>
   ) : words;
-  const faces = (tone: 'ink' | 'cream') => !!info?.people.length && <FaceRow people={info.people} size={face} edge={tone === 'ink' ? '#ffb552' : color.night} />;
-  const back = (tone: 'ink' | 'cream') => last && <Button small label={t('home.back')} look={tone === 'ink' ? 'ink' : 'gold'} onPress={() => void goIn({ room: last.id })} style={[!beside && styles.start, room < 164 && !under && styles.tight]} />;
-  const detail = (tone: 'ink' | 'cream') => (last ? (
+  const faces = (tone: 'print' | 'cream') => !!info?.people.length && <FaceRow people={info.people} size={face} edge={tone === 'print' ? beam.warm : color.night} />;
+  const back = (tone: 'print' | 'cream') => last && <Button small label={t('home.back')} look={tone === 'print' ? 'ink' : 'gold'} onPress={() => void goIn({ room: last.id })} style={[!beside && styles.start, room < 164 && !under && styles.tight]} />;
+  const detail = (tone: 'print' | 'cream') => (last ? (
     <>
       {beside ? <View style={styles.beside}>{faces(tone)}{back(tone)}</View> : faces(tone)}
       {there && !wordless && (
@@ -246,9 +248,9 @@ export default function Home() {
         <>
           <FirstLight width={width} height={height} middle={middle} open={open} scale={scale} />
           <View style={[styles.light, { top: middle - reach, height: 2 * reach, left, width: room }]}>
-            {!last && !under && roomy && <Stub pose="happy" size={Math.round(Math.min(88 * scale, 0.9 * reach))} />}
+            {!last && !under && roomy && <Stub inLook pose="happy" size={Math.round(Math.min(88 * scale, 0.9 * reach))} />}
             {heading}
-            {!under && roomy && detail('ink')}
+            {!under && roomy && detail('print')}
           </View>
         </>
       )}
@@ -286,7 +288,7 @@ export default function Home() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   top: { position: 'absolute', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   light: { position: 'absolute', justifyContent: 'center', gap: 9 },
   there: { fontSize: 15, lineHeight: 20 },
@@ -320,4 +322,4 @@ const styles = StyleSheet.create({
   word: { flexGrow: 1, paddingHorizontal: 8 },
   pressed: { opacity: 0.7 },
   dev: { position: 'absolute', color: color.soft, fontFamily: font.text, fontSize: 14 },
-});
+}));

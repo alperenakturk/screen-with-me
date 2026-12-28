@@ -1,5 +1,5 @@
 import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
-import { color } from './theme.ts';
+import { beam, color } from './theme.ts';
 
 /** Where the light begins, and how far it reaches up and down there. */
 const BEGIN = 84;
@@ -14,16 +14,16 @@ export function FirstLight({ width, height, middle, open, scale = 1 }: { width: 
     <Svg width={width} height={height} style={{ position: 'absolute' }} accessible={false}>
       <Defs>
         <LinearGradient id="light" x1={60 * scale} x2={width} y1={0} y2={0} gradientUnits="userSpaceOnUse">
-          <Stop offset="0" stopColor={color.cream} />
-          <Stop offset="0.5" stopColor={color.gold} />
-          <Stop offset="1" stopColor={color.amber} />
+          <Stop offset="0" stopColor={beam.core} />
+          <Stop offset="0.5" stopColor={beam.warm} />
+          <Stop offset="1" stopColor={beam.edge} />
         </LinearGradient>
       </Defs>
       <Path d={`M${begin} ${middle - source}L${width} ${middle - open}V${middle + open}L${begin} ${middle + source}z`} fill="url(#light)" />
       <Path
         d={`M${26 * scale} ${middle - tall}L${88 * scale} ${middle}L${26 * scale} ${middle + tall}z`}
-        fill={color.white}
-        stroke={color.white}
+        fill={color.mark}
+        stroke={color.mark}
         strokeWidth={16 * scale}
         strokeLinejoin="round"
       />

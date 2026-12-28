@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { mine, useLanguage } from '../phone.ts';
 import { t } from '../texts/index.ts';
@@ -10,8 +10,9 @@ import { Page } from '../ui/page.tsx';
 import { SameMoment } from '../ui/same-moment.tsx';
 import { FACE_TOP, Seat } from '../ui/seat.tsx';
 import { Slip } from '../ui/slip.tsx';
-import { color, font } from '../ui/theme.ts';
+import { color, font, sheet } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
+import { useWorn } from '../ui/use-worn.ts';
 
 const ROW = ['fairy', 'captain', 'detective'] as const;
 const SEAT_SIZE = 50;
@@ -34,6 +35,7 @@ const Row = () => (
 /** What Moviemigo is for, in three pictures; the first can be tried out. */
 export default function About() {
   useLanguage();
+  useWorn();
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const place = width - insets.left - insets.right - 44;
@@ -60,7 +62,7 @@ export default function About() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   title: { fontFamily: font.title, marginLeft: 44, marginBottom: 6 },
   parts: { gap: 26, alignItems: 'center' },
   columns: { flexDirection: 'row', justifyContent: 'center', gap: 24 },
@@ -73,4 +75,4 @@ const styles = StyleSheet.create({
   said: { backgroundColor: color.raise, borderRadius: 14, borderBottomLeftRadius: 4, paddingHorizontal: 12, paddingVertical: 5, marginLeft: 46 },
   slip: { alignItems: 'center' },
   note: { alignSelf: 'center', maxWidth: 560, marginTop: 12 },
-});
+}));

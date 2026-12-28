@@ -8,10 +8,12 @@ import { LANGUAGES, t } from '../texts/index.ts';
 import { ask, tell } from '../ui/ask.ts';
 import { Face } from '../ui/face.tsx';
 import { Group, Item, PlainPage, PlainSwitch } from '../ui/plain.tsx';
+import { useWorn } from '../ui/use-worn.ts';
 
 /** What belongs to this phone and not to one room. It opens from the first screen and from my own line in a room, which goes on behind it. */
 export default function Settings() {
   const language = useLanguage();
+  const { look, letters } = useWorn();
   const glows = useGlow();
   const flies = useFlying();
   const holds = useHandsOn();
@@ -57,6 +59,9 @@ export default function Settings() {
       </Group>
       <Group title={t('me.language')}>
         {LANGUAGES.map(([code, name]) => <Item key={code} title={name} chosen={code === language} onPress={() => chooseLanguage(code)} />)}
+      </Group>
+      <Group>
+        <Item title={t('looks.title')} body={t('looks.now', { look: t(`look.${look}`), letters: t(`letters.${letters}`) })} onPress={() => router.navigate('/looks')} />
       </Group>
       <Group title={t('settings.room')}>
         <PlainSwitch title={t('settings.ticks')} value={ticks} onChange={(on) => { unfelt.set(!on); setTicks(on); }} />

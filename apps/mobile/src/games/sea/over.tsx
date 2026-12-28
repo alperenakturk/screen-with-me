@@ -1,10 +1,10 @@
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import type { Rect } from '../../layout/room-layout.ts';
 import { at } from '../../room/place.ts';
 import { Button } from '../../ui/button.tsx';
 import { Face } from '../../ui/face.tsx';
 import { Stub } from '../../ui/stub.tsx';
-import { color } from '../../ui/theme.ts';
+import { color, sheet } from '../../ui/theme.ts';
 import { Words } from '../../ui/words.tsx';
 import { Result, RESULT_HEIGHT } from '../result.tsx';
 import { ordinal, say as sayTable } from '../texts/common.ts';
@@ -77,7 +77,7 @@ export function Over({ stage, session, state, table }: { stage: Rect; session: S
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   grow: { flex: 1 },
   one: { alignItems: 'center' },
   head: { height: SEA_HEAD - 6, marginBottom: 6, flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 3, paddingRight: 10, borderRadius: 18 },
@@ -86,4 +86,4 @@ const styles = StyleSheet.create({
   words: { flexShrink: 1 },
   name: { lineHeight: 18 },
   line: { fontSize: 12, lineHeight: 15 },
-});
+}));

@@ -9,6 +9,7 @@ import type { Sent } from '../core/site-api.ts';
 import { BUILD, site, useLanguage } from '../phone.ts';
 import { t } from '../texts/index.ts';
 import { Group, Item, PlainField, PlainPage, PlainSwitch, PlainWords } from '../ui/plain.tsx';
+import { useWorn } from '../ui/use-worn.ts';
 
 const APP = `${Constants.expoConfig?.version ?? '?'} (${BUILD})`;
 const SYSTEM_NAME = `${Platform.OS === 'ios' ? 'iOS' : 'Android'} ${Platform.Version}`;
@@ -16,6 +17,7 @@ const SYSTEM_NAME = `${Platform.OS === 'ios' ? 'iOS' : 'Android'} ${Platform.Ver
 /** A word to us, from inside the app. Nothing goes along that is not on the screen. */
 export default function Help() {
   useLanguage();
+  useWorn();
   const [kind, setKind] = useState<FeedbackKind>('bug');
   const [text, setText] = useState('');
   const [email, setEmail] = useState('');

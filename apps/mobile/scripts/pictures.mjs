@@ -13,10 +13,13 @@ const at = (path) => fileURLToPath(new URL(path, import.meta.url));
 /** The biggest face is 140 points on a tablet (two pixels each), the biggest mascot 128 on a phone (three each). */
 const SIZE = 384;
 const POSES = ['happy', 'waiting', 'sorry'];
+/** The mascot dressed for each of the website's looks. */
+const LOOKS = readdirSync(at('../../../docs/internal/design/mascot-3/costumes')).filter((name) => name.endsWith('.svg')).map((name) => name.slice(0, -4)).sort();
 const avatars = readdirSync(at('../../web/public/avatars')).filter((name) => name.endsWith('.svg')).map((name) => name.slice(0, -4)).sort();
 const jobs = [
   ...avatars.map((name) => ({ from: at(`../../web/public/avatars/${name}.svg`), to: `avatars/${name}.webp` })),
   ...POSES.map((name) => ({ from: at(`../../../docs/internal/design/mascot-3/svg/stub-${name}.svg`), to: `stub/${name}.webp` })),
+  ...LOOKS.map((name) => ({ from: at(`../../../docs/internal/design/mascot-3/costumes/${name}.svg`), to: `stub/looks/${name}.webp` })),
 ];
 
 // One page draws them all and writes each as text into its own body, which `--dump-dom` prints.
@@ -24,7 +27,7 @@ const page = `<body><script type="module">
 const out = {};
 for (const [to, svg] of ${JSON.stringify(jobs.map((j) => [j.to, readFileSync(j.from, 'utf8')])).replaceAll('</', '<\\/')}) {
   const image = new Image(${SIZE}, ${SIZE});
-  image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace('<svg ', '<svg width="${SIZE}" height="${SIZE}" ').replace(/(<svg [^>]*?)( width="64" height="64")/, '$1'));
+  image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace('<svg ', '<svg width="${SIZE}" height="${SIZE}" ').replace(/(<svg width="\\d+" height="\\d+" [^>]*?) width="\\d+" height="\\d+"/, '$1'));
   await image.decode();
   const canvas = Object.assign(document.createElement('canvas'), { width: ${SIZE}, height: ${SIZE} });
   canvas.getContext('2d').drawImage(image, 0, 0, ${SIZE}, ${SIZE});
@@ -47,6 +50,7 @@ for (const { to } of jobs) {
 }
 writeFileSync(at('../src/ui/pictures.ts'), `// Made by scripts/pictures.mjs. Do not edit by hand.
 import type { Avatar } from '@swm/shared/protocol';
+import type { ThemeId } from '@swm/shared/themes';
 
 export const avatars: Record<Avatar, number> = {
 ${avatars.map((name) => `  ${name}: require('../../assets/avatars/${name}.webp'),`).join('\n')}
@@ -54,6 +58,11 @@ ${avatars.map((name) => `  ${name}: require('../../assets/avatars/${name}.webp')
 
 export const stub = {
 ${POSES.map((name) => `  ${name}: require('../../assets/stub/${name}.webp'),`).join('\n')}
+};
+
+/** Dressed for a look of the website. */
+export const dressed: Record<ThemeId, number> = {
+${LOOKS.map((name) => `  ${name}: require('../../assets/stub/looks/${name}.webp'),`).join('\n')}
 };
 `);
 console.log(`✓ ${jobs.length} pictures, ${(bytes / 1000).toFixed(0)} kB`);

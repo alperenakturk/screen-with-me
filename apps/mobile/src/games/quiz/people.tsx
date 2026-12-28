@@ -1,10 +1,10 @@
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import type { QuizPlayer } from '@swm/shared/games/quiz';
 import type { Rect } from '../../layout/room-layout.ts';
 import { at } from '../../room/place.ts';
 import { Face } from '../../ui/face.tsx';
 import { Icon } from '../../ui/icon.tsx';
-import { color } from '../../ui/theme.ts';
+import { color, sheet } from '../../ui/theme.ts';
 import { Words } from '../../ui/words.tsx';
 import { say as sayTable } from '../texts/common.ts';
 import { peopleGrid } from './quiz-layout.ts';
@@ -52,7 +52,7 @@ export function People({ place, players, me, reveal }: { place: Rect; players: r
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignContent: 'center' },
   person: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 4 },
   words: { flexShrink: 1 },
@@ -64,4 +64,4 @@ const styles = StyleSheet.create({
   plus: { fontSize: 12, lineHeight: 17, fontVariant: ['tabular-nums'] },
   low: { position: 'absolute', left: -10, right: -10, bottom: -6, alignItems: 'center' },
   sign: { position: 'absolute', right: -5, bottom: -4, width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: color.night },
-});
+}));

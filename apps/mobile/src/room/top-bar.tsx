@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, useWindowDimensions, View } from 'react-native';
 import { t } from '../texts/index.ts';
 import { titleSize } from '../ui/fit.ts';
 import { Round } from '../ui/button.tsx';
 import { Icon, type IconName } from '../ui/icon.tsx';
-import { color, font } from '../ui/theme.ts';
+import { color, font, sheet } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
 
 /** Words that can be pressed, 48 high. */
@@ -65,7 +65,7 @@ const NAME_END = 4;
 const BIG_GAP = 6;
 const NAME_MAX = 1.3;
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   bar: { flex: 1, flexDirection: 'row', alignItems: 'center', paddingLeft: 4, paddingRight: 6 },
   word: { height: '100%', flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 9 },
   letters: { fontSize: 16, lineHeight: 22 },
@@ -74,4 +74,4 @@ const styles = StyleSheet.create({
   big: { lineHeight: 30, paddingLeft: BIG_GAP },
   light: { position: 'absolute', right: 9, top: 8, width: 11, height: 11, borderRadius: 6, backgroundColor: color.gold },
   faint: { opacity: 0.45 },
-});
+}));

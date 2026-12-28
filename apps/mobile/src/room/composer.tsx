@@ -1,13 +1,13 @@
 import { CHAT_MAX_LENGTH, REACTION_PAGES, type Member, type Reaction } from '@swm/shared/protocol';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import type { RoomState } from '../core/room-store.ts';
 import type { Draft } from './draft.ts';
 import { t } from '../texts/index.ts';
 import { Round } from '../ui/button.tsx';
 import { Field, type Input } from '../ui/field.tsx';
 import { Icon } from '../ui/icon.tsx';
-import { color } from '../ui/theme.ts';
+import { color, sheet } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
 import { calling, withCall } from './calling.ts';
 import type { Call } from './name-row.tsx';
@@ -138,7 +138,7 @@ export function Composer({ look, size, width, typing, off, mayReact, draft, unse
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   row: { flex: 1, flexDirection: 'row', gap: 9 },
   field: { flex: 1 },
   to: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 14, paddingRight: 10, backgroundColor: color.cream },
@@ -151,4 +151,4 @@ const styles = StyleSheet.create({
   emoji: { alignItems: 'center', justifyContent: 'center' },
   letter: { fontSize: 27, lineHeight: 36 },
   pressed: { transform: [{ scale: 1.25 }] },
-});
+}));

@@ -1,7 +1,7 @@
-import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, useWindowDimensions, View } from 'react-native';
 import { DOCK_GAP } from '../layout/room-layout.ts';
 import { Icon, type IconName } from '../ui/icon.tsx';
-import { color } from '../ui/theme.ts';
+import { color, sheet } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
 import { usePress, type MicPress, type Press } from './use-press.ts';
 
@@ -71,7 +71,7 @@ function Tile({ item: { icon, word, say, count = 0, wanted, open, disabled }, lo
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   row: { flex: 1, flexDirection: 'row' },
   tall: { flexDirection: 'column' },
   // The rim is always there, or the gold one of a camera that is on would make its button wider than the others.
@@ -83,4 +83,4 @@ const styles = StyleSheet.create({
   number: { fontSize: 13, lineHeight: 17 },
   pressed: { opacity: 0.82, transform: [{ scale: 0.96 }] },
   off: { opacity: 0.45 },
-});
+}));

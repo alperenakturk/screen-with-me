@@ -7,7 +7,7 @@ import type { RoomState } from '../core/room-store.ts';
 import { AGAIN_MS, GONE_MS, handOf, heldOf, untilBeat, type Held } from '@swm/shared/hand';
 import { feelHand } from '../hand.ts';
 import { t } from '../texts/index.ts';
-import { color } from '../ui/theme.ts';
+import { color, sheet } from '../ui/theme.ts';
 
 /** A hum is said again before the one before ends (modules/phone Hand.kt). */
 const HUM_MS = 1000;
@@ -129,10 +129,10 @@ export function HandLight({ me, them, hands: { held, beat } }: { me: Spot; them:
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   band: { position: 'absolute', overflow: 'hidden' },
   half: { ...StyleSheet.absoluteFill, backgroundColor: color.gold },
   /** Brighter in the middle, as a light is. */
   core: { position: 'absolute', left: 6, right: 6, backgroundColor: color.cream },
   ring: { position: 'absolute', borderColor: color.gold },
-});
+}));

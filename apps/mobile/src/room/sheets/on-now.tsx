@@ -1,6 +1,6 @@
 import { isShortMedia, MAX_PINS, PIN_NOTE_MAX, PRESET_RATES } from '@swm/shared/protocol';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import type { RoomSession } from '../../core/room-session.ts';
 import { pinsNow, type RoomState } from '../../core/room-store.ts';
 import { t } from '../../texts/index.ts';
@@ -8,7 +8,7 @@ import { Button, Round } from '../../ui/button.tsx';
 import { Choice } from '../../ui/choice.tsx';
 import { Face } from '../../ui/face.tsx';
 import { Field } from '../../ui/field.tsx';
-import { color } from '../../ui/theme.ts';
+import { color, sheet } from '../../ui/theme.ts';
 import { Words } from '../../ui/words.tsx';
 import { Still } from '../still.tsx';
 import { mayOf, timeWords } from '../words.ts';
@@ -77,7 +77,7 @@ export function OnNow({ session, state, onClose }: { session: RoomSession; state
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   part: { gap: 10, marginBottom: 10 },
   video: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64 },
   picture: { width: 100, height: 56, borderRadius: 12, overflow: 'hidden', backgroundColor: color.night },
@@ -92,4 +92,4 @@ const styles = StyleSheet.create({
   note: { maxWidth: 170 },
   rate: { alignSelf: 'center' },
   pressed: { opacity: 0.7 },
-});
+}));

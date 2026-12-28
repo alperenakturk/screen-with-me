@@ -1,6 +1,7 @@
-import { Pressable, StyleSheet, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 import { Icon, type IconName } from './icon.tsx';
-import { color } from './theme.ts';
+import { OnDark } from './on-dark.ts';
+import { color, sheet } from './theme.ts';
 import { Words } from './words.tsx';
 
 /** `gold`: the one thing to do here. `bright`, `outline`: the other way. `bare`: words only. */
@@ -39,7 +40,8 @@ export function Button({ label, look = 'gold', icon, onPress, disabled, busy, sm
       style={({ pressed }) => [styles.button, small && styles.small, icon !== undefined && styles.withIcon, styles[look], pressed && styles.pressed, disabled && styles.off, style]}
     >
       {icon && <Icon name={icon} size={22} tint={color[tone]} />}
-      <Words kind="bold" tone={tone} center lines={2} max={1.6} style={[styles.words, small && styles.smallWords]}>{label}</Words>
+      {/* Its ground is its own, wherever it stands. */}
+      <OnDark value={false}><Words kind="bold" tone={tone} center lines={2} max={1.6} style={[styles.words, small && styles.smallWords]}>{label}</Words></OnDark>
     </Pressable>
   );
 }
@@ -77,7 +79,7 @@ export function Round({ icon, label, onPress, look = 'raise', size = 48, disable
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   button: { minHeight: 54, borderRadius: 27, paddingHorizontal: 22, paddingVertical: 6, flexDirection: 'row', gap: 7, alignItems: 'center', justifyContent: 'center' },
   small: { minHeight: 48, borderRadius: 24, paddingHorizontal: 18 },
   // Large letters in a narrow button take a second line; without this they push the drawing onto its edge.
@@ -96,4 +98,4 @@ const styles = StyleSheet.create({
   bare: {},
   pressed: { opacity: 0.82, transform: [{ scale: 0.97 }] },
   off: { opacity: 0.45 },
-});
+}));

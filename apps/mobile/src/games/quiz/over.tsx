@@ -1,9 +1,9 @@
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import type { Rect } from '../../layout/room-layout.ts';
 import { at } from '../../room/place.ts';
 import { Button } from '../../ui/button.tsx';
 import { Face } from '../../ui/face.tsx';
-import { color } from '../../ui/theme.ts';
+import { color, sheet } from '../../ui/theme.ts';
 import { Words } from '../../ui/words.tsx';
 import { Result, RESULT_HEIGHT } from '../result.tsx';
 import { ordinal, say as sayTable } from '../texts/common.ts';
@@ -54,11 +54,11 @@ export function Over({ stage, session, state, table, onChange }: { stage: Rect; 
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   grow: { flex: 1 },
   list: { gap: 6 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 8, paddingRight: 18, borderRadius: 24 },
   mine: { backgroundColor: color.raise },
   place: { width: 34 },
   score: { fontVariant: ['tabular-nums'], minWidth: 48, textAlign: 'right' },
-});
+}));
