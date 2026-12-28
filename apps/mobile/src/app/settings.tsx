@@ -55,21 +55,21 @@ export default function Settings() {
       <Group title={t('me.language')}>
         {LANGUAGES.map(([code, name]) => <Item key={code} title={name} chosen={code === language} onPress={() => chooseLanguage(code)} />)}
       </Group>
-      <Group>
+      <Group title={t('settings.room')}>
         <PlainSwitch title={t('settings.ticks')} value={ticks} onChange={(on) => { unfelt.set(!on); setTicks(on); }} />
         {canChime && <PlainSwitch title={t('settings.sounds')} body={t('settings.sounds.body')} value={heard} onChange={sounds.set} />}
         <PlainSwitch title={t('settings.hand')} body={t('settings.hand.body')} value={holds} onChange={hands.set} />
         <PlainSwitch title={t('settings.party')} body={t('settings.party.body')} value={glows} onChange={glow.set} />
       </Group>
-      <Group>
+      <Group title={t('settings.safe')}>
         <Item title={t('blocked.title')} end={blocked.length ? String(blocked.length) : ''} onPress={() => router.navigate('/blocked')} />
+        <Item title={t('settings.privacy')} onPress={() => page('privacy.html')} />
+        <Item title={t('settings.terms')} onPress={() => page('terms.html')} />
       </Group>
       <Group title={t('settings.about')}>
         <Item title={t('what.title')} onPress={toAbout} />
         <Item title={t('help.title')} onPress={() => router.navigate('/help')} />
         <Item title={t('settings.guide')} onPress={() => page('help.html')} />
-        <Item title={t('settings.privacy')} onPress={() => page('privacy.html')} />
-        <Item title={t('settings.terms')} onPress={() => page('terms.html')} />
         <Item title={t('settings.notices')} onPress={() => page('app-notices.txt')} />
       </Group>
       <Group>

@@ -16,7 +16,7 @@ import { Button, Round } from '../ui/button.tsx';
 import { EVENING_STUB, EveningStub } from '../ui/evening-stub.tsx';
 import { Face, FaceRow } from '../ui/face.tsx';
 import { FadingList } from '../ui/fading-list.tsx';
-import { fanOf, MOST } from '../ui/fan.ts';
+import { fanOf, lineBelow, MOST } from '../ui/fan.ts';
 import { FirstLight, lightReach } from '../ui/first-light.tsx';
 import { titleSize, titleWidth } from '../ui/fit.ts';
 import { Ground } from '../ui/ground.tsx';
@@ -114,8 +114,6 @@ export default function Home() {
   const middle = Math.round(Math.min(insets.top + inner * share, low ? height - insets.bottom - 18 - 54 - 14 - 48 - lamp : Infinity));
   const open = Math.min((under ? 150 : last ? (full ? 214 : 242) : 300) * (wide && !low ? 1.2 : 1), middle - insets.top - 56);
   const reach = lightReach(left, width, open, scale);
-  // Cream words cannot be read on the light: a whole sentence starts below its far end, a short row below the lamp.
-  const clear = Math.max(open * 0.55 + 8, lamp, last || waiting ? 0 : open + 8);
   const name = last ? nameOf(last) : t('first.title');
   const biggest = last ? (scale > 1 ? 54 * scale : 41) : 29 * Math.max(1, scale * 0.9);
   const face = room < 164 ? 36 : Math.round(44 * Math.max(1, scale * 0.85));
@@ -123,6 +121,10 @@ export default function Home() {
   const rest = lying ? Math.max(face, 48) + 38 : face + (wide ? 38 : 58) + 57;
   const title = titleSize(name, room, { most: Math.round(under ? Math.min(biggest, 34) : biggest), least: 15, lines: last ? (under ? 2 : 3) : 4, ...(last && !under ? { high: (lying ? 1.88 : 2.1) * reach - rest } : {}) });
   const there = info === undefined ? null : info === null ? t('home.offline') : thereWords(info, t);
+  // Cream words cannot be read on the light: a whole sentence starts below its far end, a short row below the lamp. "Nobody is
+  // there" is that row's first line, so it counts before the answer is here too, or everything would jump.
+  const row = insets.left + 22 + (info === null ? t('home.offline') : t('home.empty')).length * 8 * fontScale;
+  const clear = Math.max(open * 0.55 + 8, lamp, !last && !waiting ? open + 8 : last && !low && !beside ? lineBelow(row, width, open, scale) : 0);
 
   // More rooms than one: they stand around the light, as many as there is place for. What lies below them keeps its own.
   const lowest = height - insets.bottom - 18 - (wide ? 54 : 54 + 12 + 54) - 12;

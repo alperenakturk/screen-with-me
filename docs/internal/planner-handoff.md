@@ -5,10 +5,10 @@ The Planner's working memory, so a fresh Planner session can continue without th
 rules stay in `CLAUDE.md`, cards in `CARDS.md` / `cards-games.md` / `cards-proposed.md`, the owner's lists in `STATUS.md`.
 
 ## State on 28 Dec 2026, late morning (local main session)
-- **The phone app got everything of the owner's request below:** APP16, 17, 18, 19, 20, 24, 25, 26, 27, 28, 29, 30 and 32 are done (pull requests #1124 to #1129; cards with their notes in `archive/cards-done.md`), APP21 "Sounds" waits for the owner's ear.
+- **The phone app got everything of the owner's request below:** APP16, 17, 18, 19, 20, 24, 25, 26, 27, 28, 29, 30, 32 and 33 are done (pull requests #1124 to #1129 and the one that brought this line; cards with their notes in `archive/cards-done.md`), APP21 "Sounds" waits for the owner's ear.
   All of it was tried on an emulator with scripted friends on a local server, **nothing on a real phone, nothing on an iPhone**. What Android alone has: `architecture/mobile.md` "Outside the app".
 - **Two real faults of the room found on the way and repaired:** a late answer to our own small speed step made the whole room play at 1.05x (#1126, live since the morning), and a jump while the room waited for somebody left it paused (#1129).
-- **App file for the owner's phone:** `Moviemigo-2026-12-28-3.apk` in the owner's own Drive (arm64, public test key: only for the owner). Its new parts need the server of #1129.
+- **App file for the owner's phone:** `Moviemigo-2026-12-28-3.apk` in the owner's own Drive (arm64, public test key: only for the owner). Its new parts need the server of #1129. The finished (shrunk) app was tried on the emulator against the real site too: rooms, shortcuts and sounds work there.
 - **Waits for a yes:** APP31 (the website takes part in "Pick together" and shows a held hand; `cards-app.md` Proposed).
 - **Next step:** what the owner reports from the phone, then step 3 "Voice" once the phone is connected by USB. Everything else open with the owner is unchanged (below, 27 Dec).
 
