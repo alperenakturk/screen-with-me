@@ -90,7 +90,7 @@ bridge to the player. Screens read `session.store` and call the session; no scre
   "Start now". With a film time set nothing waits. The ticket says "The video starts when you are in". Alone in the room my own pause offers no "Say why".
 - **Undo a jump** (card APP18; `room/jump.ts`, `useJump`): whoever moves the video more than 5 s for everybody is named for 7 s, with the way back to where it would be without that. Several jumps of one person count as one; a guest in
   a room where only the host steers reads it without the button; a Short has none.
-- **Who is behind** (card APP18; `Member.slow`, `reference.md` "Still behind"): their face steps back with an hourglass, the list says "Loading". The same step back shows an advert and somebody who is away. Mine never does.
+- **Who is behind** (card APP18; `Member.slow`, `reference.md` "Still behind"): their face steps back with an hourglass, the list says "Video loading". Where faces overlap the sign moves to the side that is seen (`Face.covered`). The same step back shows an advert and somebody who is away. Mine never does.
 - **First time here** (card APP18; `Member.first`, `reference.md` "First time here"): the line "came in, for the first time", the word in the people's list, the bar when they stand at the door.
 - **"Is something wrong?"** (card APP18; `room/health.ts`, `sheets/trouble.tsx`, the last row of "About this room"): looks at the line, the video, the step with the room and the sound, in this order, and stops at the first that is wrong, with
   what helps. The page tells `quiet` when its player is muted or at volume 0; the phone's own volume is not known.
@@ -379,7 +379,7 @@ The pictures go the same way as the voices, in the same lines, so app and browse
 - **`voice/rtc.ts`**: 640 x 480, 24 pictures a second at most (the engine makes it smaller for a weak line). Turning round keeps the line and the picture (`applyConstraints` on the same track). Whether it looks at me, and so whether I see a mirror, is
   read from what the phone really opened: a tablet may have only a back camera. **A stopped camera is only paused in this library** until `release()`; `PhoneVoice` does that after the engine has let go.
 - **Who is seen** (`room/stage.ts`): one row of three; a second row only with a fourth camera, because it is the chat's place. My own camera always has a place, then cameras, then faces; whoever begins to talk takes the place of whoever has been silent longest, nobody after less than five
-  seconds. The rest is a number on the last picture.
+  seconds. The rest is a number on the last friend's picture (`countOn`: my own has the button in its corner).
 - **Where** (`layout/cam-grid.ts` `gridOf`; `faces: 'cams'` in `room-layout.ts`): on an upright phone under the video, which never gets smaller for them; two lines of the chat always stay. Beside a lying phone's film and on a tablet they take the faces' place, as many as fit (`gridUpTo`: at least two; one alone of several would say less than the faces); under a lying tablet's film they have all the room there is. While somebody types, reads all
   messages or watches a Short, the drawn faces stay. **Never more pictures than places** (`cams.tsx`): one too many would stand on YouTube's player.
 - **How** (`room/cams.tsx`): the phone draws a moving picture in a surface of its own under the window, with sharp corners; a frame 5 wide with round corners covers them and is gold for whoever talks. `voice/picture.tsx` is loaded late: it brings the library along.
