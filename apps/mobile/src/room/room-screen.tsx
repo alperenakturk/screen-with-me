@@ -36,6 +36,7 @@ import { Chat } from './chat.tsx';
 import { Composer } from './composer.tsx';
 import { callable } from './calling.ts';
 import { siteOf } from './chat-parts.ts';
+import { houseLit } from './house.ts';
 import { lineActs } from './line-acts.ts';
 import { NameRow, type Call } from './name-row.tsx';
 import { ReactTray, type LineAct } from './react-tray.tsx';
@@ -266,6 +267,8 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   const alone = people.length === 1 && !state.lines.some((line) => line.kind === 'said');
   // An upright phone has nothing to read before somebody else is here; the chat opened while lying is folded again.
   if (reading && alone && !sideways) setReading(false);
+  /** The lights of the house are on. */
+  const rests = houseLit(state, lost, count) && !short;
   const lit = alone ? me : notice?.kind === 'paused' || notice?.kind === 'film' || notice?.kind === 'friend' || notice?.kind === 'count' ? null : inList(people, members, acted);
   const reactions = new Map([...reacted.values()].map((r) => [inList(people, members, r.by) ?? r.by, r]));
   const input: LayoutInput = {
@@ -407,7 +410,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   };
 
   return (
-    <Ground room party={glows ? { dim: playback?.item != null && playback.paused } : null}>
+    <Ground room party={glows ? { dim: playback?.item != null && playback.paused } : null} house={{ on: rests && !glows && !game, y: layout.video.y + layout.video.h + (height - layout.video.y - layout.video.h) * 0.3 }}>
       {game && (
         // Before the video, so the video lies on top: whatever goes wrong, nothing of a game stands over it.
         <TablePlace
@@ -470,7 +473,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
       )}
       {!bare && layout.faceArea && (
         <View style={at(layout.faceArea)}>
-          <Faces layout={layout} people={people} me={me} lit={lit} waiting={state.waiting} reactions={reactions} seating={seating} onPress={() => show('people')} onInvite={lost ? null : () => show('invite')} />
+          <Faces layout={layout} people={people} me={me} lit={lit} waiting={state.waiting} reactions={reactions} seating={seating} near={rests} onPress={() => show('people')} onInvite={lost ? null : () => show('invite')} />
         </View>
       )}
       {!bare && short && <Tools layout={layout} next={state.queue.length > 0} words={broughtWords(brought, me, true)} onTurn={turn} onAdd={mayAdd ? add : null} onGames={lying && !lost ? () => show('games') : null} />}

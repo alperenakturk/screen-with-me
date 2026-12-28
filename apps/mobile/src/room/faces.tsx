@@ -5,6 +5,7 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay
 import { SEAT, underFilm, type RoomLayout } from '../layout/room-layout.ts';
 import { t } from '../texts/index.ts';
 import { Face } from '../ui/face.tsx';
+import { useHouse } from '../ui/house-lights.tsx';
 import { Icon } from '../ui/icon.tsx';
 import { FACE_TOP, NAME_TOP, Seat } from '../ui/seat.tsx';
 import { color, dim } from '../ui/theme.ts';
@@ -32,6 +33,9 @@ function Jump({ reaction, size, over }: { reaction: Reaction; size: number; over
   );
 }
 
+/** So much larger are people while the lights of the house are on; the seats stand further apart than that. */
+const NEARER = 0.06;
+
 interface PersonProps { member: Member; me: string | null; size: number; /** In a seat there is room beside the face. */ seated?: boolean; lit?: boolean; dim?: boolean; edge?: string; waiting: boolean; reaction: Reaction | undefined }
 
 function Person({ member, size, seated, lit, dim, edge, waiting, reaction }: PersonProps) {
@@ -55,12 +59,16 @@ export interface FacesProps {
   /** Who sat where, kept by the room: a sheet over the seats does not mix them up. */
   seating: RefObject<(string | null)[]>;
   onPress(): void;
+  /** The film stands still: people come a little nearer. */
+  near: boolean;
   /** An empty seat asks for a friend. `null`: not now. */
   onInvite: (() => void) | null;
 }
 
 /** Everybody in the room, under the video that throws its light on whoever did something last. A tap shows the whole list. */
-export function Faces({ layout, people, me, lit, waiting, reactions, seating, onPress, onInvite }: FacesProps) {
+export function Faces({ layout, people, me, lit, waiting, reactions, seating, near, onPress, onInvite }: FacesProps) {
+  const up = useHouse(near);
+  const nearer = useAnimatedStyle(() => ({ transform: [{ scale: 1 + NEARER * up.value }] }));
   const { faces, faceSize, faceArea, video, seats: least } = layout;
   const seatW = Math.round(faceSize * SEAT.w);
   // A wide tablet has room for more than the row's least.
@@ -102,11 +110,11 @@ export function Faces({ layout, people, me, lit, waiting, reactions, seating, on
           const place = { position: 'absolute', left: left(i), top, width: seatW, height: seatH } as const;
           if (!m) return null;
           return (
-            <View key={m.id} style={place}>
+            <Animated.View key={m.id} style={[place, styles.foot, nearer]}>
               <Seat size={faceSize} named={named} lit={i === inLight} />
               <View style={[styles.sits, { top: faceSize * FACE_TOP }]}><Person {...props(m, faceSize)} seated lit={i === inLight} /></View>
               {named && <Words kind={faceSize > 100 ? 'bold' : 'smallStrong'} center lines={1} max={1.25} style={[styles.name, { top: Math.round(faceSize * NAME_TOP), left: seatW * 0.13, right: seatW * 0.13 }]}>{nameOf(m)}</Words>}
-            </View>
+            </Animated.View>
           );
         })}
         {more > 0 && <Words kind="bold" max={1.2} style={{ position: 'absolute', left: start + step * seats.length + 2, top: top + seatH / 2 - 12 }}>{t('room.more', { n: more })}</Words>}
@@ -184,9 +192,9 @@ export function Faces({ layout, people, me, lit, waiting, reactions, seating, on
         {falls && light(inLight < 0 ? null : middle(inLight), middle(0), faceArea.h / 2, faceSize)}
         <View style={styles.line}>
           {shown.map((m, i) => (
-            <View key={m.id} style={[i > 0 && { marginLeft: step - faceSize }, i === inLight && styles.front]}>
+            <Animated.View key={m.id} style={[i > 0 && { marginLeft: step - faceSize }, i === inLight && styles.front, loose && nearer]}>
               <Person {...props(m, faceSize)} lit={i === inLight} dim={inLight >= 0 && i !== inLight} {...(loose ? {} : { edge: color.glow })} />
-            </View>
+            </Animated.View>
           ))}
           {more > 0 && <Words kind="bold" max={1.2} style={styles.more}>{t('room.more', { n: more })}</Words>}
         </View>
@@ -202,6 +210,8 @@ export function Faces({ layout, people, me, lit, waiting, reactions, seating, on
 }
 
 const styles = StyleSheet.create({
+  // A seat grows from the floor, towards the free space under the film.
+  foot: { transformOrigin: 'bottom' },
   jump: { position: 'absolute' },
   sits: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   name: { position: 'absolute' },
