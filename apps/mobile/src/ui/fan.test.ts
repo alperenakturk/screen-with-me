@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { angleTo, edgeAt, fanOf, giveWay, litAt, PITCH, rearAt, type FanInput } from './fan.ts';
+import { angleTo, BEGIN, edgeAt, fanOf, giveWay, lineBelow, litAt, PITCH, rearAt, SOURCE, type FanInput } from './fan.ts';
 
 /** The first screen's own numbers (`index.tsx`), for a window of this size. `lower`: what stands under the light. */
 const place = (width: number, height: number, count: number, lower = 192): FanInput => {
@@ -68,6 +68,22 @@ describe('the light of the first screen turns to a room', () => {
   it('gives up in a window where the light could only point at one room', () => {
     expect(fanOf(place(800, 360, 4))).toBeNull();
     expect(fanOf(place(393, 852, 1))).toBeNull();
+  });
+});
+
+describe('a line in cream under the light', () => {
+  /** The light's lower edge as it is drawn. */
+  const edge = (x: number, width: number, open: number) => SOURCE + ((open - SOURCE) * (x - BEGIN)) / (width - BEGIN);
+
+  it('begins so low that its end is not on the light', () => {
+    for (const [end, width, open] of [[308, 360, 150], [200, 360, 150], [340, 393, 150]] as const) {
+      expect(lineBelow(end, width, open, 1)).toBeGreaterThan(edge(end, width, open));
+      expect(lineBelow(end, width, open, 1)).toBeLessThan(edge(end, width, open) + 12);
+    }
+  });
+  it('needs no more than the light itself, however long it is, and no less than the lamp', () => {
+    expect(lineBelow(900, 360, 150, 1)).toBeLessThanOrEqual(158);
+    expect(lineBelow(20, 360, 150, 1)).toBeGreaterThanOrEqual(SOURCE);
   });
 });
 

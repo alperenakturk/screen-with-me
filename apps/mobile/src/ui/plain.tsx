@@ -52,6 +52,8 @@ export function PlainPage({ title, back, onBack, children }: PlainPageProps) {
           {children}
         </View>
       </ScrollView>
+      {/* What scrolls goes away under the phone's clock, not through it. */}
+      <View pointerEvents="none" style={[styles.clock, { height: insets.top, backgroundColor: look.ground }]} />
     </View>
   );
 }
@@ -158,6 +160,7 @@ export function PlainWords({ children, live, onPress }: { children: string; live
 
 const styles = StyleSheet.create({
   page: { flex: 1 },
+  clock: { position: 'absolute', top: 0, left: 0, right: 0 },
   scroll: { alignItems: 'center' },
   column: { width: '100%', maxWidth: 620, gap: IOS ? 22 : 12 },
   back: { minHeight: 48, minWidth: 48, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8 },

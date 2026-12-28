@@ -438,6 +438,8 @@ describe('phones in a room', () => {
     // Nothing before that: the server is silent, and the video goes on where the room is.
     expect(alex.session.prev(true)).toBe(true);
     await until('it goes on', () => alex.room.player.moving === null && alex.page!.state === 1, 5000);
+    // Six steps in two seconds: a slow phone may need a moment to be where the room is.
+    await until('both are where the room is', () => alex.gap < 1 && kim.gap < 1);
     await sleep(1500);
     expect([on(alex), alex.gap < 1, kim.gap < 1]).toEqual([first, true, true]);
   }, 60_000);
