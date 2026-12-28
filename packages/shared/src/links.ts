@@ -4,7 +4,13 @@
  */
 const URL_PATTERN = /\b(?:https?:\/\/|www\.)[^\s<>"']+/gi;
 /** Punctuation that usually ends a sentence rather than an address. */
-const TRAILING = /[.,!?;:)\]}'"…]+$/;
+const TRAILING = '.,!?;:)]}\'"…';
+/** From the end, one by one: a pattern for this takes far too long over a long row of marks. */
+function trimmed(address: string): string {
+  let end = address.length;
+  while (end > 0 && TRAILING.includes(address[end - 1]!)) end--;
+  return address.slice(0, end);
+}
 
 /** A safe absolute address for a match, or null. */
 export function linkTarget(match: string): string | null {
@@ -21,7 +27,7 @@ export function linkParts(text: string): Array<{ text: string; href?: string }> 
   const parts: Array<{ text: string; href?: string }> = [];
   let last = 0;
   for (const match of text.matchAll(URL_PATTERN)) {
-    const raw = match[0].replace(TRAILING, '');
+    const raw = trimmed(match[0]);
     const href = raw ? linkTarget(raw) : null;
     if (!href) continue;
     const start = match.index ?? 0;
