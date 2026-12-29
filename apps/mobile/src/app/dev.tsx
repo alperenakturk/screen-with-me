@@ -7,7 +7,7 @@ import { greedyPage, hostilePage } from '../dev/hostile-page.ts';
 import { factsOn, showFacts } from '../dev/room-facts.tsx';
 import { createMessageGate, type PlayerMessage } from '../player/messages.ts';
 import type { PlayerView } from '../player/bridge.ts';
-import { LockedPage, YouTubeView } from '../player/youtube-view.tsx';
+import { LockedPage, PlayerPage } from '../player/youtube-view.tsx';
 import { setLanguage } from '../texts/index.ts';
 import { color, font, size } from '../ui/theme.ts';
 
@@ -30,7 +30,7 @@ export default function Diagnostics() {
   return (
     <View style={[styles.page, { paddingTop: insets.top + 8 }]}>
       <View style={{ width, height: show === 'hostile' ? 420 : Math.max(200, Math.round((width * 9) / 16)) }}>
-        {show === 'video' && failure === 'none' && <YouTubeView ref={player} videoId="aqz-KE-bpKQ" start={60} onMessage={setLast} onFailed={setFailure} />}
+        {show === 'video' && failure === 'none' && <PlayerPage ref={player} videoId="aqz-KE-bpKQ" film={null} start={60} onMessage={setLast} onFailed={setFailure} />}
         {(show === 'hostile' || show === 'greedy') && failure === 'none' && (
           <LockedPage
             key={show}

@@ -46,8 +46,20 @@ describe('readLink', () => {
     expect(readLink('Look at this https://youtube.com/shorts/dQw4w9WgXcQ', ORIGIN)).toEqual({ kind: 'video', id: 'dQw4w9WgXcQ', short: true });
     expect(readLink('https://rooms.example.com/r/abc123', ORIGIN)).toEqual({ kind: 'room', id: 'abc123' });
     expect(readLink('https://www.reddit.com/r/friends', ORIGIN)).toEqual({ kind: 'other' });
-    expect(readLink('https://vimeo.com/76979871', ORIGIN)).toEqual({ kind: 'other' });
     expect(readLink('  ice   cream ', ORIGIN)).toEqual({ kind: 'words', text: 'ice cream' });
+  });
+
+  it('knows Vimeo and a video file, and shows their address without what hangs on it', () => {
+    const vimeo = readLink('Watch this: https://vimeo.com/channels/staffpicks/76979871?share=copy', ORIGIN)!;
+    expect(vimeo).toEqual({ kind: 'film', media: { kind: 'vimeo', id: '76979871' }, title: null });
+    expect(tidyLink('x', vimeo)).toBe('https://vimeo.com/76979871');
+    expect(tidyLink('x', readLink('https://vimeo.com/76979871/abcdef12', ORIGIN)!)).toBe('https://vimeo.com/76979871/abcdef12');
+    const file = readLink('https://films.example/a/Night%20Train.mp4', ORIGIN)!;
+    expect(file).toEqual({ kind: 'film', media: { kind: 'html5', url: 'https://films.example/a/Night%20Train.mp4' }, title: 'Night Train.mp4' });
+    expect(tidyLink('x', file)).toBe('https://films.example/a/Night%20Train.mp4');
+    expect(readLink('https://films.example/a/%E0%A4%A.m3u8', ORIGIN)).toMatchObject({ kind: 'film', title: '%E0%A4%A.m3u8' });
+    // Not over an open line, not a whole channel, not a service whose player the app does not have.
+    for (const other of ['http://films.example/a.mp4', 'https://vimeo.com/staff', 'https://www.tiktok.com/@sam/video/7000000000000000000', 'https://www.twitch.tv/videos/123456']) expect(readLink(other, ORIGIN), other).toEqual({ kind: 'other' });
   });
 
   it('knows a playlist or an album; a video out of one stays that video, and a private list nobody can read', () => {
@@ -60,7 +72,8 @@ describe('readLink', () => {
     const text = 'https://youtu.be/dQw4w9WgXcQ\nhttps://youtube.com/shorts/aqz-KE-bpKQ, https://vimeo.com/76979871 https://youtu.be/dQw4w9WgXcQ https://example.com/film';
     expect(readLink(text, ORIGIN)).toEqual({ kind: 'many', videos: [{ id: 'dQw4w9WgXcQ', short: false }, { id: 'aqz-KE-bpKQ', short: true }], skipped: 2 });
     expect(readLink('https://youtu.be/dQw4w9WgXcQ https://vimeo.com/76979871', ORIGIN)).toEqual({ kind: 'video', id: 'dQw4w9WgXcQ', short: false });
-    expect(readLink('https://vimeo.com/76979871 https://vimeo.com/76979872', ORIGIN)).toEqual({ kind: 'other' });
+    // Several at once only YouTube's can be; of others the first, and the field shows which.
+    expect(readLink('https://vimeo.com/76979871 https://vimeo.com/76979872', ORIGIN)).toMatchObject({ kind: 'film', media: { id: '76979871' } });
     // An invitation with a video beside it is still the invitation.
     expect(readLink('https://rooms.example.com/r/abc123 https://youtu.be/dQw4w9WgXcQ', ORIGIN)).toEqual({ kind: 'room', id: 'abc123' });
   });

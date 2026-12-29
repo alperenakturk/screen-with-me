@@ -101,6 +101,48 @@ async function watching(extra?: Partial<RoomSessionOptions>, how?: Parameters<ty
 beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(1_800_000_000_000); });
 afterEach(() => { session.leave(); page?.close(); vi.useRealTimers(); });
 
+describe('a film that is not YouTube\'s', () => {
+  const vimeo: QueueItem = { id: 'v1', title: null, by: 'Sam', media: { kind: 'vimeo', id: '76979871' } };
+  const other: QueueItem = { id: 'v2', title: null, by: 'Sam', media: { kind: 'vimeo', id: '1084537' } };
+  const next = (it: QueueItem, position = 0) => line.says({ t: 'state', state: playing(it, position), action: 'load', by: sam });
+
+  it('is put up by its name and kept with the room like every other', async () => {
+    start();
+    line.says(welcome(playing(vimeo, 30)));
+    expect(session.first()).toEqual({ videoId: 'vimeo:76979871', start: 30, film: vimeo.media });
+    screen();
+    page.ready();
+    await later(10_000);
+    expect(Math.abs(page.time - roomTime())).toBeLessThan(0.6);
+  });
+
+  it('a page is told nothing of a film it cannot show: it waits for the page that can', async () => {
+    await watching();
+    const youtube = page;
+    const heard = youtube.asked.load;
+    next(vimeo);
+    await later(500);
+    expect(youtube.asked.load).toBe(heard);
+    session.view(null);
+    screen();
+    page.ready();
+    await later(8000);
+    expect(Math.abs(page.time - roomTime())).toBeLessThan(0.6);
+    // From one film to another it is the same.
+    const first = page;
+    const before = first.asked.load;
+    next(other);
+    await later(500);
+    expect(first.asked.load).toBe(before);
+  });
+
+  it('what the phone cannot show has no page', () => {
+    start();
+    line.says(welcome(playing({ ...vimeo, media: { kind: 'html5', url: 'http://films.example/a.mp4' } }, 30)));
+    expect(session.first()).toBeNull();
+  });
+});
+
 describe('coming in', () => {
   it('connects with who I am, brings its old seat, keeps the new one', () => {
     start({ prev: 'old' });
@@ -167,7 +209,7 @@ describe('coming in, slowly', () => {
   it('without the server\'s clock it begins where the room said, not hours later', () => {
     start({}, false);
     line.says(welcome({ ...playing(item('i1'), 30), updatedAt: Date.now() - 5 * 3600_000 }));
-    expect(session.first()).toEqual({ videoId: A, start: 30 });
+    expect(session.first()).toEqual({ videoId: A, start: 30, film: null });
   });
 });
 

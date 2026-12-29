@@ -345,6 +345,28 @@ The web view is treated as a stranger, because adverts and redirects run in it.
 
 Proof: the hostile page (`src/dev/hostile-page.ts`) in a development build, results in the pull request of card APP2.
 
+## Vimeo and video files (card APP44)
+`src/core/playable.ts` says what this phone plays (`playableOf`): YouTube, Vimeo, and a file over `https` (`.mp4`, `.webm`, `.m3u8` …).
+Each film that is not YouTube's gets a page of its own (`src/player/film-page.ts`) in the same locked web view, behind the same
+gate (`messages.ts`, `film`), and speaks YouTube's numbers (-1, 0, 1, 2, 3, 5), so `bridge.ts`, the room and the engine know no difference.
+- **Vimeo:** its own player with its own bar, title and maker's name, `dnt=1`, spoken to in the words of its own library. It loads
+  nothing before its first play, so the room's second is told together with that play. A mistake without a command gets 8 seconds
+  (Vimeo tries a protected copy first and then another one; DRM stays refused by our walls). A play that comes although we took it back is
+  paused again and is nobody's press. Sound that Vimeo took away to get started is given back once.
+- **A jump of ours that still loads:** the page says "loading" and the old time until it is there, as YouTube does. With the new time
+  at once, the engine took the wait for a delay and jumped again and again.
+- **No picture:** `src/room/still.tsx` shows a film icon and the short name of the place in the queue (Vimeo's picture only in the
+  "Add" page, where its maker's own answer names it).
+- **A file:** the phone's own `<video>` with its bar, no download, no referrer. A file somebody else put on waits for one yes for each
+  address (`films.waits`, in the parts `useAsks`): whoever owns the place sees the phone's internet address. Who adds one reads the
+  same first. While it asks, starting the room for everybody is the quieter button.
+- **A file that has never played** says "stands ready" (5) and the second it was put to, never "over". Its bar works already: a second
+  that is not the one it was put to is a person's, so from then on it says "paused" and its own time, and the room hears of it.
+- **"Add" over the keyboard:** while a chosen link is being changed under a video, "Play now" and "Add to queue" step aside; both
+  would lie over the field. They come back with the keyboard's "search".
+- **Not in the app, "Watch on the website" stays (28 Dec 2026):** Twitch (its player must be at least 400 × 300, an upright phone has
+  no such place), Kick (no official way to steer its player), SoundCloud and TikTok (their rules do not say clearly that an app may).
+
 ## Build and test
 ```bash
 cd apps/mobile && npm ci                      # its own packages and lock file, not part of the site's workspaces
@@ -357,6 +379,9 @@ node scripts/android.mjs dev --abi x86_64     # with the diagnostics page; check
 - Needs Java 17 and the Android SDK. `android/` is made new by every build and never edited; what must change goes into
   `app.config.ts` or `plugins/`. On Windows the build runs on a free drive letter and shortens C++ names (260 character limit).
 - `npm ci` before building after `plugins/safe-webview.js` was changed.
+- Trying a change with Metro: close the app and open it again after every edit. A reload of the code alone leaves the room's old session
+  alive; the two throw each other out of the room several times a second and the phone gets slow (28 Dec 2026). A finished app
+  never reloads its code.
 - Packages: exact versions, at least a week old, no install scripts (`.npmrc`).
 - Without a key the build is signed with the public test key: good for trying, **not for giving to anybody**. With `MOVIEMIGO_KEY_FILE`,
   `MOVIEMIGO_KEY_PASSWORD` (and `MOVIEMIGO_KEY_NAME`) in the environment it gets that key; a file inside the repository is refused, and so is a finished file that carries the test key all the same. The real key is not made yet.

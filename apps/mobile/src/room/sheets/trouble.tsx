@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, useReducedMotion, ZoomIn } from 'react-native-reanimated';
+import { films, playableOf, whereFrom } from '../../core/playable.ts';
 import type { RoomSession } from '../../core/room-session.ts';
 import type { RoomState } from '../../core/room-store.ts';
 import { t, type TextKey } from '../../texts/index.ts';
@@ -25,7 +26,7 @@ function look(session: RoomSession, { link, playback, player }: RoomState): Find
   return healthOf({
     link,
     rtt,
-    playable: item?.media.kind === 'youtube',
+    playable: playableOf(item?.media) !== null && films.waits(item?.media) === null,
     paused: playback?.paused !== false,
     video: player,
     room: session.position(),
@@ -36,7 +37,7 @@ function look(session: RoomSession, { link, playback, player }: RoomState): Find
   });
 }
 
-const wordsOf = ({ part, state, seconds = 0 }: Finding): string => t(`trouble.${part}.${state}` as TextKey, { n: seconds });
+const wordsOf = ({ part, state, seconds = 0 }: Finding, site: string): string => t(`trouble.${part}.${state}` as TextKey, { n: seconds, site });
 
 /** "Something is wrong": goes through line, video, togetherness and sound, says what it finds in plain words and offers the one thing that helps. */
 export function Trouble({ session, state, place, whole, floating, safe, onClose, onOpen }: SheetPart) {
@@ -49,6 +50,8 @@ export function Trouble({ session, state, place, whole, floating, safe, onClose,
     return () => clearInterval(timer);
   }, []);
   const all = look(session, state);
+  const on = state.playback?.item?.media;
+  const site = on ? whereFrom(on) : '';
   const seen = all.slice(0, upTo);
   const done = upTo >= all.length;
   const last = all.at(-1)!;
@@ -63,13 +66,13 @@ export function Trouble({ session, state, place, whole, floating, safe, onClose,
           // After something that is wrong nobody looks any further.
           if (done && !found) return null;
           return (
-            <View key={part} style={styles.row} accessible accessibilityLabel={`${t(TITLE[part])}. ${found ? wordsOf(found) : t('trouble.looking')}`}>
+            <View key={part} style={styles.row} accessible accessibilityLabel={`${t(TITLE[part])}. ${found ? wordsOf(found, site) : t('trouble.looking')}`}>
               <View style={[styles.lamp, found && (fine ? styles.on : styles.warn)]}>
                 {found && <Animated.View key={found.state} {...(calm ? {} : { entering: ZoomIn.duration(220) })}><Icon name={fine ? 'check' : 'flame'} size={20} tint={fine ? color.ink : color.gold} /></Animated.View>}
               </View>
               <View style={styles.words}>
                 <Words kind="strong">{t(TITLE[part])}</Words>
-                <Words kind="small" tone={found && !fine ? undefined : 'soft'}>{found ? wordsOf(found) : t('trouble.looking')}</Words>
+                <Words kind="small" tone={found && !fine ? undefined : 'soft'}>{found ? wordsOf(found, site) : t('trouble.looking')}</Words>
               </View>
             </View>
           );

@@ -1,8 +1,10 @@
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
+import type { Media } from '@swm/shared/protocol';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 import { chimeOf } from '../core/chimes.ts';
 import type { LiveState } from '../core/live.ts';
+import { films, playableOf } from '../core/playable.ts';
 import type { RoomSession } from '../core/room-session.ts';
 import type { RoomState } from '../core/room-store.ts';
 import type { VoiceState } from '../core/voice.ts';
@@ -29,6 +31,9 @@ const never = () => () => {};
 const nothing = () => null;
 
 export const useRoom = (session: RoomSession): RoomState => useSyncExternalStore(session.store.subscribe, session.store.get);
+
+/** The place a file comes from, while this phone waits for a yes to it. */
+export const useAsks = (media: Media | null | undefined): string | null => useSyncExternalStore(films.subscribe, () => films.waits(playableOf(media) && media));
 
 /** Tells the room when the phone is locked or shows another app. The iPhone's "inactive" (control centre, a call coming in) still counts as here. */
 export function useAway(session: RoomSession): boolean {

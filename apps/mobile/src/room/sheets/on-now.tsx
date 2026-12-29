@@ -1,6 +1,6 @@
 import { isShortMedia, MAX_PINS, PIN_NOTE_MAX, PRESET_RATES } from '@swm/shared/protocol';
 import { useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import type { RoomSession } from '../../core/room-session.ts';
 import { pinsNow, type RoomState } from '../../core/room-store.ts';
 import { t } from '../../texts/index.ts';
@@ -10,7 +10,7 @@ import { Face } from '../../ui/face.tsx';
 import { Field } from '../../ui/field.tsx';
 import { color } from '../../ui/theme.ts';
 import { Words } from '../../ui/words.tsx';
-import { pictureOf } from '../pictures.ts';
+import { Still } from '../still.tsx';
 import { mayOf, timeWords } from '../words.ts';
 
 const rateWords = (rate: number) => `${rate}×`;
@@ -24,7 +24,6 @@ export function OnNow({ session, state, onClose }: { session: RoomSession; state
   if (!item || isShortMedia(item.media)) return null;
   const may = mayOf(state);
   const pins = pinsNow(state);
-  const picture = pictureOf(item.media);
   const more = pins.length < MAX_PINS;
   const rate = state.playback!.rate;
   // A speed somebody set on the website may be one of its own.
@@ -34,7 +33,7 @@ export function OnNow({ session, state, onClose }: { session: RoomSession; state
   return (
     <View style={styles.part}>
       <View style={styles.video}>
-        <View style={styles.picture}>{picture && <Image source={{ uri: picture }} style={StyleSheet.absoluteFill} fadeDuration={0} />}</View>
+        <Still media={item.media} style={styles.picture} />
         <View style={styles.words}>
           <Words kind="smallStrong" tone="gold" max={1.4}>{t('queue.now')}</Words>
           <Words kind="smallStrong" lines={2} max={1.4}>{item.title ?? t('queue.untitled')}</Words>
@@ -49,7 +48,8 @@ export function OnNow({ session, state, onClose }: { session: RoomSession; state
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.pull} contentContainerStyle={styles.row}>
         {more && note === null && <Button small icon="pin" look="outline" label={t('queue.pin')} onPress={pin} />}
         {more && note === null && <Round icon="chat" look="night" size={48} label={t('queue.pin.words')} onPress={() => setNote('')} />}
-        {may.steer && <Button small look={rate === 1 ? 'night' : 'cream'} label={rateWords(rate)} say={t('queue.speed.now', { rate: rateWords(rate) })} selected={faster} onPress={() => setFaster(!faster)} />}
+        {/* Vimeo has one speed; only somebody's older choice can be taken back. */}
+        {may.steer && (item.media.kind !== 'vimeo' || rate !== 1) && <Button small look={rate === 1 ? 'night' : 'cream'} label={rateWords(rate)} say={t('queue.speed.now', { rate: rateWords(rate) })} selected={faster} onPress={() => setFaster(!faster)} />}
         {!may.steer && rate !== 1 && <Words kind="smallStrong" tone="soft" max={1.4} style={styles.rate}>{t('queue.speed.is', { rate: rateWords(rate) })}</Words>}
         {pins.map((pin) => {
           const time = timeWords(pin.at);

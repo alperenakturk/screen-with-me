@@ -301,7 +301,8 @@ export function createBridge({ now, onOpened, onLost, onShows, onRefused }: Brid
     isPaused,
     isEnded: () => state() === 0,
     // What is loaded is still from the old place while a jump is on its way.
-    canPlayThrough: () => !aim && (state() === 1 || (report !== null && report.loaded * report.duration - report.time > 2)),
+    // All of it counts too: nobody knows how long a live file is, and Vimeo loads nothing before it plays.
+    canPlayThrough: () => !aim && (state() === 1 || (report !== null && (report.loaded === 1 || report.loaded * report.duration - report.time > 2))),
     prime: () => new Promise((done) => {
       // One that has played, or was asked to, is loaded or on its way.
       if (!page || warm || !standing() || state() === 0) return done();

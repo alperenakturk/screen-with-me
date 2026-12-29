@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { checkVideo } from './link-check.ts';
+import { checkFilm, checkVideo } from './link-check.ts';
 
 const answers = (status: number, body: unknown = '') => vi.fn(async (_address: string) => ({ status, text: async () => (typeof body === 'string' ? body : JSON.stringify(body)) }));
 
@@ -23,6 +23,22 @@ describe('is there such a video', () => {
     await vi.advanceTimersByTimeAsync(5000);
     expect(await slow).toEqual({ kind: 'unknown' });
     vi.useRealTimers();
+  });
+
+  it('asks Vimeo about Vimeo\'s, and takes a picture only from Vimeo', async () => {
+    const vimeo = { kind: 'vimeo', id: '76979871', hash: 'abcdef12' } as const;
+    const ask = answers(200, { title: 'The New Vimeo Player', thumbnail_url: 'https://i.vimeocdn.com/video/452001751_295x166' });
+    expect(await checkFilm(vimeo, ask)).toEqual({ kind: 'there', title: 'The New Vimeo Player', picture: 'https://i.vimeocdn.com/video/452001751_295x166' });
+    expect(ask).toHaveBeenCalledWith('https://vimeo.com/api/oembed.json?url=https%3A%2F%2Fvimeo.com%2F76979871%2Fabcdef12');
+    for (const picture of ['http://i.vimeocdn.com/x', 'https://i.vimeocdn.com.evil.example/x', 5, undefined]) expect(await checkFilm(vimeo, answers(200, { title: 'A', thumbnail_url: picture }))).toEqual({ kind: 'there', title: 'A' });
+    expect(await checkFilm(vimeo, answers(404))).toEqual({ kind: 'gone' });
+    expect(await checkFilm(vimeo, answers(403))).toEqual({ kind: 'locked' });
+  });
+
+  it('asks nobody about a file: that would already tell its owner who is here', async () => {
+    const ask = answers(200, { title: 'x' });
+    expect(await checkFilm({ kind: 'html5', url: 'https://films.example/a.mp4' }, ask)).toEqual({ kind: 'unknown' });
+    expect(ask).not.toHaveBeenCalled();
   });
 
   it('a title is only words, and not too long', async () => {

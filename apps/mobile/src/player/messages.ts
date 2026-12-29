@@ -33,7 +33,8 @@ const MAX_DONE = 1e9;
 const inside = (value: unknown, low: number, high: number): value is number => typeof value === 'number' && value >= low && value <= high;
 const whole = (value: unknown, high: number): value is number => inside(value, 0, high) && Number.isInteger(value);
 
-export function createMessageGate({ key, origin, now }: { key: string; origin: string; now: () => number }): MessageGate {
+/** `film`: the page shows this one film and no other (film-page.ts), so what it says of a video's name does not count. */
+export function createMessageGate({ key, origin, now, film }: { key: string; origin: string; now: () => number; film?: string }): MessageGate {
   let refused = 0;
   let recent: number[] = [];
 
@@ -51,10 +52,11 @@ export function createMessageGate({ key, origin, now }: { key: string; origin: s
       case 'error':
         return whole(m.code, 999) && whole(m.done, MAX_DONE) ? { t: 'error', code: m.code, done: m.done } : null;
       case 'opens':
-        return typeof m.video === 'string' && VIDEO_ID.test(m.video) ? { t: 'opens', video: m.video } : null;
+        return film === undefined && typeof m.video === 'string' && VIDEO_ID.test(m.video) ? { t: 'opens', video: m.video } : null;
       case 'state': {
-        const { video, state, time, duration, rate, loaded, at, done } = m;
-        if (typeof video !== 'string' || !VIDEO_ID.test(video)) return null;
+        const { state, time, duration, rate, loaded, at, done } = m;
+        const video = film ?? m.video;
+        if (typeof video !== 'string' || (film === undefined && !VIDEO_ID.test(video))) return null;
         if (!STATES.includes(state) || !inside(time, 0, MAX_SECONDS) || !inside(duration, 0, MAX_SECONDS) || !inside(rate, 0.05, 16) || !inside(loaded, 0, 1) || !whole(done, MAX_DONE)) return null;
         if (!inside(at, now() - MAX_CLOCK_GAP_MS, now() + MAX_CLOCK_GAP_MS)) return null;
         return { t: 'state', video, state: state as 1, time, duration, rate, loaded, at, done, quiet: m.quiet === true };

@@ -44,6 +44,9 @@ describe('what can be done about a notice', () => {
     press({ kind: 'held', mine: true, why: 'tea', by: { id: 'me' }, name: 'Kim' });
     expect(session.send).toHaveBeenLastCalledWith({ t: 'go' });
     press({ kind: 'paused', mine: true, own: false, by: null });
+    // My phone still asks whether I want this file: that button comes first.
+    const paused = { kind: 'paused', mine: true, own: false, by: null } as const;
+    expect([actsOf(paused, about)[0]!.quiet === true, actsOf(paused, { ...about, asks: true })[0]!.quiet === true]).toEqual([false, true]);
     expect(session.play).toHaveBeenCalledTimes(1);
   });
 
