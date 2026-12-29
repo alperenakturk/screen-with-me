@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
   <!-- For a reminder before a film. Asked for when somebody wants one, never before. -->
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
   <!-- Voice in the room (Talk.kt). The microphone is asked for by the tap that needs it, never before; the rest asks nobody anything:
@@ -13,6 +13,8 @@
   <uses-permission android:name="android.permission.WAKE_LOCK" />
   <!-- Cameras in voice (src/voice/rtc.ts): asked for by the tap that needs it. Only while the app is seen, so the service above has nothing to do with it. -->
   <uses-permission android:name="android.permission.CAMERA" />
+  <!-- My screen, shown to the room (Show.kt). Android asks for it anew each time and shows that it is on. -->
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
   <!-- A tablet without a microphone or a camera can still watch, and listen. -->
   <uses-feature android:name="android.hardware.microphone" android:required="false" />
   <uses-feature android:name="android.hardware.camera" android:required="false" />
@@ -57,6 +59,9 @@
       android:theme="@android:style/Theme.NoDisplay" />
     <!-- Runs only while I am in voice, and goes with the app. -->
     <service android:name=".TalkService" android:exported="false" android:foregroundServiceType="microphone|mediaPlayback" android:stopWithTask="true" />
+    <!-- The voice library's own, for a shown screen. Whoever closes the app shows nothing any more. -->
+    <service android:name="com.oney.WebRTCModule.MediaProjectionService" android:exported="false" android:foregroundServiceType="mediaProjection" android:stopWithTask="true" tools:node="merge" />
+    <receiver android:name=".ShowReceiver" android:exported="false" />
     <receiver android:name=".ReminderReceiver" android:exported="false" />
     <receiver android:name=".FilmWidget" android:exported="false" android:label="@string/phone_film">
       <intent-filter>

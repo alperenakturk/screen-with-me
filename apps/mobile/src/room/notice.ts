@@ -1,4 +1,4 @@
-import type { HoldWhy, Member } from '@swm/shared/protocol';
+import type { HoldWhy, LiveKind, Member } from '@swm/shared/protocol';
 import type { RoomState } from '../core/room-store.ts';
 import { bothView } from '@swm/shared/both-view';
 import type { Count } from './count.ts';
@@ -27,26 +27,37 @@ export type Notice =
   | { kind: 'paused'; by: { id: string; name: string } | null; mine: boolean; own: boolean }
   /** The room starts by itself at this moment (the room's clock). `mine`: I may start it now. */
   | { kind: 'film'; at: number; mine: boolean }
+  /** Somebody shows their screen (or, from the website, a camera) to the room, and I have not answered yet. */
+  | { kind: 'shown'; by: { id: string; name: string }; what: LiveKind }
+  /** My own screen is seen, by so many. */
+  | { kind: 'showing'; viewers: number }
   /** The video ended and the room does not go on by itself. */
   | { kind: 'over'; next: boolean; mine: boolean };
+
+/** Shown screens as the room's page knows them. `offer`: one I could watch and have not said "not now" to. `mine`: how many watch mine. */
+export interface Show { watching: boolean; offer: { by: { id: string; name: string }; what: LiveKind } | null; mine: number | null }
 
 /** Comes before the row with the open table where only one of them has a place: without me it does not go on. */
 export const waits = (notice: Notice | null): boolean => notice?.kind === 'lost' || notice?.kind === 'door' || notice?.kind === 'both';
 
 /** `lost`: the line has been gone for longer than a moment. `later`: the round I do not want to choose in. `jump`: the way back is still offered. */
-export function noticeOf(state: RoomState, lost: boolean, count: Count | null = null, later: string | null = null, jump: Jump | null = null): Notice | null {
+export function noticeOf(state: RoomState, lost: boolean, count: Count | null = null, later: string | null = null, jump: Jump | null = null, show: Show | null = null): Notice | null {
   const { playback, player, last, hostId, me, settings, members } = state;
   if (lost) return { kind: 'lost' };
   const knock = state.knocks[0];
   if (knock) return { kind: 'door', id: knock.id, name: knock.name, more: state.knocks.length - 1, first: knock.first === true };
-  if (count !== null) return { kind: 'count', left: count };
   const film = settings.startsAt;
   const silent = player.blocked && playback?.item != null && !playback.paused;
-  if (state.both && state.both.round.id !== later && !silent) {
+  if (state.both && state.both.round.id !== later && (show?.watching || (count === null && !silent))) {
     const view = bothView(state);
     if (view.kind === 'join') return { kind: 'both', id: state.both.round.id, by: view.who[0]!, more: view.who.length - 1 };
     if (view.kind === 'cards') return { kind: 'both', id: state.both.round.id, by: null, more: 0 };
   }
+  // The video is not on my screen now, so nothing about it is said either.
+  if (show?.watching) return null;
+  if (count !== null) return { kind: 'count', left: count };
+  if (show?.offer && !silent) return { kind: 'shown', ...show.offer };
+  if (show != null && show.mine !== null && !silent) return { kind: 'showing', viewers: show.mine };
   if (!playback?.item) return film === undefined ? null : { kind: 'film', at: film, mine: false };
   const mine = settings.hostOnly !== true || hostId === me;
   if (player.over || state.finished) return { kind: 'over', next: state.queue.length > 0, mine };

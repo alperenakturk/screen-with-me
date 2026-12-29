@@ -130,4 +130,31 @@ describe('a low screen has no place for both the notice and the open table', () 
     expect(waits({ kind: 'paused', by: null, mine: true, own: false })).toBe(false);
     expect(waits(null)).toBe(false);
   });
+
+  it('a friend shows their screen: said until I answer, after what is more urgent and before the film', () => {
+    const show = { watching: false, offer: { by: sam, what: 'screen' as const }, mine: null };
+    const shown = { kind: 'shown', by: sam, what: 'screen' };
+    const say = (over: Partial<RoomState> = {}, count: 2 | null = null, lost = false) => noticeOf(room(over), lost, count, null, null, show);
+    expect(say()).toEqual(shown);
+    expect(say({ playback: null })).toEqual(shown);
+    expect(say({}, null, true)).toEqual({ kind: 'lost' });
+    expect(say({ knocks: [{ id: 'k', name: 'Kim' }] as RoomState['knocks'] })).toMatchObject({ kind: 'door' });
+    expect(say({}, 2)).toMatchObject({ kind: 'count' });
+    expect(say({ playback: playback({ paused: false }), player: { ...room().player, blocked: true } })).toEqual({ kind: 'sound' });
+  });
+
+  it('while I watch a screen the film says nothing; the door and a round of cards still do', () => {
+    const show = { watching: true, offer: null, mine: null };
+    expect(noticeOf(room(), false, 2, null, null, show)).toBeNull();
+    expect(noticeOf(room({ playback: null, settings: { waitForAll: true, startsAt: 5 } }), false, null, null, null, show)).toBeNull();
+    expect(noticeOf(room(), true, null, null, null, show)).toEqual({ kind: 'lost' });
+    const both = { round: { id: 'r1', by: 'Sam', cards: [{ id: 'aaaaaaaaaaa', title: 'One' }], in: ['s'] }, mine: null };
+    expect(noticeOf(room({ both }), false, null, null, null, show)).toMatchObject({ kind: 'both' });
+  });
+
+  it('my own screen is shown: that stays said, with how many watch', () => {
+    const show = { watching: false, offer: null, mine: 2 };
+    expect(noticeOf(room(), false, null, null, null, show)).toEqual({ kind: 'showing', viewers: 2 });
+    expect(noticeOf(room(), false, 3, null, null, show)).toMatchObject({ kind: 'count' });
+  });
 });

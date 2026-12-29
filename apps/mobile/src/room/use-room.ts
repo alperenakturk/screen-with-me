@@ -2,6 +2,7 @@ import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 import { chimeOf } from '../core/chimes.ts';
+import type { LiveState } from '../core/live.ts';
 import type { RoomSession } from '../core/room-session.ts';
 import type { RoomState } from '../core/room-store.ts';
 import type { VoiceState } from '../core/voice.ts';
@@ -22,6 +23,8 @@ export type Reaction = RoomState['reactions'][number];
 
 /** Voice of this room; `null` where this phone has none. */
 export const useVoice = ({ voice }: RoomSession): VoiceState | null => useSyncExternalStore(voice?.subscribe ?? never, voice?.get ?? nothing);
+/** The same for shared screens. */
+export const useLive = ({ live }: RoomSession): LiveState | null => useSyncExternalStore(live?.subscribe ?? never, live?.get ?? nothing);
 const never = () => () => {};
 const nothing = () => null;
 

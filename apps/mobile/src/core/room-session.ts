@@ -11,6 +11,7 @@ import type { RoomBlocks } from './blocks.ts';
 import { pour, type Pourable } from './pour.ts';
 import { createRoomStore, type RoomStore, type Way } from './room-store.ts';
 import { createFeedRunner, type Feed, type FeedOptions } from './shorts-feed.ts';
+import type { RoomLive } from './live.ts';
 import type { RoomVoice } from './voice.ts';
 
 /** The part of `RoomConnection` the session uses, so a test can play the server. */
@@ -39,6 +40,8 @@ export interface RoomSessionOptions {
   feed?: FeedOptions['ask'];
   /** Talking in the room, where this phone can. While somebody does, the line stays open although the phone is locked. */
   voice?(room: { store: RoomStore; send(message: ClientMessage): boolean }): RoomVoice;
+  /** Shared screens, where this phone can. While others see mine, the line stays open as well. */
+  live?(room: { store: RoomStore; send(message: ClientMessage): boolean }): RoomLive;
   connect?(options: RoomConnectionOptions): Line;
 }
 
@@ -48,6 +51,8 @@ export interface RoomSession {
   engine: SyncEngine;
   /** `null`: this phone, or this version, has no voice. */
   voice: RoomVoice | null;
+  /** The same for a shared screen. */
+  live: RoomLive | null;
   send(message: ClientMessage): boolean;
   /** The video to put up first and its second; later ones the session asks for itself. `null`: nothing YouTube can play. */
   first(): { videoId: string; start: number } | null;
@@ -117,7 +122,9 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
   const clock = new ServerClock();
   const store = createRoomStore(() => clock.now(), options.blocks, options.flying);
   const voice = options.voice?.({ store, send: (message) => line.send(message) }) ?? null;
-  const inVoice = () => voice !== null && voice.get().on !== 'no';
+  const live = options.live?.({ store, send: (message) => line.send(message) }) ?? null;
+  /** Something of mine goes on while nobody looks at the app. */
+  const busyHere = () => (voice !== null && voice.get().on !== 'no') || live?.holds() === true;
   let { create } = options;
   let page = false;
   let voted: ReadonlySet<string> = new Set();
@@ -307,6 +314,7 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
     const seat = store.get().me;
     store.receive(message, message.t === 'state' && message.action === 'next' && !store.get().player.moving && atEnd());
     voice?.message(message);
+    live?.message(message);
     switch (message.t) {
       case 'welcome':
         busy = 0;
@@ -361,13 +369,14 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
     onStatus: (status) => { if (status === 'open') lines++; store.link(status); }, handover: false, ...(options.prev ? { prev: options.prev } : {}),
   });
   line.connect();
-  // "Leave voice" on the locked phone: from then on I am away like everybody else.
-  voice?.subscribe(() => { if (hidden && !gone && !inVoice()) line.close(AWAY_CLOSE_CODE); });
+  // "Leave voice" on the locked phone, or my screen no longer shown: from then on I am away like everybody else.
+  for (const part of [voice, live]) part?.subscribe(() => { if (hidden && !gone && !busyHere()) line.close(AWAY_CLOSE_CODE); });
 
   return {
     store,
     engine,
     voice,
+    live,
     send(message) {
       if (gone || !line.send(message)) return false;
       if (message.t === 'chat') pending.push({ text: message.text, to: message.to ?? null, on: lines });
@@ -474,14 +483,16 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
         // The engine lets go first: our own pause must never reach the room.
         stop();
         voice?.away(true);
+        live?.away(true);
         line.setAway(true);
-        if (!inVoice()) line.close(AWAY_CLOSE_CODE);
+        if (!busyHere()) line.close(AWAY_CLOSE_CODE);
         return;
       }
       voice?.away(false);
       line.setAway(false);
       backAt = Date.now();
       if (broken) newPage();
+      live?.away(false);
       if (store.get().link === 'closed') line.connect();
       else settle();
     },
@@ -495,6 +506,7 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
       gone = true;
       stop();
       for (const end of pouring) end();
+      live?.close();
       voice?.close();
       store.close();
       engine.destroy();

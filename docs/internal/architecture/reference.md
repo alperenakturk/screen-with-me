@@ -4388,7 +4388,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `docs/internal/yayin.md`):** bottom part of the "Birlikte" card (`#live-card`): "🖥️ Ekranını paylaş"
   (`getDisplayMedia`, 720p/30, tab audio) / "📹 Kamerayla yayın" (720p); one stream per room (`live_busy`), at most
   `LIVE_MAX_VIEWERS` (4, `live_full`) with "▶ Yayını izle". Member `live: kind`, `watching`; `{t:'live'}`,
-  `{t:'live-watch'}`, `{t:'live-signal'}` (the server relays only between the streamer and their viewers;
+  `{t:'live-watch'}`, `{t:'live-signal'}` (the server relays only between the streamer and their viewers, under `signalLimit` and not
+  the person's command limit: four who begin at once are about 40 messages, and lost ones meant "too fast" and no picture;
   `RTC_MESSAGE_MAX` for large offers). One-way: the streamer offers to each viewer (sendonly, ≤2.5 Mbit/s screen,
   `contentHint`), viewers only receive (no permission prompt). When the streamer leaves/stops, viewers are released.
   The picture is in a video corner `#live-window` (⤢ enlarge = covers the video; an island in the shell). Its

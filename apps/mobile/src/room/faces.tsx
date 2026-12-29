@@ -45,7 +45,8 @@ const BACK = { scale: 0.84, light: 0.72 };
 function Person({ member, me, size, seated, lit, ring, dim, edge, covered, waiting, reaction }: PersonProps) {
   // My own video shows me that it loads.
   const slow = member.slow === true && member.id !== me;
-  const badge = member.away ? 'moon' : waiting || member.ad || slow ? 'hourglass' : null;
+  // Whoever shows something is often somewhere else on their phone; that they show it matters more.
+  const badge = member.live ? 'screen' : member.away ? 'moon' : waiting || member.ad || slow ? 'hourglass' : null;
   const apart = member.away === true || member.ad === true || slow;
   const calm = useReducedMotion();
   const away = useSharedValue(apart ? 1 : 0);

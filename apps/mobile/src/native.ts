@@ -1,5 +1,5 @@
 import { requireOptionalNativeModule, type EventSubscription } from 'expo';
-import { PermissionsAndroid, Platform } from 'react-native';
+import { PermissionsAndroid, Platform, ToastAndroid } from 'react-native';
 import type { Door, Outside } from './core/outside.ts';
 
 /** Our own small part inside the phone (modules/phone). Each system has only what it needs. */
@@ -13,7 +13,12 @@ interface PhonePart {
   sharePicture?(view: number, words: string): Promise<void>;
   talk?(mic: boolean, words: TalkWords): Promise<void>;
   hush?(): Promise<void>;
-  addListener?(what: 'talkEnd', heard: () => void): EventSubscription;
+  hear?(on: boolean): Promise<void>;
+  show?(channel: string): Promise<void>;
+  showOpen?(scale: number): Promise<string>;
+  showNote?(words: ShowWords): Promise<void>;
+  showOver?(): Promise<void>;
+  addListener?(what: 'talkEnd' | 'showEnd', heard: () => void): EventSubscription;
   hold?(what: string): void;
   chime?(name: string, loud: number): void;
   keepOutOfBackups?(): boolean;
@@ -39,9 +44,13 @@ export interface OutsideWords { fresh: string; gone: string; channel: string; so
 /** Android draws it (modules/phone); on an iPhone nothing of it exists yet. `here`: the room I am in needs no reminder. */
 export const showOutside = (what: Outside & { language: string; here: string | null; words: OutsideWords }): void => { part?.showOutside?.(JSON.stringify(what)); };
 export const canRemind = part?.showOutside !== undefined;
+/** The phone asks once whether we may write notes; after that it knows. */
+async function askNotes(): Promise<void> {
+  if (Platform.OS === 'android' && Platform.Version >= 33) await PermissionsAndroid.request('android.permission.POST_NOTIFICATIONS').catch(() => {});
+}
 /** Asks for the phone's permission the first time. `false`: not allowed, now or before. */
 export async function mayRemind(): Promise<boolean> {
-  if (Platform.OS === 'android' && Platform.Version >= 33) await PermissionsAndroid.request('android.permission.POST_NOTIFICATIONS').catch(() => {});
+  await askNotes();
   return part?.mayNotify?.() ?? false;
 }
 
@@ -62,6 +71,23 @@ export const beginTalk = (mic: boolean, words: TalkWords): void => { part?.talk?
 export const endTalk = (): void => { part?.hush?.().catch(() => {}); };
 /** The phone ended voice, or somebody did from its list of notes. */
 export const onTalkEnd = (heard: () => void): void => { part?.addListener?.('talkEnd', heard); };
+
+/** The sound of a friend's screen comes out of the loudspeaker. */
+export const hearLoud = (on: boolean): void => { part?.hear?.(on).catch(() => {}); };
+/** What the phone writes while my screen is shown, with a way to end it. */
+export interface ShowWords { title: string; text: string; end: string }
+/** Can this phone show its screen to a room? (Android.) */
+export const canShow = part?.show !== undefined;
+/** Before Android asks: our clocks go on while something else is on the screen. The note with the way out needs its own yes; a no only hides the note. */
+export const beginShow = async (channel: string): Promise<void> => { await part?.show?.(channel); await askNotes(); };
+/** Android's own question, then the picture: its name in the voice library. Throws after a no. */
+export const openShow = async (scale: number): Promise<string> => { if (!part?.showOpen) throw new Error('no screen'); return await part.showOpen(scale); };
+/** A line of words over whatever is on the screen, for some seconds. */
+export const sayAnywhere = (words: string): void => { if (Platform.OS === 'android') ToastAndroid.show(words, ToastAndroid.LONG); };
+export const noteShow = (words: ShowWords): void => { part?.showNote?.({ ...words }).catch(() => {}); };
+export const endShow = (): void => { part?.showOver?.().catch(() => {}); };
+/** Somebody ended it from the phone's list of notes. */
+export const onShowEnd = (heard: () => void): void => { part?.addListener?.('showEnd', heard); };
 
 /** "Hold a hand" in this hand (Android): a hum of about a second, one heartbeat, or stillness. */
 export const holdMotor = (what: 'hum' | 'beat' | 'still'): void => { try { part?.hold?.(what); } catch { /* A phone without a motor. */ } };

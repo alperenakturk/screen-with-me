@@ -24,10 +24,12 @@ export interface ActsAbout {
   onBoth(): void;
   /** Not in this round. */
   onLater(round: string): void;
+  /** Watch the shown screen, or not now, or end my own. */
+  onShow(what: 'watch' | 'later' | 'end'): void;
 }
 
 /** What can be done about a notice: the same buttons under the video and beside it. */
-export function actsOf(notice: Notice, { session, me, onAdd, onSay, onBoth, onLater }: ActsAbout): Act[] {
+export function actsOf(notice: Notice, { session, me, onAdd, onSay, onBoth, onLater, onShow }: ActsAbout): Act[] {
   const go = () => { session.send({ t: 'go' }); };
   switch (notice.kind) {
     case 'lost': return [{ icon: 'again', label: t('say.lost.now'), onPress: session.retry }];
@@ -48,6 +50,11 @@ export function actsOf(notice: Notice, { session, me, onAdd, onSay, onBoth, onLa
         { icon: 'check', label: t(by === null ? 'say.go' : 'both.join'), onPress: join },
       ];
     }
+    case 'shown': return [
+      { icon: 'x', label: t('both.later'), quiet: true, onPress: () => onShow('later') },
+      { icon: 'screen', label: t('live.watch'), onPress: () => onShow('watch') },
+    ];
+    case 'showing': return [{ icon: 'x', label: t('live.end'), say: t('live.end.say'), quiet: true, onPress: () => onShow('end') }];
     case 'friend': return notice.mine ? [{ icon: 'play', label: t('say.friend.now'), quiet: true, onPress: go }] : [];
     case 'held': return notice.mine ? [{ icon: 'play', label: t(notice.by !== null && notice.by.id === me ? 'say.back' : 'say.go'), onPress: go }] : [];
     case 'jumped': return notice.mine ? [{ icon: 'undo', label: t('say.undo'), say: t('say.undo.say', { time: timeWords(notice.from) }), onPress: () => session.jump(notice.from) }] : [];

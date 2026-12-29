@@ -1,11 +1,16 @@
+import { LiveP2p } from '@swm/shared/live-p2p';
 import { P2pVoice, type P2pVoiceOptions } from '@swm/shared/voice-p2p';
-import { MediaStream, mediaDevices, RTCPeerConnection, RTCRtpReceiver, type MediaStreamTrack } from 'react-native-webrtc';
+import { Dimensions } from 'react-native';
+import { MediaStream, mediaDevices, MediaStreamTrack, RTCPeerConnection, RTCRtpReceiver } from 'react-native-webrtc';
 import Logger from 'react-native-webrtc/src/Logger';
+import type { LiveEngine, LiveWires } from '../core/live.ts';
 import type { VoiceEngine, Wires } from '../core/voice.ts';
+import { openShow } from '../native.ts';
 
 /**
- * The site's own voice engine (`shared/voice-p2p.ts`) on a phone. It was written for a browser, so here stands what a browser
- * would have. The only file that knows the library; it is loaded when somebody goes into voice, never before.
+ * The site's own engines for voice (`shared/voice-p2p.ts`) and for a shown screen (`shared/live-p2p.ts`) on a phone. They were
+ * written for a browser, so here stands what a browser would have. The only file that knows the library; it is loaded when
+ * somebody goes into voice, watches a screen or shows theirs, never before.
  */
 
 // The library writes every address it finds into the phone's log.
@@ -89,6 +94,26 @@ export function createEngine({ signal, announce, onRemote, onRemoteVideo, onFail
   facing = 'user';
   return new PhoneVoice({ signal, announce, onRemote, onRemoteVideo, onFailed });
 }
+
+/** The longer side of a shown screen, as the website shows its own. A phone's full one would only make it warm. */
+const SHOWN = 1280;
+async function openScreen(): Promise<globalThis.MediaStream> {
+  const { width, height, scale } = Dimensions.get('screen');
+  const id = await openShow(Math.min(1, SHOWN / (Math.max(width, height) * scale)));
+  return new MediaStream([new MediaStreamTrack({ id, kind: 'video', remote: false, enabled: true, readyState: 'live', constraints: {}, settings: {}, peerConnectionId: -1 })]) as unknown as globalThis.MediaStream;
+}
+class PhoneLive extends LiveP2p {
+  override stop(): void {
+    const mine = this.preview;
+    super.stop();
+    if (!this.preview) letGo(mine);
+  }
+}
+/** `before` and `after` the phone asks whether my screen may be seen. */
+export const createLive = (wires: LiveWires, before: () => Promise<void>, after: () => void): LiveEngine => new PhoneLive({
+  ...wires,
+  async capture() { await before(); const screen = await openScreen(); after(); return screen; },
+});
 
 export const address = (stream: globalThis.MediaStream): string => (stream as unknown as MediaStream).toURL();
 

@@ -42,6 +42,8 @@ export interface LiveOptions {
   onStream: (stream: MediaStream | null) => void;
   /** Yayın kendiliğinden bitti (kişi tarayıcının "Paylaşımı durdur"una bastı). */
   onEnded?: () => void;
+  /** My picture's line to this viewer stands (once for each line). */
+  onSeen?: (memberId: string) => void;
   /** Biriyle bağlantı kurulamadı. */
   onFailed?: (memberId: string) => void;
   /** The browser gathered no network address at all (it forbids direct connections, see `ice-watch.ts`). */
@@ -54,6 +56,7 @@ interface Peer {
   pc: RTCPeerConnection;
   pending: RTCIceCandidateInit[];
   failed: boolean;
+  seen: boolean;
   /** When it was made (a viewer's `ask` right after its first offer is not a stale connection). */
   at: number;
 }
@@ -303,7 +306,7 @@ export class LiveP2p {
 
   private peer(memberId: string): Peer {
     const pc = new RTCPeerConnection({ iceServers: ICE });
-    const peer: Peer = { pc, pending: [], failed: false, at: Date.now() };
+    const peer: Peer = { pc, pending: [], failed: false, seen: false, at: Date.now() };
     this.peers.set(memberId, peer);
     watchIceBlocked(pc, () => this.options.onBlocked?.());
     pc.onicecandidate = (event) => {
@@ -316,7 +319,12 @@ export class LiveP2p {
       this.options.onStream(event.streams[0] ?? new MediaStream([event.track]));
     };
     pc.onconnectionstatechange = () => {
-      if (pc.connectionState !== 'failed' || peer.failed || this.peers.get(memberId) !== peer) return;
+      if (this.peers.get(memberId) !== peer) return;
+      if (pc.connectionState === 'connected' && this.stream && !peer.seen) {
+        peer.seen = true;
+        this.options.onSeen?.(memberId);
+      }
+      if (pc.connectionState !== 'failed' || peer.failed) return;
       peer.failed = true;
       this.options.onFailed?.(memberId);
     };

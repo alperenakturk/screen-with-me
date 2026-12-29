@@ -28,18 +28,15 @@ import com.facebook.react.jstasks.HeadlessJsTaskContext
  * themselves are the WebRTC library's. Everything here runs on the main thread.
  */
 internal object Talk {
-  /** The task of that name in src/voice/phone-voice.ts: as long as one runs, our own code keeps its clocks while nobody sees the app. */
-  private const val TASK = "MoviemigoTalk"
-
   /** Voice was ended from outside our own pages: by the button of the note, or by the phone. */
   var onEnd: (() -> Unit)? = null
-  private var way: Way? = null
-  private var task: Pair<ReactContext, Int>? = null
+  private var on = false
 
   /** `mic`: my microphone is part of it. Only while the app is seen: Android gives nobody a microphone behind the user's back. */
   fun begin(context: Context, react: ReactContext?, mic: Boolean, words: Map<String, String>) {
-    if (way == null) way = Way(context.applicationContext).also { it.open() }
-    if (task == null && react != null) task = react to HeadlessJsTaskContext.getInstance(react).startTask(HeadlessJsTaskConfig(TASK, Arguments.createMap(), 0, true))
+    on = true
+    Loud.begin(context, VOICE)
+    Awake.begin(react, VOICE)
     val service = Intent(context, TalkService::class.java).putExtra(TalkService.MIC, mic)
     for ((key, word) in words) service.putExtra(key, word)
     // Refused where the app has just gone out of sight.
@@ -47,15 +44,54 @@ internal object Talk {
   }
 
   fun end(context: Context) {
-    way?.close()
-    way = null
-    task?.let { (react, id) -> HeadlessJsTaskContext.getInstance(react).finishTask(id) }
-    task = null
+    on = false
+    Loud.end(VOICE)
+    Awake.end(VOICE)
     context.stopService(Intent(context, TalkService::class.java))
   }
 
   /** The service is gone although nobody here ended it. Without it the phone would silence us behind a locked screen, so voice ends too and everybody sees it. */
-  fun gone() { if (way != null) onEnd?.invoke() }
+  fun gone() { if (on) onEnd?.invoke() }
+
+  private const val VOICE = "voice"
+}
+
+/** Keeps our own code's clocks going while nobody sees the app: in voice, and while my screen is shown. Without a reason left it ends. */
+internal object Awake {
+  /** The task of that name in src/voice/phone-voice.ts. */
+  private const val TASK = "MoviemigoTalk"
+  private val why = mutableSetOf<String>()
+  private var task: Pair<ReactContext, Int>? = null
+
+  fun begin(react: ReactContext?, reason: String) {
+    why += reason
+    if (task == null && react != null) task = react to HeadlessJsTaskContext.getInstance(react).startTask(HeadlessJsTaskConfig(TASK, Arguments.createMap(), 0, true))
+  }
+
+  fun end(reason: String) {
+    why -= reason
+    if (why.isNotEmpty()) return
+    task?.let { (react, id) -> HeadlessJsTaskContext.getInstance(react).finishTask(id) }
+    task = null
+  }
+}
+
+/** The loudspeaker for what comes from friends: their voices, and the sound of a screen they show. */
+internal object Loud {
+  private val why = mutableSetOf<String>()
+  private var way: Way? = null
+
+  fun begin(context: Context, reason: String) {
+    why += reason
+    if (way == null) way = Way(context.applicationContext).also { it.open() }
+  }
+
+  fun end(reason: String) {
+    why -= reason
+    if (why.isNotEmpty()) return
+    way?.close()
+    way = null
+  }
 }
 
 /**
