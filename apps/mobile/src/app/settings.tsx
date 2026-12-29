@@ -2,8 +2,8 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState, useSyncExternalStore } from 'react';
 import { Linking } from 'react-native';
 import { goHome, toAbout, toMe } from '../go.ts';
-import { canChime } from '../native.ts';
-import { blocks, chooseLanguage, deletion, flying, glow, hands, mine, ORIGIN, rooms, sounds, unfelt, useFlying, useGlow, useHandsOn, useLanguage, useSounds, visits } from '../phone.ts';
+import { canChime, canSoften, canTalk } from '../native.ts';
+import { blocks, chooseLanguage, deletion, flying, glow, hands, mine, ORIGIN, pushed, quieter, rooms, sounds, unfelt, useFlying, useGlow, useHandsOn, useLanguage, usePushed, useQuieter, useSounds, visits } from '../phone.ts';
 import { LANGUAGES, t } from '../texts/index.ts';
 import { ask, tell } from '../ui/ask.ts';
 import { Face } from '../ui/face.tsx';
@@ -16,6 +16,8 @@ export default function Settings() {
   const flies = useFlying();
   const holds = useHandsOn();
   const heard = useSounds();
+  const softer = useQuieter();
+  const pushes = usePushed();
   const [me, setMe] = useState(mine.get);
   const [ticks, setTicks] = useState(() => !unfelt.get());
   const [inRoom, setInRoom] = useState(() => visits.current() !== null);
@@ -59,6 +61,8 @@ export default function Settings() {
       <Group title={t('settings.room')}>
         <PlainSwitch title={t('settings.ticks')} value={ticks} onChange={(on) => { unfelt.set(!on); setTicks(on); }} />
         {canChime && <PlainSwitch title={t('settings.sounds')} body={t('settings.sounds.body')} value={heard} onChange={sounds.set} />}
+        {canSoften && <PlainSwitch title={t('settings.quieter')} body={t('settings.quieter.body')} value={softer} onChange={quieter.set} />}
+        {canTalk && <PlainSwitch title={t('settings.pushed')} body={t('settings.pushed.body')} value={pushes} onChange={pushed.set} />}
         <PlainSwitch title={t('settings.hand')} body={t('settings.hand.body')} value={holds} onChange={hands.set} />
         <PlainSwitch title={t('settings.flying')} body={t('settings.flying.body')} value={flies} onChange={flying.set} />
         <PlainSwitch title={t('settings.party')} body={t('settings.party.body')} value={glows} onChange={glow.set} />

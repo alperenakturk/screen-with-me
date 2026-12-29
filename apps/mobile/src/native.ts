@@ -55,6 +55,8 @@ export async function sharePicture(view: number | null, words: string): Promise<
 export interface TalkWords { channel: string; title: string; text: string; leave: string }
 /** Can this phone talk in a room? (Android; an iPhone has no part for it yet.) */
 export const canTalk = part?.talk !== undefined;
+/** A page may not change how loud its video is on an iPhone; only the phone's own buttons do. */
+export const canSoften = canTalk && Platform.OS === 'android';
 /** The loudspeaker for friends' voices, and a phone that goes on with them while it is locked. `mic`: mine is part of it. */
 export const beginTalk = (mic: boolean, words: TalkWords): void => { part?.talk?.(mic, { ...words }).catch(() => {}); };
 export const endTalk = (): void => { part?.hush?.().catch(() => {}); };

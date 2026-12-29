@@ -15,21 +15,24 @@ export interface Mic {
   /** My camera is on: said here too, because under a Short nothing else shows it. */
   seen: boolean;
   busy: boolean;
+  /** Push to talk: it is held, not tapped. */
+  hold: boolean;
 }
 
-/** `null`: this phone or this room has no voice. `others`: how many friends are in it. */
-export function micOf(voice: VoiceState | null, others: number): Mic | null {
+/** `null`: this phone or this room has no voice. `others`: how many friends are in it. `held`: this phone wants push to talk. */
+export function micOf(voice: VoiceState | null, others: number, held = false): Mic | null {
   if (!voice?.offered) return null;
   const { on, mic, cam } = voice;
   if (on === 'yes') {
     const seen = cam === 'yes';
     const say = (now: string) => (seen ? `${now}. ${t('cam.on')}` : now);
+    if (held && mic !== 'none') return { icon: mic === 'on' ? 'mic' : 'mute', word: t(mic === 'on' ? 'voice.on' : 'voice.hold'), say: say(t(mic === 'on' ? 'voice.hold.on' : 'voice.hold.say')), count: 0, open: mic === 'on', seen, busy: false, hold: true };
     return mic === 'on'
-      ? { icon: 'mic', word: t('voice.on'), say: say(t('voice.on.say')), count: 0, open: true, seen, busy: false }
-      : { icon: 'mute', word: t('voice.off'), say: say(t('voice.off.say')), count: 0, open: false, seen, busy: false };
+      ? { icon: 'mic', word: t('voice.on'), say: say(t('voice.on.say')), count: 0, open: true, seen, busy: false, hold: false }
+      : { icon: 'mute', word: t('voice.off'), say: say(t('voice.off.say')), count: 0, open: false, seen, busy: false, hold: false };
   }
   const busy = on === 'coming';
-  return { icon: 'mic', word: t('voice.talk'), say: others > 0 ? t('voice.talk.say.n', { n: others }) : t('voice.talk.say'), count: busy ? 0 : others, open: false, seen: false, busy };
+  return { icon: 'mic', word: t('voice.talk'), say: others > 0 ? t('voice.talk.say.n', { n: others }) : t('voice.talk.say'), count: busy ? 0 : others, open: false, seen: false, busy, hold: false };
 }
 
 /** How loud I can have a friend; 1 = as they come. */

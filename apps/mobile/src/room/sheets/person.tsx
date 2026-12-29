@@ -45,10 +45,25 @@ function Loud({ session: { voice }, who }: { session: SheetPart['session']; who:
   );
 }
 
+/** How I see this friend's camera; nobody else sees a difference, and they are not told. */
+function Camera({ name, large, covered, onSize, onCover }: { name: string; large: boolean; covered: boolean; onSize: (() => void) | null; onCover: () => void }) {
+  const roomless = useWindowDimensions().fontScale > 1.3;
+  const only = t('person.cam.hide.body', { name });
+  return (
+    <View style={[styles.loud, roomless && styles.stack]}>
+      <Words kind="bold" lines={2} max={1.4} style={!roomless && styles.words}>{t('person.cam')}</Words>
+      <View style={styles.pair}>
+        {!covered && onSize && <Button small look="night" label={t(large ? 'person.cam.small' : 'person.cam.big')} say={t(large ? 'person.cam.small.say' : 'person.cam.big.say')} onPress={onSize} />}
+        <Button small look="night" label={t(covered ? 'person.cam.show' : 'person.cam.hide')} say={covered ? t('person.cam.show.say') : `${t('person.cam.hide.say')}. ${only}`} onPress={onCover} />
+      </View>
+    </View>
+  );
+}
+
 /** What can be done about one person. Somebody who has left can still be blocked and reported. */
-export function Person({ who, session, state, voice, roomId, place, whole, floating, safe, onClose, onOpen, onWrite, onSay }: SheetPart) {
+export function Person({ who, session, state, voice, roomId, place, whole, floating, safe, big, onBig, onClose, onOpen, onWrite, onSay }: SheetPart) {
   // Beside the button there is no room left for large letters.
-  const large = useWindowDimensions().fontScale > 1.3;
+  const roomless = useWindowDimensions().fontScale > 1.3;
   if (!who) return null;
   const here = presentOf(state.members, who);
   const person = here ?? who;
@@ -59,16 +74,20 @@ export function Person({ who, session, state, voice, roomId, place, whole, float
     text: t('person.host'), onPress: () => { onNow(session, person, (id) => { session.send({ t: 'make-host', id }); }, onSay, false); onClose(); },
   });
   const { host } = mayOf(state);
+  const films = here?.voice?.cam === true && voice?.on === 'yes' && !blocked && here.id !== state.me;
+  const covered = films && session.voice?.isCovered(here) === true;
+  const large = big !== null && big === here?.id;
   return (
     <Sheet title={name} note={here ? stateWords(here, state, voice) : t('person.gone')} lead={<Face avatar={person.avatar} name={name} size={48} />} place={place} whole={whole} floating={floating} safe={0} onClose={onClose}>
       <ScrollView contentContainerStyle={[styles.body, { paddingBottom: safe + 16 }]}>
         {blocked && (
-          <View style={[styles.done, large && styles.under]}>
-            <Words kind="small" live style={!large && styles.words}>{t('person.blocked', { name })}</Words>
+          <View style={[styles.done, roomless && styles.under]}>
+            <Words kind="small" live style={!roomless && styles.words}>{t('person.blocked', { name })}</Words>
             <Button small look="raise" label={t('person.undo')} say={t('person.undo.say', { name })} onPress={() => mine.remove(person)} />
           </View>
         )}
         {here?.voice && voice?.on === 'yes' && !blocked && here.id !== state.me && <Loud session={session} who={here} />}
+        {films && <Camera name={name} large={large} covered={covered} onSize={onBig && (() => { onBig(large ? null : here.id); onClose(); })} onCover={() => { session.voice?.cover(here, !covered); onClose(); }} />}
         <Rows>
           {here && !blocked && <Row icon="lock" title={t('person.message')} onPress={() => onWrite(here)} />}
           {!blocked && <Row icon="hide" title={t('person.block')} body={t('person.block.body', { name })} onPress={() => mine.add(person)} />}
@@ -87,5 +106,7 @@ const styles = StyleSheet.create({
   words: { flex: 1 },
   loud: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 60, paddingVertical: 6 },
   much: { width: 76 },
+  pair: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  stack: { flexDirection: 'column', alignItems: 'flex-start' },
   under: { flexDirection: 'column', alignItems: 'stretch', paddingRight: 16, paddingVertical: 12 },
 });

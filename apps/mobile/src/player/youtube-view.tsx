@@ -126,6 +126,7 @@ export function YouTubeView({ videoId, start = 0, onMessage, onTouched, onFailed
       seek: (to) => { nr++; run('seek', seconds(to)); },
       rate: (to) => { nr++; run('rate', Number(to) || 1); },
       prime: () => { nr++; run('prime'); },
+      soft: (on) => web.current?.injectJavaScript(`window.app && window.app.soft(${on === true}); true;`),
       load: (id, from, play, until) => { nr++; if (VIDEO_ID.test(id)) run('load', JSON.stringify(id), seconds(from), play === true, Number(until) || 0); },
     };
   }, []);

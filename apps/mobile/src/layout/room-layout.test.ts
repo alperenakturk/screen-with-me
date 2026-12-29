@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gridOf, gridUpTo } from './cam-grid.ts';
+import { bigIn, gridOf, gridUpTo } from './cam-grid.ts';
 import { DOCK_GAP, questionWidth, roomLayout, SEAT, toastPlace, type LayoutInput, type Rect, type RoomLayout, underFilm } from './room-layout.ts';
 
 const NONE = { top: 0, right: 0, bottom: 0, left: 0 };
@@ -120,6 +120,22 @@ describe('the drawn screens (mobile-app/screens.html)', () => {
     expect(told.faceArea!.y).toBeGreaterThanOrEqual(told.notice!.y + told.notice!.h + 8);
     // Alone the invitation stays under my own picture.
     expect(roomLayout(drawn({ people: 1, alone: true, cams: 1 }))).toMatchObject({ faces: 'cams', alone: { w: 346 } });
+  });
+
+  it('phone, one camera large: it gets more room than the row, the chat keeps its last lines and the video stays', () => {
+    for (const cams of [2, 3, 4]) {
+      const [even, l] = [roomLayout(drawn({ people: 5, cams })), roomLayout(drawn({ people: 5, cams, camBig: true }))];
+      expect([l.faces, l.video, l.composer]).toEqual(['cams', even.video, even.composer]);
+      const [big] = bigIn(cams, l.faceArea!)!;
+      const row = gridOf(cams, even.faceArea!.w, even.faceArea!.h)!;
+      expect(big!.w * big!.h, String(cams)).toBeGreaterThan(1.8 * row.w * row.h);
+      expect(l.chat!.h).toBeGreaterThanOrEqual(48);
+      expect(l.dock!.y).toBeGreaterThan(l.faceArea!.y + l.faceArea!.h);
+    }
+    // Too low a phone for that: they stay as they were.
+    const low = { width: 360, height: 620, insets: { ...NONE, top: 24 }, people: 5, cams: 4 };
+    const l = roomLayout(drawn({ ...low, camBig: true }));
+    expect(l.faces !== 'cams' || bigIn(4, l.faceArea!) !== null || gridOf(4, l.faceArea!.w, l.faceArea!.h) !== null).toBe(true);
   });
 
   it('a lying tablet, cameras on: the pictures have all the room under the film, which stays as it is', () => {
@@ -271,6 +287,37 @@ describe('a phone lying down', () => {
     expect(l.opener).toMatchObject({ w: 48, h: 48 });
   });
 
+  it('in voice the microphone stays in reach beside the film, next to the way to the chat, whatever is said', () => {
+    for (const over of [{}, { cams: 3 }, { notice: 'line' as const }, { width: 1000, height: 400, insets: NONE }, { textScale: 2 }]) {
+      const l = lying({ voice: 2, ...over });
+      expect(l.tools).toMatchObject({ w: l.button, h: l.button });
+      expect(l.tools!.x).toBeGreaterThanOrEqual(end(l.video) + 8);
+      const without = lying({ voice: 0, ...over });
+      expect(l.video).toEqual(without.video);
+      // Beside it where the column is wide enough, else above it; there is still room for two pictures.
+      const column = (l.faceArea ?? l.notice)!;
+      if (column.w >= 2 * l.button + 8) expect([l.tools!.y, column.h]).toEqual([l.opener!.y, (without.faceArea ?? without.notice)!.h]);
+      else expect(l.tools!.y + l.tools!.h).toBeLessThanOrEqual(l.opener!.y - 8);
+      expect(l.tools!.y).toBeGreaterThanOrEqual(column.y + column.h + 8);
+      expect(column.h).toBeGreaterThanOrEqual(130);
+    }
+  });
+
+  it('a paused film takes nobody off the screen: two pictures stay above what is said, where the column is high enough', () => {
+    const long = (over: Partial<LayoutInput> = {}) => lying({ width: 914, height: 411, voice: 2, cams: 3, notice: 'line', ...over });
+    const l = long();
+    expect(names(l)).toEqual(['faceArea', 'notice', 'opener', 'tools', 'video']);
+    expect(l.faceArea!.h).toBeGreaterThanOrEqual(2 * 60 + 8);
+    expect(l.notice!.y).toBeGreaterThanOrEqual(l.faceArea!.y + l.faceArea!.h + 8);
+    // Words over three lines, a button and its own words.
+    expect(l.notice!.h).toBeGreaterThanOrEqual(144);
+    expect(long({ notice: 'card' }).faceArea).toBeNull();
+    expect(long({ height: 350 }).faceArea).toBeNull();
+    expect(long({ cams: 0 }).faceArea).toBeNull();
+  });
+
+  it('friends in voice without me change nothing there', () => expect(lying({ voice: 1 }).tools).toBeNull());
+
   it('a wide phone keeps video and column together in the middle, not one at each edge', () => {
     const l = lying({ width: 1000, height: 400, insets: NONE });
     const left = l.video.x;
@@ -392,6 +439,8 @@ describe('every window', () => {
     { voice: 0, notice: 'card', alone: false, sheet: false, reading: true },
     { voice: 2, notice: 'none', alone: false, sheet: false, cams: 4 },
     { voice: 2, notice: 'line', alone: false, sheet: false, cams: 3 },
+    { voice: 2, notice: 'none', alone: false, sheet: false, cams: 4, camBig: true },
+    { voice: 2, notice: 'line', alone: false, sheet: false, cams: 2, camBig: true },
     { voice: 2, notice: 'line', alone: true, sheet: false, cams: 1 },
   ] as const;
   it.each(LOOKS)('nothing touches the video or anything else, nothing leaves the window, the video is never too small: %o', (look) => {

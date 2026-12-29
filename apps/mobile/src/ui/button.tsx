@@ -7,7 +7,10 @@ import { Words } from './words.tsx';
 export type Look = 'gold' | 'cream' | 'ink' | 'night' | 'raise' | 'bright' | 'outline' | 'bare';
 const dark = (look: Look) => look === 'gold' || look === 'cream';
 
-export interface ButtonProps {
+/** For a button that is held (push to talk). */
+type Holds = Pick<PressableProps, 'onPressIn' | 'onPressOut' | 'pressRetentionOffset'>;
+
+export interface ButtonProps extends Holds {
   label: string;
   look?: Look;
   icon?: IconName;
@@ -23,10 +26,11 @@ export interface ButtonProps {
   style?: StyleProp<ViewStyle>;
 }
 
-export function Button({ label, look = 'gold', icon, onPress, disabled, busy, small, say, selected, style }: ButtonProps) {
+export function Button({ label, look = 'gold', icon, onPress, disabled, busy, small, say, selected, style, ...holds }: ButtonProps) {
   const tone = dark(look) ? 'ink' : look === 'bare' ? 'soft' : 'cream';
   return (
     <Pressable
+      {...holds}
       accessibilityRole="button"
       accessibilityLabel={say ?? label}
       accessibilityState={{ disabled: disabled === true || busy === true, busy: busy === true, ...(selected === undefined ? {} : { selected }) }}
@@ -35,12 +39,12 @@ export function Button({ label, look = 'gold', icon, onPress, disabled, busy, sm
       style={({ pressed }) => [styles.button, small && styles.small, icon !== undefined && styles.withIcon, styles[look], pressed && styles.pressed, disabled && styles.off, style]}
     >
       {icon && <Icon name={icon} size={22} tint={color[tone]} />}
-      <Words kind="bold" tone={tone} center lines={2} max={1.6} style={small ? styles.smallWords : undefined}>{label}</Words>
+      <Words kind="bold" tone={tone} center lines={2} max={1.6} style={[styles.words, small && styles.smallWords]}>{label}</Words>
     </Pressable>
   );
 }
 
-export interface RoundProps extends Pick<PressableProps, 'accessibilityActions' | 'onAccessibilityAction'> {
+export interface RoundProps extends Holds, Pick<PressableProps, 'accessibilityActions' | 'onAccessibilityAction'> {
   icon: IconName;
   label: string;
   onPress(): void;
@@ -76,6 +80,8 @@ export function Round({ icon, label, onPress, look = 'raise', size = 48, disable
 const styles = StyleSheet.create({
   button: { minHeight: 54, borderRadius: 27, paddingHorizontal: 22, paddingVertical: 6, flexDirection: 'row', gap: 7, alignItems: 'center', justifyContent: 'center' },
   small: { minHeight: 48, borderRadius: 24, paddingHorizontal: 18 },
+  // Large letters in a narrow button take a second line; without this they push the drawing onto its edge.
+  words: { flexShrink: 1 },
   smallWords: { fontSize: 16, lineHeight: 21 },
   withIcon: { paddingLeft: 14 },
   over: { alignItems: 'center', gap: 3 },

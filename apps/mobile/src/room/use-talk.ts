@@ -4,11 +4,13 @@ import { Linking } from 'react-native';
 import type { RoomSession } from '../core/room-session.ts';
 import type { VoiceState } from '../core/voice.ts';
 import { feel } from '../games/feel.ts';
-import { chime, isOff, knowsCam, knowsVoice } from '../phone.ts';
+import { chime, isOff, knowsCam, knowsVoice, pushed, useLanguage, usePushed } from '../phone.ts';
 import { t } from '../texts/index.ts';
 import { ask } from '../ui/ask.ts';
+import { createHold } from './hold.ts';
 import { micOf, type Mic } from './mic.ts';
 import { inList, inVoice } from './people.ts';
+import type { MicPress } from './use-press.ts';
 import { useVoice } from './use-room.ts';
 
 const WORDS = {
@@ -22,28 +24,50 @@ export interface Talk {
   /** Who talks, as the list of people knows them; whoever began first stands first. */
   talking: readonly string[];
   onTalk(talk: boolean, told?: boolean): void;
-  onMic(): void;
+  onMic: MicPress;
   /** Whose camera is on, as the list of people knows them, and what draws it. */
   pictures: ReadonlyMap<string, string>;
   onCam(told?: boolean): void;
 }
 
-/** Voice as the room's screen needs it: its one button, who talks, and a word when something is not as it should be. */
-export function useTalk(session: RoomSession, members: readonly Member[], people: readonly Member[], me: string | null, say: (words: string) => void, onFirst: (page: 'voice' | 'cam') => void): Talk {
+/** Voice as the room's screen needs it: its one button, who talks, and a word when something is not as it should be. `there`: I look at the room and it hears me. */
+export function useTalk(session: RoomSession, members: readonly Member[], people: readonly Member[], me: string | null, there: boolean, say: (words: string) => void, onFirst: (page: 'voice' | 'cam') => void): Talk {
   const voice = useVoice(session);
   const onTalk = useCallback((talk: boolean, told = false) => {
     if (isOff('voice')) return say(t('voice.none'));
     // What voice shows of me is read before anything is opened.
     if (!told && !knowsVoice.get()) return onFirst('voice');
     feel('tick');
-    void session.voice?.join(talk);
+    const held = talk && pushed.get();
+    void session.voice?.join(talk, held).then(() => { if (held && session.voice?.get().on === 'yes') say(t('voice.hold.tip')); });
   }, [session, say, onFirst]);
-  const onMic = useCallback(() => {
-    const now = session.voice?.get();
-    if (now?.on !== 'yes') return onTalk(true);
-    feel('tick');
-    void session.voice?.mic(now.mic !== 'on');
-  }, [session, onTalk]);
+  const held = usePushed();
+  const onMic = useMemo((): MicPress => {
+    const { voice } = session;
+    const { press, ...hold } = createHold({
+      open(on) {
+        const now = voice?.get();
+        if (now?.on !== 'yes' || now.mic !== (on ? 'off' : 'on')) return;
+        feel('tick');
+        void voice?.mic(on);
+      },
+      short: () => say(t('voice.hold.tip')),
+    });
+    return {
+      ...hold,
+      press() {
+        const now = voice?.get();
+        if (now?.on !== 'yes') return onTalk(true);
+        const mine = pushed.get();
+        if (mine && now.mic !== 'none') return press(now.mic === 'on');
+        feel('tick');
+        void voice?.mic(now.mic !== 'on', mine);
+      },
+    };
+  }, [session, say, onTalk]);
+  useEffect(() => { if (!there) onMic.drop(); }, [there, onMic]);
+  // Switched on while my microphone is open: from now on it is open only under a finger. Switched off, it stays closed.
+  useEffect(() => { if (held && session.voice?.get().mic === 'on') void session.voice.mic(false); else onMic.drop(); }, [held, session, onMic]);
 
   const onCam = useCallback((told = false) => {
     const now = session.voice?.get();
@@ -59,7 +83,7 @@ export function useTalk(session: RoomSession, members: readonly Member[], people
   const mic = voice?.mic ?? 'none';
   const was = useRef(mic);
   useEffect(() => {
-    if (mic !== was.current && (mic === 'on' || was.current === 'on')) chime(mic === 'on' ? 'mic_on' : 'mic_off');
+    if (mic !== was.current && (mic === 'on' || was.current === 'on') && !pushed.get()) chime(mic === 'on' ? 'mic_on' : 'mic_off');
     was.current = mic;
   }, [mic]);
 
@@ -84,5 +108,7 @@ export function useTalk(session: RoomSession, members: readonly Member[], people
 
   const talking = useMemo(() => [...new Set((voice?.talking ?? []).flatMap((id) => inList(people, members, id) ?? []))], [voice?.talking, people, members]);
   const pictures = useMemo(() => new Map([...(voice?.pictures ?? [])].map(([id, at]) => [inList(people, members, id) ?? id, at])), [voice?.pictures, people, members]);
-  return { voice, mic: useMemo(() => micOf(voice, inVoice(people, me)), [voice, people, me]), talking, onTalk, onMic, pictures, onCam };
+  // Its words are remembered too, so another language makes them anew.
+  const language = useLanguage();
+  return { voice, mic: useMemo(() => micOf(voice, inVoice(people, me), held), [voice, people, me, held, language]), talking, onTalk, onMic, pictures, onCam };
 }

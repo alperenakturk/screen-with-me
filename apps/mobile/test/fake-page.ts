@@ -29,6 +29,8 @@ export class FakePage implements PlayerView {
   readySaysZero = false;
   /** How often each command came. */
   asked = { play: 0, pause: 0, seek: 0, load: 0, prime: 0 };
+  /** Quieter, because somebody talks. */
+  isSoft = false;
   /** It plays to its first picture without a sound, and says nothing meanwhile. */
   private warming = false;
   private warm = false;
@@ -124,6 +126,7 @@ export class FakePage implements PlayerView {
     else this.starting = setTimeout(() => { this.warming = false; this.warm = true; this.report(); }, this.delay);
   }
 
+  soft(on: boolean): void { this.isSoft = on; }
   prime(): void {
     this.asked.prime++;
     this.then(() => {

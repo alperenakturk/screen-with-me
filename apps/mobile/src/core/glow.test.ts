@@ -29,3 +29,14 @@ it('counts until the app is closed on a full phone', () => {
   glow.set(false);
   expect(glow.get()).toBe(false);
 });
+
+it('a switch may also be off until somebody turns it on', () => {
+  const kept = new Map<string, string>();
+  const plain = { get: (k: string) => kept.get(k) ?? null, set: (k: string, v: string) => void kept.set(k, v), clear: () => kept.clear() };
+  const quieter = createGlow(plain, 'quieter', false);
+  expect(quieter.get()).toBe(false);
+  quieter.set(true);
+  expect([quieter.get(), createGlow(plain, 'quieter', false).get()]).toEqual([true, true]);
+  quieter.clear();
+  expect(quieter.get()).toBe(false);
+});

@@ -5,6 +5,7 @@ import type { VoiceState } from '../../core/voice.ts';
 import type { Shared } from '../../core/shared-link.ts';
 import type { Desk } from '../../games/desk.ts';
 import type { Rect } from '../../layout/room-layout.ts';
+import type { MicPress } from '../use-press.ts';
 
 export type SheetName = 'queue' | 'find' | 'invite' | 'about' | 'people' | 'person' | 'report' | 'removed' | 'games' | 'both' | 'film' | 'picture' | 'trouble' | 'flow' | 'voice' | 'cam';
 
@@ -36,9 +37,13 @@ export interface SheetPart {
   /** Into voice, with the microphone or only to listen. `told`: I have just read what voice shows of me. */
   onTalk(talk: boolean, told?: boolean): void;
   /** Opens or closes my microphone, or goes into voice. */
-  onMic(): void;
+  onMic: MicPress;
   /** Turns my camera on or off. `told`: I have just read who sees me. */
   onCam(told?: boolean): void;
+  /** Whose camera stands large, by their place in the list of people. */
+  big: string | null;
+  /** Makes one large, or all as large as each other again. `null`: there is no room for a large one, or no camera is on. */
+  onBig: ((id: string | null) => void) | null;
   /** One short sentence that goes by itself. */
   onSay(words: string): void;
 }

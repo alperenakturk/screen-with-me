@@ -11,6 +11,8 @@ export interface PlayerView {
   load(videoId: string, start: number, play: boolean, until: number): void;
   /** Load it as far as its first picture, without a sound, and stay at the start. */
   prime(): void;
+  /** Quieter while somebody talks, or as before. It is no command to the video: nobody counts it and nothing is reported for it. */
+  soft(on: boolean): void;
 }
 
 export interface BridgeOptions {
@@ -40,6 +42,8 @@ export interface Bridge extends PlayerAdapter {
   message(message: PlayerMessage): void;
   /** A finger went down on the player. */
   touched(): void;
+  /** Quieter while somebody talks; a new page hears of it too. */
+  soft(on: boolean): void;
 }
 
 type Report = Extract<PlayerMessage, { t: 'state' }>;
@@ -76,6 +80,7 @@ const TOUCH_MS = 2000;
 
 export function createBridge({ now, onOpened, onLost, onShows, onRefused }: BridgeOptions): Bridge {
   let page: PlayerView | null = null;
+  let soft = false;
   /** The number of the last command given to this page, and when that was. */
   let given = 0;
   let givenAt = 0;
@@ -257,6 +262,7 @@ export function createBridge({ now, onOpened, onLost, onShows, onRefused }: Brid
     // From the app's own view around the page, not the page's word: a phone may count our own commands in it as a tap.
     pressed: () => Math.abs(now() - touchedAt) < TOUCH_MS,
     touched() { touchedAt = now(); },
+    soft(on) { if (on === soft) return; soft = on; page?.soft(on); },
     view(next: PlayerView | null, videoId: string = '', at: number = 0) {
       page = next;
       given = counted = pauseNr = askedNr = 0;
@@ -281,7 +287,7 @@ export function createBridge({ now, onOpened, onLost, onShows, onRefused }: Brid
     message(m) {
       switch (m.t) {
         // YouTube is there. A play asked for before may be lost or still on its way: its first word tells (`heard`).
-        case 'ready': first = true; counted = 0; report = null; if (aim) aim.from = null; break;
+        case 'ready': first = true; counted = 0; report = null; if (aim) aim.from = null; if (soft) page?.soft(true); break;
         case 'opens': if (m.video === video) onShows?.(video); break;
         case 'state': heard(m); break;
         case 'blocked': wants = false; ourPlay = -Infinity; answer?.('blocked'); break;

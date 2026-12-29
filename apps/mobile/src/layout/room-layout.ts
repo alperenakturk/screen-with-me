@@ -4,7 +4,7 @@
  * Numbers come from the approved pictures (docs/internal/design/mobile-app/screens.html). The window's size decides, never
  * the name of the device: split screen, a foldable and a tablet are just windows.
  */
-import { gridOf, gridUpTo, TILE_GAP } from './cam-grid.ts';
+import { bigIn, gridOf, gridUpTo, TILE_GAP } from './cam-grid.ts';
 
 export type View = 'room' | 'short' | 'short-chat';
 
@@ -24,6 +24,8 @@ export interface LayoutInput {
   voice: 0 | 1 | 2;
   /** So many people stand in pictures while cameras are on, at most four (`room/stage.ts`). Left out: no camera is on. */
   cams?: number;
+  /** One of them is large (card APP41). */
+  camBig?: boolean;
   /** Something to say above the chat: one line with a button, or a card that takes the faces' place. */
   notice: 'none' | 'line' | 'card';
   /** Nobody else is here: the invitation stands where buttons and chat would be. */
@@ -91,7 +93,7 @@ export const SEAT = { w: 1.5, h: 1.58, low: 1.3 } as const;
 /** Smaller, and nobody knows a face in its seat any more. */
 const SEAT_FACE_MIN = 38;
 /** Under a phone's video one row of pictures is so high, two are so high; what they do not need is the chat's. */
-const CAMS = { one: 188, two: 288 } as const;
+const CAMS = { one: 188, two: 288, big: 312 } as const;
 /** The button that closes all messages, with its words. */
 const CLOSE = 148;
 /** Between two buttons of the dock. */
@@ -143,6 +145,7 @@ interface Frame {
   people: number;
   voice: number;
   cams: number;
+  camBig: boolean;
   notice: LayoutInput['notice'];
   alone: boolean;
   reading: boolean;
@@ -198,7 +201,7 @@ function place(input: LayoutInput, bare: boolean): RoomLayout {
   const frame = (margin: number): Frame => ({
     width, typing, bigText, bare, button, line: LINE * Math.max(1, input.textScale), top: insets.top, field: bigText ? 62 : 52, people: input.people,
     floor: height - (typing ? keyboard + 8 : insets.bottom + margin), end: height - (typing ? keyboard : 0), sheet: input.sheet,
-    scale: Math.max(1, input.textScale), voice: input.voice, cams: input.cams ?? 0,
+    scale: Math.max(1, input.textScale), voice: input.voice, cams: input.cams ?? 0, camBig: input.camBig === true,
     // While typing every point goes to the chat.
     notice: typing ? 'none' : input.notice, alone: input.alone && !typing, reading: input.reading === true && !typing && !input.alone,
   });
@@ -294,11 +297,20 @@ function sideWatch(f: Frame, chat: boolean): Placed | null {
   const video = rect((f.width - w - SIDE.gap - side) / 2, f.top + (high - h) / 2, w, h);
   const x = right(video) + SIDE.gap;
   const from = f.top + 8;
-  const opener = chat ? rect(x + (side - f.button) / 2, f.floor - 8 - f.button, f.button, f.button) : null;
-  const until = opener ? opener.y - 10 : f.floor - 8;
+  // In voice the microphone is in reach here too: a held one is of no use behind the chat.
+  const both = chat && f.voice === 2 && side >= 2 * f.button + 8;
+  const low = f.floor - 8 - f.button;
+  const opener = chat ? rect(x + (side - f.button) / 2 + (both ? f.button / 2 + 4 : 0), low, f.button, f.button) : null;
+  const tools = f.voice === 2 ? rect(x + (side - f.button) / 2 - (both ? f.button / 2 + 4 : 0), chat && !both ? low - 10 - f.button : low, f.button, f.button) : null;
+  const until = Math.min(opener?.y ?? Infinity, tools?.y ?? Infinity, f.floor + 2) - 10;
   const column = (y: number, end: number) => rect(x, y, side, end - y);
-  const base = { ...EMPTY, faceSize: 48, video, opener };
-  if (f.notice !== 'none') return { ...base, faces: 'none', notice: column(from, until) };
+  const base = { ...EMPTY, faceSize: 48, video, opener, tools };
+  if (f.notice !== 'none') {
+    // Friends who are seen stay while the film is paused: two pictures above three lines of words, a button and its own words.
+    const asks = 150 * Math.min(1.3, f.scale);
+    if (f.cams > 0 && f.notice === 'line' && until - from >= asks + 10 + 2 * 62) return { ...base, faces: 'column', faceArea: column(from, until - asks - 10), notice: column(until - asks, until) };
+    return { ...base, faces: 'none', notice: column(from, until) };
+  }
   // Three lines of small words and who says them.
   const words = 74 * Math.min(1.3, f.scale);
   const said = opener && until - from >= words + 8 + 2 * 62 ? column(until - words, until) : null;
@@ -376,10 +388,12 @@ function phoneRoom(f: Frame): Placed {
   if (!lean && f.cams > 0) {
     const from = notice ? bottom(notice) + 10 : below + 12;
     const rest = 10 + dockHeight(f) + 16 + (f.alone ? 118 : 2 * f.line);
-    const high = Math.min(until - from - rest, f.cams > 3 ? CAMS.two : CAMS.one);
-    const grid = gridOf(f.cams, wide, high);
-    if (grid) {
-      const faceArea = rect(16, from, wide, grid.rows * (grid.h + TILE_GAP) - TILE_GAP);
+    const free = Math.floor(until - from - rest);
+    const spots = f.camBig ? bigIn(f.cams, { x: 16, w: wide, h: Math.min(free, CAMS.big) }) : null;
+    const grid = gridOf(f.cams, wide, Math.min(free, f.cams > 3 ? CAMS.two : CAMS.one));
+    const high = spots ? Math.max(...spots.map((s) => s.y + s.h)) + Math.min(...spots.map((s) => s.y)) : grid ? grid.rows * (grid.h + TILE_GAP) - TILE_GAP : 0;
+    if (high > 0) {
+      const faceArea = rect(16, from, wide, high);
       const dock = dockAt(bottom(faceArea) + 10);
       const alone = aloneFor(bottom(dock) + 12);
       return { ...base, faces: 'cams', faceSize: 46, notice, faceArea, dock, alone, chat: alone ? null : chatFor(bottom(dock) + 16) };

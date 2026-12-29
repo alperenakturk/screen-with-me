@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Icon, type IconName } from './icon.tsx';
 import { color } from './theme.ts';
 import { Words } from './words.tsx';
@@ -22,17 +22,24 @@ export interface RowProps {
   onPress?: (() => void) | undefined;
 }
 
+/** So many letters fit beside a name on the narrowest phone. */
+const LONG = 20;
+
 /** One line of a list in a sheet: what can be done, or who is here. */
 export function Row({ title, icon, lead, body, end, action, more, say, onPress }: RowProps) {
+  // Long words at the end, or shorter ones in large letters, would push the title out of its line: they go under it.
+  const { fontScale } = useWindowDimensions();
+  const under = !!end && end.length * fontScale > LONG;
   const inside = (
     <>
       {icon && <Icon name={icon} />}
       {lead}
       <View style={styles.words}>
         <Words kind={lead ? 'strong' : 'bold'} lines={2} max={1.6}>{title}</Words>
+        {under && <Words kind="small" tone="soft" max={1.6}>{end}</Words>}
         {body && <Words kind="small" tone="soft">{body}</Words>}
       </View>
-      {!!end && <Words kind="small" tone="soft" max={1.4} style={styles.end}>{end}</Words>}
+      {!!end && !under && <Words kind="small" tone="soft" max={1.4} style={styles.end}>{end}</Words>}
       {more && onPress && <Icon name="more" size={20} tint={color.soft} />}
     </>
   );
