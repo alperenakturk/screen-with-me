@@ -6,7 +6,7 @@ import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-nativ
 import { t } from '../texts/index.ts';
 import { Face } from './face.tsx';
 import { Icon } from './icon.tsx';
-import { color } from './theme.ts';
+import { color, sheet } from './theme.ts';
 import { Words } from './words.tsx';
 
 /** The little film on both screens takes this long, then it begins again. */
@@ -75,7 +75,7 @@ export function SameMoment({ width, me }: { width: number; me: { name: string; a
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   pair: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8 },
   phone: { flex: 1, backgroundColor: color.line, padding: 7 },
   screen: { flex: 1, overflow: 'hidden', backgroundColor: color.night },
@@ -85,4 +85,4 @@ const styles = StyleSheet.create({
   line: { position: 'absolute', left: 10, right: 10, bottom: 8, height: 4, borderRadius: 2, backgroundColor: color.seam },
   done: { height: 4, borderRadius: 2, backgroundColor: color.gold },
   face: { position: 'absolute', left: -4, bottom: -10 },
-});
+}));

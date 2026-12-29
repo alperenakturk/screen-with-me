@@ -73,7 +73,7 @@ export function About({ session, state, roomId, place, whole, floating, safe, on
           <Toggle title={t('about.party')} body={t('about.party.body')} value={settings.party === true} disabled={!mayOf(state).steer} onChange={(on) => { session.send({ t: 'party', on }); }} />
           {(host || film !== null) && <Row title={t('film.title')} more end={film === null ? t('film.not') : whenWords(film, Date.now(), true)} onPress={() => onOpen('film')} />}
           <Row title={t('recap.title')} more end={soFar} onPress={() => onOpen('recap')} />
-          <Toggle title={t('about.keep')} body={t('about.keep.body')} value={settings.saved === true} disabled={!owner} onChange={(saved) => set({ saved })} />
+          <Toggle title={t('about.keep')} body={owner ? t('about.keep.body') : `${t('about.keep.body')} ${t('about.keep.guest')}`} value={settings.saved === true} disabled={!owner} onChange={(saved) => set({ saved })} />
         </Rows>
         {part('about.watching', watching.some((rule) => rule.may))}
         <Rows>{switches(watching)}</Rows>

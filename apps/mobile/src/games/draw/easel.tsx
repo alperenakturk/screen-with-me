@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, View, type GestureResponderEvent, type NativeTouchEvent } from 'react-native';
+import { Pressable, View, type GestureResponderEvent, type NativeTouchEvent } from 'react-native';
 import { DRAW_COLOR_ORDER, DRAW_COLORS, DRAW_H, DRAW_SIZE_ORDER, DRAW_W } from '@swm/shared/games/draw';
 import { at } from '../../room/place.ts';
 import { Button } from '../../ui/button.tsx';
-import { color } from '../../ui/theme.ts';
+import { color, sheet } from '../../ui/theme.ts';
 import { Words } from '../../ui/words.tsx';
 import { feel } from '../feel.ts';
 import type { DrawPlaces } from './draw-layout.ts';
@@ -168,7 +168,7 @@ function Colors({ place, hand, onHand }: HandProps & { place: NonNullable<DrawPl
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   tools: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   ask: { gap: 4, paddingLeft: 8 },
   fill: { flex: 1 },
@@ -182,4 +182,4 @@ const styles = StyleSheet.create({
   ring: { alignItems: 'center', justifyContent: 'center', borderRadius: 40 },
   ringOn: { borderWidth: 3, borderColor: color.cream },
   eraser: { alignItems: 'center', justifyContent: 'center', borderRadius: 40, backgroundColor: color.raise },
-});
+}));

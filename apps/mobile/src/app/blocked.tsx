@@ -6,10 +6,12 @@ import { t } from '../texts/index.ts';
 import { ask } from '../ui/ask.ts';
 import { Face } from '../ui/face.tsx';
 import { Group, Item, PlainPage, PlainWords } from '../ui/plain.tsx';
+import { useWorn } from '../ui/use-worn.ts';
 
 /** Everybody I no longer see, in all rooms. A tap asks whether they may be seen again. */
 export default function Blocked() {
   const language = useLanguage();
+  useWorn();
   const list = useSyncExternalStore(blocks.subscribe, blocks.list);
   const roomOf = (id: string) => rooms.list().find((room) => room.id === id)?.name ?? friendlyRoomName(id, language);
   return (

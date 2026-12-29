@@ -8,7 +8,7 @@ import type { Rect } from '../layout/room-layout.ts';
 import { t } from '../texts/index.ts';
 import { Face } from '../ui/face.tsx';
 import { Icon } from '../ui/icon.tsx';
-import { color } from '../ui/theme.ts';
+import { color, sheet } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
 import { Jump } from './faces.tsx';
 import { countOn, type createStage } from './stage.ts';
@@ -137,7 +137,7 @@ export function Cams({ place, grid, spots, big, onBig, people, me, pictures, fro
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   all: { overflow: 'hidden' },
   tile: { position: 'absolute', borderRadius: ROUND, backgroundColor: color.raise },
   whole: { flex: 1 },
@@ -156,4 +156,4 @@ const styles = StyleSheet.create({
   turn: { width: TURN, height: TURN, padding: FRAME, alignItems: 'flex-end' },
   round: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: color.night },
   pressed: { opacity: 0.7 },
-});
+}));

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { Animated, Easing, View } from 'react-native';
 import type { Rect } from '../layout/room-layout.ts';
 import { at } from '../room/place.ts';
-import { color } from '../ui/theme.ts';
+import { color, sheet } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
 import { feel } from './feel.ts';
 import { words } from './texts/index.ts';
@@ -100,7 +100,7 @@ export function LastSeconds({ left, endsAt, from, waiting }: Pick<TimeBarProps, 
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   fill: { flex: 1, gap: 8 },
   track: { height: BAR, borderRadius: BAR / 2, overflow: 'hidden', backgroundColor: color.raise },
@@ -110,4 +110,4 @@ const styles = StyleSheet.create({
   short: { minWidth: 46, height: 24, borderRadius: 12, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: color.raise },
   digits: { fontVariant: ['tabular-nums'] },
   said: { position: 'absolute', width: 1, height: 1, opacity: 0 },
-});
+}));

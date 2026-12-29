@@ -1,9 +1,9 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import type { Rect } from '../../layout/room-layout.ts';
 import { at } from '../../room/place.ts';
 import { FaceRow } from '../../ui/face.tsx';
 import { Icon } from '../../ui/icon.tsx';
-import { color } from '../../ui/theme.ts';
+import { color, sheet } from '../../ui/theme.ts';
 import { Words } from '../../ui/words.tsx';
 import { names, nameOf } from './people.tsx';
 import { answerHeight, answerSize } from './quiz-layout.ts';
@@ -56,7 +56,7 @@ export function Answers({ place, answers, can, me, onAnswer }: AnswersProps) {
 
 const sized = (size: number) => ({ fontSize: size, lineHeight: Math.round(size * 1.2) });
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   list: { gap: 8 },
   answer: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 12, paddingRight: 14, borderRadius: 22, borderWidth: 2, borderColor: 'transparent', backgroundColor: color.raise },
   letter: { width: 34, height: 34, borderRadius: 17, backgroundColor: color.night, alignItems: 'center', justifyContent: 'center' },
@@ -71,4 +71,4 @@ const styles = StyleSheet.create({
   mine: { backgroundColor: color.cream },
   right: { backgroundColor: color.gold },
   wrong: { borderColor: color.amber },
-});
+}));

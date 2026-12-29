@@ -8,7 +8,7 @@ import { Face } from '../ui/face.tsx';
 import { useHouse } from '../ui/house-lights.tsx';
 import { Icon } from '../ui/icon.tsx';
 import { FACE_TOP, NAME_TOP, Seat } from '../ui/seat.tsx';
-import { color, dim } from '../ui/theme.ts';
+import { color, dim, sheet } from '../ui/theme.ts';
 import { Light, Pool, Rest } from '../ui/torch.tsx';
 import { Words } from '../ui/words.tsx';
 import { HandLight, type Hands, type Spot } from './hands.tsx';
@@ -253,7 +253,7 @@ export function Faces({ layout, people, me, lit: acted, talking, waiting, reacti
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   // A seat grows from the floor, towards the free space under the film.
   foot: { transformOrigin: 'bottom' },
   jump: { position: 'absolute' },
@@ -273,4 +273,4 @@ const styles = StyleSheet.create({
   more: { marginLeft: 8 },
   /** Beside the buttons of the narrowest phone there is only just room for one face and the number. */
   near: { marginLeft: 1 },
-});
+}));

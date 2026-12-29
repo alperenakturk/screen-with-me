@@ -5,9 +5,10 @@ import Svg, { Circle } from 'react-native-svg';
 import { Face } from '../../ui/face.tsx';
 import { titleSize } from '../../ui/fit.ts';
 import { Icon } from '../../ui/icon.tsx';
-import { color, font } from '../../ui/theme.ts';
+import { film as color, font, sheet } from '../../ui/theme.ts';
 import { Words } from '../../ui/words.tsx';
 import type { numbersOf, Sign } from './words.ts';
+import { useWorn } from '../../ui/use-worn.ts';
 
 /** The gold rim the bulbs sit in. */
 const RIM = 13;
@@ -33,6 +34,7 @@ function Bulbs({ w, h, group, at }: { w: number; h: number; group: number; at: S
 
 /** A cinema's sign with running lights. */
 const Frame = memo(function Frame({ w, h }: { w: number; h: number }) {
+  useWorn();
   const calm = useReducedMotion();
   const at = useSharedValue(0);
   useEffect(() => {
@@ -60,7 +62,7 @@ export function SignBoard({ sign, w, h, numbers }: SignProps) {
   // An emoji is taller than a letter of its size: with a number's line it loses its feet.
   const tall = drawn && /\p{Extended_Pictographic}/u.test(sign.big) ? 1.36 : 1.1;
   const lines = drawn || face || numbers ? 1 : 2;
-  const big = titleSize(sign.big, inside.w - (face ? face + 12 : 0), { most: Math.round((tall > 1.2 ? 36 : drawn ? 46 : 32) * k), least: 15, lines, high: inside.h * 0.56 });
+  const big = titleSize(sign.big, inside.w - (face ? face + 12 : 0), { most: Math.round((tall > 1.2 ? 36 : drawn ? 46 : 32) * k), least: 15, lines, high: inside.h * 0.56, wide: 1 });
   const words = (size: number) => ({ fontSize: Math.max(11, size * k), lineHeight: Math.max(11, size * k) * 1.28 });
   return (
     <View style={{ width: w, height: h }} accessible accessibilityLiveRegion="polite" accessibilityLabel={[sign.kicker, sign.big, sign.sub, ...(numbers ?? []).map((n) => n.words)].filter(Boolean).join('. ')}>
@@ -86,7 +88,7 @@ export function SignBoard({ sign, w, h, numbers }: SignProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   frame: { borderRadius: 16, backgroundColor: color.gold },
   board: { position: 'absolute', left: RIM, top: RIM, right: RIM, bottom: RIM, borderRadius: 6, backgroundColor: color.night },
   words: { flex: 1, margin: RIM, paddingHorizontal: 10, paddingVertical: 4, alignItems: 'center', justifyContent: 'center', gap: 3 },
@@ -97,4 +99,4 @@ const styles = StyleSheet.create({
   numbers: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 8, rowGap: 1, marginTop: 2 },
   number: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   count: { fontFamily: font.strong, flexShrink: 1 },
-});
+}));

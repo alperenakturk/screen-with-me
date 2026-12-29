@@ -3,10 +3,10 @@ import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import { lineLeft, paperPath, ROUND, TOOTH, type Side } from './tear.ts';
-import { color } from './theme.ts';
+import { paper } from './theme.ts';
 
 /** The dotted line between the halves, `y` from the top of its drawing. */
-const Dots = ({ width, y }: { width: number; y: number }) => <Path d={`M26 ${y}H${width - 26}`} stroke={color.perforation} strokeWidth={2.5} strokeDasharray="3 8" strokeLinecap="round" />;
+const Dots = ({ width, y }: { width: number; y: number }) => <Path d={`M26 ${y}H${width - 26}`} stroke={paper.perforation} strokeWidth={2.5} strokeDasharray="3 8" strokeLinecap="round" />;
 
 /** One half of the ticket: the paper runs on from the upper half into the lower one. `tears`: it has teeth, and its dotted line is drawn apart. */
 function Half({ width: w, height: h, whole, from, lower, tears }: { width: number; height: number; whole: number; from: number; lower?: boolean; tears?: boolean }) {
@@ -16,9 +16,9 @@ function Half({ width: w, height: h, whole, from, lower, tears }: { width: numbe
     <Svg width={w} height={h + (tears ? TOOTH : 0)} viewBox={`0 ${-over} ${w} ${h + (tears ? TOOTH : 0)}`} style={[styles.paper, { top: -over }]} accessible={false}>
       <Defs>
         <LinearGradient id="paper" x1={0} y1={-from} x2={w * 0.9} y2={whole - from} gradientUnits="userSpaceOnUse">
-          <Stop offset="0" stopColor={color.cream} />
-          <Stop offset="0.5" stopColor={color.gold} />
-          <Stop offset="1" stopColor={color.amber} />
+          <Stop offset="0" stopColor={paper.cream} />
+          <Stop offset="0.5" stopColor={paper.gold} />
+          <Stop offset="1" stopColor={paper.amber} />
         </LinearGradient>
       </Defs>
       <Path d={paperPath(lower ? 'lower' : 'upper', w, h, !tears)} fill="url(#paper)" />

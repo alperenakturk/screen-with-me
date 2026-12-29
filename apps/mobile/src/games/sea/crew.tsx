@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import type { SeaPlayer } from '@swm/shared/games/sea';
 import type { Rect } from '../../layout/room-layout.ts';
@@ -6,7 +6,7 @@ import { at } from '../../room/place.ts';
 import { Button } from '../../ui/button.tsx';
 import { Face } from '../../ui/face.tsx';
 import { Stub } from '../../ui/stub.tsx';
-import { color } from '../../ui/theme.ts';
+import { color, sheet } from '../../ui/theme.ts';
 import { Words } from '../../ui/words.tsx';
 import { board } from '../look.ts';
 import { say as sayMatch } from '../match/words.ts';
@@ -103,7 +103,7 @@ export function Fleet({ name, lengths, sunk, width }: { name: string; lengths: r
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   // Half a row: the words need every point of it.
   fill: { flex: 1, paddingHorizontal: 8, paddingVertical: 0 },
   seen: { backgroundColor: color.raise },
@@ -119,4 +119,4 @@ const styles = StyleSheet.create({
   name: { fontSize: 13, lineHeight: 17, paddingHorizontal: 3 },
   fleet: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12 },
   of: { flexShrink: 1 },
-});
+}));

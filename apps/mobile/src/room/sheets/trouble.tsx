@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import Animated, { FadeInDown, useReducedMotion, ZoomIn } from 'react-native-reanimated';
 import { films, playableOf, whereFrom } from '../../core/playable.ts';
 import type { RoomSession } from '../../core/room-session.ts';
@@ -8,7 +8,7 @@ import { t, type TextKey } from '../../texts/index.ts';
 import { Button, Round } from '../../ui/button.tsx';
 import { Icon } from '../../ui/icon.tsx';
 import { Sheet } from '../../ui/sheet.tsx';
-import { color } from '../../ui/theme.ts';
+import { color, sheet } from '../../ui/theme.ts';
 import { Words } from '../../ui/words.tsx';
 import { healthOf, type Finding, type Part } from '../health.ts';
 import type { SheetPart } from './types.ts';
@@ -89,7 +89,7 @@ export function Trouble({ session, state, place, whole, floating, safe, onClose,
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   body: { paddingHorizontal: 22, paddingTop: 6, gap: 18 },
   row: { flexDirection: 'row', gap: 14 },
   lamp: { width: 36, height: 36, borderRadius: 18, borderWidth: 2, borderColor: color.line, alignItems: 'center', justifyContent: 'center' },
@@ -97,4 +97,4 @@ const styles = StyleSheet.create({
   warn: { borderColor: color.gold },
   words: { flex: 1, gap: 2 },
   end: { gap: 14, marginTop: 4 },
-});
+}));

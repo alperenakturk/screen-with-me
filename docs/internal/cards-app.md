@@ -140,6 +140,7 @@ without waiting for a phone on the cable; what only a real phone can prove is sa
 
 ### APP46. Themes and letters (owner, 28 Dec 2026, same words; 🎨 Design + 🔨 Developer; after APP45)
 - What: the website's ten looks and its letters in the app's own drawing; the room's theme and mine as on the website. Done when: every screen is readable in every look (4.5 : 1, checked by a test).
+- Built 29 Dec 2026: the ten themes beside the app's own look ("Default"), six fonts and the phone's own, chosen in Settings → Look, on at once. A theme belongs to one phone only, as on the website, where it belongs to one browser. Tickets, the mascot and the boards keep their colours in every look.
 
 ## Proposed (found while building, 28 Dec 2026; each waits for the owner's yes)
 

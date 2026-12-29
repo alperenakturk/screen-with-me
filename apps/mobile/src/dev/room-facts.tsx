@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { Text } from 'react-native';
 import type { RoomSession } from '../core/room-session.ts';
-import { color } from '../ui/theme.ts';
+import { color, sheet } from '../ui/theme.ts';
 
 /** Switched on in the diagnostics page: how far this phone's video is from the room, written over the room. */
 let on = false;
@@ -30,4 +30,4 @@ export function RoomFacts({ session }: { session: RoomSession }) {
   );
 }
 
-const styles = StyleSheet.create({ facts: { position: 'absolute', left: 8, right: 8, bottom: 90, color: color.cream, backgroundColor: '#000000cc', fontSize: 11, lineHeight: 15, padding: 6 } });
+const styles = sheet(() => ({ facts: { position: 'absolute', left: 8, right: 8, bottom: 90, color: color.cream, backgroundColor: '#000000cc', fontSize: 11, lineHeight: 15, padding: 6 } }));

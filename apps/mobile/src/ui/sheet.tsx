@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import Svg, { Defs, LinearGradient, Rect as Line, Stop } from 'react-native-svg';
@@ -7,7 +7,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import type { Rect } from '../layout/room-layout.ts';
 import { t } from '../texts/index.ts';
 import { Round } from './button.tsx';
-import { color, font } from './theme.ts';
+import { beam, color, font, sheet } from './theme.ts';
 import { Words } from './words.tsx';
 
 /** Pulled down this far, or thrown, it closes. */
@@ -45,9 +45,9 @@ function Edge({ width }: { width: number }) {
     <Svg width={width} height={2} style={styles.edge} accessible={false}>
       <Defs>
         <LinearGradient id="edge" x1="0" y1="0" x2="1" y2="0">
-          <Stop offset="0.08" stopColor={color.gold} stopOpacity="0" />
-          <Stop offset="0.5" stopColor={color.cream} stopOpacity="0.85" />
-          <Stop offset="0.92" stopColor={color.gold} stopOpacity="0" />
+          <Stop offset="0.08" stopColor={beam.warm} stopOpacity="0" />
+          <Stop offset="0.5" stopColor={beam.core} stopOpacity="0.85" />
+          <Stop offset="0.92" stopColor={beam.warm} stopOpacity="0" />
         </LinearGradient>
       </Defs>
       <Line width={width} height={2} fill="url(#edge)" />
@@ -95,7 +95,7 @@ export function Sheet({ title, note, lead, action, place, whole, floating, still
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   // Cuts off what slides in, so it never lies over the video.
   window: { position: 'absolute', overflow: 'hidden' },
   sheet: { flex: 1, overflow: 'hidden' },
@@ -111,4 +111,4 @@ const styles = StyleSheet.create({
   body: { flex: 1 },
   foot: { paddingTop: 14, paddingHorizontal: 22, gap: 10 },
   raised: { backgroundColor: color.raise, borderTopLeftRadius: 28, borderTopRightRadius: 28 },
-});
+}));

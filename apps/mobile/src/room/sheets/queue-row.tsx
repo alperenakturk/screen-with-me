@@ -1,6 +1,6 @@
 import type { QueueItem } from '@swm/shared/protocol';
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { FadeIn, makeMutable, useAnimatedStyle, useReducedMotion, withTiming, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -8,7 +8,7 @@ import { feel } from '../../games/feel.ts';
 import { t } from '../../texts/index.ts';
 import { Button, Round } from '../../ui/button.tsx';
 import { Icon } from '../../ui/icon.tsx';
-import { color } from '../../ui/theme.ts';
+import { color, sheet } from '../../ui/theme.ts';
 import { Words } from '../../ui/words.tsx';
 import { placeOf, shiftOf } from '../order.ts';
 import { Still } from '../still.tsx';
@@ -124,7 +124,7 @@ export function QueueRow({ item, index, last, mine, by, open, haul, onPlay, onVo
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   ground: { position: 'absolute', left: -10, right: -4, top: -4, bottom: -4, borderRadius: 18, backgroundColor: color.night },
   row: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   video: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingRight: 8 },
@@ -137,4 +137,4 @@ const styles = StyleSheet.create({
   tools: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 8, paddingTop: 6, paddingBottom: 4, paddingRight: 6 },
   grow: { flex: 1 },
   pressed: { opacity: 0.7 },
-});
+}));

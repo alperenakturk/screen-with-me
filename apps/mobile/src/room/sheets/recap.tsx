@@ -1,13 +1,13 @@
 import { RECAP_READY_MS } from '@swm/shared/recap';
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { dayWords } from '../../core/evening-words.ts';
 import { stageOf } from '../../core/recap.ts';
 import { getLanguage, t } from '../../texts/index.ts';
 import { Button, Round } from '../../ui/button.tsx';
 import { Row, Rows } from '../../ui/row.tsx';
 import { Sheet } from '../../ui/sheet.tsx';
-import { color } from '../../ui/theme.ts';
+import { color, sheet } from '../../ui/theme.ts';
 import { Words } from '../../ui/words.tsx';
 import { GroupPhoto } from '../recap/group-photo.tsx';
 import type { Shot } from '../recap/photo.ts';
@@ -75,7 +75,7 @@ export function RecapSheet({ session, state, shot, watching, place, whole, float
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   body: { paddingHorizontal: 22, gap: 22 },
   now: { gap: 10 },
   way: { height: 8, borderRadius: 4, backgroundColor: color.night, overflow: 'hidden' },
@@ -84,4 +84,4 @@ const styles = StyleSheet.create({
   round: { borderRadius: 14, overflow: 'hidden', alignSelf: 'flex-start' },
   acts: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   act: { flexGrow: 1 },
-});
+}));

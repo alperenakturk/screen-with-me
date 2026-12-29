@@ -1,9 +1,9 @@
-import { Image, StyleSheet, View } from 'react-native';
+import { Image, View } from 'react-native';
 import type { Shared } from '../core/shared-link.ts';
 import { thumbnail } from '../room/pictures.ts';
 import { t } from '../texts/index.ts';
 import { Round } from './button.tsx';
-import { color } from './theme.ts';
+import { color, sheet } from './theme.ts';
 import { Words } from './words.tsx';
 
 /** On the first screen: a video another app shared waits for its room. `first`: there is no room to pick yet. */
@@ -21,8 +21,8 @@ export function SharedCard({ shared: { found }, first, onClose }: { shared: Shar
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   card: { alignSelf: 'stretch', maxWidth: 520, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: color.raise, borderRadius: 20, paddingLeft: 8, paddingVertical: 8, paddingRight: 2, minHeight: 64 },
   picture: { width: 85, height: 48, borderRadius: 14, backgroundColor: color.night },
   words: { flex: 1, paddingLeft: 4 },
-});
+}));

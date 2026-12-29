@@ -1,7 +1,7 @@
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import type { Avatar } from '@swm/shared/protocol';
 import { Face } from '../ui/face.tsx';
-import { color } from '../ui/theme.ts';
+import { color, sheet } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
 import { say } from './texts/common.ts';
 
@@ -22,8 +22,8 @@ export function Seats({ people, me, most, size }: { people: readonly Sitter[]; m
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   seats: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', rowGap: 8 },
   seat: { width: 86, alignItems: 'center', gap: 5 },
   empty: { borderWidth: 2, borderStyle: 'dashed', borderColor: color.line },
-});
+}));

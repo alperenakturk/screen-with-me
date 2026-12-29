@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Linking, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Linking, Pressable, useWindowDimensions, View } from 'react-native';
 import { films, playableOf, watchPage, whereFrom } from '../core/playable.ts';
 import type { RoomSession } from '../core/room-session.ts';
 import type { RoomState } from '../core/room-store.ts';
@@ -9,7 +9,7 @@ import { PlayerPage } from '../player/youtube-view.tsx';
 import { t } from '../texts/index.ts';
 import { Button, Round } from '../ui/button.tsx';
 import { Stub } from '../ui/stub.tsx';
-import { color, font } from '../ui/theme.ts';
+import { color, font, sheet } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
 import { useAsks, useSecond } from './use-room.ts';
 import { mayOf, timeWords } from './words.ts';
@@ -54,11 +54,11 @@ export function VideoPlace({ session, state, place, docked, onAdd, onSite }: Vid
 
   const roomy = place.w >= 330;
   const tall = place.h > place.w;
-  /** Large letters need the whole width: the ticket makes room for them. */
-  const crowded = !tall && fontScale > 1.3 && place.h < 320;
+  /** Large letters, and a film's question or trouble beside a game, need the whole width: the ticket makes room for them. */
+  const crowded = !tall && ((fontScale > 1.3 && place.h < 320) || (video !== null && place.h < 215));
   const card = (pose: 'waiting' | 'sorry', title: string, body: string | null, buttons: React.ReactNode, most = roomy && !crowded ? 3 : 2) => (
     <View style={[styles.card, (tall || !roomy) && styles.tall]}>
-      {(roomy || tall) && !crowded && <Stub pose={pose} size={Math.round(Math.min(place.w * 0.3, place.h * 0.5, 200))} />}
+      {(roomy || tall) && !crowded && <Stub inLook pose={pose} size={Math.round(Math.min(place.w * 0.3, place.h * 0.5, 200))} />}
       <View style={[styles.words, crowded && styles.close, (tall || !roomy) && styles.middle]}>
         <Words header max={crowded ? 1.1 : 1.3} lines={3} center={tall || !roomy} style={styles.title}>{title}</Words>
         {body && <Words kind="small" tone="soft" max={1.2} lines={most} center={tall || !roomy}>{body}</Words>}
@@ -122,7 +122,7 @@ export function VideoPlace({ session, state, place, docked, onAdd, onSite }: Vid
   ));
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   fill: { flex: 1 },
   pressed: { opacity: 0.8 },
   card: { flex: 1, backgroundColor: color.raise, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 16, paddingHorizontal: 18, overflow: 'hidden' },
@@ -135,4 +135,4 @@ const styles = StyleSheet.create({
   /** Stays together where the row is full. */
   steer: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10, marginTop: 4 },
-});
+}));

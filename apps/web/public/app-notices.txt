@@ -47,8 +47,14 @@ CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING 
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 Fonts under the SIL Open Font License, Version 1.1:
+- Atkinson Hyperlegible Next, Copyright 2020-2024 The Atkinson Hyperlegible Next Project Authors: /fonts/OFL-atkinson-hyperlegible-next.txt
 - Bricolage Grotesque, Copyright 2022 The Bricolage Grotesque Project Authors: /fonts/OFL-bricolage-grotesque.txt
 - Figtree, Copyright 2022 The Figtree Project Authors: /fonts/OFL-figtree.txt
+- Fraunces, Copyright 2018 The Fraunces Project Authors: /fonts/OFL-fraunces.txt
+- Lexend, Copyright 2018 The Lexend Project Authors, with Reserved Font Name "RevReading Lexend": /fonts/OFL-lexend.txt
+- Manrope, Copyright 2018 The Manrope Project Authors: /fonts/OFL-manrope.txt
+- Nunito, Copyright 2014 The Nunito Project Authors: /fonts/OFL-nunito.txt
+- Plus Jakarta Sans, Copyright 2020 The Plus Jakarta Sans Project Authors: /fonts/OFL-plus-jakarta-sans.txt
 
 ------------------------------------------------------------------------------------------------------------------
 

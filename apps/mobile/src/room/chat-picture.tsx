@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Image, Pressable, StyleSheet } from 'react-native';
 import { t } from '../texts/index.ts';
-import { color } from '../ui/theme.ts';
+import { color, sheet } from '../ui/theme.ts';
 
 export interface ChatPictureProps {
   uri: string;
@@ -38,7 +38,7 @@ export function ChatPicture({ uri, name, width, height, onPress, onLongPress }: 
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   picture: { borderRadius: 16, overflow: 'hidden', backgroundColor: color.raise },
   pressed: { opacity: 0.8 },
-});
+}));

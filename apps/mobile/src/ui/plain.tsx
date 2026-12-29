@@ -5,7 +5,7 @@ import { Appearance, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { t } from '../texts/index.ts';
 import { useKeyboard } from './keyboard.ts';
-import { plain, type PlainColors } from './theme.ts';
+import { plain, worn, type PlainColors } from './theme.ts';
 
 /**
  * The settings: they look like the phone's own, in its own letters, light or dark (`phone-12`). Nothing here is used by
@@ -29,11 +29,11 @@ export function PlainPage({ title, back, onBack, children }: PlainPageProps) {
   const light = look === looks.light;
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboard();
-  // The rest of the app is dark whatever the phone says, and so are the phone's own questions there.
+  // The rest of the app has a look of its own whatever the phone says, and so are the phone's own questions there.
   useEffect(() => {
     if (!front) return;
     Appearance.setColorScheme('unspecified');
-    return () => Appearance.setColorScheme('dark');
+    return () => Appearance.setColorScheme(worn.light() ? 'light' : 'dark');
   }, [front]);
   return (
     <View style={[styles.page, { backgroundColor: look.ground }]}>

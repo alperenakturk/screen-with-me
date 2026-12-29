@@ -4,6 +4,7 @@ import Svg, { Path, Rect as Box } from 'react-native-svg';
 import type { BoardState, Mark } from '@swm/shared/games/board';
 import { dropRow } from '@swm/shared/games/four';
 import { at } from '../../room/place.ts';
+import { sheet } from '../../ui/theme.ts';
 import { feel } from '../feel.ts';
 import { board } from '../look.ts';
 import type { BoardProps } from './boards.tsx';
@@ -146,11 +147,11 @@ function Landed({ from, still, flip, children }: { from: number; still: boolean;
   return <Animated.View style={{ transform }}>{children}</Animated.View>;
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   dot: { backgroundColor: board.mark },
   last: { borderRadius: 5, borderWidth: 2.5, borderColor: 'rgba(255,243,214,0.85)' },
   placing: { position: 'absolute', borderWidth: 3, borderColor: board.mark },
   won: { borderWidth: 4.5, borderColor: board.mark },
   corner: { alignItems: 'flex-end', justifyContent: 'flex-start' },
   lastMark: { width: 9, height: 9, borderRadius: 5, margin: 5, backgroundColor: board.mark, borderWidth: 1.5, borderColor: board.hole },
-});
+}));

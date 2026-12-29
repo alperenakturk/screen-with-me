@@ -217,7 +217,7 @@ describe('the drawn screens (mobile-app/screens.html)', () => {
     const l = roomLayout(drawn({ notice: 'line' }));
     expect(l.video).toEqual(roomLayout(drawn()).video);
     expect(l.notice).toEqual({ x: 16, y: 333, w: 358, h: 48 });
-    expect([l.faces, l.faceSize, l.dock!.y]).toEqual(['big', 66, 511]);
+    expect([l.faces, l.faceSize, l.dock!.y]).toEqual(['big', 66, 515]);
     expect(roomLayout(drawn({ notice: 'line', people: 6 })).faces).toBe('small');
     expect(roomLayout(drawn({ notice: 'line', keyboard: 336 })).notice).toBeNull();
   });

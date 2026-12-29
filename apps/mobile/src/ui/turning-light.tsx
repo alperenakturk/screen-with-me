@@ -10,7 +10,7 @@ import { FaceRow, type FaceProps } from './face.tsx';
 import { titleSize } from './fit.ts';
 import { Icon } from './icon.tsx';
 import { Playing } from './playing.tsx';
-import { color, font } from './theme.ts';
+import { beam, color, font, paper } from './theme.ts';
 import { Words } from './words.tsx';
 
 /** A name that is not in the light, at size 1. */
@@ -20,8 +20,8 @@ const SPRING = { damping: 17, stiffness: 170 } as const;
 const AGAIN_MS = 600;
 
 /** The logo blown up, turned by `angle` around the middle of its triangle. Drawn once and wider than the window; only the whole is turned. */
-function Beam({ beam, angle }: { beam: BeamShape; angle: SharedValue<number> }) {
-  const { width, scale, open, x, y } = beam;
+function Beam({ beam: place, angle }: { beam: BeamShape; angle: SharedValue<number> }) {
+  const { width, scale, open, x, y } = place;
   const wide = Math.ceil(width * 1.3);
   const far = SOURCE * scale + ((open - SOURCE * scale) * (wide - BEGIN * scale)) / (width - BEGIN * scale);
   const half = Math.ceil(Math.max(far, 72 * scale));
@@ -32,13 +32,13 @@ function Beam({ beam, angle }: { beam: BeamShape; angle: SharedValue<number> }) 
       <Svg width={wide} height={2 * half} accessible={false}>
         <Defs>
           <LinearGradient id="light" x1={60 * scale} x2={width} y1={0} y2={0} gradientUnits="userSpaceOnUse">
-            <Stop offset="0" stopColor={color.cream} />
-            <Stop offset="0.5" stopColor={color.gold} />
-            <Stop offset="1" stopColor={color.amber} />
+            <Stop offset="0" stopColor={beam.core} />
+            <Stop offset="0.5" stopColor={beam.warm} />
+            <Stop offset="1" stopColor={beam.edge} />
           </LinearGradient>
         </Defs>
         <Path d={`M${begin} ${half - source}L${wide} ${half - far}V${half + far}L${begin} ${half + source}z`} fill="url(#light)" />
-        <Path d={`M${rear} ${half - tall}L${TIP * scale} ${half}L${rear} ${half + tall}z`} fill={color.white} stroke={color.white} strokeWidth={2 * ROUND * scale} strokeLinejoin="round" />
+        <Path d={`M${rear} ${half - tall}L${TIP * scale} ${half}L${rear} ${half + tall}z`} fill={color.mark} stroke={color.mark} strokeWidth={2 * ROUND * scale} strokeLinejoin="round" />
       </Svg>
     </Animated.View>
   );
@@ -145,12 +145,12 @@ export function TurningLight({ fan, rooms, lit, left, room, top, people, there, 
       <LayoutAnimationConfig skipEntering>
         <Animated.View pointerEvents="none" style={[styles.words, { left, width: room, height: high }, ride]}>
           <Animated.View key={inLight.id} entering={FadeIn.duration(200)} exiting={FadeOut.duration(90)} style={styles.inside} accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-            <Words max={1} style={{ color: color.ink, fontFamily: font.title, fontSize: title, lineHeight: Math.round(title * 1.02), letterSpacing: -title / 80 }}>{inLight.name}</Words>
-            {people.length > 0 && <FaceRow people={people} size={face} edge="#ffb552" />}
+            <Words max={1} style={{ color: paper.ink, fontFamily: font.title, fontSize: title, lineHeight: Math.round(title * 1.02), letterSpacing: -title / 80 }}>{inLight.name}</Words>
+            {people.length > 0 && <FaceRow people={people} size={face} edge={beam.warm} />}
             {there && (
               <View>
-                <Words kind="bold" tone="ink" lines={inLight.now ? 1 : 2} style={styles.there}>{there}</Words>
-                {inLight.now && <Playing {...inLight.now} tone="ink" />}
+                <Words kind="bold" tone="print" lines={inLight.now ? 1 : 2} style={styles.there}>{there}</Words>
+                {inLight.now && <Playing {...inLight.now} tone="print" />}
               </View>
             )}
           </Animated.View>

@@ -9,10 +9,12 @@ import { Button } from '../ui/button.tsx';
 import { Field } from '../ui/field.tsx';
 import { Page } from '../ui/page.tsx';
 import { Words } from '../ui/words.tsx';
+import { useWorn } from '../ui/use-worn.ts';
 
 /** "Join with a link": leads to the ticket, never straight into the room. */
 export default function Join() {
   useLanguage();
+  useWorn();
   const [text, setText] = useState('');
   const [wrong, setWrong] = useState(false);
   const show = (link: string) => {

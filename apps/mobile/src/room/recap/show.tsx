@@ -13,7 +13,7 @@ import { Round } from '../../ui/button.tsx';
 import { Face } from '../../ui/face.tsx';
 import { Icon, type IconName } from '../../ui/icon.tsx';
 import { useReader } from '../../ui/reader.ts';
-import { color, font } from '../../ui/theme.ts';
+import { film as color, font, sheet } from '../../ui/theme.ts';
 import { Words } from '../../ui/words.tsx';
 import type { Member } from '@swm/shared/protocol';
 import { BackDrop } from './backs.tsx';
@@ -23,6 +23,7 @@ import { photoSaid, usePrint } from './print.tsx';
 import { SignBoard } from './sign.tsx';
 import type { Recaps, Run } from './use-recap.ts';
 import { backOf, numbersOf, signOf } from './words.ts';
+import { OnDark } from '../../ui/on-dark.ts';
 
 const Picture = lazy(() => import('../../voice/picture.tsx'));
 
@@ -168,7 +169,9 @@ export interface RecapPlaceProps extends Pick<Recaps, 'pose' | 'mayCam' | 'shot'
  * The evening's recap where the video stands otherwise (card APP45). The video is gone meanwhile, so nothing of ours lies
  * over YouTube's player. It goes on by itself, with the room; a tap goes on or back only for me, a resting finger holds it.
  */
-export function RecapPlace({ run, place, me, cam, pose, mayCam, shot, onPose, onTake, onAgain, onSay }: RecapPlaceProps) {
+export const RecapPlace = (props: RecapPlaceProps) => <OnDark value><Stage {...props} /></OnDark>;
+
+function Stage({ run, place, me, cam, pose, mayCam, shot, onPose, onTake, onAgain, onSay }: RecapPlaceProps) {
   const { show, by, now } = run;
   const [mine, setMine] = useState<Mine | null>(null);
   const part = usePart(run, mine);
@@ -258,7 +261,7 @@ export function RecapPlace({ run, place, me, cam, pose, mayCam, shot, onPose, on
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   place: { flex: 1, backgroundColor: color.night, overflow: 'hidden' },
   middle: { alignItems: 'center', justifyContent: 'center' },
   lines: { position: 'absolute', left: 10, right: 10, top: 6, flexDirection: 'row', gap: 4 },
@@ -277,4 +280,4 @@ const styles = StyleSheet.create({
   tick: { position: 'absolute', top: 6, right: 6, width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: color.gold },
   foot: { position: 'absolute', right: 8, bottom: 8, flexDirection: 'row', gap: 8 },
   edge: { right: 6, top: 8, bottom: undefined, flexDirection: 'column', gap: 6 },
-});
+}));

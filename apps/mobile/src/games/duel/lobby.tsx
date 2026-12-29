@@ -1,10 +1,10 @@
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { DUEL_MAX_SEATS, DUEL_TIMES } from '@swm/shared/games/duel';
 import { LANGS, LEVELS } from '@swm/shared/games/five-frames';
 import type { Rect } from '../../layout/room-layout.ts';
 import { at } from '../../room/place.ts';
 import { Button } from '../../ui/button.tsx';
-import { color, font } from '../../ui/theme.ts';
+import { color, font, sheet } from '../../ui/theme.ts';
 import { Words } from '../../ui/words.tsx';
 import { Choice, choices } from '../choice.tsx';
 import { Seats } from '../seats.tsx';
@@ -63,11 +63,11 @@ export function Lobby({ stage, session, state, table }: { stage: Rect; session: 
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   up: { justifyContent: 'space-evenly' },
   lying: { flexDirection: 'row', gap: 24, alignItems: 'center' },
   half: { flex: 1, gap: 14 },
   people: { gap: 10, alignItems: 'center' },
   line: { fontFamily: font.title, fontSize: 21, lineHeight: 26, maxWidth: 340, marginBottom: 6 },
   summary: { padding: 18, borderRadius: 26, backgroundColor: color.raise },
-});
+}));

@@ -1,9 +1,9 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 import type { Rect } from '../../layout/room-layout.ts';
 import { t } from '../../texts/index.ts';
-import { color } from '../../ui/theme.ts';
+import { color, sheet } from '../../ui/theme.ts';
 import { at } from '../place.ts';
 
 /** The bar over the chat: pressed or pulled down, the Short fills the window again. */
@@ -20,8 +20,8 @@ export function Grip({ place, onClose }: { place: Rect; onClose(): void }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   press: { flex: 1, alignItems: 'center', paddingTop: 9 },
   bar: { width: 44, height: 5, borderRadius: 3, backgroundColor: color.line },
   pressed: { opacity: 0.6 },
-});
+}));

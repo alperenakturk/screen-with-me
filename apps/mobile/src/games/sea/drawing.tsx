@@ -2,10 +2,11 @@ import { memo, useEffect, useState } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import Svg, { Circle, G, Path, Rect as Box, Text } from 'react-native-svg';
 import type { SeaSideView } from '@swm/shared/games/sea';
-import { color, font } from '../../ui/theme.ts';
+import { film as color, font, sheet } from '../../ui/theme.ts';
 import { board } from '../look.ts';
 import { PLAIN_RIM, RIM } from './sea-layout.ts';
 import type { Ship } from './sea-store.ts';
+import { useWorn } from '../../ui/use-worn.ts';
 
 const SIDE = 10;
 const COLUMNS = 'ABCDEFGHIJ';
@@ -82,6 +83,7 @@ export interface SeaPictureProps {
 
 /** A whole sea with its edge. */
 export const SeaPicture = memo(function SeaPicture({ cell, letters, aimed = null, ...water }: SeaPictureProps) {
+  useWorn();
   const [lead, tail] = letters ? [RIM.lead, RIM.tail] : [PLAIN_RIM, PLAIN_RIM];
   const side = SIDE * cell + lead + tail;
   const [col, row] = aimed === null ? [-1, -1] : [aimed % SIDE, Math.floor(aimed / SIDE)];
@@ -141,8 +143,8 @@ export function Splash({ id, cell, hit, still }: { id: number; cell: number; hit
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   shot: { position: 'absolute' },
   last: { ...StyleSheet.absoluteFill, borderWidth: 2, borderColor: color.cream },
   ring: { ...StyleSheet.absoluteFill, borderWidth: 3 },
-});
+}));

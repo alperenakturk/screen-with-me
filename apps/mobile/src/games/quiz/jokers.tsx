@@ -1,9 +1,9 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { QUIZ_JOKERS, type QuizJoker } from '@swm/shared/games/quiz';
 import type { Rect } from '../../layout/room-layout.ts';
 import { at } from '../../room/place.ts';
 import { Button } from '../../ui/button.tsx';
-import { color } from '../../ui/theme.ts';
+import { color, sheet } from '../../ui/theme.ts';
 import { Words } from '../../ui/words.tsx';
 import { say } from './words.ts';
 
@@ -33,7 +33,7 @@ export const DoubleNow = ({ place, onDouble }: { place: Rect; onDouble(): void }
   <View style={[at(place), styles.now]}><Button small look="bright" label={say('double.now')} onPress={onDouble} /></View>
 );
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   row: { flexDirection: 'row', gap: 8 },
   joker: { flexGrow: 1, flexShrink: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 7, borderRadius: 24, borderWidth: 2, borderColor: color.line },
   name: { fontSize: 14, lineHeight: 18 },
@@ -43,4 +43,4 @@ const styles = StyleSheet.create({
   off: { opacity: 0.45 },
   pressed: { backgroundColor: color.raise },
   now: { justifyContent: 'center' },
-});
+}));

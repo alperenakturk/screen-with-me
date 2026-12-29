@@ -16,7 +16,7 @@ emulator could not play and the room waited for it). **Never tried:** a real pho
 | Room's screen | `src/room/`, `src/room/sheets/` | See "The screens" |
 | Our part inside the phone | `modules/phone/`, `src/native.ts` | Android: takes what another app shares. iPhone: keeps the store out of backups (**never compiled**) |
 | Pieces | `src/ui/` | `plain.tsx` the settings' plain rows, `ask.ts` + `ask-card.tsx` the app's questions. Buttons, faces, fields, sheets, the ticket, the light, the mascot; `fan.ts` + `turning-light.tsx` the first screen's light, `tear.ts` how a ticket tears. `fit.ts` knows the real widths of the title font: a name breaks between words only |
-| Look | `src/ui/theme.ts` | The only place for colours, fonts, sizes; `theme.test.ts` holds text to 4.5:1 |
+| Look | `src/ui/theme.ts`, `looks.ts` | The only place for colours, fonts, sizes; `looks.ts` has the eleven looks and the fonts (see "Themes and fonts"); `theme.test.ts` holds text to 4.5:1 in every look |
 | Texts | `src/texts/` | `en.ts` (keys), `tr.ts`; the test compares keys and `{placeholders}` |
 | Places | `src/layout/room-layout.ts` | One function gives every rectangle of a room for any window; the test runs it over thousands of windows: nothing touches the video, the player is never under 200 × 200. Typing in a low window: first faces and buttons go, then `apart` says that the message field opens on a page of its own. Smallest window looked at: 260 × 320 |
 | Identity | `src/core/identity.ts` | One secret in the phone's key store; per room `HMAC-SHA256(secret, "room:" + id)`, first 32 characters = the room's `cid` (`../research/mobile-app/login-backend.md` §4a). One answer for as long as the app runs. A key store that cannot be read gives an identity for now and writes nothing; after five such starts in a row a new lasting one |
@@ -299,7 +299,7 @@ The website's recap (`reference.md` "Session recap") in the app's own drawing. T
 - **Search says whose results they are** (`Source` in `sheets/find.tsx`: YouTube's own logo, unchanged, and a link to its terms).
 
 ## Settings and "Delete my Moviemigo data"
-- Plain rows in the phone's own colours and font, light or dark (`plain` in `theme.ts`); the rest of the app is always dark. From the first screen
+- Plain rows in the phone's own colours and font, light or dark (`plain` in `theme.ts`); the rest of the app wears the chosen look. From the first screen
   or my own row in a room.
 - **The room stays open behind any other page, its YouTube page does not:** YouTube must not play where nobody sees it. Back in the room the
   video comes at the room's second, and nothing goes to the others.
@@ -309,6 +309,21 @@ The website's recap (`reference.md` "Session recap") in the app's own drawing. T
   file is written anew, because deleted entries stay in its free pages. Rooms that did not
   answer (or did not know me, while the key store is locked) are counted and said before anything on the phone goes; the others are let go of already, and the question says that too. The language stays.
 - `search` switched off in `app-config.json`: Find takes links only and says so.
+
+## Themes and fonts (card APP46)
+Settings → "Look" (`src/app/looks.tsx`): the app's own look ("Default") or one of the website's ten themes, and one of its fonts. What is touched is on at once, everywhere, and only on this phone
+(`src/core/wardrobe.ts`, kept as `look` and `letters`; "Delete my Moviemigo data" takes both off).
+- **`looks.ts`**: a dark look is the app's own colours turned to another hue at the same brightness (`dress`), so what is readable in one is readable in all; Balcony (`matinee`), the light one, has every colour written down.
+  `theme.test.ts` goes through every look: text on every ground, on the light and under the party lights 4.5:1, boards 3:1, the eight name colours told apart, a friend's name in the same hue in all of them, and no two
+  dark looks with the same light. By day (`worn.light()`) the light on a face is weaker and the line where it waits is not drawn.
+- **How a look is put on:** `wear()` in `theme.ts` writes the new colours into the same objects (`color`, `beam`, `font` …) and makes every style again. So a style that has a colour or font is made with
+  `sheet(() => ({ … }))`, never `StyleSheet.create`; a screen and every `memo` part that draws colours calls `useWorn()`; no colour is copied into a constant when a file loads or read inside a worklet. `worn.test.ts` reads the
+  source and names whoever breaks one of these.
+- **What keeps its colours in every look:** tickets, the mascot and the pieces of the games (`paper`: they are our sign), the recap's stage, a friend's shown screen and the boards (`film`, `drawn`; words on them stand in
+  `<OnDark value>`), the settings (`plain`).
+- **The mascot is dressed for the look** in empty and waiting moments (`<Stub inLook>`, the costumes of `docs/internal/design/mascot-3/costumes/` through `npm run pictures`);
+  they smile, so where something went wrong (`sorry`) it stands there without one.
+- **Fonts** are single weights from `@expo-google-fonts/*` (OFL, texts beside them), named after their PostScript name, which both systems look for; a new one goes into `app.config.ts` too (a new build). "My phone's font" is offered on Android only.
 
 ## "Share" from another app (Android)
 `ShareActivity` (its own page without a picture, open to every app) takes one text of at most 2000 letters, keeps it in memory and

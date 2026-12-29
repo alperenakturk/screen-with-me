@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { upper, type Lang, type Mark } from '@swm/shared/games/five-frames';
 import type { Rect } from '../../layout/room-layout.ts';
 import { at } from '../../room/place.ts';
-import { color } from '../../ui/theme.ts';
+import { color, sheet } from '../../ui/theme.ts';
 import { Words } from '../../ui/words.tsx';
 import { Erase } from '../erase.tsx';
 import { feel } from '../feel.ts';
@@ -61,18 +61,18 @@ function Key({ place, label, can, onPress, style, children }: { place: Rect; lab
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   around: { paddingHorizontal: 2, paddingVertical: 2.5 },
   face: { flex: 1, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   key: { backgroundColor: color.raise },
   hit: { backgroundColor: color.gold },
-  near: { backgroundColor: board.hole, borderWidth: 2, borderColor: color.amber },
-  miss: { backgroundColor: color.night, borderWidth: 1.5, borderColor: board.dark },
-  side: { backgroundColor: board.light },
+  near: { backgroundColor: color.night, borderWidth: 2, borderColor: color.amber },
+  miss: { backgroundColor: color.night, borderWidth: 1.5, borderColor: color.seam },
+  side: { backgroundColor: color.face },
   go: { backgroundColor: color.gold },
   down: { opacity: 0.55, transform: [{ scale: 1.08 }] },
   letter: { fontSize: 21, lineHeight: 26 },
   small: { fontSize: 19, lineHeight: 24 },
   enter: { fontSize: 15 },
   sign: { position: 'absolute', right: 4, top: 4 },
-});
+}));

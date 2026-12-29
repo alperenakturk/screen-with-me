@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { t } from '../texts/index.ts';
 import { Stub } from './stub.tsx';
-import { color, font } from './theme.ts';
+import { font, paper, sheet } from './theme.ts';
 import { Words } from './words.tsx';
 
 /** A small ticket, lying: the date or the mascot left of the dotted line, the words right of it. */
@@ -14,8 +14,8 @@ const PAPER = `M${ROUND} 0H${tear - NOTCH}A${NOTCH} ${NOTCH} 0 0 0 ${tear + NOTC
 
 export const SlipPaper = () => (
   <Svg width={w} height={h} style={StyleSheet.absoluteFill} accessible={false}>
-    <Path d={PAPER} fill={color.cream} />
-    <Path d={`M${tear} ${NOTCH + 6}V${h - NOTCH - 4}`} stroke={color.perforation} strokeWidth={2} strokeDasharray="2 6" strokeLinecap="round" />
+    <Path d={PAPER} fill={paper.cream} />
+    <Path d={`M${tear} ${NOTCH + 6}V${h - NOTCH - 4}`} stroke={paper.perforation} strokeWidth={2} strokeDasharray="2 6" strokeLinecap="round" />
   </Svg>
 );
 
@@ -25,13 +25,13 @@ export function Slip() {
     <View style={styles.slip} accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
       <SlipPaper />
       <View style={styles.stub}><Stub pose="happy" size={54} /></View>
-      <Words tone="ink" max={1} style={styles.words}>{t('ticket.seat')}</Words>
+      <Words tone="print" max={1} style={styles.words}>{t('ticket.seat')}</Words>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   slip: { width: w, height: h, flexDirection: 'row', alignItems: 'center', transform: [{ rotate: '-1.6deg' }] },
   stub: { width: tear, alignItems: 'center' },
   words: { flex: 1, paddingLeft: 13, paddingRight: 10, fontFamily: font.title, fontSize: 18, lineHeight: 21 },
-});
+}));

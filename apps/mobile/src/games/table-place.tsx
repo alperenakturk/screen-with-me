@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, useWindowDimensions, View, Pressable } from 'react-native';
+import { ScrollView, useWindowDimensions, View, Pressable } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GAME_KINDS, type GameKind } from '@swm/shared/games/protocol';
 import type { RoomState } from '../core/room-store.ts';
@@ -9,7 +9,7 @@ import { at } from '../room/place.ts';
 import { Face } from '../ui/face.tsx';
 import { Icon } from '../ui/icon.tsx';
 import { Sheet } from '../ui/sheet.tsx';
-import { color } from '../ui/theme.ts';
+import { color, sheet } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
 import { useBack } from './back.ts';
 import type { Desk, Table } from './desk.ts';
@@ -163,7 +163,7 @@ export function useCalled(desk: Desk): void {
   }, [table, front]);
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   panel: { borderRadius: 26, overflow: 'hidden', backgroundColor: color.raise },
   shelf: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, rowGap: 16, paddingHorizontal: 22, paddingBottom: 16, alignSelf: 'center', width: '100%', maxWidth: 760 },
   more: { width: '100%' },
@@ -174,4 +174,4 @@ const styles = StyleSheet.create({
   strip: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 8, borderTopWidth: 1, borderTopColor: color.line },
   answer: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 18, backgroundColor: color.gold },
   fill: { flex: 1 },
-});
+}));

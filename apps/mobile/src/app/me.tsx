@@ -1,7 +1,7 @@
 import { AVATAR_GRID, isAvatar, NAME_MAX_LENGTH, type Avatar } from '@swm/shared/protocol';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Linking, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getGoal, goIn } from '../go.ts';
 import { chooseLanguage, mine, ORIGIN, useLanguage, visits } from '../phone.ts';
@@ -10,15 +10,17 @@ import { Button } from '../ui/button.tsx';
 import { Face } from '../ui/face.tsx';
 import { Field } from '../ui/field.tsx';
 import { Page } from '../ui/page.tsx';
-import { color } from '../ui/theme.ts';
+import { color, sheet } from '../ui/theme.ts';
 import { Torch } from '../ui/torch.tsx';
 import { Words } from '../ui/words.tsx';
+import { useWorn } from '../ui/use-worn.ts';
 
 const FACES = AVATAR_GRID.filter(isAvatar);
 
 /** Name and face. On the way into the first room it asks "Who is coming in?"; later it opens from the settings. */
 export default function Me() {
   const language = useLanguage();
+  useWorn();
   const { width } = useWindowDimensions();
   const { top } = useSafeAreaInsets();
   const [before] = useState(() => mine.get());
@@ -87,7 +89,7 @@ export default function Me() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   beam: { position: 'absolute', top: 0, alignSelf: 'center' },
   big: { alignSelf: 'center' },
   title: { marginTop: 24 },
@@ -101,4 +103,4 @@ const styles = StyleSheet.create({
   link: { textDecorationLine: 'underline' },
   language: { marginTop: 6, marginBottom: -6 },
   languages: { flexDirection: 'row', justifyContent: 'center', gap: 8 },
-});
+}));

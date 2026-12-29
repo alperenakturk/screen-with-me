@@ -1,8 +1,10 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TINTS } from '@swm/shared/tint';
-import { color, dim, font, house, names, pairs, party, plain } from './theme.ts';
+import { LETTERS, looks, LOOKS } from './looks.ts';
+import { beam, beamPairs, color, dim, font, house, names, pairs, paper, paperPairs, party, plain, sheet, wear, worn, onWear } from './theme.ts';
+import { board, boardPairs } from '../games/look.ts';
 
 const light = (hex: string) => {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
@@ -34,9 +36,22 @@ function readFont(file: string): { has(char: string): boolean; name: string } {
   return { has: (char) => ranges.some(([from, to]) => char.codePointAt(0)! >= from && char.codePointAt(0)! <= to), name };
 }
 
-describe('theme', () => {
+afterEach(() => wear('own', 'own'));
+
+describe.each(LOOKS)('the look "%s"', (look) => {
+  beforeEach(() => wear(look, 'own'));
+
   it('keeps every text readable on its ground (4.5:1)', () => {
     for (const [text, ground] of pairs) expect(contrast(color[text], color[ground]), `${text} on ${ground}`).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('keeps the words on its light and on a ticket readable', () => {
+    for (const ground of beamPairs) expect(contrast(paper.ink, beam[ground]), `on the light: ${ground}`).toBeGreaterThanOrEqual(4.5);
+    for (const ground of paperPairs) expect(contrast(paper.ink, paper[ground]), `on paper: ${ground}`).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('draws the boards of the games so that every piece is seen (3:1)', () => {
+    for (const [piece, square] of boardPairs) expect(contrast(board[piece], board[square]), `${piece} on ${square}`).toBeGreaterThanOrEqual(3);
   });
 
   it('keeps the room readable while the party lights are at their brightest', () => {
@@ -77,7 +92,35 @@ describe('theme', () => {
       for (const other of [...names.slice(0, i), color.gold, color.soft]) expect(apart(name, other), `${name} and ${other}`).toBeGreaterThan(8.5);
     });
   });
+});
 
+/** OKLab, times 100: how far two colours are apart for the eye. */
+const lab = (hex: string): [number, number, number] => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)) as [number, number, number];
+  const [l, m, s] = [0.4122 * r + 0.5363 * g + 0.0514 * b, 0.2119 * r + 0.6807 * g + 0.1074 * b, 0.0883 * r + 0.2817 * g + 0.63 * b].map(Math.cbrt) as [number, number, number];
+  return [100 * (0.2105 * l + 0.7936 * m - 0.0041 * s), 100 * (1.978 * l - 2.4286 * m + 0.4506 * s), 100 * (0.0259 * l + 0.7828 * m - 0.8087 * s)];
+};
+const far = (a: string, b: string) => Math.hypot(...lab(a).map((v, i) => v - lab(b)[i]!));
+
+describe('the looks beside each other', () => {
+  it('a friend keeps the colour of their name, only darker or lighter', () => {
+    const hue = (hex: string) => (Math.atan2(lab(hex)[2], lab(hex)[1]) * 180) / Math.PI;
+    for (const [id, look] of Object.entries(looks)) look.names.forEach((name, i) => {
+      // The one name that would look like the main button is gold there.
+      if (name === looks.own.color.gold) return;
+      const turn = Math.abs(((hue(name) - hue(looks.own.names[i]!) + 540) % 360) - 180);
+      expect(turn, `${id}: ${name} and ${looks.own.names[i]}`).toBeLessThan(30);
+    });
+  });
+  it('no two have the same light in a dark hall', () => {
+    const all = Object.entries(looks).filter(([, look]) => !look.light);
+    all.forEach(([id, { beam: one }], i) => {
+      for (const [other, { beam: two }] of all.slice(0, i)) expect(far(one.warm, two.warm) + far(one.edge, two.edge), `${id} and ${other}`).toBeGreaterThan(10);
+    });
+  });
+});
+
+describe('theme', () => {
   it('keeps the settings readable too, light and dark', () => {
     for (const looks of Object.values(plain)) {
       for (const look of Object.values(looks)) {
@@ -86,9 +129,32 @@ describe('theme', () => {
     }
   });
 
+  it('turns every colour and every style at once, and tells those who draw', () => {
+    const styles = sheet(() => ({ box: { backgroundColor: color.night }, word: { color: color.gold, fontFamily: font.text } }));
+    const before = { night: styles.box.backgroundColor, gold: styles.word.color };
+    const told = vi.fn();
+    const stop = onWear(told);
+    const seen = worn.now();
+    wear('okyanus', 'own');
+    expect(styles.box.backgroundColor).toBe(color.night);
+    expect(styles.box.backgroundColor).not.toBe(before.night);
+    expect(styles.word.color).toBe(color.gold);
+    expect(told).toHaveBeenCalledTimes(1);
+    expect(worn.now()).not.toBe(seen);
+    wear('okyanus', 'own');
+    expect(told, 'nothing changed').toHaveBeenCalledTimes(1);
+    wear('okyanus', 'rounded');
+    expect(styles.word.fontFamily).toBe(font.text);
+    stop();
+    wear('own', 'own');
+    expect(told).toHaveBeenCalledTimes(2);
+    expect(styles.box.backgroundColor).toBe(before.night);
+  });
+
   it('has a file for every font, named as the font names itself, with the Turkish letters', () => {
     const files = readdirSync(FONTS).filter((f) => f.endsWith('.ttf'));
-    expect(files.sort()).toEqual(Object.values(font).map((name) => `${name}.ttf`).sort());
+    const asked = LETTERS.filter((id) => id !== 'device').flatMap((id) => { wear('own', id); return Object.values(font); });
+    expect(files.sort()).toEqual([...new Set(asked)].map((name) => `${name}.ttf`).sort());
     for (const file of files) {
       const { has, name } = readFont(file);
       expect(name).toBe(file.replace('.ttf', ''));

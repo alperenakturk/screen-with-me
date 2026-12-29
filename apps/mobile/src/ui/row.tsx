@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Icon, type IconName } from './icon.tsx';
-import { color } from './theme.ts';
+import { color, sheet } from './theme.ts';
 import { Words } from './words.tsx';
 
 export interface RowProps {
@@ -55,10 +55,10 @@ export function Rows({ children }: { children: ReactNode }) {
   return <View>{rows.map((row, i) => <View key={i} style={i > 0 && styles.line}>{row}</View>)}</View>;
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   row: { minHeight: 60, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 14 },
   words: { flex: 1, gap: 1 },
   end: { flexShrink: 0 },
   line: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line },
   pressed: { opacity: 0.7 },
-});
+}));

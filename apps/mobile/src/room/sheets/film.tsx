@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { DAYS, dayFrom, firstChoice, onDay, step, toMinute } from '../../core/film-time.ts';
 import { canRemind, mayRemind } from '../../native.ts';
 import { rooms } from '../../phone.ts';
@@ -7,7 +7,7 @@ import { t } from '../../texts/index.ts';
 import { Button } from '../../ui/button.tsx';
 import { Icon } from '../../ui/icon.tsx';
 import { Sheet } from '../../ui/sheet.tsx';
-import { color } from '../../ui/theme.ts';
+import { color, sheet } from '../../ui/theme.ts';
 import { Words } from '../../ui/words.tsx';
 import { dayWords, hourWords, leftWords, onPhone, whenWords } from '../film-words.ts';
 import { mayOf } from '../words.ts';
@@ -113,7 +113,7 @@ export function Film({ session, state, roomId, place, whole, floating, safe, onC
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   body: { paddingHorizontal: 22, gap: 16 },
   words: { marginTop: -4 },
   time: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: color.night, borderRadius: 28, padding: 10 },
@@ -127,4 +127,4 @@ const styles = StyleSheet.create({
   buttons: { gap: 10 },
   pressed: { opacity: 0.75 },
   off: { opacity: 0.4 },
-});
+}));

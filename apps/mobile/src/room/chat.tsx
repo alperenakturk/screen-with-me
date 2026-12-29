@@ -1,5 +1,5 @@
 import { memo, useEffect, useMemo, useRef } from 'react';
-import { FlatList, Pressable, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { FlatList, Pressable, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { mentions } from '@swm/shared/mention';
 import type { ChatReact, Member, Reaction } from '@swm/shared/protocol';
@@ -10,7 +10,7 @@ import { Face } from '../ui/face.tsx';
 import { Icon } from '../ui/icon.tsx';
 import { addressIn } from './chat-parts.ts';
 import { ChatPicture } from './chat-picture.tsx';
-import { color, names } from '../ui/theme.ts';
+import { color, names, sheet } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
 import { begins, onlyEmoji, onlySaid } from './chat-lines.ts';
 import { saidAt } from './film-words.ts';
@@ -18,6 +18,7 @@ import { isMine, tintOf } from './people.ts';
 import { Reacts, seenOf } from './reacts.tsx';
 import { peopleOf, SaidText, type People } from './said-text.tsx';
 import { lineWords, pictureWords } from './words.ts';
+import { useWorn } from '../ui/use-worn.ts';
 
 /** Free on both sides of a line, so the ground of a held one has room; the list is wider by as much. */
 const SIDE = 10;
@@ -59,6 +60,7 @@ interface LineProps {
 
 /** One line. The name and what was said are one text, so a screen reader reads them as one. */
 const Line = memo(function Line({ line, me, mine, first, face, tint, reacts, chosen, onPerson, onChoose, onReact, onLink, onPicture, picture, low, mark, people, onJump }: LineProps) {
+  useWorn();
   const indent = { paddingLeft: SIDE + face + 10 };
   if (line.kind === 'pin') {
     return (
@@ -211,7 +213,7 @@ export function Chat({ state, dim, ground, width, height, low = false, plain = f
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   list: { flex: 1 },
   wider: { marginHorizontal: -SIDE },
   // Upside down: what comes first stands at the lower edge, also when there is little of it.
@@ -235,4 +237,4 @@ const styles = StyleSheet.create({
   pinned: { flexShrink: 1 },
   big: { fontSize: 34, lineHeight: 44 },
   pressed: { opacity: 0.7 },
-});
+}));

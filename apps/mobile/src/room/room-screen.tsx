@@ -34,7 +34,7 @@ import { Button, Round } from '../ui/button.tsx';
 import { Icon } from '../ui/icon.tsx';
 import { Ground, groundAt } from '../ui/ground.tsx';
 import { useKeyboard } from '../ui/keyboard.ts';
-import { color } from '../ui/theme.ts';
+import { color, sheet } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
 import { Cams } from './cams.tsx';
 import { Chat } from './chat.tsx';
@@ -704,7 +704,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   video: { backgroundColor: color.night, overflow: 'hidden' },
   black: { position: 'absolute', left: 0, right: 0, top: 0, backgroundColor: color.black },
   filled: { backgroundColor: color.black },
@@ -725,4 +725,4 @@ const styles = StyleSheet.create({
   cancel: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 44, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 6 },
   shrink: { flexShrink: 1 },
   thin: { borderRadius: 16, paddingHorizontal: 8, paddingVertical: 8 },
-});
+}));

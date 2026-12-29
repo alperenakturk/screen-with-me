@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, StyleSheet, View } from 'react-native';
+import { Animated, View } from 'react-native';
 import { DRAW_CHOOSE_MS, DRAW_REVEAL_MS, DRAW_ROUND_MS, type DrawLang, type DrawPlayer } from '@swm/shared/games/draw';
 import type { Rect } from '../../layout/room-layout.ts';
 import { at } from '../../room/place.ts';
@@ -7,7 +7,7 @@ import { Round } from '../../ui/button.tsx';
 import { Face } from '../../ui/face.tsx';
 import { Field } from '../../ui/field.tsx';
 import { Icon } from '../../ui/icon.tsx';
-import { color } from '../../ui/theme.ts';
+import { color, sheet } from '../../ui/theme.ts';
 import { Words } from '../../ui/words.tsx';
 import { say as sayTable } from '../texts/common.ts';
 import { TimeBar } from '../time-bar.tsx';
@@ -227,7 +227,7 @@ export function PersonRow({ player, me, height, place, points, total, tag }: { p
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   fill: { flex: 1 },
   shrink: { flexShrink: 1 },
   unseen: { position: 'absolute', width: 1, height: 1, opacity: 0 },
@@ -252,4 +252,4 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 8, paddingRight: 14, marginBottom: 4, borderRadius: 24 },
   place: { width: 26 },
   total: { minWidth: 76, textAlign: 'right' },
-});
+}));

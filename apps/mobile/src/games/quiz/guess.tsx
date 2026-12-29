@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import type { QuizPlayer } from '@swm/shared/games/quiz';
 import type { Rect } from '../../layout/room-layout.ts';
 import { at } from '../../room/place.ts';
 import { getLanguage } from '../../texts/index.ts';
 import { Button } from '../../ui/button.tsx';
 import { Face } from '../../ui/face.tsx';
-import { color } from '../../ui/theme.ts';
+import { color, sheet } from '../../ui/theme.ts';
 import { Words } from '../../ui/words.tsx';
 import { Erase } from '../erase.tsx';
 import { feel } from '../feel.ts';
@@ -87,7 +87,7 @@ export function Guesses({ place, value, guesses, me, unit, title }: { place: Rec
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   pad: { gap: GAP },
   how: { height: HOW },
   shown: { height: SHOWN, justifyContent: 'center', borderRadius: 18, borderWidth: 2, borderColor: color.line, backgroundColor: color.night },
@@ -112,4 +112,4 @@ const styles = StyleSheet.create({
   off: { lineHeight: 16 },
   points: { width: 56, borderRadius: 12, paddingVertical: 3 },
   won: { backgroundColor: color.gold },
-});
+}));

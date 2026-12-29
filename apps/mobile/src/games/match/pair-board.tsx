@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, View, type GestureResponderEvent } from 'react-native';
 import { PROMOTIONS, type PieceKind } from '@swm/shared/games/chess';
 import { at } from '../../room/place.ts';
-import { color } from '../../ui/theme.ts';
+import { film as color, sheet } from '../../ui/theme.ts';
 import { Words } from '../../ui/words.tsx';
 import { useBack } from '../back.ts';
 import { feel } from '../feel.ts';
@@ -168,7 +168,7 @@ function Promotion({ cell, place, side, onPick, onCancel }: { cell: number; plac
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   last: { borderRadius: 5, borderWidth: 2.5, borderColor: 'rgba(255,243,214,0.85)' },
   picked: { borderRadius: 5, backgroundColor: 'rgba(255,198,90,0.5)' },
   check: { borderRadius: 5, backgroundColor: 'rgba(255,155,69,0.62)', borderWidth: 2.5, borderColor: color.cream },
@@ -182,4 +182,4 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 8 },
   one: { borderRadius: 16, backgroundColor: board.light, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.7 },
-});
+}));

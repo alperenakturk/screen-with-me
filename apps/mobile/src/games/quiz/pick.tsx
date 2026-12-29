@@ -1,7 +1,7 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { QUIZ_PICK_MS } from '@swm/shared/games/quiz';
 import { at } from '../../room/place.ts';
-import { color, font } from '../../ui/theme.ts';
+import { color, font, sheet } from '../../ui/theme.ts';
 import { Words } from '../../ui/words.tsx';
 import { feel } from '../feel.ts';
 import { TimeBar } from '../time-bar.tsx';
@@ -45,7 +45,7 @@ export function Pick({ session, state, table, places, still }: PartProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   ask: { justifyContent: 'center', gap: 10, paddingHorizontal: 4 },
   title: { fontFamily: font.title, fontSize: 28, lineHeight: 33 },
   list: { gap: 8, justifyContent: 'flex-end' },
@@ -53,4 +53,4 @@ const styles = StyleSheet.create({
   mine: { backgroundColor: color.cream },
   other: { borderWidth: 2, borderStyle: 'dashed', borderColor: color.line },
   pressed: { backgroundColor: color.gold },
-});
+}));

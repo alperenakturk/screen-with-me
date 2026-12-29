@@ -15,10 +15,12 @@ import { EveningPaper } from '../ui/evening-paper.tsx';
 import { EveningPrint } from '../ui/evening-print.tsx';
 import { Page } from '../ui/page.tsx';
 import { Words } from '../ui/words.tsx';
+import { useWorn } from '../ui/use-worn.ts';
 
 /** What an evening together leaves behind. It comes once, after leaving, and lies on the first screen from then on. */
 export default function EveningPage() {
   const language = useLanguage();
+  useWorn();
   const [evening] = useState(() => evenings.list().find((e) => e.id === getEvening()));
   const { width: window } = useWindowDimensions();
   const still = useReducedMotion();

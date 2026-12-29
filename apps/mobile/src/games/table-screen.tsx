@@ -1,5 +1,5 @@
 import { useLayoutEffect, useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Rect } from '../layout/room-layout.ts';
 import { at } from '../room/place.ts';
@@ -7,7 +7,7 @@ import { Button } from '../ui/button.tsx';
 import { Ground } from '../ui/ground.tsx';
 import { Icon } from '../ui/icon.tsx';
 import { Sheet } from '../ui/sheet.tsx';
-import { color } from '../ui/theme.ts';
+import { color, sheet } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
 import type { LineState } from './line.ts';
 import { buttonOf, tableFrame, type TableFrame, type TableNeeds } from './table-layout.ts';
@@ -189,7 +189,7 @@ export function How({ lines, flat }: { lines: readonly string[]; /** Without the
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   top: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6 },
   back: { flexDirection: 'row', alignItems: 'center', paddingLeft: 6, paddingRight: 8, gap: 4, flexShrink: 1 },
   title: { flex: 1, textAlign: 'right', marginHorizontal: 8 },
@@ -209,4 +209,4 @@ const styles = StyleSheet.create({
   flat: { paddingHorizontal: 0, paddingBottom: 0 },
   step: { flexDirection: 'row', gap: 14, alignItems: 'flex-start' },
   number: { width: 30, height: 30, borderRadius: 15, backgroundColor: color.gold, alignItems: 'center', justifyContent: 'center' },
-});
+}));

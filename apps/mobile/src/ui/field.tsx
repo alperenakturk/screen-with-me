@@ -1,7 +1,7 @@
 import type { ComponentRef, Ref } from 'react';
-import { Pressable, StyleSheet, TextInput, type StyleProp, type TextInputProps, View, type ViewStyle } from 'react-native';
+import { Pressable, TextInput, type StyleProp, type TextInputProps, View, type ViewStyle } from 'react-native';
 import { Icon, type IconName } from './icon.tsx';
-import { color, font, size } from './theme.ts';
+import { color, font, sheet, size } from './theme.ts';
 
 export type Input = ComponentRef<typeof TextInput>;
 
@@ -42,7 +42,7 @@ export function Field({ label, icon, look = 'raise', outline, act, style, ref, .
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   field: { minHeight: 52, borderRadius: 26 },
   outline: { borderWidth: 2, borderColor: color.line },
   icon: { position: 'absolute', left: 20, top: 0, bottom: 0, justifyContent: 'center' },
@@ -52,4 +52,4 @@ const styles = StyleSheet.create({
   besideAct: { paddingRight: 52 },
   act: { position: 'absolute', right: 2, top: 0, bottom: 0, width: 48, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.6 },
-});
+}));

@@ -1,7 +1,7 @@
 import type { BothCard } from '@swm/shared/both';
 import { bothView, cardsOf, nextCard, queueCards, wanted } from '@swm/shared/both-view';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { isOff, site } from '../../phone.ts';
 import { getLanguage, t, type TextKey } from '../../texts/index.ts';
 import { feel } from '../../games/feel.ts';
@@ -9,7 +9,7 @@ import { Button, Round } from '../../ui/button.tsx';
 import { FaceRow } from '../../ui/face.tsx';
 import { Field } from '../../ui/field.tsx';
 import { Sheet } from '../../ui/sheet.tsx';
-import { color } from '../../ui/theme.ts';
+import { color, sheet } from '../../ui/theme.ts';
 import { Words } from '../../ui/words.tsx';
 import { everyone } from '../people.ts';
 import { thumbnail } from '../pictures.ts';
@@ -178,7 +178,7 @@ export function BothSheet({ session, state, place, whole, floating, safe, still,
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   body: { flex: 1 },
   start: { alignSelf: 'center', gap: 14, paddingTop: 2 },
   left: { alignSelf: 'flex-start' },
@@ -193,4 +193,4 @@ const styles = StyleSheet.create({
   yes: { gap: 10, flexGrow: 1, justifyContent: 'center' },
   small: { width: 128, height: 72, borderRadius: 14, backgroundColor: color.night },
   pressed: { opacity: 0.7 },
-});
+}));

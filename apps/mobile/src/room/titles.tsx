@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { Pressable, Text, View, type LayoutChangeEvent } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { FadeIn, FadeInDown, LayoutAnimationConfig, LinearTransition } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -7,7 +7,7 @@ import type { Member } from '@swm/shared/protocol';
 import type { Rect } from '../layout/room-layout.ts';
 import { t } from '../texts/index.ts';
 import { Icon } from '../ui/icon.tsx';
-import { color, font, names } from '../ui/theme.ts';
+import { color, font, names, sheet, worn } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
 import { addressIn } from './chat-parts.ts';
 import { onlyEmoji } from './chat-lines.ts';
@@ -82,6 +82,7 @@ export function Titles({ state, dim, sheer, low, width, height, scale, chosen, o
   const [tall, setTall] = useState(0);
   // On the party lights the lines stand on a pane, and not at its very edge.
   const edge = sheer ? 8 : 0;
+  const foot = edge;
   const pull = Gesture.Pan().activeOffsetY([-14, 14]).onStart(() => scheduleOnRN(onAll));
 
   const nameOf = (line: Said) => (isMine(line.who, members, me) ? t('room.you') : line.who.name);
@@ -98,14 +99,14 @@ export function Titles({ state, dim, sheer, low, width, height, scale, chosen, o
   const emoji = now !== null && !now.picture && onlyEmoji(now.text);
   // Also where nobody has written yet: who came and what was opened stand there.
   const more = !low && (lines.length > (now ? 1 : 0) || older !== null);
-  const free = height - edge - (under.length > 0 ? 40 : 0);
+  const free = height - edge - foot - (under.length > 0 ? 40 : 0);
   // The newest picture stands there itself where it has room beside its words and the name.
   const picture = now && now.picture !== null && onPicture ? pictures.get(now.picture) : undefined;
   const high = picture === undefined || !now ? 0 : pictureHigh(free, now.text !== '', scale);
   const spoken = now && (high > 0 ? now.text : textOf(now));
   const large = now && wordsAt(spoken ?? '', { w: width - 16, h: free - high }, scale, more);
   const bar = large ? large.bar : more && height >= BAR ? BAR : 0;
-  const room = height - edge - bar;
+  const room = height - edge - foot - bar;
   return (
     <GestureDetector gesture={pull}>
       <View style={[styles.place, sheer && styles.sheer, dim && styles.dim]}>
@@ -161,9 +162,9 @@ export function Fold({ place, beside, onPress }: { place: Rect; beside: boolean;
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   place: { flex: 1 },
-  sheer: { marginHorizontal: -10, paddingHorizontal: 10, borderRadius: 18, overflow: 'hidden', backgroundColor: `${color.night}73` },
+  sheer: { marginHorizontal: -8, paddingHorizontal: 8, borderRadius: 18, overflow: 'hidden', backgroundColor: worn.light() ? `${color.raise}99` : `${color.night}73` },
   dim: { opacity: 0.68 },
   lines: { overflow: 'hidden', justifyContent: 'flex-end' },
   row: { borderRadius: 14, paddingHorizontal: 8, paddingVertical: 3 },
@@ -179,4 +180,4 @@ const styles = StyleSheet.create({
   more: { position: 'absolute', right: 0, top: 0 },
   fold: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, borderRadius: 28, backgroundColor: color.raise },
   pressed: { opacity: 0.6 },
-});
+}));

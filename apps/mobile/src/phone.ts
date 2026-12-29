@@ -10,6 +10,8 @@ import { createDeletion } from './core/deletion.ts';
 import { createEvenings } from './core/evenings.ts';
 import { forgetRooms, letGo } from './core/forget.ts';
 import { createGlow } from './core/glow.ts';
+import { createWardrobe } from './core/wardrobe.ts';
+import { wear } from './ui/theme.ts';
 import { forgetPhone, loadIdentity } from './core/identity.ts';
 import { doorKey, outsideOf } from './core/outside.ts';
 import { phoneSecret, phoneStore } from './core/phone-stores.ts';
@@ -40,6 +42,8 @@ export const blocks = createBlocks(phoneStore);
 export const evenings = createEvenings(phoneStore, Date.now);
 /** Does this phone show party lights? */
 export const glow = createGlow(phoneStore);
+/** Before the first screen draws anything. */
+export const wardrobe = createWardrobe(phoneStore, wear);
 /** "Hold a hand" (card APP20): off, nobody's hand is felt here and mine goes to nobody. */
 export const hands = createGlow(phoneStore, 'hands');
 /** The sounds of the foyer (card APP21). */
@@ -141,7 +145,7 @@ async function forgetPhoneData(): Promise<void> {
   try {
     // The slow part first, so nobody can write something new between the rest and the end.
     await clearTraces();
-    await forgetPhone(phoneSecret, phoneStore, [rooms, blocks, evenings, glow, hands, sounds, flying, quieter, pushed]);
+    await forgetPhone(phoneSecret, phoneStore, [rooms, blocks, evenings, glow, hands, sounds, flying, quieter, pushed, wardrobe]);
   } finally {
     chooseLanguage(getLanguage());
   }

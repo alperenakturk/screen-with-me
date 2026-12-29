@@ -1,9 +1,9 @@
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import type { Moment } from '../core/moments.ts';
 import { momentSign } from '../room/recap/words.ts';
 import { t } from '../texts/index.ts';
 import { Face } from './face.tsx';
-import { color, font } from './theme.ts';
+import { font, sheet } from './theme.ts';
 import { TicketFoot, TicketTop } from './ticket.tsx';
 import { Words } from './words.tsx';
 
@@ -24,16 +24,16 @@ export function EveningBack({ loud, width, high }: { loud: readonly Moment[]; wi
     <View style={{ width }}>
       <TicketTop width={width} height={high.top} whole={whole}>
         <View style={styles.list}>
-          <Words tone="ink" max={1.1} lines={1} style={styles.title}>{t('evening.loud')}</Words>
+          <Words tone="print" max={1.1} lines={1} style={styles.title}>{t('evening.loud')}</Words>
           {some.map((moment, i) => {
             const { kicker, big, sub, line, who } = momentSign(moment);
             return (
               <View key={i} style={[styles.line, { minHeight: row - 4 }]} accessible accessibilityLabel={[kicker, big, sub].filter(Boolean).join(', ')}>
                 {who ? <Face avatar={who.avatar} name={who.name} size={44} /> : <Words max={1} style={styles.emoji}>{big}</Words>}
                 <View style={styles.words}>
-                  <Words kind="small" tone="ink" max={1.1} lines={1}>{kicker}</Words>
-                  <Words kind="strong" tone="ink" max={1.1} lines={1}>{who ? who.name : sub}</Words>
-                  {who && <Words kind="small" tone="ink" max={1.1} lines={1}>{line ?? sub}</Words>}
+                  <Words kind="small" tone="print" max={1.1} lines={1}>{kicker}</Words>
+                  <Words kind="strong" tone="print" max={1.1} lines={1}>{who ? who.name : sub}</Words>
+                  {who && <Words kind="small" tone="print" max={1.1} lines={1}>{line ?? sub}</Words>}
                 </View>
               </View>
             );
@@ -42,14 +42,14 @@ export function EveningBack({ loud, width, high }: { loud: readonly Moment[]; wi
       </TicketTop>
       <View style={styles.foot}>
         <TicketFoot width={width} height={high.foot} whole={whole}>
-          <View style={styles.end}><Words tone="ink" center max={1} style={styles.name}>Moviemigo</Words></View>
+          <View style={styles.end}><Words tone="print" center max={1} style={styles.name}>Moviemigo</Words></View>
         </TicketFoot>
       </View>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   list: { flex: 1, paddingHorizontal: 28, paddingTop: 22 },
   title: { fontFamily: font.title, fontSize: 21, lineHeight: 28, marginBottom: 6 },
   line: { flexDirection: 'row', alignItems: 'center', gap: 12 },
@@ -57,5 +57,5 @@ const styles = StyleSheet.create({
   words: { flex: 1 },
   foot: { marginTop: -1 },
   end: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  name: { fontFamily: font.title, fontSize: 25, lineHeight: 32, color: color.ink },
-});
+  name: { fontFamily: font.title, fontSize: 25, lineHeight: 32 },
+}));

@@ -1,6 +1,6 @@
 import type { Member } from '@swm/shared/protocol';
-import { StyleSheet, Text } from 'react-native';
-import { color, font } from '../ui/theme.ts';
+import { Text } from 'react-native';
+import { color, font, sheet } from '../ui/theme.ts';
 import { chatParts } from './chat-parts.ts';
 
 export interface People { names: readonly string[]; me: string | null }
@@ -19,8 +19,8 @@ export function SaidText({ text, people, onLink }: { text: string; people: Peopl
   );
 }
 
-const styles = StyleSheet.create({
+const styles = sheet(() => ({
   link: { color: color.gold, textDecorationLine: 'underline' },
   name: { fontFamily: font.bold },
   me: { fontFamily: font.bold, color: color.gold },
-});
+}));

@@ -1,0 +1,3 @@
+- Phone app: themes. The website's ten looks are in the app now, beside its own: Night, Balcony, Ocean, Sunset, Neon and the rest. Choose one in Settings → Look and the whole app changes at once, only on your phone.
+- Phone app: fonts. Poster, Polished, Readable, Rounded, Easy reading, or the font of your phone.
+- Phone app: when a video does not start beside a game, the message about it is no longer cut off. How long a video is now stands below its picture in the search, not on it.

@@ -14,7 +14,7 @@ export function Waiting({ state, session, lost, onHome }: { state: RoomState; se
   if (state.ended === 'outdated') return <UpdatePage onBack={onHome} />;
   const say = (pose: 'waiting' | 'sorry', title: string, body: string | null, foot?: React.ReactNode) => (
     <Page top={96} {...(state.place === 'ended' ? {} : { onBack: onHome })} foot={foot}>
-      <View style={styles.stub}><Stub pose={pose} size={150} /></View>
+      <View style={styles.stub}><Stub inLook pose={pose} size={150} /></View>
       <Words kind="title" header live center>{title}</Words>
       {body && <Words tone="soft" center>{body}</Words>}
       {state.place === 'joining' && !lost && <ActivityIndicator color={color.gold} size="large" style={styles.busy} />}
