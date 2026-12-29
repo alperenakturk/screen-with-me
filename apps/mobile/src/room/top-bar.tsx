@@ -4,7 +4,7 @@ import { t } from '../texts/index.ts';
 import { titleSize } from '../ui/fit.ts';
 import { Round } from '../ui/button.tsx';
 import { Icon, type IconName } from '../ui/icon.tsx';
-import { font } from '../ui/theme.ts';
+import { color, font } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
 
 /** Words that can be pressed, 48 high. */
@@ -29,6 +29,8 @@ export interface TopBarProps {
   /** Without a line to the room nothing of it can be changed. */
   off: boolean;
   mayAdd: boolean;
+  /** The evening's recap is ready: a small light on the way there. */
+  ready: boolean;
   onLeave(): void;
   onAbout(): void;
   onAdd(): void;
@@ -38,7 +40,7 @@ export interface TopBarProps {
 
 export const queueLabel = (n: number) => (n > 0 ? t('room.queue.n', { n }) : t('room.queue'));
 
-export function TopBar({ name, queue, wide, narrow, docked, off, mayAdd, onLeave, onAbout, onAdd, onQueue, onInvite }: TopBarProps) {
+export function TopBar({ name, queue, wide, narrow, docked, off, mayAdd, ready, onLeave, onAbout, onAdd, onQueue, onInvite }: TopBarProps) {
   const { fontScale } = useWindowDimensions();
   const [room, setRoom] = useState(Infinity);
   // Measured here: Android would make a long name as small as it takes (`least` of words.tsx).
@@ -46,13 +48,13 @@ export function TopBar({ name, queue, wide, narrow, docked, off, mayAdd, onLeave
   return (
     <View style={styles.bar}>
       <Word label={t('room.leave')} icon="back" bare={narrow} onPress={onLeave} />
-      <Pressable accessibilityRole="button" accessibilityLabel={`${name}. ${t('room.settings')}`} onPress={onAbout} onLayout={(event) => setRoom(event.nativeEvent.layout.width - NAME_GAP - NAME_END - (wide || docked ? BIG_GAP : 0))} style={({ pressed }) => [styles.name, pressed && styles.faint]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={[name, t('room.settings'), ready && t('recap.is.ready')].filter(Boolean).join('. ')} onPress={onAbout} onLayout={(event) => setRoom(event.nativeEvent.layout.width - NAME_GAP - NAME_END - (wide || docked ? BIG_GAP : 0))} style={({ pressed }) => [styles.name, pressed && styles.faint]}>
         <Words header max={NAME_MAX} lines={1} style={[styles.title, { fontSize }, (wide || docked) && styles.big]}>{name}</Words>
       </Pressable>
       {wide && mayAdd && <Word label={t('room.add')} icon="plus" onPress={onAdd} disabled={off} />}
       {!docked && <Word label={queueLabel(queue)} onPress={onQueue} disabled={off} />}
       {!docked && <Word label={t('room.invite')} onPress={onInvite} disabled={off} />}
-      {docked && <Round icon="tune" look="bare" label={t('room.settings')} onPress={onAbout} />}
+      {docked && <View><Round icon="tune" look="bare" label={ready ? `${t('room.settings')}. ${t('recap.is.ready')}` : t('room.settings')} onPress={onAbout} />{ready && <View pointerEvents="none" style={styles.light} />}</View>}
     </View>
   );
 }
@@ -70,5 +72,6 @@ const styles = StyleSheet.create({
   name: { flex: 1, height: '100%', justifyContent: 'center', paddingLeft: NAME_GAP, paddingRight: NAME_END },
   title: { fontFamily: font.title, lineHeight: 26 },
   big: { lineHeight: 30, paddingLeft: BIG_GAP },
+  light: { position: 'absolute', right: 9, top: 8, width: 11, height: 11, borderRadius: 6, backgroundColor: color.gold },
   faint: { opacity: 0.45 },
 });

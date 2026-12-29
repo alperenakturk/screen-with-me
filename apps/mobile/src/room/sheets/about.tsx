@@ -11,6 +11,8 @@ import { Sheet } from '../../ui/sheet.tsx';
 import { Toggle } from '../../ui/toggle.tsx';
 import { Words } from '../../ui/words.tsx';
 import { onPhone, whenWords } from '../film-words.ts';
+import { stageOf } from '../../core/recap.ts';
+import { longWords } from '../recap/words.ts';
 import { change, rulesOf, type Rule, type RuleKey } from '../rules.ts';
 import { mayOf } from '../words.ts';
 import type { SheetPart } from './types.ts';
@@ -47,6 +49,8 @@ export function About({ session, state, roomId, place, whole, floating, safe, on
   const set = (part: Omit<Extract<ClientMessage, { t: 'settings' }>, 't'>) => { session.send({ t: 'settings', ...part }); };
   const { watching, rights } = rulesOf(state);
   const gap = settings.reactionGap ?? 0;
+  const evening = stageOf(state, Date.now() + session.facts().offset);
+  const soFar = evening.is === 'runs' ? t('recap.on') : evening.is === 'ready' ? t('recap.ready') : evening.is === 'shown' ? t('recap.shown') : evening.sec >= 60 ? longWords(evening.sec) : '';
   const gapWords = (seconds: number) => (seconds === 0 ? t('about.gap.none') : t('about.gap.s', { n: seconds }));
   const switches = (rules: Rule[]) => rules.map(({ key, on, may }) => <Toggle key={key} title={t(RULE[key].title)} body={t(RULE[key].body)} value={on} disabled={!may} onChange={(next) => { session.send(change(key, next)); }} />);
   const part = (title: TextKey, open: boolean) => (
@@ -68,6 +72,7 @@ export function About({ session, state, roomId, place, whole, floating, safe, on
         <Rows>
           <Toggle title={t('about.party')} body={t('about.party.body')} value={settings.party === true} disabled={!mayOf(state).steer} onChange={(on) => { session.send({ t: 'party', on }); }} />
           {(host || film !== null) && <Row title={t('film.title')} more end={film === null ? t('film.not') : whenWords(film, Date.now(), true)} onPress={() => onOpen('film')} />}
+          <Row title={t('recap.title')} more end={soFar} onPress={() => onOpen('recap')} />
           <Toggle title={t('about.keep')} body={t('about.keep.body')} value={settings.saved === true} disabled={!owner} onChange={(saved) => set({ saved })} />
         </Rows>
         {part('about.watching', watching.some((rule) => rule.may))}

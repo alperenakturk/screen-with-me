@@ -136,6 +136,7 @@ without waiting for a phone on the cable; what only a real phone can prove is sa
 
 ### APP45. The evening's recap and the group photo (owner, 28 Dec 2026, same words; 🎨 Design + 🔨 Developer; after APP23)
 - What: next to the ticket: what was watched, who was there, the loudest moments; the group photo only from cameras whose people said yes, as on the website. Done when: it says the same as the website's recap of the same evening.
+- Built 29 Dec 2026: the show in the video's place, the group photo (Premiere; share, save), the page in "About this room", the back of the ticket. How: `architecture/mobile.md` "The evening's recap".
 
 ### APP46. Themes and letters (owner, 28 Dec 2026, same words; 🎨 Design + 🔨 Developer; after APP45)
 - What: the website's ten looks and its letters in the app's own drawing; the room's theme and mine as on the website. Done when: every screen is readable in every look (4.5 : 1, checked by a test).

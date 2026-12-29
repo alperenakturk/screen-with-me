@@ -3,7 +3,7 @@ import type { Notice } from './notice.ts';
 import { actsOf } from './notice-acts.ts';
 
 const session = { send: vi.fn(() => true), play: vi.fn(), next: vi.fn(), retry: vi.fn(), jump: vi.fn() };
-const about = { session: session as never, me: 'me', onAdd: null, onSay: vi.fn(), onBoth: vi.fn(), onLater: vi.fn(), onShow: vi.fn() };
+const about = { session: session as never, me: 'me', onAdd: null, onSay: vi.fn(), onBoth: vi.fn(), onLater: vi.fn(), onShow: vi.fn(), onRecap: vi.fn() };
 const press = (notice: unknown, i = 0, over = {}) => actsOf(notice as Notice, { ...about, ...over })[i]!.onPress();
 
 describe('what can be done about a notice', () => {

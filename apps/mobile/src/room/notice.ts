@@ -29,6 +29,10 @@ export type Notice =
   | { kind: 'film'; at: number; mine: boolean }
   /** Somebody shows their screen (or, from the website, a camera) to the room, and I have not answered yet. */
   | { kind: 'shown'; by: { id: string; name: string }; what: LiveKind }
+  /** The evening's recap runs. `by`: who shows it (`null`: gone, or it is an earlier evening, of this `day`, that plays for me alone). `open`: it stands on my screen. */
+  | { kind: 'recap'; by: Member | null; open: boolean; day: string | null; host: boolean }
+  /** To the host: somebody would like to see it. */
+  | { kind: 'asked'; key: number; name: string }
   /** My own screen is seen, by so many. */
   | { kind: 'showing'; viewers: number }
   /** The video ended and the room does not go on by itself. */
@@ -37,11 +41,14 @@ export type Notice =
 /** Shown screens as the room's page knows them. `offer`: one I could watch and have not said "not now" to. `mine`: how many watch mine. */
 export interface Show { watching: boolean; offer: { by: { id: string; name: string }; what: LiveKind } | null; mine: number | null }
 
+/** The evening's recap as the room's page knows it. `later`: the question for it I said "not now" to. */
+export interface Evening { open: boolean; by: Member | null; day: string | null; later: number | null }
+
 /** Comes before the row with the open table where only one of them has a place: without me it does not go on. */
 export const waits = (notice: Notice | null): boolean => notice?.kind === 'lost' || notice?.kind === 'door' || notice?.kind === 'both';
 
 /** `lost`: the line has been gone for longer than a moment. `later`: the round I do not want to choose in. `jump`: the way back is still offered. */
-export function noticeOf(state: RoomState, lost: boolean, count: Count | null = null, later: string | null = null, jump: Jump | null = null, show: Show | null = null): Notice | null {
+export function noticeOf(state: RoomState, lost: boolean, count: Count | null = null, later: string | null = null, jump: Jump | null = null, show: Show | null = null, evening: Evening | null = null): Notice | null {
   const { playback, player, last, hostId, me, settings, members } = state;
   if (lost) return { kind: 'lost' };
   const knock = state.knocks[0];
@@ -53,10 +60,14 @@ export function noticeOf(state: RoomState, lost: boolean, count: Count | null = 
     if (view.kind === 'join') return { kind: 'both', id: state.both.round.id, by: view.who[0]!, more: view.who.length - 1 };
     if (view.kind === 'cards') return { kind: 'both', id: state.both.round.id, by: null, more: 0 };
   }
+  // The film stands still for it, so nothing is said about the film.
+  if (state.recap || evening?.open) return { kind: 'recap', by: evening?.by ?? null, open: evening?.open === true, day: evening?.day ?? null, host: evening?.day == null && hostId !== null && hostId === me };
   // The video is not on my screen now, so nothing about it is said either.
   if (show?.watching) return null;
   if (count !== null) return { kind: 'count', left: count };
   if (show?.offer && !silent) return { kind: 'shown', ...show.offer };
+  const { asked } = state;
+  if (asked && asked.key !== evening?.later && hostId === me) return { kind: 'asked', key: asked.key, name: asked.name };
   if (show != null && show.mine !== null && !silent) return { kind: 'showing', viewers: show.mine };
   if (!playback?.item) return film === undefined ? null : { kind: 'film', at: film, mine: false };
   const mine = settings.hostOnly !== true || hostId === me;

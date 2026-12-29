@@ -4704,7 +4704,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   see the show, Robin's strip gives way, "Back to the video" ends it for all. e2e `recap.mjs`: guest `recap` refused,
   guest lab show `not_host`, `show.now`.
 - **Session recap group photo (card RC3, 23 Nov 2026; `packages/shared/src/recap-photo.ts`, site `ui/recap-photo.ts` +
-  `ui/recap-photo-draw.ts` + `ui/recap-photo.css`, a lazy chunk loaded by `ui/recap.ts`; design
+  `ui/recap-photo-draw.ts` + `ui/recap-photo.css`, a lazy chunk loaded by `ui/recap.ts`; Premiere's lines and places are
+  in `packages/shared/src/recap-photo-art.ts` since card APP45, the phone app draws from the same; design
   `docs/internal/design/recap-photo.md`):** the last scene of a room's recap show. Owner's picks: all three designs
   ship (`PHOTO_DESIGNS`: `premiere` "Premiere" / TR "Gala", `lanterns` "Lantern night" / "Fener gecesi", `scrapbook`
   "Scrapbook" / "Albüm"), the default is Premiere (`PHOTO_DEFAULT_DESIGN`); each person picks the design of their own

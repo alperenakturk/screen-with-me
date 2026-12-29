@@ -14,6 +14,7 @@ const NO: Partial<Record<Said, TextKey | null>> = {
   // The session asks again by itself.
   join_busy: null, not_joined: null,
   not_host: 'no.host', rate_limited: 'no.fast', flood: 'no.fast', queue_full: 'no.queue', bad_message: 'no.link', private_gone: 'no.gone', others_watching: 'no.film', private_unsure: 'no.unsure', picture_unsent: 'no.picture', first: 'no.first',
+  recap_shown: 'recap.no.shown', recap_not_ready: 'recap.no.ready', recap_empty: 'recap.no.ready',
   feed_host: 'no.host', feed_end: 'no.row.end', feed_quota: 'no.row.quota', feed_off: 'no.row.off',
 };
 export function noWords(code: Said): string | null {
@@ -47,6 +48,8 @@ export function noticeWords(notice: Notice, me: string | null): string {
     case 'count': return t(notice.left === 'load' ? 'say.count.load' : 'say.count');
     case 'both': return bothWords(notice);
     case 'shown': return t(notice.what === 'camera' ? 'live.shown.cam' : 'live.shown', { name: notice.by.name });
+    case 'recap': return notice.day !== null ? t('recap.alone', { day: notice.day }) : notice.by === null ? t('recap.title') : notice.by.id === me ? t('recap.shows.you') : t('recap.shows', { name: notice.by.name });
+    case 'asked': return t('recap.asks', { name: notice.name });
     case 'showing': return notice.viewers > 0 ? t('live.showing.n', { n: notice.viewers }) : t('live.showing');
     case 'friend': return t('say.friend');
     case 'held': return notice.by !== null && notice.by.id === me ? t(`say.held.${notice.why}.you`) : t(`say.held.${notice.why}`, { name: notice.name });

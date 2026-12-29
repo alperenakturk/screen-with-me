@@ -28,10 +28,12 @@ export interface ActsAbout {
   onLater(round: string): void;
   /** Watch the shown screen, or not now, or end my own. */
   onShow(what: 'watch' | 'later' | 'end'): void;
+  /** The evening's recap: on my screen, off it, or not now (which question). */
+  onRecap(what: 'open' | 'close' | 'later', key?: number): void;
 }
 
 /** What can be done about a notice: the same buttons under the video and beside it. */
-export function actsOf(notice: Notice, { session, me, asks, onAdd, onSay, onBoth, onLater, onShow }: ActsAbout): Act[] {
+export function actsOf(notice: Notice, { session, me, asks, onAdd, onSay, onBoth, onLater, onShow, onRecap }: ActsAbout): Act[] {
   const second = asks ? { quiet: true } : {};
   const go = () => { session.send({ t: 'go' }); };
   switch (notice.kind) {
@@ -56,6 +58,14 @@ export function actsOf(notice: Notice, { session, me, asks, onAdd, onSay, onBoth
     case 'shown': return [
       { icon: 'x', label: t('both.later'), quiet: true, onPress: () => onShow('later') },
       { icon: 'screen', label: t('live.watch'), onPress: () => onShow('watch') },
+    ];
+    case 'recap':
+      if (!notice.open) return [{ icon: 'play', label: t('live.watch'), say: t('recap.watch.say'), onPress: () => onRecap('open') }];
+      if (notice.host) return [{ icon: 'undo', label: t('live.back'), say: t('recap.back.say'), onPress: () => { session.send({ t: 'recap-end' }); } }];
+      return [{ icon: 'x', label: t(notice.day === null ? 'recap.close.mine' : 'recap.close'), say: t('recap.close.say'), quiet: true, onPress: () => onRecap('close') }];
+    case 'asked': return [
+      { icon: 'x', label: t('both.later'), quiet: true, onPress: () => onRecap('later', notice.key) },
+      { icon: 'check', label: t('recap.show'), say: t('recap.show.say'), onPress: () => { session.send({ t: 'recap-show' }); } },
     ];
     case 'showing': return [{ icon: 'x', label: t('live.end'), say: t('live.end.say'), quiet: true, onPress: () => onShow('end') }];
     case 'friend': return notice.mine ? [{ icon: 'play', label: t('say.friend.now'), quiet: true, onPress: go }] : [];

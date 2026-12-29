@@ -3,6 +3,7 @@ import { dayOf, howLong, month, roomOf, whatWasOn } from '../core/evening-words.
 import type { Evening } from '../core/evenings.ts';
 import { thumbnail } from '../room/pictures.ts';
 import { getLanguage, t } from '../texts/index.ts';
+import type { Halves } from './evening-back.tsx';
 import { FaceRow } from './face.tsx';
 import { titleSize } from './fit.ts';
 import { Stub } from './stub.tsx';
@@ -14,7 +15,7 @@ import { Words } from './words.tsx';
 const FACES = 5;
 
 /** The ticket of an evening that was. `toGive`: for somebody else, so without the video's picture (YouTube's, not ours to hand on). */
-export function EveningPaper({ evening, width, toGive = false }: { evening: Evening; width: number; toGive?: boolean }) {
+export function EveningPaper({ evening, width, toGive = false, onHigh }: { evening: Evening; width: number; toGive?: boolean; onHigh?: (high: Halves) => void }) {
   const language = getLanguage();
   const room = roomOf(evening, language);
   const on = whatWasOn(evening, t);
@@ -26,6 +27,7 @@ export function EveningPaper({ evening, width, toGive = false }: { evening: Even
   return (
     <PaperTicket
       width={width}
+      onHigh={onHigh}
       top={(
         <View style={styles.upper}>
           <View style={styles.stub}><Stub pose="happy" size={104} /></View>

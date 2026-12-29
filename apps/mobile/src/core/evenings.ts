@@ -1,4 +1,6 @@
 import { cleanName, cleanRoomName, isAvatar, isShortMedia, personOf, ROOM_ID_PATTERN, type Avatar, type Member } from '@swm/shared/protocol';
+import { momentsOf, readMoments, type Moment } from './moments.ts';
+import { hiddenNames } from './recap.ts';
 import type { RoomState } from './room-store.ts';
 import type { PlainStore } from './stores.ts';
 
@@ -24,6 +26,8 @@ export interface Evening {
   games: number;
   /** What was on longest. */
   best?: { title: string; /** YouTube's id, for its picture. */ video?: string; ms: number; /** When we heard the title. */ heard: number };
+  /** The loud moments of the evening's recap, if one was shown (card APP45): the back of the ticket. */
+  loud?: Moment[];
   /** What was on last, so it does not count twice for whoever goes out and comes back. */
   last?: string;
 }
@@ -70,7 +74,7 @@ function read(plain: PlainStore): Evening[] {
   if (!Array.isArray(data)) return [];
   return data.flatMap((raw: unknown): Evening[] => {
     if (typeof raw !== 'object' || raw === null) return [];
-    const { id, room, name, at, end, ms, people, videos, shorts, games, best, last } = raw as Record<string, unknown>;
+    const { id, room, name, at, end, ms, people, videos, shorts, games, best, last, loud } = raw as Record<string, unknown>;
     if (typeof id !== 'string' || !id || typeof room !== 'string' || !ROOM_ID_PATTERN.test(room) || !whole(at) || !whole(end) || !whole(ms) || !Array.isArray(people)) return [];
     const known = people.flatMap((one: unknown): Evening['people'] => {
       if (typeof one !== 'object' || one === null) return [];
@@ -79,12 +83,13 @@ function read(plain: PlainStore): Evening[] {
       return clean && typeof p.key === 'string' && whole(p.ms) ? [{ key: p.key, name: clean, ms: p.ms, ...(isAvatar(p.avatar) ? { avatar: p.avatar } : {}) }] : [];
     });
     if (!known.length) return [];
+    const moments = readMoments(loud);
     const b = typeof best === 'object' && best !== null ? best as Record<string, unknown> : {};
     return [{
       id, room, name: cleanRoomName(name), at, end, ms, people: known.slice(0, PEOPLE_MAX), videos: count(videos), shorts: count(shorts), games: count(games),
       ...(typeof b.title === 'string' && b.title && whole(b.ms) && whole(b.heard)
         ? { best: { title: b.title.slice(0, TITLE_MAX), ms: b.ms, heard: b.heard, ...(typeof b.video === 'string' && VIDEO_ID.test(b.video) ? { video: b.video } : {}) } } : {}),
-      ...(typeof last === 'string' ? { last } : {}),
+      ...(typeof last === 'string' ? { last } : {}), ...(moments.length ? { loud: moments } : {}),
     }];
   }).sort((a, b) => b.at - a.at).slice(0, MOST);
 }
@@ -122,6 +127,7 @@ export function createEvenings(plain: PlainStore, now: () => number): Evenings {
     let at = before?.at ?? 0;
     let end = before?.end ?? 0;
     let last = before?.last;
+    let loud = before?.loud ?? [];
     let was = room.get();
     let sat = table();
     let heard = now();
@@ -135,6 +141,7 @@ export function createEvenings(plain: PlainStore, now: () => number): Evenings {
       heard = time;
       was = room.get();
       sat = table();
+      if (was.recap) loud = momentsOf(was.recap.facts, hiddenNames(was.members, was.blocked));
       // The title often comes a moment after the video.
       const item = was.playback?.item;
       const shown = item && items.get(item.id);
@@ -167,6 +174,8 @@ export function createEvenings(plain: PlainStore, now: () => number): Evenings {
     function print(): Evening | null {
       const state = room.get();
       for (const m of state.members) { const one = state.blocked.includes(m.id) && people.get(m.id); if (one) one.blocked = true; }
+      const hidden = hiddenNames(state.members, state.blocked);
+      const moments = loud.filter((m) => m.name === undefined || !hidden.includes(m.name));
       const who = [...new Set(people.values())].filter((p) => p.ms > 0 && !p.blocked).sort((a, b) => b.ms - a.ms).slice(0, PEOPLE_MAX);
       if (!ms || !who.length) return null;
       const watched = [...items].filter(([id, i]) => id !== before?.last && i.ms >= SEEN_MS[i.short ? 'short' : 'video']);
@@ -178,7 +187,7 @@ export function createEvenings(plain: PlainStore, now: () => number): Evenings {
         videos: (before?.videos ?? 0) + watched.filter(([, i]) => !i.short).length,
         shorts: (before?.shorts ?? 0) + watched.filter(([, i]) => i.short).length,
         games: (before?.games ?? 0) + [...tables.values()].filter((t) => t >= TABLE_MS).length,
-        ...(best ? { best } : {}), ...(last ? { last } : {}),
+        ...(best ? { best } : {}), ...(last ? { last } : {}), ...(moments.length ? { loud: moments } : {}),
       };
     }
     function save(): Evening | null {

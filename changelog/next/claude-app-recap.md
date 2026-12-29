@@ -1,0 +1,4 @@
+- Phone app: the evening's recap. When the host shows it, everybody sees the same scenes at the same moment, in the place of the video: who talked the most, the room's emoji, how long you were together.
+- Phone app: the group photo at its end. Ten seconds before it you choose: your camera, your drawn face, or not at all. If you were not looking when it asked, your camera is not used. You can share the photo or save it to your phone.
+- Phone app: a ticket has a back now. Turn it over to see the big moments of that evening.
+- The privacy page says where the photo stays and what a ticket keeps of the recap.

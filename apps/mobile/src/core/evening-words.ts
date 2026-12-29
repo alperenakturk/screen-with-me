@@ -9,6 +9,8 @@ export const dayOf = ({ at }: Pick<Evening, 'at'>): Date => new Date(at - NIGHT_
 const part = (e: Pick<Evening, 'at'>, language: Language, how: Intl.DateTimeFormatOptions) => dayOf(e).toLocaleDateString(language, how);
 export const weekday = (e: Pick<Evening, 'at'>, language: Language): string => part(e, language, { weekday: 'long' });
 export const month = (e: Pick<Evening, 'at'>, language: Language, how: 'long' | 'short' = 'long'): string => part(e, language, { month: how });
+/** "Monday, 28 December": the day an evening of this room began on. */
+export const dayWords = (from: number, language: Language): string => dayOf({ at: from }).toLocaleDateString(language === 'en' ? 'en-GB' : language, { weekday: 'long', day: 'numeric', month: 'long' });
 export const roomOf = (e: Evening, language: Language): string => e.name ?? friendlyRoomName(e.room, language);
 
 /** "Sam", "Sam and Alex", "Sam, Alex and Maya". */

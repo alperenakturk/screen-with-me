@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
@@ -28,12 +28,13 @@ function Half({ width: w, height: h, whole, from, lower, tears }: { width: numbe
 }
 
 /** A whole ticket as high as what stands on it, however large the phone's letters are. */
-export function PaperTicket({ width, top, foot }: { width: number; top: ReactNode; foot: ReactNode }) {
+export function PaperTicket({ width, top, foot, onHigh }: { width: number; top: ReactNode; foot: ReactNode; /** How high its halves have become. */ onHigh?: ((high: { top: number; foot: number }) => void) | undefined }) {
   const [high, setHigh] = useState({ top: 0, foot: 0 });
   const measure = (part: 'top' | 'foot') => ({ nativeEvent: { layout } }: LayoutChangeEvent) => {
     const now = Math.round(layout.height);
     setHigh((before) => (before[part] === now ? before : { ...before, [part]: now }));
   };
+  useEffect(() => { onHigh?.(high); }, [high, onHigh]);
   const whole = high.top + high.foot;
   const ready = high.top > 2 * ROUND && high.foot > 2 * ROUND;
   return (
