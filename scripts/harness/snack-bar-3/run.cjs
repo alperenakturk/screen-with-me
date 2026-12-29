@@ -5,6 +5,7 @@
 //
 //   npm run dev (or wrangler dev with the built site), then: node scripts/harness/snack-bar-3/run.cjs [site]
 const { chromium, devices } = require('playwright');
+const { pageNow } = require('../forced-date.cjs');
 
 const SITE = process.argv[2] ?? 'http://localhost:5173';
 let failed = 0;
@@ -99,7 +100,7 @@ const mode = (page, m) => page.evaluate((x) => document.querySelector(`#game-sta
   const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 } });
   // A version 1 save with stars, a level-12 popcorn and coins: migrated, nothing lost.
   const v1 = {
-    v: 1, coins: 50_000, earned: 60_000, lifetime: 90_000, watched: 0, stars: 2, cinemas: 0, seen: Date.now(),
+    v: 1, coins: 50_000, earned: 60_000, lifetime: 90_000, watched: 0, stars: 2, cinemas: 0, seen: pageNow(),
     levels: { popcorn: 12, soda: 3 }, stats: { served: 1 }, badges: ['first-sale'], decor: ['marquee'],
   };
   const room = 'sbv' + Math.random().toString(36).slice(2, 8);

@@ -19,6 +19,13 @@ describe('3-2-1 before a video starts', () => {
     expect(countOf(film({ position: 700 }), [sam, kim], now)).toBe(3);
   });
 
+  it('says nothing before the server has told the time, however wrong the phone is, and looks again at once', () => {
+    expect(countOf(film(), [sam, kim], null)).toBeNull();
+    expect(nextLook(film(), null)).toBeLessThanOrEqual(150);
+    expect(nextLook(film({ paused: true }), null)).toBeNull();
+    expect(nextLook(null, null)).toBeNull();
+  });
+
   it('says nothing alone (that is only loading), for a Short, for a paused room, or beside a TV and people who are away', () => {
     expect(countOf(film(), [kim], now)).toBeNull();
     expect(countOf(film({}, { kind: 'youtube', id: 'aqz-KE-bpKQ', short: true }), [sam, kim], now)).toBeNull();

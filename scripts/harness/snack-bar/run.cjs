@@ -6,6 +6,7 @@
 //
 //   npm run dev, then: node scripts/harness/snack-bar/run.cjs [site]
 const { chromium, devices } = require('playwright');
+const { pageNow } = require('../forced-date.cjs');
 
 const SITE = process.argv[2] ?? 'http://localhost:5173';
 const room = 'sb' + Math.random().toString(36).slice(2, 8);
@@ -64,6 +65,22 @@ const fits = (page) =>
     if (stage.right > innerWidth + 1 || stage.bottom > innerHeight + 1 || stage.left < -1 || stage.top < -1) out.push(`window off screen ${JSON.stringify(stage)}`);
     return out;
   });
+/** Buttons whose words are too pale (or too dark) for the plain colour they stand on: under 4.5 : 1. */
+const pale = (page) =>
+  page.evaluate(() => {
+    const parse = (c) => (c.match(/[\d.]+/g) ?? []).map(Number);
+    const light = ([r, g, b]) => [r, g, b].map((v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4)).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+    return [...document.querySelectorAll('#game-stage .sb button:not(:disabled)')]
+      .filter((b) => b.getClientRects().length && b.textContent.trim())
+      .map((b) => {
+        const s = getComputedStyle(b);
+        const back = parse(s.backgroundColor);
+        if (back.length === 4 && back[3] < 1) return null;
+        const [hi, lo] = [light(back), light(parse(s.color))].sort((x, y) => y - x);
+        return [b.className, Math.round(((hi + 0.05) / (lo + 0.05)) * 10) / 10];
+      })
+      .filter((x) => x && x[1] < 4.5);
+  });
 const coins = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('snackBar') || '{}').coins ?? null);
 const text = (page, sel) => page.evaluate((s) => document.querySelector(s)?.textContent ?? '', sel);
 
@@ -71,13 +88,14 @@ const text = (page, sel) => page.evaluate((s) => document.querySelector(s)?.text
   const browser = await chromium.launch();
   const ctxA = await browser.newContext({ viewport: { width: 1366, height: 768 } });
   const ctxS = await browser.newContext({ viewport: { width: 1280, height: 800 } });
-  const seed = JSON.stringify({ v: 1, coins: 500, earned: 500, lifetime: 500, watched: 0, levels: { popcorn: 1 }, stars: 0, cinemas: 0, seen: Date.now() - 600_000, film: { item: 'film-x', watched: 400, served: 3, coins: 60 } });
-  const alex = await person(ctxA, 'Alex', 'wizard', { snackBar: seed, 'snackBar:testGuests': '1', sideFilms: JSON.stringify([{ id: 'film-x', duration: 1500, at: Date.now() }]) });
+  const seed = JSON.stringify({ v: 1, coins: 500, earned: 500, lifetime: 500, watched: 0, levels: { popcorn: 1 }, stars: 0, cinemas: 0, seen: pageNow() - 600_000, film: { item: 'film-x', watched: 400, served: 3, coins: 60 } });
+  const alex = await person(ctxA, 'Alex', 'wizard', { snackBar: seed, 'snackBar:testGuests': '1', sideFilms: JSON.stringify([{ id: 'film-x', duration: 1500, at: pageNow() }]) });
   const sam = await person(ctxS, 'Sam', 'elf');
 
   const hub = await alex.evaluate(async () => {
     document.getElementById('game-btn').click();
-    await new Promise((r) => setTimeout(r, 150));
+    // The menu is a lazy chunk: it comes when it comes.
+    for (let i = 0; i < 50 && !document.querySelector('#game-menu [data-solo="snack"]'); i++) await new Promise((r) => setTimeout(r, 100));
     const menu = document.getElementById('game-menu');
     const result = { side: !!menu.querySelector('[data-tab="side"]'), entry: !!menu.querySelector('[data-solo="snack"]') };
     document.getElementById('game-btn').click();
@@ -123,6 +141,9 @@ const text = (page, sel) => page.evaluate((s) => document.querySelector(s)?.text
   check(/Paused/.test(await text(alex, '.sb-state')), 'the pill says paused', await text(alex, '.sb-state'));
   await alex.evaluate(() => document.querySelector('.sb-scene').click());
   check(/while the film plays/.test(await text(alex, '.sb-note')), 'a tap while paused explains customers come with the film', await text(alex, '.sb-note'));
+
+  const faint = await pale(alex);
+  check(faint.length === 0, 'the words on every button are easy to read (4.5 : 1), a price I can pay too', JSON.stringify(faint));
 
   // Buying works without taking the focus from the message box.
   await alex.click('#chat-input').catch(() => {});

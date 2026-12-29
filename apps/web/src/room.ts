@@ -2382,6 +2382,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         if (message.code === 'version' || message.code === 'room_full' || message.code === 'room_ip_full' || message.code === 'knock_busy') connection.close();
         break;
       case 'pong':
+        countAlong();
         break;
     }
   }
@@ -4845,11 +4846,12 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     // video shows the numbers.
     // Card VS1: alone the hold is a silent lead-in (my player loads), not a "3-2-1".
     // Only over the video: a table or cameras that take its place meanwhile take the numbers away too.
+    // Only on the server's time: until its first answer this computer's own clock may be hours off (`countAlong` then).
     const inPlace = () => ['video', 'none'].includes(frameOwner.current());
     const people = () => members.filter((m) => !m.tv && !m.away).length;
-    runCountdown(() => (state.paused || !state.item || !countdownMedia(state.item.media) || roomSettings.countdown === false || people() < 2 || !inPlace() ? -Infinity : state.updatedAt - clock.now()));
+    runCountdown(() => (!clock.synced || state.paused || !state.item || !countdownMedia(state.item.media) || roomSettings.countdown === false || people() < 2 || !inPlace() ? -Infinity : state.updatedAt - clock.now()));
   }
-  /** Card APP16: somebody came in or back while the room is about to start: whoever learns of the start or of them only now counts too. */
+  /** Card APP16: somebody came in or back while the room is about to start: whoever learns of the start, of them or of the server's time only now counts too. */
   function countAlong(): void {
     if (roomState && !countdownEl && roomState.updatedAt > clock.now()) showCountdown(roomState);
   }

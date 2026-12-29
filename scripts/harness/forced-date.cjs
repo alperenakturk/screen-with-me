@@ -3,6 +3,7 @@
 // page clock moved to another day (time still runs): SWM_TEST_DATE (YYYY-MM-DD), SWM_TEST_DAYS days from today, or
 // SWM_TEST_DAYS=sweep (1–60 days ahead from GITHUB_RUN_NUMBER: the nightly date sweep).
 // A harness that sets its own day (snack-special, snack-bar-3) still wins: its script runs after this one.
+// Only the pages' clock moves, not the scripts': a time that a script writes into a page comes from `pageNow()`.
 const Module = require('node:module');
 
 /** The shift in ms: a fixed date, or a number of days ahead; 0 when neither is set. */
@@ -16,6 +17,9 @@ function shiftMs(env = process.env, now = Date.now()) {
   const days = Number(env.SWM_TEST_DAYS);
   return Number.isFinite(days) && days ? days * 86_400_000 : 0;
 }
+
+/** The time in the pages, for a script that puts a time into one (a saved game, a handoff). */
+const pageNow = (env = process.env, now = Date.now()) => now + shiftMs(env, now);
 
 /** Runs in the page: Date (new Date(), Date.now()) moved by `shift` ms, everything else untouched. */
 function pageClock(shift) {
@@ -86,4 +90,4 @@ if (SHIFT) {
   };
 }
 
-module.exports = { shiftMs, pageClock };
+module.exports = { shiftMs, pageNow, pageClock };

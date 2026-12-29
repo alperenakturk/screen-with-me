@@ -109,6 +109,8 @@
   padding: 4px 10px; font-size: 15px; border: 0; border-radius: 8px; font-weight: 800; background: var(--sb-gold); color: var(--sb-ink);
   font-variant-numeric: tabular-nums;
 }
+/* `.sb button` above gives every button the game's pale words: on gold they were hard to read (1.4 : 1). */
+.sb :is(.sb-price, .sb-up-buy):not(:disabled) { color: var(--sb-ink); }
 .sb-price:disabled { background: rgba(255, 255, 255, 0.08); color: var(--sb-muted); }
 .sb-price:not(:disabled):hover { filter: brightness(1.08); }
 
@@ -272,7 +274,7 @@ html.phone .sb-scene-box { flex-basis: 108px; }
 .sb-up-buy:disabled { background: rgba(255, 255, 255, 0.08); color: var(--sb-muted); }
 .sb-up-buy.owned { background: transparent; color: var(--sb-teal); }
 /* A phone's targets are 44 px (GP2; the games sweep checks it). */
-html.phone #game-stage .sb :is(.sb-mode, .sb-upgrades-open, .sb-up-buy, .sb-price) { min-height: 44px; }
+html.phone #game-stage .sb :is(.sb-mode, .sb-upgrades-open, .sb-up-buy, .sb-price, .sb-prestige) { min-height: 44px; }
 
 /* NG2 (owner's pick 8.1): each place has its own shop-front colours: the panel, the back wall, the shelf, the counter
    and its stripes (the scene reads them through `var()` fills, snack-bar.ts `decorated`). The lobby keeps the defaults. */
