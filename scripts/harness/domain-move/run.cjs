@@ -107,7 +107,7 @@ const SNACK = JSON.stringify({ v: 1, coins: 1234, earned: 5000 });
 
     // The alias page stamps the handoff with its own clock, so the test stamps it with the page's clock too (the nightly
     // date sweep moves the pages' clock, not this script's: a real-time stamp looked days old there).
-    const pageNow = () => Date.now() + require('../forced-date.cjs').shiftMs();
+    const { pageNow } = require('../forced-date.cjs');
     // A crafted handoff opened directly (no alias referrer) writes nothing.
     const fresh = await browser.newContext();
     const p2 = await fresh.newPage();

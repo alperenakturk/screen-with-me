@@ -4991,3 +4991,16 @@ leaves room; check at 1366, 1920 and a phone. Each card: Test Lab hook, harness 
 - Done when: tried on the emulator with Chrome: open, choose, our button, the video stands in "Add"; without a browser that can do it the way by "Share" is said.
 - Tests: unit tests of what is taken from an address; emulator.
 - Done: 28 Dec 2026, in the pull request that brought this line (`Browse.kt`, `youtubePage`). Tried on an emulator with Chrome: search on YouTube's own site, open a video, our button, the video stands in "Add"; on a page without a video our button says so. Not tried: another browser than Chrome.
+
+### SNACK-DAY. Snack Bar on a small phone on some days, and the receipt check (date sweep, 25 Dec 2026; 🎮 Game Studio, low)
+- Why: the nightly sweep (its pages on 1 Feb 2027) found two things. (1) On a 360 × 640 phone with a busy counter the game is 635 px tall in
+  584 px, so the foot row and the cinema line are cut off, in English and Turkish; one stand's row is 85 px instead of 72, most likely the
+  day's "⭐ ×2 today" line. (2) `snack-bar/run.cjs`: "the film's receipt waits" finds no receipt on that day; not known whether the check's
+  dates or the game are at fault. (3) The sweep of 26 Dec (run 51923853910): the receipt again, and on an iPhone in Turkish with a busy counter four
+  controls are 42 px instead of 44 (`.htp-open`, `.sb-mode`, `.sb-upgrades-open`, `.sb-price`).
+- Do: keep the row's height with the day's line (or count it when the rows are chosen); find out about the receipt first.
+- Done when: both pass with `SWM_TEST_DATE=2027-02-01` and today; Test Lab `games.phoneSweep` passes on that day.
+- Tests: the phone sweep harness of `games-more` (`small/*/snackBusy`) and `snack-bar`, each with that date.
+- Done: 28 Dec 2026, in the pull request that brought this line. (1) and (3) were the game: `fitRows` counted the stands with the first one's height, see "Card SNACK-DAY" in `architecture/reference.md`.
+  (2) was the check: it wrote the film's end with its own clock, days before the page's. The same sweep of 28 Dec also failed `room-idle` ("the friend sees 3-2-1"): a fault of the site and the app on a device
+  whose clock is ahead, repaired there too.

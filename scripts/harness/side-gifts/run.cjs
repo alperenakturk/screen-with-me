@@ -5,6 +5,7 @@
 //
 //   npm run dev, then: node scripts/harness/side-gifts/run.cjs [site]
 const { chromium } = require('playwright');
+const { pageNow } = require('../forced-date.cjs');
 
 const SITE = process.argv[2] ?? 'http://localhost:5173';
 const room = 'gift' + Math.random().toString(36).slice(2, 8);
@@ -60,7 +61,7 @@ const clickButton = (page, re) => page.evaluate((src) => {
     v: 1,
     pots: [{ plant: 'mint', growth: 1, water: 1 }, null, null],
     seeds: { common: 0, uncommon: 0, rare: 0, legendary: 0 },
-    album: {}, watched: 0, seedClock: 0, together: 0, eveningSeed: false, seen: Date.now(), ended: [],
+    album: {}, watched: 0, seedClock: 0, together: 0, eveningSeed: false, seen: pageNow(), ended: [],
   });
   const alex = await person(browser, 'Alex', 'wizard', { windowGarden: bloom });
   const sam = await person(browser, 'Sam', 'elf');
@@ -74,7 +75,7 @@ const clickButton = (page, re) => page.evaluate((src) => {
     await wait(1100);
   }
   const jar = await until(() => alex.evaluate(() => { const j = document.querySelector('.sb-jar'); return j && !j.hidden ? j.textContent : null; }), 6000);
-  check(!!jar && /🫙 \d+ %/.test(jar), 'the 🫙 pill shows how full the room\'s tip jar is', String(jar));
+  check(!!jar && /🫙 \d+ ?%/.test(jar), 'the 🫙 pill shows how full the room\'s tip jar is', String(jar));
   const head = await alex.evaluate(() => { const h = document.querySelector('.sb-head'); return h.scrollWidth <= h.clientWidth + 1; });
   check(head, 'the head still fits with the jar pill');
 

@@ -76,8 +76,7 @@ const mode = (page, m) => page.evaluate((x) => document.querySelector(`#game-sta
 
 
 const SEASONS = ['cocoa', 'lemonade', 'cotton-candy', 'caramel-apple'];
-// The page's clock, not this script's: the nightly date sweep moves only the pages' clock (forced-date.cjs).
-const pageNow = () => Date.now() + require('../forced-date.cjs').shiftMs();
+const { pageNow } = require('../forced-date.cjs');
 const weekNow = () => Math.floor((Math.floor(pageNow() / 86_400_000) + 3) / 7);
 
 (async () => {

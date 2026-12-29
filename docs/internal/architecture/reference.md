@@ -189,7 +189,10 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
     `RoomObject.countdown`: the first time an item starts playing from ≤ 1 s with ≥ 2 people (by browser, no TVs),
     `COUNTDOWN_MS` (3 s) ahead; not for Shorts / TikTok / film pages / the sync test (`countdownMedia`), a resumed saved
     video, or with `settings.countdown === false` (Room rules, host); once per item (`counted`, storage). The page shows
-    the seconds over the video (`showCountdown`, `.countdown`). A user's play during the hold starts the room at once.
+    the seconds over the video (`showCountdown`, `.countdown`), counted only on the server's time (`clock.synced`): the
+    first state comes before the first `pong`, and on a computer whose clock ran ahead no numbers came, on one that ran
+    behind "…" flashed over a running video (date sweep, 28 Dec 2026); `pong` looks again (`countAlong`, harness
+    `room-idle` with a clock an hour off either way). A user's play during the hold starts the room at once.
     A Short (`isShortMedia`: YouTube Short or TikTok) gets no countdown but a silent lead-in instead (card SH1 (2)):
     the server holds it at 0:00 for at most `SHORT_LEAD_MS` (1.5 s, alone too). Each viewer's engine, when it
     attaches a player during the lead-in (loaded, holding at 0:00; since card VS1 a YouTube player first primes, see "Fast
@@ -3729,6 +3732,11 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   today", 📋) stays on its name's line and gives way first (ellipsis, words in its title), so the day's special never
   makes its row taller or the game smaller; elsewhere it shows whole. Harness `scripts/harness/snack-special` (each
   stand forced to be the special by the page's day, CI games-more); `snack-bar-3` runs on a pinned day.
+  **Card SNACK-DAY (28 Dec 2026):** on a phone the tag may still take a line of its own. `fitRows` counts the stands with
+  the average height of those on show (not the first one's times their number), shares the spare height among the stands
+  that will show, and a count that did not fit is not tried again (`rowCap`). Before, on a day whose special was the first
+  stand on show, a phone went back and forth between two counts in every frame, or stayed scaled down with 42 px buttons.
+  `snack-special` goes through all eight days on two phones in both languages with letters as wide as CI's.
   **0.9.97.134 (B2):** Snack Bar shows every text whole: its head wraps (the ? right after the
   rate, so the pills take the second line; under 360 px the paused pill is just ⏸, `.sb-state-word`), names wrap beside their tag, the counter picture is `xMaxYMin slice` (the
   sign at its top right is never cropped) and shrinks 104 → 64 px (`.sb-scene-box` flex basis) before the window
@@ -5570,7 +5578,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
     a file that every later bash step loads (`BASH_ENV`; GitHub refuses `NODE_OPTIONS` in `GITHUB_ENV`, and that step
     only logged an error, so the nights of mid-Dec 2026 ran on the real date) and checks the shift is on (else the job
     fails), and the preload moves `Date` in every page Playwright opens (time still runs; `require` and
-    `import` alike; a harness that sets its own day, e.g. `snack-special`, still wins). A failed night opens or updates
+    `import` alike; a harness that sets its own day, e.g. `snack-special`, still wins). Only the pages' clock moves: a time
+    that a script writes into a page (a saved game, a handoff) comes from `pageNow()` of `forced-date.cjs`, else it is days
+    old there (`forced-date.test.cjs` looks for the known cases). A failed night opens or updates
     the issue labelled `date-sweep` with the date; the next green night closes it. A sweep can also be started by hand
     (Run workflow → `sweep`, any branch; never deploys). Locally:
     `SWM_TEST_DATE=2027-02-28 NODE_OPTIONS="--require $PWD/scripts/harness/forced-date.cjs" node scripts/harness/<x>/run.cjs …`.

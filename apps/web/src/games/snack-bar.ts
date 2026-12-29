@@ -1337,10 +1337,12 @@ export function mountSnackBar(root: HTMLElement, roomNow: () => SoloRoom): () =>
     const designScaled = stage?.dataset.place === 'float' && !stage.classList.contains('in-tab') && !stage.classList.contains('snug');
     const scale = designScaled ? 1 : Math.min(1, parseFloat(stage ? getComputedStyle(stage).getPropertyValue('--fit') : '') || 1);
     const height = root.clientHeight * scale;
-    const first = rows.find((r) => !r.node.hidden)?.node;
-    if (!height || !first) return;
+    const showing = rows.filter((r) => !r.node.hidden);
+    if (!height || !showing.length) return;
     const gap = parseFloat(getComputedStyle(list).rowGap) || 0;
-    const rowH = first.offsetHeight - rowExtra + gap;
+    // SNACK-DAY: what the stands on show really take, shared out. The first one alone was wrong on the days it carries the
+    // "⭐ ×2 today" line: too few seemed to fit, without it one more did again, and a phone went back and forth for ever.
+    const rowH = showing.reduce((sum, r) => sum + r.node.offsetHeight, 0) / showing.length - rowExtra + gap;
     // Everything but the list and the "+N more" line, which gets a fixed reserve (so showing it never changes the sum).
     // 0.9.97.134: the blocks added up one by one (a box with room to spare reports its own height as `scrollHeight`, which
     // left a big window showing three stands).
@@ -1363,12 +1365,6 @@ export function mountSnackBar(root: HTMLElement, roomNow: () => SoloRoom): () =>
     // 0.9.97.134: a very short window (a sideways tablet's free window, under 420 px), or a head on two lines (the
     // rate and the 👥 pill of a busy bar), keeps two stands rather than shrink the text below 13 px or a phone's
     // targets below 44 px; the "+N more" line says the rest come with a bigger window.
-    // GL10: on a phone the stands of a young game share the height the picture cannot take (none is left when they are many).
-    if (inTab) {
-      const showing = rows.filter((r) => !r.node.hidden).length;
-      const spare = height - others - (root.clientWidth * 0.3 - SCENE_TAB) - showing * rowH - (more.hidden ? 0 : MORE_RESERVE_TAB);
-      setRowExtra(Math.max(0, Math.min(ROW_EXTRA_MAX, Math.floor(spare / showing / 2) * 2)));
-    } else setRowExtra(0);
     const least = height < SHORT_H || head.offsetHeight > HEAD_ONE_LINE ? 2 : ROWS_COMPACT;
     const fitting = (reserve: number) => Math.min(STANDS.length, Math.floor((height - others - reserve + gap) / rowH));
     // GL10: no room is kept for "+N more" when every stand there is to show fits without it.
@@ -1377,6 +1373,15 @@ export function mountSnackBar(root: HTMLElement, roomNow: () => SoloRoom): () =>
     // A count that overflowed at this height stays the most (else the estimate puts the stand back and it flickers).
     // (GL11: within 2 px, as the window's scale coming back to 1 can move the real height by a rounding pixel.)
     if (rowCap && Math.abs(rowCap.height - Math.round(height)) <= 2 && rowCap.key === capKey()) next = Math.max(1, Math.min(next, rowCap.rows));
+    // SNACK-DAY: this many do not fit, so they are not tried again at this height (a tall stand that went out of sight is
+    // not in the sum any more).
+    if (next < showing.length) rowCap = { height: Math.round(height), rows: showing.length - 1, key: capKey() };
+    // GL10: on a phone the stands of a young game share the height the picture cannot take (none is left when they are many).
+    if (inTab) {
+      const count = Math.min(next, toShow);
+      const spare = height - others - (root.clientWidth * 0.3 - SCENE_TAB) - count * rowH - (count < toShow ? MORE_RESERVE_TAB : 0);
+      setRowExtra(Math.max(0, Math.min(ROW_EXTRA_MAX, Math.floor(spare / count / 2) * 2)));
+    } else setRowExtra(0);
     if (next !== rowRoom) {
       rowRoom = next;
       draw();

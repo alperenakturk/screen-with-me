@@ -5,6 +5,7 @@
 //
 //   npm run dev, then: node scripts/harness/garden/run.cjs [site]
 const { chromium, devices } = require('playwright');
+const { pageNow } = require('../forced-date.cjs');
 
 const SITE = process.argv[2] ?? 'http://localhost:5173';
 const room = 'wg' + Math.random().toString(36).slice(2, 8);
@@ -75,7 +76,7 @@ const saved = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('win
     seeds: { common: 2, uncommon: 0, rare: 0, legendary: 0 },
     colorSeeds: [{ plant: 'mint', color: 'sky' }],
     album: { fern: 1 },
-    watched: 0, seedClock: 0, together: 0, eveningSeed: false, seen: Date.now() - 3 * 3600_000, ended: [],
+    watched: 0, seedClock: 0, together: 0, eveningSeed: false, seen: pageNow() - 3 * 3600_000, ended: [],
   });
   const alex = await person(ctxA, 'Alex', 'wizard', { windowGarden: seed });
   const sam = await person(ctxS, 'Sam', 'elf');
