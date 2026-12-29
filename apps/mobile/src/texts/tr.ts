@@ -32,7 +32,7 @@ export const tr: Record<TextKey, string> = {
   'home.empty': 'Şu an kimse yok',
   'home.one': '{a} orada',
   'home.two': '{a} ve {b} orada',
-  'home.many': '{a}, {b} ve {n} kişi daha orada',
+  'home.many': '{a}, {b} ve {n} kişi daha',
   'home.count': '{n} kişi orada',
   'home.count.one': '{n} kişi orada',
   'home.offline': 'Moviemigo’ya şu an ulaşılamıyor',

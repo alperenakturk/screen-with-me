@@ -261,3 +261,15 @@ fix for tonight.
   nosniff`, `Cache-Control`; every JSON answer uses it.
 - Done when: no `new Response(JSON.stringify(` left in `apps/server/src`; Test Lab: none (server headers only).
 - Tests: e2e `links`, `search`, `feedback`, `quota`; an e2e header check on one `/api/*` answer.
+
+### GAMES-TIME. Snack Bar and Window Garden count the time together, not the film (found 28 Dec 2026 while drawing APP23; 🎮 Game Studio)
+- Why: on the website both earn only while the room's video plays. YouTube's rules for its player do not want people rewarded for watching, and its people look at the site when we ask for more searches a day (YTQ1). In the app they count the time in a room with friends.
+- Do: the same rule on the website: they count while somebody else is in the room, film or not. New texts in both languages, the same speed of growth.
+- Done when: a paused room with two people earns, the help texts no longer speak of the film, Test Lab `games` scenarios follow.
+- Owner's pick: needed (it changes how the two games feel).
+
+### VIMEO-NOTE. A protected Vimeo video says it cannot be played, and plays (found 28 Dec 2026 while building APP44; lane B, low)
+- Why: on the website the notice "This video can't be played here" stands over some Vimeo videos that go on playing. Done when: the notice waits for the player's own error, or goes when time passes.
+
+### STREAM-NOTE. "This file can't be played" stands over a friend's stream (found 29 Dec 2026 while trying the app; lane B, low)
+- Why: somebody watches a friend's screen in the frame while the room's own video cannot be played: the notice about the video stands in the middle of the friend's screen. Done when: no notice about the room's video shows while a stream is in the frame, and it is back when the stream is left; a check in the stream harness.

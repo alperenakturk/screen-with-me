@@ -1,0 +1,1 @@
+- Phone app: the first page now shows who is in a room in full when more than two people are there.
