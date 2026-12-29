@@ -4,16 +4,22 @@ The Planner's working memory, so a fresh Planner session can continue without th
 "keep contexts small, everything needed must be in the repo"). The Planner rewrites this file at every handoff;
 rules stay in `CLAUDE.md`, cards in `CARDS.md` / `cards-games.md` / `cards-proposed.md`, the owner's lists in `STATUS.md`.
 
+## State on 28 Dec 2026, evening (local main session)
+- **The owner's answers on the board:** the store waits ("fine"); the idle minute in games = 1 minute; MobSF = download it and scan. Then: "you can start on these too" for all three groups offered: five small things (APP40),
+  what is left of voice and camera (APP41, APP42), the big ones (APP43 pictures in the chat, APP44 videos beyond YouTube, APP23 solo games, APP45 the evening's recap, APP46 themes). Order: as listed. Cards in `cards-app.md`.
+- **G9-5 (games' idle minute)** is built for the server, the site and the app (`architecture/reference.md` "the idle minute"); tried on the site and on an emulator.
+- **MobSF:** the owner's file of 28 Dec (`-4`) scanned on this computer without a network; nothing to repair in our own code (`research/mobile-app/security.md` §12). Everything else open with the owner is unchanged (below).
+
 ## State on 28 Dec 2026, afternoon (local main session)
 - **The owner's two messages of 28 Dec, about 13:00:** he likes the app; the upright chat shows messages only, the older above (APP34); how do six people look; "let's add voice and camera to the phone now"; what does the site have that the app lacks; Shorts with "Add" and tags (APP35);
   "why can't we walk through YouTube like that other app?" (APP36).
 - **Done, tried on an emulator only:** APP34, 35, 36 (cards in `archive/cards-done.md`). **Voice (APP37)** is built and connects with the website in a browser; it waits for a real phone. **Cameras (APP38)** are built too and were tried with up to three website friends at once (`architecture/mobile.md` "Cameras in voice"); they wait for the same phone.
 - **Why not YouTube inside our own window:** YouTube's and Google Play's rules (`research/mobile-app/outside-films.md`); the phone's own browser over the app is the allowed way with nearly the same feel.
 - **Measured on the way:** in the test build the room needs 4 to 5 s to lay itself out after the phone is turned on its side, with and without voice; most of it is the unoptimised code. Measured again with the finished build: 1.3 to 1.9 s, with two cameras 2 to 3 s, on an emulator that draws without a graphics chip; nothing to repair before a real phone says otherwise.
-- **Open question to the owner (28 Dec):** which things of the website the app gets next (APP39 in `cards-app.md`, his own question).
+- **Which things of the website the app gets next (APP39):** answered in the evening, see above; what was not picked still waits in APP39.
 - **App file for the owner's phone:** `Moviemigo-2026-12-28-4.apk` in the owner's own Drive (arm64, public test key: only for the owner), with all of this; it needs no new server. 49 MB instead of 36: the engine for voice and cameras. The finished app was tried against the real site too: a new person's first pages, voice and cameras with three browsers.
 - **Found while doing that:** on a new phone without a room the card of a shared link was squeezed to nothing; the light now leaves it its place (`lampAbove` in `ui/fan.ts`).
-- Live: everything up to #1131, tests green. Everything else open with the owner is unchanged (below).
+- Live: everything up to #1132 (0.9.97.362), tests green. Everything else open with the owner is unchanged (below).
 
 ## State on 28 Dec 2026, late morning (local main session)
 - **The phone app got everything of the owner's request below:** APP16, 17, 18, 19, 20, 24, 25, 26, 27, 28, 29, 30, 32 and 33 are done (pull requests #1124 to #1129 and the one that brought this line; cards with their notes in `archive/cards-done.md`), APP21 "Sounds" waits for the owner's ear.
@@ -29,7 +35,7 @@ rules stay in `CLAUDE.md`, cards in `CARDS.md` / `cards-games.md` / `cards-propo
   name and privacy right everywhere, what differs on iPhone and Android (researched and written down). No store, account or money steps.
 - **APP15 (a roll of tickets between two Shorts)** is done in [#1123](https://github.com/alperenakturk/screen-with-me/pull/1123), tried on an emulator only.
 - **APP14 (the video stays above a board)** is done in [#1122](https://github.com/alperenakturk/screen-with-me/pull/1122), tried on an emulator only.
-- **MobSF** has its record in the owner's tool box (28 Dec); not downloaded, that still waits for a yes. Everything else open with the owner is unchanged (below).
+- **MobSF** has its record in the owner's tool box (28 Dec). Everything else open with the owner is unchanged (below).
 
 ## State on 27 Dec 2026, night (local main session)
 - **SYNC5** (#1118) is live (0.9.97.352): joining a paused room starts the video for nobody any more. The owner's go: 27 Dec.
@@ -37,9 +43,8 @@ rules stay in `CLAUDE.md`, cards in `CARDS.md` / `cards-games.md` / `cards-propo
   (all APP cards moved there from `CARDS.md`). HOST2, PARTY1 and APP5 are done and in the archive.
 - **APP11 (the light) and APP12 (coloured names, chat like subtitles)** are done in #1120, tried on an emulator only. The owner has an app file with both (27 Dec, own Drive).
 - **APP13 (icon, first screen, invitation)** is done in [#1121](https://github.com/alperenakturk/screen-with-me/pull/1121), tried on an emulator only.
-- **MobSF** (a look into the app file for security holes, needs a download): the owner wants to look at it later, it is on the owner's own list. Do not download it before a yes.
 - Open with the owner, unchanged: the phone by USB, `WIPE_TOKEN`, ten hand tests on the board, the lawyer's ten questions, 2FA and contact e-mail of the publisher account, Edge Partner Center,
-  `moviemigo.com`, the idle-turn time of Sea Battle and the Duel (G9).
+  `moviemigo.com`.
 
 ## State on 26 Dec 2026, evening (local main session)
 - **SYNC4 (the owner: "fix it then"):** a press on our own play button counts while YouTube loads. This file came with its pull request.
@@ -75,7 +80,7 @@ rules stay in `CLAUDE.md`, cards in `CARDS.md` / `cards-games.md` / `cards-propo
 - #1111 also makes the sources check wait for the queue's count (it failed once in CI after a fixed 0.8 s; whether the count was late or lost is
   not known: if it fails again after 5 s, it was lost, look at the site). Film time was seen starting the video by itself on the emulator.
 - **Not tried yet:** the lights' smoothness on a real phone (measured only on the emulator: eight small steps a second), an iPhone.
-- **Open with the owner:** the MobSF download (yes / no), and everything under 24 Dec.
+- **Open with the owner:** everything under 24 Dec.
 - **Next step:** merge the two and watch the deploys of #1110 and #1112; then Shorts; then the owner's phone by USB.
 
 ## State on 25 Dec 2026, night (local main session)

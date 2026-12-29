@@ -1,3 +1,4 @@
+import { SEA_WARN_MS } from '@swm/shared/games/sea';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { at } from '../../room/place.ts';
@@ -5,6 +6,7 @@ import { Button } from '../../ui/button.tsx';
 import { Words } from '../../ui/words.tsx';
 import { feel, type Feel } from '../feel.ts';
 import { say as sayMatch } from '../match/words.ts';
+import { LastSeconds } from '../time-bar.tsx';
 import { useStill } from '../still.ts';
 import type { TableFrame } from '../table-layout.ts';
 import { How, TableScreen, type Around } from '../table-screen.tsx';
@@ -13,7 +15,7 @@ import { Crew, Fleet } from './crew.tsx';
 import { Over } from './over.tsx';
 import { seaNeeds, seaPlaces } from './sea-layout.ts';
 import type { SeaSession } from './sea-session.ts';
-import { holdFor, mayFire, mayPlace, maySit, momentOf, myself, playing, seaShown, seatedAt, targetOf, type Moment, type SeaState, type SeaTable } from './sea-store.ts';
+import { holdFor, mayFire, mayPlace, maySit, mayWake, momentOf, myself, playing, seaShown, seatedAt, targetOf, type Moment, type SeaState, type SeaTable } from './sea-store.ts';
 import { Placing, Sea, Shooting } from './seas.tsx';
 import { say } from './words.ts';
 
@@ -61,6 +63,8 @@ function battleLine(state: SeaState, table: SeaTable, held: boolean): string {
   const me = myself(state);
   const by = last ? nameAt(table, last.by) : '';
   const pick = () => say('turn.pick', { name: nameAt(table, targetOf(state) ?? 0) });
+  if (table.asleep && !held) return turn === seat ? say('asleep.turn') : say('asleep', { name: nameAt(table, turn) });
+  if (table.late !== undefined && !held) return say(turn === seat ? 'late.turn' : table.late === seat ? 'late.me' : 'late', { late: nameAt(table, table.late), name: nameAt(table, turn) });
   if (turn === seat && !held) {
     // After a fleet has gone down the next shot is for another sea.
     if (last?.by === seat) return last.target !== targetOf(state) ? pick() : say(last.result === 'sunk' ? 'me.sunk' : 'me.hit');
@@ -99,7 +103,10 @@ function Battle({ session, state, table, held, frame: { stage }, still, full }: 
   return (
     <>
       <Crew place={places.people} stacked={places.stacked} table={table} shown={large} onLook={(who) => { if (!second || who !== seat) session.look(who); }} onBot={alone ? () => session.bot(1) : undefined} />
-      <View style={[at(places.line), styles.middle]}><Words kind={places.stacked ? 'strong' : 'smallStrong'} center lines={places.line.h > 40 ? 2 : 1} least={0.8} max={1.2} live>{line}</Words></View>
+      <View style={[at(places.line), styles.middle]}>
+        <Words kind={places.stacked ? 'strong' : 'smallStrong'} center lines={places.line.h > 40 ? 2 : 1} least={0.8} max={1.2} live style={styles.line}>{line}</Words>
+        <LastSeconds left={session.left} endsAt={state.turnEndsAt} from={SEA_WARN_MS} waiting={table.turn === seat} />
+      </View>
       {placing && seat >= 0
         ? <Placing key="mine" state={state} seat={seat} where={places.sea} can={mayPlace(state)} onPlace={session.place} onFull={full.tell} onCrowded={setNear} />
         : can
@@ -112,7 +119,7 @@ function Battle({ session, state, table, held, frame: { stage }, still, full }: 
         </>
       )}
       <View style={[at(places.foot), styles.foot]}>
-        {!placing ? (seat < 0 && maySit(state) ? <Button small label={say('sit')} onPress={session.sit} style={styles.fill} /> : <Fleet name={seaName(table, large)} lengths={rules.fleet} sunk={(table.seas[large]?.sunk ?? []).map((s) => s.length)} width={places.foot.w} />)
+        {mayWake(state) ? <Button small label={say('wake')} onPress={session.wake} style={styles.fill} /> : !placing ? (seat < 0 && maySit(state) ? <Button small label={say('sit')} onPress={session.sit} style={styles.fill} /> : <Fleet name={seaName(table, large)} lengths={rules.fleet} sunk={(table.seas[large]?.sunk ?? []).map((s) => s.length)} width={places.foot.w} />)
           : !me ? (maySit(state) ? <Button small label={say('sit')} onPress={session.sit} style={styles.fill} /> : <Words kind="small" tone="soft" center>{say('watching')}</Words>)
             : me.ready ? <Button small look="outline" label={say('ready.not')} onPress={() => session.ready(false)} style={styles.fill} />
               : <><Button small look="outline" label={say('shuffle')} onPress={session.shuffle} style={styles.fill} /><Button small label={say('ready.go')} onPress={() => session.ready(true)} style={styles.fill} /></>}
@@ -148,7 +155,8 @@ export function SeaScreen({ session, around }: { session: SeaSession; around: Ar
 }
 
 const styles = StyleSheet.create({
-  middle: { alignItems: 'center', justifyContent: 'center' },
+  middle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  line: { flexShrink: 1 },
   foot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
   fill: { flex: 1 },
 });

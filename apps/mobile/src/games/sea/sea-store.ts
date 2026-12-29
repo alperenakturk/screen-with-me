@@ -21,6 +21,8 @@ export interface SeaState {
   look: number | null;
   /** Whose sea I shoot at, once I have chosen. */
   target: number | null;
+  /** When the turn passes on, by this phone's clock; `null`: nobody waits. */
+  turnEndsAt: number | null;
   /** The table's last "no"; `key` changes each time. */
   no: { key: number; code: string } | null;
 }
@@ -93,6 +95,9 @@ const nextOther = (table: SeaTable, seat: number): number => nextAlive(table.pla
 
 export const mayFire = (state: SeaState): boolean => state.link === 'open' && myTurn(state) && state.sent === null && seaShown(state) === targetOf(state);
 
+/** Nobody has played for a while and the clock sleeps: I still play and wait for somebody. */
+export const mayWake = (state: SeaState): boolean => state.table?.asleep === true && !myTurn(state) && myself(state) !== null && !myself(state)!.out;
+
 /** The squares of my target nobody knows yet. */
 export function canShoot(state: SeaState): Set<number> {
   const target = targetOf(state);
@@ -154,8 +159,8 @@ export function momentOf(before: SeaState, after: SeaState): Moment | null {
 const same = (a: readonly ShipPlace[] | null, b: readonly ShipPlace[] | undefined): boolean =>
   a !== null && b !== undefined && a.length === b.length && a.every((p, i) => p.at === b[i]!.at && p.down === b[i]!.down);
 
-export function createSeaStore(): SeaStore {
-  let state: SeaState = { link: 'connecting', me: null, table: null, fleet: null, moved: false, sent: null, aim: null, look: null, target: null, no: null };
+export function createSeaStore(now: () => number): SeaStore {
+  let state: SeaState = { link: 'connecting', me: null, table: null, fleet: null, moved: false, sent: null, aim: null, look: null, target: null, turnEndsAt: null, no: null };
   let count = 0;
   const listeners = new Set<() => void>();
   const change = (part: Partial<SeaState>) => {
@@ -167,6 +172,13 @@ export function createSeaStore(): SeaStore {
     const before = state.table;
     const part: Partial<SeaState> = { table };
     const turned = before?.phase !== table.phase || before.turn !== table.turn;
+    if (table.turnLeft === undefined) part.turnEndsAt = null;
+    else {
+      // A message is always late, so the earliest end it speaks of is the truest, as long as nobody has played.
+      const ends = now() + table.turnLeft;
+      const waits = !turned && state.turnEndsAt !== null && before?.last?.cell === table.last?.cell && before?.last?.target === table.last?.target;
+      part.turnEndsAt = waits ? Math.min(state.turnEndsAt!, ends) : ends;
+    }
     if (table.phase !== 'place') Object.assign(part, { fleet: null, moved: false });
     // A place of before my last move is on its way as long as the table has not said my own.
     else if (!state.moved || before?.phase !== 'place' || same(state.fleet, table.places)) Object.assign(part, { fleet: table.places ?? null, moved: false });

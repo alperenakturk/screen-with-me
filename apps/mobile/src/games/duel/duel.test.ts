@@ -151,6 +151,17 @@ describe('a duel', () => {
     expect(session.left()).toBe(0);
   });
 
+  it('without a limit a minute runs once somebody waits, and a word of mine gives a whole new one', () => {
+    const { session, open, says, at } = duel();
+    open(race({ time: 0, left: undefined }));
+    expect(session.store.get().endsAt).toBeNull();
+    says(race({ time: 0, left: 60_000 }));
+    at(31_000);
+    expect(session.left()).toBe(30_000);
+    says(race({ time: 0, left: 60_000 }));
+    expect(session.left()).toBe(60_000);
+  });
+
   it('who has found it or has no tries left writes no more; a new game begins empty', () => {
     const { session, open, says, type, get } = duel();
     open(race({ players: [alex(), sam(), player('r', 'Robin')] }));

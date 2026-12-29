@@ -31,6 +31,16 @@ export const boardDone = (board: DuelBoard, answer: string): boolean => boardSol
 export const DUEL_TIMES = [0, 60, 120, 180, 300] as const;
 export type DuelTime = (typeof DUEL_TIMES)[number];
 export const DUEL_DEFAULT_TIME: DuelTime = 180;
+/**
+ * G9-5 (the owner's pick, 28 Dec 2026): in a game without a time limit, how long a player may go without a guess once
+ * somebody has finished and waits for them. Every guess starts it again; with a limit the game ends by itself.
+ */
+export const DUEL_IDLE_MS = 60_000;
+/** The seats that keep somebody waiting: their boards go on while a player who is here has finished. */
+export function duelHoldsUp(boards: readonly (DuelBoard | null)[], here: readonly boolean[], answer: string): boolean[] {
+  const waits = boards.some((b, i) => b && here[i] && boardDone(b, answer));
+  return boards.map((b) => waits && !!b && !boardDone(b, answer));
+}
 export const isDuelTime = (value: unknown): value is DuelTime => (DUEL_TIMES as readonly unknown[]).includes(value);
 
 /** FW2: points for finding the word: 7 for the first guess down to 1 for the seventh. */
@@ -156,7 +166,7 @@ export type DuelClientMessage =
   | { t: 'sit' }
   | { t: 'rematch' }
   | { t: 'settings'; bestOf?: 1 | 3; hard?: boolean; time?: DuelTime; level?: Level }
-  | { t: 'lab'; op: 'answer' | 'timeup' };
+  | { t: 'lab'; op: 'answer' | 'timeup' | 'idle' };
 
 export interface DuelPlayer {
   id: string;
@@ -206,7 +216,7 @@ export type DuelServerMessage =
       /** NG1: one game or best of three, and hard mode (letters found must be used again). */
       bestOf: 1 | 3;
       hard: boolean;
-      /** FW2: the table's time limit per game in seconds (0 = none), and while a game goes on the milliseconds left. */
+      /** FW2: the table's time limit per game in seconds (0 = none), and while a game goes on the milliseconds left (G9-5: without a limit only while somebody who has finished waits: mine, or the longest of those waited for). */
       time: DuelTime;
       left?: number;
       /** FW2: the words' level (Medium by default). */
@@ -259,7 +269,7 @@ export function parseDuelMessage(raw: string): DuelClientMessage | null {
       return out.bestOf === undefined && out.hard === undefined && out.time === undefined && out.level === undefined ? null : out;
     }
     case 'lab':
-      return m.op === 'answer' || m.op === 'timeup' ? { t: 'lab', op: m.op } : null;
+      return m.op === 'answer' || m.op === 'timeup' || m.op === 'idle' ? { t: 'lab', op: m.op } : null;
     default:
       return null;
   }

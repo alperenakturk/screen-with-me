@@ -10,6 +10,7 @@ import {
   nearestPlace,
   parseSeaMessage,
   randomFleet,
+  seaClock,
   shipCells,
   shotResult,
   sunkShips,
@@ -219,5 +220,33 @@ describe('GMP b: Sea Battle for 2–6', () => {
     expect(parseSeaMessage(JSON.stringify({ t: 'shot', cell: 5 }))).toEqual({ t: 'shot', cell: 5 });
     expect(parseSeaMessage(JSON.stringify({ t: 'shot', cell: 5, target: 6 }))).toBeNull();
     expect(parseSeaMessage(JSON.stringify({ t: 'shot', cell: 5, target: -1 }))).toBeNull();
+  });
+});
+
+describe('G9-5: a player who is here but does not play', () => {
+  const person = { bot: false, afloat: true, here: true };
+  const stub = { ...person, bot: true };
+  it('the clock runs while somebody else waits for the turn', () => {
+    expect(seaClock([person, person], 0, 0)).toBe('run');
+    expect(seaClock([person, person], 1, 1)).toBe('run');
+    expect(seaClock([person, null, person], 2, 0)).toBe('run');
+  });
+  it('nobody waits: Stub does not, nor somebody who has left, has sunk or was never there', () => {
+    expect(seaClock([person, stub], 0, 0)).toBe('off');
+    expect(seaClock([person, stub], 1, 0)).toBe('off');
+    expect(seaClock([person, { ...person, here: false }], 0, 0)).toBe('off');
+    expect(seaClock([person, { ...person, afloat: false }, null], 0, 0)).toBe('off');
+  });
+  it('somebody who has left is not waited for either: their turn runs out too', () => {
+    expect(seaClock([{ ...person, here: false }, person], 0, 0)).toBe('run');
+  });
+  it('everybody\'s turn ran out in a row: the clock sleeps, so a forgotten table does nothing', () => {
+    expect(seaClock([person, person], 0, 2)).toBe('asleep');
+    expect(seaClock([person, person, person], 0, 2)).toBe('run');
+    expect(seaClock([person, person, { ...person, afloat: false }], 0, 2)).toBe('asleep');
+  });
+  it('messages: start the clock again, and the lab\'s "this minute is over"', () => {
+    expect(parseSeaMessage(JSON.stringify({ t: 'wake', x: 1 }))).toEqual({ t: 'wake' });
+    expect(parseSeaMessage(JSON.stringify({ t: 'lab', op: 'idle' }))).toEqual({ t: 'lab', op: 'idle' });
   });
 });

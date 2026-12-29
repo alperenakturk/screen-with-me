@@ -3128,7 +3128,16 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   it while placing (the others start once all are ready, `startIfReady`) and in battle counts its fleet out (the turn
   moves on; the last fleet afloat wins). The Duel does the same: between games the seat is freed with its match wins,
   during a game its board counts as finished (`timeUp`, then `duelOutcome`); R8-20: `sit` resets the seat's
-  `matchWins`. e2e `game-seats.mjs` (lab server only). R8-21 (owner's pick B, 1 Dec 2026): watchers keep seeing every
+  `matchWins`. e2e `game-seats.mjs` (lab server only). **G9-5, the idle minute (owner's pick, 28 Dec 2026)** is for
+  a player who is connected but does nothing. Sea Battle: `seaClock` (shared) says whether the turn's clock runs: only
+  while another person with ships afloat is here (never against Stub). `SEA_TURN_MS` 60 s from the turn's start or the
+  last hit; then the alarm's `turnPasses` gives the turn on (`late` in `state` until the next shot). When everybody's
+  minute has run out in a row it answers `asleep`: no alarm any more until a shot or `{t:'wake'}` of somebody who
+  still plays. `state.turnLeft` carries the milliseconds; both clients show the clock only for the last `SEA_WARN_MS`
+  20 s. The Duel, only without a time limit (`time` 0): `duelHoldsUp` marks the boards a finished player waits for, each
+  gets `idleAt` (`DUEL_IDLE_MS` 60 s, again with each own guess), then `timeUp`; `left` is my own minute, or the longest
+  one for whoever waits or watches. Lab op `idle` in both ends the minute at once through the real alarm (Test Lab
+  `sea.idle`, `duel.idle`). Unit tests of both rules, e2e `game-idle.mjs`, harness `sea`. R8-21 (owner's pick B, 1 Dec 2026): watchers keep seeing every
   Sea Battle fleet and every Duel word live; a known cheat risk (a seated player can open a second identity in another
   browser and watch), accepted because a stranger joining the room is noticed anyway. Otherwise:
   both fleets live only there and every connection gets its own view (`view`: my ships, the other sea's shots and sunk

@@ -327,6 +327,34 @@ async function unnamed(page) {
   check(!!(await until(async () => (await cellsWith(alex.page, 'theirs', 'hit')).includes(samShips[0]))), 'a hit shows on their sea');
   check(!!(await until(async () => (await sounds(sam.page)).includes('seaHit'))), 'the hit sounds on both sides');
   check(!!(await turnOf()), 'a hit lets Alex shoot again');
+
+  // G9-5: a turn has a minute while somebody waits. The clock keeps quiet until the last 20 seconds; whose minute ran out
+  // is said on both screens; when everybody's has, nothing counts down until whoever waits starts it again. The page's
+  // own clock is moved forward for the last seconds, the lab command lets the server's minute end.
+  const look = (page) => page.evaluate(() => {
+    const c = document.querySelector('#game-stage .sea-clock');
+    return { clock: c && !c.hidden && c.getBoundingClientRect().width > 0 ? c.textContent : '', name: c?.getAttribute('aria-label') ?? '', mine: !!c?.classList.contains('mine'), status: document.querySelector('#game-stage .sea-status')?.textContent ?? '', wake: !!document.querySelector('#game-stage .sea-actions .sea-wake') };
+  });
+  const forward = (page, ms) => page.evaluate((ms) => { window.__now ??= Date.now.bind(Date); Date.now = () => window.__now() + ms; }, ms);
+  const calm = [await look(alex.page), await look(sam.page)];
+  check(calm.every((l) => l.clock === '' && !l.wake), 'G9-5: a fresh turn shows no clock', JSON.stringify(calm));
+  await Promise.all([forward(alex.page, 46_000), forward(sam.page, 46_000)]);
+  const hurryA = await until(async () => { const l = await look(alex.page); return l.clock && l; }, 3000);
+  const hurryS = await until(async () => { const l = await look(sam.page); return l.clock && l; }, 3000);
+  check(!!hurryA && /^⏱ 0:(0\d|1[0-4])$/.test(hurryA.clock) && /^Time left: 0:\d\d$/.test(hurryA.name) && hurryA.mine && /^Time is running out\. Your turn/.test(hurryA.status), 'G9-5: my last seconds count down and the line says so', JSON.stringify(hurryA));
+  check(!!hurryS && !hurryS.mine && /Alex is aiming…$/.test(hurryS.status), 'G9-5: whoever waits sees the same seconds, not marked as theirs', JSON.stringify(hurryS));
+  await axeStage(alex.page, 'the last seconds of a turn (computer)');
+  await Promise.all([forward(alex.page, 0), forward(sam.page, 0)]);
+  await run(alex.page, 'sea.idle');
+  check(!!(await until(async () => (await look(alex.page)).status === 'Your minute is over. Sam is aiming…')), 'G9-5: my minute is over: it says so and the turn is Sam’s', JSON.stringify(await look(alex.page)));
+  check(!!(await until(async () => /^Alex took too long\. /.test((await look(sam.page)).status))), 'G9-5: Sam reads who took too long, and that it is their turn', JSON.stringify(await look(sam.page)));
+  await run(alex.page, 'sea.idle');
+  check(!!(await until(async () => { const l = await look(sam.page); return l.wake && l.clock === '' && /^Nobody has played for a while\. /.test(l.status); })), 'G9-5: everybody’s minute ran out: no clock, whoever waits gets “Give them a minute”', JSON.stringify(await look(sam.page)));
+  const onTurn = await look(alex.page);
+  check(!onTurn.wake && !!(await turnOf()) && /^Nobody has played for a while\. Your turn/.test(onTurn.status), 'G9-5: whoever is on turn reads the same and just shoots (no such button)', JSON.stringify(onTurn));
+  await axeStage(sam.page, 'nobody has played for a while (iPhone)');
+  await click(sam.page, '#game-stage .sea-wake');
+  check(!!(await until(async () => { const l = await look(sam.page); return !l.wake && /^Sam took too long|^Your minute is over/.test(l.status); })), 'G9-5: “Give them a minute” starts it again', JSON.stringify(await look(sam.page)));
   check((await unnamed(alex.page)).length === 0, 'battle: every button has a name', (await unnamed(alex.page)).join(', '));
   check(await alex.page.evaluate(() => /^[A-J]\d+: /.test(document.querySelector('#game-stage .sea-theirs .sea-cell').getAttribute('aria-label') ?? '')), 'cells are named like "A1: water"');
   await axeStage(alex.page, 'battle (computer)');

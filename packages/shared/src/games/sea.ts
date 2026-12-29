@@ -235,6 +235,27 @@ export function botShot(rules: SeaRules, view: SeaView, level: SeaBotLevel, rand
 
 export type SeaPhase = 'place' | 'play' | 'over';
 
+/** G9-5 (the owner's pick, 28 Dec 2026): how long whoever is on turn may keep another person waiting before the turn passes. */
+export const SEA_TURN_MS = 60_000;
+/** The clock shows itself only for the end of the minute: nobody who plays should feel hurried. */
+export const SEA_WARN_MS = 20_000;
+/** A seat as the turn's clock sees it. */
+export interface SeaWaiter {
+  bot: boolean;
+  afloat: boolean;
+  /** Connected. */
+  here: boolean;
+}
+/**
+ * Whether the turn's clock runs: only while another person with ships afloat is here and waits (Stub never does). When
+ * the turn of everybody still playing has run out in a row (`passed` turns without a shot) it sleeps, so a table left
+ * open does nothing until somebody shoots or asks for it (`wake`).
+ */
+export function seaClock(seats: readonly (SeaWaiter | null)[], turn: number, passed: number): 'off' | 'run' | 'asleep' {
+  if (seats[turn]?.bot || !seats.some((s, i) => s && i !== turn && !s.bot && s.afloat && s.here)) return 'off';
+  return passed >= seats.filter((s) => s && !s.bot && s.afloat).length ? 'asleep' : 'run';
+}
+
 export type SeaClientMessage =
   | { t: 'hello'; v: number; name: string; avatar?: Avatar; cid?: string }
   | { t: 'ping' }
@@ -251,7 +272,9 @@ export type SeaClientMessage =
    * the pointer (null = off the sea). Never stored; the server passes it on to everyone else at the table.
    */
   | { t: 'aim'; target: number; cell: number | null }
-  | { t: 'lab'; op: 'oneLeft' | 'reveal' };
+  /** G9-5: the clock sleeps (nobody played for a while): start it again for whoever is on turn. */
+  | { t: 'wake' }
+  | { t: 'lab'; op: 'oneLeft' | 'reveal' | 'idle' };
 
 export interface SeaPlayer {
   id: string;
@@ -284,6 +307,10 @@ export type SeaServerMessage =
       seas: SeaSideView[];
       /** Seat index whose turn it is to shoot (play phase). */
       turn: number;
+      /** G9-5: milliseconds until the turn passes on (absent: nobody waits, no clock); the seat whose turn has just run out, until the next shot; everybody's has, the clock sleeps. */
+      turnLeft?: number;
+      late?: number;
+      asleep?: true;
       winner: number | null;
       /** My seat (-1 = watching). */
       seat: number;
@@ -353,7 +380,9 @@ export function parseSeaMessage(raw: string): SeaClientMessage | null {
     case 'bot':
       return m.level === 0 || m.level === 1 || m.level === 2 ? { t: 'bot', level: m.level } : null;
     case 'lab':
-      return m.op === 'oneLeft' || m.op === 'reveal' ? { t: 'lab', op: m.op } : null;
+      return m.op === 'oneLeft' || m.op === 'reveal' || m.op === 'idle' ? { t: 'lab', op: m.op } : null;
+    case 'wake':
+      return { t: 'wake' };
     default:
       return null;
   }

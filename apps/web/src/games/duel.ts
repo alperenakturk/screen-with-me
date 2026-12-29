@@ -127,10 +127,12 @@ const TEXT = {
     levelTag_mixed: 'Mixed',
     timeOff: '⏱ No limit',
     timeMinutes: '⏱ {n} min',
-    timeTitle: 'When the time runs out, everyone who hasn’t found the word is out.',
+    timeTitle: 'When the time runs out, everyone who hasn’t found the word is out. Without a limit: once somebody has finished, the others have a minute a word.',
+    minuteGo: 'Somebody is done: a minute a word now.',
     timeLeft: 'Time left: {t}',
     timeUp: 'Time is up!',
     timeUpMine: 'Time is up. Watch the others finish.',
+    minuteThey: 'The others have a minute a word.',
     lateTime: 'Too late: the time ran out.',
     pointsTitle: 'Points: 7 for finding it on the first guess down to 1 on the seventh, +3 for the first to find it.',
     gained: '+{n}',
@@ -229,10 +231,12 @@ const TEXT = {
     levelTag_mixed: 'Karışık',
     timeOff: '⏱ Sınırsız',
     timeMinutes: '⏱ {n} dk',
-    timeTitle: 'Süre bitince kelimeyi bulamayan herkes oyun dışı kalır.',
+    timeTitle: 'Süre bitince kelimeyi bulamayan herkes oyun dışı kalır. Sınırsızsa: biri bitirince diğerlerinin kelime başına bir dakikası olur.',
+    minuteGo: 'Biri bitirdi: kelime başına 1 dakikan var.',
     timeLeft: 'Kalan süre: {t}',
     timeUp: 'Süre doldu!',
     timeUpMine: 'Süre doldu. Diğerlerinin bitirmesini izle.',
+    minuteThey: 'Diğerlerinin kelime başına 1 dakikası var.',
     lateTime: 'Geç kaldın: süre doldu.',
     pointsTitle: 'Puan: ilk tahminde bulana 7, yedincide bulana 1; ilk bulana +3.',
     gained: '+{n}',
@@ -549,6 +553,8 @@ export function mountDuel(app: HTMLElement, gameId: string, name: string, avatar
     const seat = mySeat();
     const them = s.players[other()];
     if (note) return note;
+    // G9-5: no time limit, but somebody waits for my board.
+    if (s.phase === 'play' && !s.time && s.left !== undefined && me() && !me()!.timeUp) return tx(me()!.out || me()!.solved ? 'minuteThey' : 'minuteGo');
     if (many()) {
       const mine = me();
       if (s.phase === 'wait') return seat >= 0 && mine?.ready ? tx('readyWaitAll') : tx('readyHint');
@@ -875,6 +881,14 @@ export function mountDuel(app: HTMLElement, gameId: string, name: string, avatar
         tab: 'games' as const, available: () => !labServerHere() ? LOCAL_ONLY : (!!state && state.phase === 'play' && state.seat >= 0) || { en: 'only during the race (both pressed Ready)', tr: 'sadece yarış sırasında (ikisi de Hazır’a bastı)' },
         where,
         run: () => send({ t: 'lab', op: 'timeup' }),
+      },
+      {
+        id: 'duel.idle',
+        title: { en: 'Five Frames Duel: the minute of whoever still looks is over', tr: 'Beş Kare Düellosu: hâlâ arayanın süresi dolsun' },
+        help: { en: 'Local lab server only: a game without a time limit, somebody has finished: the others’ minute is over at once, as if no word had come.', tr: 'Sadece yerel test sunucusunda: süre sınırı olmayan bir oyunda biri bitirdiyse diğerlerinin bir dakikası hemen dolar, hiç kelime gelmemiş gibi.' },
+        tab: 'games' as const, available: () => !labServerHere() ? LOCAL_ONLY : (!!state && state.phase === 'play' && state.seat >= 0 && !state.time && state.left !== undefined) || { en: 'only without a time limit, once somebody has finished', tr: 'sadece süre sınırı yokken, biri bitirdikten sonra' },
+        where,
+        run: () => send({ t: 'lab', op: 'idle' }),
       },
       {
         id: 'duel.win',

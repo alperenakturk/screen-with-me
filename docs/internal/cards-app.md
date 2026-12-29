@@ -48,7 +48,7 @@ without waiting for a phone on the cable; what only a real phone can prove is sa
   settings page; delete my data. No server change. Not approved: a file for anybody, any account, store or purchase.
 - Done when: the "before the first external tester" list of `research/mobile-app/security.md` is ticked with evidence, except the app's id and keys (owner).
 - Tests: unit tests, `npm run room` against a real server, the emulator, pictures looked at by a fresh reviewer (the diagnostics page instead of a Test Lab hook).
-- State (24 Dec 2026): all of it built and tried on an Android emulator. **Missing for "done":** the app's id and keys (owner), a look into the file with MobSF (a download, owner's yes), a real phone, an iPhone.
+- State (24 Dec 2026): all of it built and tried on an Android emulator. **Missing for "done":** the app's id and keys (owner), a real phone, an iPhone. The look into the file with MobSF is done (28 Dec, `research/mobile-app/security.md` §12).
 - Owner's pick: none open for this step.
 
 ### APP8. The app's design pass and the ticket after an evening (owner, 25 Dec 2026; 🎨 Design + 🔨 Developer, main session)
@@ -111,8 +111,30 @@ without waiting for a phone on the cable; what only a real phone can prove is sa
 - What: whispering that the room can see (`whisper`; if the private way is not certain nothing is sent); the good-night light, voice ends half an hour after the last video (`good-night`); a microphone that opens at a pause only for those who
   switched that on (APP19); during my own Short a tap shrinks it and shows my friend's camera large (`their-face`; the player stays whole and at least 200 x 200).
 
-### APP23. Snack Bar and Window Garden for a phone (🎮 Game Studio; after APP22)
+### APP23. Snack Bar, Window Garden and Five Frames (alone) for a phone (🎮 Game Studio; after APP44; the owner sees a drawing before it is built)
 - What: both drawn anew for one thumb and a small screen, not the site's page in a frame; a design page with pictures first, the owner sees it before it is built. Last Heart stays out of the app (the stores' age limits for simulated gambling).
+
+### APP40. Five small things the website has (owner, 28 Dec 2026, evening: "you can do these too, start"; 🔨 Developer, main session)
+- What: (1) "Scroll Shorts together" from the first page, one tap; (2) what is on right now in each saved room on the first page; (3) the time on chat messages; (4) hiding flying emojis only for me; (5) a button that opens a video the app cannot play in the phone's browser.
+- Done when: each works on the emulator with the website beside it, in both languages, with large letters and with TalkBack's names. Tests: unit tests per rule, the room test.
+
+### APP41. Voice and cameras, the rest of it (owner, 28 Dec 2026, same words; 🔨 Developer; after APP40)
+- What: the film gets quieter while somebody talks (a setting, as on the website); a friend's camera larger, or hidden for me; push to talk. Done when: tried on the emulator with website friends; how much quieter is judged on a real phone.
+
+### APP42. A shared screen in the app (owner, 28 Dec 2026, same words; 🔨 Developer; after APP41)
+- What: first watching a friend's shared screen, then sharing the phone's own (Android asks each time; the note says it runs). Privacy page in both languages. Done when: website and app see each other's screen on the emulator.
+
+### APP43. Sending a picture into the chat (owner, 28 Dec 2026, same words; 🔨 Developer; after APP42)
+- What: the phone's own picture chooser (no permission for all photos), made small on the phone as on the website, the place in it removed; the website's rules about who may send. Done when: a picture from the app shows on the website and the other way round.
+
+### APP44. Videos beyond YouTube (owner, 28 Dec 2026, same words; 🔨 Developer; after APP43)
+- What: the website's own list of services, each only with its official player; first a look at each one's rules inside an app. Done when: every one that is allowed plays in step with the website; the rest keep APP40's button.
+
+### APP45. The evening's recap and the group photo (owner, 28 Dec 2026, same words; 🎨 Design + 🔨 Developer; after APP23)
+- What: next to the ticket: what was watched, who was there, the loudest moments; the group photo only from cameras whose people said yes, as on the website. Done when: it says the same as the website's recap of the same evening.
+
+### APP46. Themes and letters (owner, 28 Dec 2026, same words; 🎨 Design + 🔨 Developer; after APP45)
+- What: the website's ten looks and its letters in the app's own drawing; the room's theme and mine as on the website. Done when: every screen is readable in every look (4.5 : 1, checked by a test).
 
 ## Proposed (found while building, 28 Dec 2026; each waits for the owner's yes)
 
@@ -122,4 +144,5 @@ without waiting for a phone on the cable; what only a real phone can prove is sa
   the volume of the room's sounds; moving name and rooms to another phone; pasting a list of songs; own emojis; "Sync everyone to me"; rating a film (never for YouTube); radio.
 - **Has cards already:** Snack Bar and Window Garden (APP23), whispering and the good-night light (APP22).
 - **Not planned for a phone:** films on any site (the stores do not allow it), Last Heart (age limits), TV as a second screen, keyboard shortcuts, floating windows.
-- Owner's pick: which of these, in which order.
+- **Picked by the owner on 28 Dec 2026, evening:** the small ones (APP40), voice and cameras (APP41, APP42), pictures (APP43), other videos (APP44), the games alone (APP23), the recap (APP45), themes (APP46), in this order.
+- Still waiting for a pick: the video over the whole screen of a lying phone, the volume of the room's sounds, moving to another phone, a list of songs, own emojis and hand colours, "Sync everyone to me".
