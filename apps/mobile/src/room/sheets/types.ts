@@ -8,7 +8,7 @@ import type { Desk } from '../../games/desk.ts';
 import type { Rect } from '../../layout/room-layout.ts';
 import type { MicPress } from '../use-press.ts';
 
-export type SheetName = 'queue' | 'find' | 'invite' | 'about' | 'people' | 'person' | 'report' | 'removed' | 'games' | 'both' | 'film' | 'picture' | 'trouble' | 'flow' | 'voice' | 'cam' | 'watch' | 'share';
+export type SheetName = 'queue' | 'find' | 'invite' | 'about' | 'people' | 'person' | 'report' | 'removed' | 'games' | 'both' | 'film' | 'picture' | 'trouble' | 'flow' | 'voice' | 'cam' | 'watch' | 'share' | 'send';
 
 /** What every sheet of a room gets. */
 export interface SheetPart {
@@ -32,6 +32,8 @@ export interface SheetPart {
   who?: Member;
   /** Which picture of the chat "picture" shows. */
   picture?: string;
+  /** The picture "send" is about to send. */
+  sending?: string;
   onClose(): void;
   /** From one sheet to another. `still`: the other half of the same one. */
   onOpen(name: SheetName, who?: Member, still?: boolean): void;

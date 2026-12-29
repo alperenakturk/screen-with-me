@@ -18,6 +18,7 @@ import { at } from './place.ts';
 import { reactWords, Reacts, seenOf } from './reacts.tsx';
 import { peopleOf, SaidText } from './said-text.tsx';
 import { BAR, lastWords, pictureHigh, wordsAt, type Said } from './titles.ts';
+import { pictureWords } from './words.ts';
 
 const MOVE_MS = 240;
 
@@ -85,7 +86,7 @@ export function Titles({ state, dim, sheer, low, width, height, scale, chosen, o
 
   const nameOf = (line: Said) => (isMine(line.who, members, me) ? t('room.you') : line.who.name);
   const secretOf = (line: Said) => (line.to ? ` (${isMine(line.who, members, me) ? t('chat.private.mine', { name: line.to.name }) : t('chat.private')})` : '');
-  const textOf = (line: Said) => [line.text, line.picture && t('chat.picture')].filter(Boolean).join(' ');
+  const textOf = (line: Said) => [line.text, line.picture && pictureWords(line.text, isMine(line.who, members, me))].filter(Boolean).join(' ');
   const inkOf = ({ who }: { who: Member }) => { const tint = tintOf(who, members); return tint === null ? {} : { color: names[tint] }; };
   const openerOf = (line: Said) => { const address = onLink ? addressIn(line.text) : null; return address === null ? undefined : () => onLink?.(address); };
   const rowOf = (line: Said, rest: string): Omit<RowProps, 'children' | 'over' | 'large' | 'under'> => ({
@@ -135,7 +136,7 @@ export function Titles({ state, dim, sheer, low, width, height, scale, chosen, o
                   </Words>
                   {emoji
                     ? <Words center lines={1} max={1.5} style={styles.emoji}>{now.text}</Words>
-                    : spoken !== '' && <Words kind="bold" center lines={large.lines} max={large.max} style={{ fontSize: large.size, lineHeight: large.line }}><SaidText text={now.text} people={people} onLink={onLink} />{now.picture !== null && high === 0 && <Text style={styles.told}>{`${now.text ? ' ' : ''}${t('chat.picture')}`}</Text>}</Words>}
+                    : spoken !== '' && <Words kind="bold" center lines={large.lines} max={large.max} style={{ fontSize: large.size, lineHeight: large.line }}><SaidText text={now.text} people={people} onLink={onLink} />{now.picture !== null && high === 0 && <Text style={styles.told}>{`${now.text ? ' ' : ''}${pictureWords(now.text, isMine(now.who, members, me))}`}</Text>}</Words>}
                   {high > 0 && picture !== undefined && <View style={styles.sent}><ChatPicture uri={picture} name={now.who.name} width={width - 40} height={high - 8} onPress={() => onPicture?.(now)} onLongPress={onChoose && (() => onChoose(now))} /></View>}
                 </Row>
               )}

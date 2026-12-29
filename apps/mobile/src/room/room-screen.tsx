@@ -23,7 +23,9 @@ import { goHome, shared } from '../go.ts';
 import { besideWords, LINE, questionWidth, roomLayout, toastPlace, type LayoutInput, type Rect, type RoomLayout } from '../layout/room-layout.ts';
 import { bigIn, gridIn } from '../layout/cam-grid.ts';
 import { namesPlace, trayPlace } from '../layout/tray.ts';
+import { pickPicture } from '../core/pick.ts';
 import type { Way } from '../core/room-store.ts';
+import { askPicture, canPick } from '../native.ts';
 import { ORIGIN, swiped, useGlow, useHandsOn, useLanguage, wholeBoard } from '../phone.ts';
 import { t } from '../texts/index.ts';
 import { ask, onQuestion, question } from '../ui/ask.ts';
@@ -70,6 +72,7 @@ import { Person } from './sheets/person.tsx';
 import { Queue } from './sheets/queue.tsx';
 import { Removed } from './sheets/removed.tsx';
 import { Report } from './sheets/report.tsx';
+import { SendPicture } from './sheets/send.tsx';
 import { Trouble } from './sheets/trouble.tsx';
 import { Cam, Share, Voice, Watch } from './sheets/voice.tsx';
 import type { SheetName, SheetPart } from './sheets/types.ts';
@@ -87,7 +90,7 @@ import { VideoPlace } from './video-place.tsx';
 import { Waiting } from './waiting.tsx';
 import { doorWords, mayOf, noWords } from './words.ts';
 
-const SHEETS: Record<SheetName, (part: SheetPart) => React.ReactNode> = { queue: Queue, find: Find, invite: Invite, about: About, people: People, person: Person, report: Report, removed: Removed, games: Games, both: BothSheet, film: Film, picture: Picture, trouble: Trouble, flow: Flow, voice: Voice, cam: Cam, watch: Watch, share: Share };
+const SHEETS: Record<SheetName, (part: SheetPart) => React.ReactNode> = { queue: Queue, find: Find, invite: Invite, about: About, people: People, person: Person, report: Report, removed: Removed, games: Games, both: BothSheet, film: Film, picture: Picture, trouble: Trouble, flow: Flow, voice: Voice, cam: Cam, watch: Watch, share: Share, send: SendPicture };
 
 /** Android 13 and later show by themselves what was copied, at the very place of our own line. */
 const TELLS_COPIES = Platform.OS === 'android' && Platform.Version >= 33;
@@ -134,6 +137,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   const [heldId, setHeld] = useState<string | null>(null);
   /** Which picture of the chat stands large. */
   const [picture, setPicture] = useState<string>();
+  const [sending, setSending] = useState<string>();
   /** Whose names the message field offers right now. */
   const [call, setCall] = useState<Call | null>(null);
   /** Somebody looks for a reaction for the room. */
@@ -219,6 +223,17 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   if (grown !== big) setGrown(big);
   const person = useCallback((about: Member) => show('person', about), [show]);
   const look = useCallback((line: Extract<ChatLine, { kind: 'said' }>) => { setPicture(line.picture ?? undefined); show('picture', line.who); }, [show]);
+  const photo = useCallback(() => {
+    Keyboard.dismiss();
+    session.choosing(true);
+    void pickPicture(askPicture).then((picked) => {
+      session.choosing(false);
+      if (!picked) return;
+      if ('problem' in picked) return say(t(`send.${picked.problem}`));
+      setSending(picked.data);
+      show('send');
+    });
+  }, [say, show, session]);
   /** A video goes to where it can be put on; every other address leaves the app, so that is asked first. */
   const follow = useCallback((address: string) => {
     const found = readLink(address, ORIGIN);
@@ -453,6 +468,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
       to={secret}
       onAll={() => write(null)}
       onSay={(text) => session.send({ t: 'chat', text, ...(secret ? { to: secret.id } : {}) })}
+      onPhoto={canPick && !game ? photo : null}
       onReact={react}
       choosing={choosing}
       above={tray !== null}
@@ -622,6 +638,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
           {...(start ? { start } : {})}
           {...(who ? { who } : {})}
           {...(picture !== undefined ? { picture } : {})}
+          {...(sending !== undefined ? { sending } : {})}
           session={session}
           desk={desk}
           state={state}

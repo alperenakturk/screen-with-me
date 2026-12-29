@@ -1341,7 +1341,7 @@ export const tr: Record<I18nKey, string> = {
   'link.leaveTitle': 'Bu sayfadan ayrılıyorsun',
   'chatImage.add': 'Görsel gönder (ya da yapıştır / sürükle)',
   'chatImage.title': 'Bu görseli odaya gönder',
-  'chatImage.note': 'Odadaki herkes görür ve kaydedebilir. Sohbet geçmişiyle birlikte oda silinene kadar saklanır.',
+  'chatImage.note': 'Odadaki herkes görür ve kaydedebilir. Bir gün sonra silinir, kayıtlı odada bir hafta sonra.',
   'chatImage.send': 'Gönder',
   'chatImage.missing': 'Görsel',
   'chatImage.alt': 'Sohbette gönderilen görsel',

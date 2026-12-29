@@ -17,7 +17,7 @@ import { actsOf, type ActsAbout } from './notice-acts.ts';
 import { Left } from './notice-bar.tsx';
 import type { Notice } from './notice.ts';
 import { at } from './place.ts';
-import { noticeWords } from './words.ts';
+import { noticeWords, pictureWords } from './words.ts';
 
 /** So long the last words stand beside the video; then only their number stays. */
 const SAID_MS = 8000;
@@ -53,7 +53,7 @@ export function Reads({ onRead }: { onRead(on: boolean): void }) {
 
 /** The last words beside the video of a lying phone; a tap opens the chat. */
 export function Said({ place, line, onPress }: { place: Rect; line: NonNullable<News['last']>; onPress(): void }) {
-  const words = line.picture && !line.text ? t('chat.picture') : line.text;
+  const words = [line.text, line.picture && pictureWords(line.text, false)].filter(Boolean).join(' ');
   return (
     <View style={[at(place), styles.low]} pointerEvents="box-none">
       <Animated.View key={line.id} entering={FadeInDown.duration(180)} exiting={FadeOut.duration(200)}>

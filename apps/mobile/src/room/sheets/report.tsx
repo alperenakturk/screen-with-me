@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Linking, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { CONTACT, mailTo } from '../../core/contact.ts';
 import { DANGER, noteMax, REASONS, reportOf, type Reason } from '../../core/report.ts';
+import { PICTURE } from '../../core/room-store.ts';
 import type { Sent } from '../../core/site-api.ts';
 import { useBack } from '../../games/back.ts';
 import { goHome } from '../../go.ts';
@@ -93,7 +94,7 @@ export function Report({ who, session, state, roomId, place, whole, floating, sa
         {DANGER.includes(reason) && <Words><Words kind="bold">{t('report.now')}</Words> {t('report.now.body')}</Words>}
         {/* Both before the field: on a small phone what comes after it lies below the edge. */}
         <Toggle title={t('report.block', { name })} value={block} onChange={setBlock} />
-        <Words kind="small" tone="soft">{t(lines.length === 0 ? 'report.what.none' : lines.length === 1 ? 'report.what.one' : 'report.what', { name, n: lines.length })}</Words>
+        <Words kind="small" tone="soft">{t(lines.length === 0 ? 'report.what.none' : lines.length === 1 ? 'report.what.one' : 'report.what', { name, n: lines.length })}{lines.some((line) => line.startsWith(PICTURE)) ? ` ${t('report.what.picture')}` : ''}</Words>
         <TextInput
           accessibilityLabel={t('report.note')}
           placeholder={t('report.note')}

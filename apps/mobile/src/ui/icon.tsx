@@ -23,6 +23,8 @@ const icons = {
   /** The microphone is closed. */
   mute: 'M9 9.500V6a3 3 0 0 1 5.800-1M15 9.500V11a3 3 0 0 1-.5 1.700M12.500 14a3 3 0 0 1-3.500-3M6 11a6 6 0 0 0 9.700 4.700M18 11a6 6 0 0 1-.8 3M12 17v4M9 21h6M4 4l16 16',
   cam: 'M4.500 6.500h8.500a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H4.500a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM15 11l6.500-3.500v9L15 13',
+  /** A picture out of the phone. */
+  photo: 'M5 4.500h14a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2zM3.500 17l5-5 4 4 3-3 5 5M15.500 9.500h.01',
   /** A screen, shown to the others. */
   screen: 'M4.500 5h15a2 2 0 0 1 2 2v8.500a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM8.500 21h7M12 14.200V8.500M9.500 11L12 8.500l2.500 2.500',
   /** The other camera of the phone. */

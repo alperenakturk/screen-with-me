@@ -1,0 +1,4 @@
+- Phone app (Android): send a picture or a GIF into the chat. Your phone's own chooser gives the app only the one you pick; it is made small, and where and when it was taken is removed.
+- Phone app: a picture somebody sent can be reported from its large view.
+- Fixed on the website: before you send a picture it now says how long the room really keeps it (a day, a week in a saved room).
+- The privacy page says what the phone app does with a picture you send.

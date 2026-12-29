@@ -130,6 +130,9 @@ without waiting for a phone on the cable; what only a real phone can prove is sa
 ### APP44. Videos beyond YouTube (owner, 28 Dec 2026, same words; 🔨 Developer; after APP43)
 - What: the website's own list of services, each only with its official player; first a look at each one's rules inside an app. Done when: every one that is allowed plays in step with the website; the rest keep APP40's button.
 
+### APP47. A first page that does not look made by a machine (owner, 28 Dec 2026, 22:03; 🎨 Design, then 🔨 Developer; next after APP43)
+- What: the owner about the first page: a triangle, a light that looks artificial and does not come out of anything, shapes pushed into each other. New drawings first (still pictures, several directions), the owner picks, then it is built. Done when: the owner has picked, the page works from the smallest phone to a tablet, with the largest letters (today "New room" is cut there), with no room, one, several, a shared link and tickets.
+
 ### APP45. The evening's recap and the group photo (owner, 28 Dec 2026, same words; 🎨 Design + 🔨 Developer; after APP23)
 - What: next to the ticket: what was watched, who was there, the loudest moments; the group photo only from cameras whose people said yes, as on the website. Done when: it says the same as the website's recap of the same evening.
 
@@ -144,5 +147,5 @@ without waiting for a phone on the cable; what only a real phone can prove is sa
   the volume of the room's sounds; moving name and rooms to another phone; pasting a list of songs; own emojis; "Sync everyone to me"; rating a film (never for YouTube); radio.
 - **Has cards already:** Snack Bar and Window Garden (APP23), whispering and the good-night light (APP22).
 - **Not planned for a phone:** films on any site (the stores do not allow it), Last Heart (age limits), TV as a second screen, keyboard shortcuts, floating windows.
-- **Picked by the owner on 28 Dec 2026, evening:** the small ones (APP40), voice and cameras (APP41, APP42), pictures (APP43), other videos (APP44), the games alone (APP23), the recap (APP45), themes (APP46), in this order.
+- **Picked by the owner on 28 Dec 2026, evening:** the small ones (APP40), voice and cameras (APP41, APP42), pictures (APP43), the first page (APP47, asked for later that evening), other videos (APP44), the games alone (APP23), the recap (APP45), themes (APP46), in this order.
 - Still waiting for a pick: the video over the whole screen of a lying phone, the volume of the room's sounds, moving to another phone, a list of songs, own emojis and hand colours, "Sync everyone to me".

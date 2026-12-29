@@ -27,11 +27,14 @@ private class NoPictureException(why: String) : CodedException("ERR_NO_PICTURE",
 private class DeclinedException : CodedException("ERR_DECLINED", "no", null)
 private class NoScreenException(why: String) : CodedException("ERR_NO_SCREEN", why, null)
 
+private class NoFileException(large: Boolean, why: String) : CodedException(if (large) "ERR_TOO_BIG" else "ERR_PICK", why, null)
+
 private const val STREAM = "stream"
 
 class PhoneModule : Module() {
   /** Android's question is open: what to answer, and how large the picture may be. */
   private var asked: Pair<Promise, Float>? = null
+  private var picking: Promise? = null
   private val context get() = appContext.reactContext ?: throw Exceptions.ReactContextLost()
 
   override fun definition() = ModuleDefinition {
@@ -60,13 +63,37 @@ class PhoneModule : Module() {
       try { Screen.ask(activity) } catch (e: RuntimeException) { asked = null; promise.reject(NoScreenException(e.javaClass.simpleName)) }
     }.runOnQueue(Queues.MAIN)
     OnActivityResult { activity, answer ->
-      val (promise, scale) = asked?.takeIf { answer.requestCode == Screen.CODE } ?: return@OnActivityResult
-      asked = null
-      val yes = answer.data
-      val react = context as? ReactContext
-      if (answer.resultCode != Activity.RESULT_OK || yes == null || react == null) return@OnActivityResult promise.reject(DeclinedException())
-      Screen.open(react, activity, yes, scale) { id -> if (id != null) promise.resolve(id) else promise.reject(NoScreenException("not opened")) }
+      val given = answer.data?.takeIf { answer.resultCode == Activity.RESULT_OK }
+      when (answer.requestCode) {
+        Screen.CODE -> {
+          val (promise, scale) = asked ?: return@OnActivityResult
+          asked = null
+          val react = context as? ReactContext
+          if (given == null || react == null) promise.reject(DeclinedException())
+          else Screen.open(react, activity, given, scale) { id -> if (id != null) promise.resolve(id) else promise.reject(NoScreenException("not opened")) }
+        }
+        Pick.CODE -> {
+          val promise = picking ?: return@OnActivityResult
+          picking = null
+          val file = given?.data ?: return@OnActivityResult promise.resolve(null)
+          // Making it small takes a moment; the screen must not stand still for it.
+          Thread {
+            try { promise.resolve(Pick.read(activity.applicationContext, file)) }
+            catch (e: Pick.TooBig) { promise.reject(NoFileException(true, "too big")) }
+            // A file that is no picture, or one another app no longer lets us read.
+            catch (e: Exception) { promise.reject(NoFileException(false, e.javaClass.simpleName)) }
+            catch (e: OutOfMemoryError) { promise.reject(NoFileException(true, "memory")) }
+          }.start()
+        }
+      }
     }
+    // One picture for the chat, as an address with the picture in it; null: nobody chose one.
+    AsyncFunction("pickPicture") { promise: Promise ->
+      val activity = appContext.throwingActivity
+      picking?.resolve(null)
+      picking = promise
+      try { activity.startActivityForResult(Pick.intent(activity), Pick.CODE) } catch (e: RuntimeException) { picking = null; promise.reject(NoFileException(false, e.javaClass.simpleName)) }
+    }.runOnQueue(Queues.MAIN)
     AsyncFunction("showNote") { words: Map<String, String> -> Show.note(context, words) }.runOnQueue(Queues.MAIN)
     AsyncFunction("showOver") { -> Show.end() }.runOnQueue(Queues.MAIN)
 
