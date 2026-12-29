@@ -11,6 +11,23 @@ export function others(info: RoomInfo, saved: SavedRoom | undefined, me: string 
   return { ...info, count: Math.max(0, info.count - 1), people: info.people.filter((_, i) => i !== mine) };
 }
 
+/** So many of the newest rooms are asked what is on in them, and the ones out of the light only this often. */
+const ROOMS = 6;
+const ROUND_MS = 60_000;
+
+/** Which rooms the first screen asks now, the one in the light first. `asked`: when each was asked last. */
+export function askNow(ids: readonly string[], lit: string | undefined, asked: Readonly<Record<string, number>>, now: number): string[] {
+  const rest = ids.slice(0, ROOMS).filter((id) => id !== lit && now - (asked[id] ?? -Infinity) >= ROUND_MS);
+  return lit === undefined ? rest : [lit, ...rest];
+}
+
+/** What is on in a room while somebody is there. An empty room keeps its last video, and that is no news. */
+export const playingIn = (info: Pick<RoomInfo, 'count' | 'playing'> | null | undefined): string | null => (info && info.count > 0 ? info.playing : null);
+export function nowWords(info: Pick<RoomInfo, 'count' | 'playing'> | null | undefined, t: Say): string | null {
+  const title = playingIn(info);
+  return title === null ? null : t('home.now', { title });
+}
+
 /** "Sam and Alex are there". A room with a door only says how many. */
 export function thereWords({ count, people }: Pick<RoomInfo, 'count' | 'people'>, t: Say): string {
   if (count === 0) return t('home.empty');

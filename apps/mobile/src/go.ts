@@ -1,5 +1,6 @@
 import { friendlyRoomName, newRoomId } from '@swm/shared/room-id';
 import { router } from 'expo-router';
+import { onceIn } from './core/begin.ts';
 import { behind, type Door } from './core/outside.ts';
 import { createSharedLinks } from './core/shared-link.ts';
 import { mine, ORIGIN, rooms, visits } from './phone.ts';
@@ -7,7 +8,7 @@ import { getLanguage, t } from './texts/index.ts';
 import { ask } from './ui/ask.ts';
 
 /** Where the next tap leads. Kept here and never in a page's address: a room's id opens the room, and addresses end up in logs. */
-export type Goal = { room: string } | 'new';
+export type Goal = { room: string } | 'new' | 'shorts';
 let goal: Goal | null = null;
 /** A second tap while the next page is on its way must not open it, or make a room, twice. */
 const AGAIN_MS = 700;
@@ -45,7 +46,7 @@ export const toJoin = (): void => router.navigate('/join');
 export const toSettings = (): void => router.navigate('/settings');
 export const toAbout = (): void => router.navigate('/about');
 
-/** Goes into a room, or makes one. Only ever called by a tap. Without a name and a face it asks for them first. */
+/** Goes into a room, or makes one; `shorts`: one that begins with today's popular Shorts, as the website's door does. Only ever called by a tap. Without a name and a face it asks for them first. */
 export async function goIn(to: Goal): Promise<void> {
   if (going) return;
   const who = mine.get();
@@ -57,9 +58,11 @@ export async function goIn(to: Goal): Promise<void> {
   goal = null;
   going = true;
   try {
-    const id = to === 'new' ? newRoomId() : to.room;
-    const visit = await visits.enter(id, who, to === 'new' ? friendlyRoomName(id, getLanguage()) : undefined);
+    const fresh = typeof to === 'string';
+    const id = fresh ? newRoomId() : to.room;
+    const visit = await visits.enter(id, who, fresh ? friendlyRoomName(id, getLanguage()) : undefined);
     if (!visit) return;
+    if (to === 'shorts') onceIn(visit.session.store, () => visit.session.feed.start(t('topic.popular'), { kind: 'pool', pool: 'popular', region: 'auto' }));
     if (router.canDismiss()) router.replace('/room'); else router.navigate('/room');
   } finally {
     setTimeout(() => { going = false; }, AGAIN_MS);

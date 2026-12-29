@@ -32,13 +32,15 @@ export interface VideoPlaceProps {
   /** The row of buttons with "Add" stands under it, so the empty screen has none of its own; it can be tapped as a whole. */
   docked: boolean;
   onAdd(): void;
+  /** This room in the phone's browser. */
+  onSite(): void;
 }
 
 /**
  * The place of the video. YouTube's page fills it and nothing of ours lies on it; where there is no page, a card says why.
  * The page goes as soon as something is wrong with the video, and a new one comes with "Try again" or the next video.
  */
-export function VideoPlace({ session, state, place, docked, onAdd }: VideoPlaceProps) {
+export function VideoPlace({ session, state, place, docked, onAdd, onSite }: VideoPlaceProps) {
   const { playback, player, queue } = state;
   const item = playback?.item;
   const elsewhere = item != null && item.media.kind !== 'youtube';
@@ -73,11 +75,16 @@ export function VideoPlace({ session, state, place, docked, onAdd }: VideoPlaceP
   if (!item) return card('waiting', t('room.nothing'), null, mayAdd ? <Button small look="night" icon="plus" label={t('room.add.video')} onPress={onAdd} /> : null);
   if (elsewhere) {
     const paused = playback!.paused;
-    return card('waiting', item.title ?? t('video.elsewhere'), item.title ? t('video.elsewhere') : t('video.elsewhere.body'), (
+    // A film's own page needs our extension, and that a phone's browser does not have.
+    const why = item.media.kind === 'page' ? 'video.elsewhere' : 'video.site';
+    return card('waiting', item.title ?? t(why), item.title ? t(why) : t(`${why}.body`), (
       <>
-        {may.steer && <Round icon={paused ? 'play' : 'pause'} look="gold" label={t(paused ? 'video.play' : 'video.pause')} onPress={paused ? session.play : session.pause} />}
-        <Words kind="bold" max={1.2}>{timeWords(session.position())}</Words>
-        {mayNext && <Round icon="next" look="night" label={t('video.next')} onPress={session.next} />}
+        {why === 'video.site' && <Button small label={t('video.site.open')} onPress={onSite} />}
+        <View style={styles.steer}>
+          {may.steer && <Round icon={paused ? 'play' : 'pause'} look={why === 'video.site' ? 'night' : 'gold'} label={t(paused ? 'video.play' : 'video.pause')} onPress={paused ? session.play : session.pause} />}
+          <Words kind="bold" max={1.2}>{timeWords(session.position())}</Words>
+          {mayNext && <Round icon="next" look="night" label={t('video.next')} onPress={session.next} />}
+        </View>
       </>
     ));
   }
@@ -104,5 +111,7 @@ const styles = StyleSheet.create({
   middle: { alignItems: 'center', justifyContent: 'center' },
   title: { fontFamily: font.title, fontSize: 21, lineHeight: 25 },
   even: { minWidth: 164 },
+  /** Stays together where the row is full. */
+  steer: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10, marginTop: 4 },
 });

@@ -29,6 +29,8 @@ export interface RoomSessionOptions {
   create?: string;
   /** Whom this phone leaves out in this room. */
   blocks?: RoomBlocks;
+  /** Does this phone show the emojis others send? */
+  flying?(): boolean;
   /** Who I am in the room now, to be kept for the next start. */
   onSeat(memberId: string): void;
   /** Asks for more videos of the row that keeps the queue filled. */
@@ -111,7 +113,7 @@ const REFUSED = [2, 100, 101, 150];
 
 export function createRoomSession(options: RoomSessionOptions): RoomSession {
   const clock = new ServerClock();
-  const store = createRoomStore(() => clock.now(), options.blocks);
+  const store = createRoomStore(() => clock.now(), options.blocks, options.flying);
   const voice = options.voice?.({ store, send: (message) => line.send(message) }) ?? null;
   const inVoice = () => voice !== null && voice.get().on !== 'no';
   let { create } = options;

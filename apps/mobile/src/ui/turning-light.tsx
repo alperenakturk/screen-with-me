@@ -8,6 +8,8 @@ import { t } from '../texts/index.ts';
 import { angleTo, BEGIN, BELOW_NAME, giveWay, litAt, PITCH, PIVOT, REAR, ROUND, SOURCE, TALL, TIP, type Beam as BeamShape, type Fan } from './fan.ts';
 import { FaceRow, type FaceProps } from './face.tsx';
 import { titleSize } from './fit.ts';
+import { Icon } from './icon.tsx';
+import { Playing } from './playing.tsx';
 import { color, font } from './theme.ts';
 import { Words } from './words.tsx';
 
@@ -42,12 +44,13 @@ function Beam({ beam, angle }: { beam: BeamShape; angle: SharedValue<number> }) 
   );
 }
 
-export interface LitRoom { id: string; name: string }
+/** `now`: what is on in it, for the eye and for a screen reader. */
+export interface LitRoom { id: string; name: string; now: { title: string; say: string } | null }
 
-interface RowProps { name: string; lit: boolean; y: number; high: number; left: number; width: number; size: number; there: string | null; onPress(): void; onForget(): void }
+interface RowProps { name: string; now: LitRoom['now']; lit: boolean; y: number; high: number; left: number; width: number; size: number; there: string | null; onPress(): void; onForget(): void }
 
 /** A room's name out of the light. In the light it is only the place to tap: what is written there stands in the light itself. */
-function Row({ name, lit, y, high, left, width, size, there, onPress, onForget }: RowProps) {
+function Row({ name, now, lit, y, high, left, width, size, there, onPress, onForget }: RowProps) {
   const at = useSharedValue(y);
   const seen = useSharedValue(lit ? 0 : 1);
   useEffect(() => { at.value = withSpring(y, SPRING); }, [at, y]);
@@ -58,7 +61,7 @@ function Row({ name, lit, y, high, left, width, size, there, onPress, onForget }
     <Animated.View style={[styles.row, { left, width, height: high }, place]}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={lit && there ? `${name}. ${there}` : name}
+        accessibilityLabel={[name, lit && there, now?.say].filter(Boolean).join('. ')}
         accessibilityState={{ selected: lit }}
         accessibilityActions={[{ name: 'delete', label: t('home.forget.yes') }]}
         onAccessibilityAction={onForget}
@@ -66,8 +69,9 @@ function Row({ name, lit, y, high, left, width, size, there, onPress, onForget }
         onLongPress={onForget}
         style={({ pressed }) => [styles.press, pressed && !lit && styles.pressed]}
       >
-        <Animated.View style={words}>
-          <Words tone="soft" lines={1} max={1} style={{ fontFamily: font.title, fontSize: size, lineHeight: Math.round(size * 1.3) }}>{name}</Words>
+        <Animated.View style={[styles.name, words]}>
+          <Words tone="soft" lines={1} max={1} style={{ fontFamily: font.title, fontSize: size, lineHeight: Math.round(size * 1.3), flexShrink: 1 }}>{name}</Words>
+          {now && <Icon name="play" size={Math.round(size * 0.8)} tint={color.gold} />}
         </Animated.View>
       </Pressable>
     </Animated.View>
@@ -123,9 +127,10 @@ export function TurningLight({ fan, rooms, lit, left, room, top, people, there, 
     });
 
   const face = Math.round(36 * Math.max(1, scale * 0.85));
-  const lineOf = there === null ? 1 : Math.min(2, Math.ceil((there.length * 7.4) / room));
-  const rest = Math.max(BELOW_NAME * scale, face + 18 + 20 * lineOf);
   const inLight = rooms[lit]!;
+  // Two lines at most: with something on, who is there gets one of them.
+  const lineOf = inLight.now ? 2 : there === null ? 1 : Math.min(2, Math.ceil((there.length * 7.4) / room));
+  const rest = Math.max(BELOW_NAME * scale, face + 18 + 20 * lineOf);
   const title = titleSize(inLight.name, room, { most: Math.round(34 * Math.max(1, scale * 0.95)), least: 15, lines: 3, high: high - rest });
   // The words ride on the light's middle.
   const ride = useAnimatedStyle(() => ({ transform: [{ translateY: py + Math.tan(angle.value) * (aim - px) - high / 2 }] }));
@@ -142,7 +147,12 @@ export function TurningLight({ fan, rooms, lit, left, room, top, people, there, 
           <Animated.View key={inLight.id} entering={FadeIn.duration(200)} exiting={FadeOut.duration(90)} style={styles.inside} accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
             <Words max={1} style={{ color: color.ink, fontFamily: font.title, fontSize: title, lineHeight: Math.round(title * 1.02), letterSpacing: -title / 80 }}>{inLight.name}</Words>
             {people.length > 0 && <FaceRow people={people} size={face} edge="#ffb552" />}
-            {there && <Words kind="bold" tone="ink" lines={2} style={styles.there}>{there}</Words>}
+            {there && (
+              <View>
+                <Words kind="bold" tone="ink" lines={inLight.now ? 1 : 2} style={styles.there}>{there}</Words>
+                {inLight.now && <Playing {...inLight.now} tone="ink" />}
+              </View>
+            )}
           </Animated.View>
         </Animated.View>
       </LayoutAnimationConfig>
@@ -152,6 +162,7 @@ export function TurningLight({ fan, rooms, lit, left, room, top, people, there, 
             <Row
               key={one.id}
               name={one.name}
+              now={one.now}
               lit={i === lit}
               y={rows[i]! - top}
               high={i === lit ? high : PITCH * Math.max(1, scale * 0.85)}
@@ -176,6 +187,7 @@ const styles = StyleSheet.create({
   inside: { flex: 1, justifyContent: 'center', gap: 9 },
   there: { fontSize: 15, lineHeight: 20 },
   row: { position: 'absolute', top: 0 },
+  name: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   press: { flex: 1, justifyContent: 'center' },
   pressed: { opacity: 0.6 },
 });

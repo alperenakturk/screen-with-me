@@ -112,6 +112,10 @@ bridge to the player. Screens read `session.store` and call the session; no scre
   Who came, what was added or opened stands only in "All messages". A line that does not fit whole is not drawn. A tap, a pull, the button "All messages" open the list (`reading` in `room-screen.tsx`): it gets the
   dock's place (`roomLayout` `reading`, the way back is `grip`, beside the faces; Android's back does the same). It is always the list while somebody types, beside a Short, at a table, on a tablet and where the name and two lines
   do not fit (`titlesFit`). A video that has just begun has its title there, with "Alex picked this" over it, until somebody speaks (card APP18). In a low place the words go before the button, a tap on them does the same. The large letters are never smaller than the list's, at any text size of the phone.
+- **When something was said** (card APP40; `saidAt` in `film-words.ts`): in the list, after the name of a group's first line and after the small lines, in the phone's own way of writing hours: today the hour alone, within six days the weekday too, then the date.
+  The large lines have none.
+- **A video only the website plays** (card APP40; `onSite` in `video-place.tsx`): the card says so and "Watch on the website" opens this room in the phone's browser; the app stays in the room as a second screen. A film's own page (`page`) needs the extension, which a phone's
+  browser does not have, so there it only says to watch on a computer.
 - **The chat follows the newest line** (`chat.tsx`) until somebody scrolls up to read; then nothing pulls them away, and what they say themselves takes them back. The list's own following
   (`maintainVisibleContentPosition`) loses it when several lines come at once: they stood unseen under the edge until somebody scrolled (found and fixed 27 Dec 2026; tried with bursts on the emulator).
 - **Everybody's name has a colour** in the chat (card APP12; `names` in `theme.ts`, `people.ts` `tintOf`): the room gives out the number (`Member.tint`, server `tintFor`, `packages/shared/src/tint.ts`), so it is the same on every phone,
@@ -119,6 +123,7 @@ bridge to the player. Screens read `session.store` and call the session; no scre
   each 4.5:1 on every ground, none near gold (`theme.test.ts`). An older server sends none: the name is cream. The site does not show them.
 - **Reactions** stand in a tray on the message field (`react-tray.tsx`, place and size in `layout/tray.ts`): eight to a page, every page the site has. The chat gives the room for it and keeps
   at least two lines; where it cannot, one row takes the field's place. A line held for a moment opens the same tray with the heart first, and the chat scrolls so that line stays in sight.
+- **"Flying emojis" off** (card APP40; `flying` in `phone.ts`, dropped in `room-store.ts`): only this phone does not show what others send; mine still jumps on my face, so I see that it was sent. Hearts and faces on a chat line stay.
 - **What else a held line offers** (card APP24; `line-acts.ts`): Copy, and "Delete for all" for whoever wrote it and for the host (a private one: only its writer; no reactions there). It is a row under the reactions
   (`trayPlace` `must`, never left out), and where there is one row of them it stands before them. Deleting is asked first; the server decides. A deleted line says so, and whether the host did it.
 - **What stands in a message** (card APP24; `chat-parts.ts`, drawn by `said-text.tsx` in the letters around it): addresses are found by the code the site uses (`packages/shared/src/links.ts`). A YouTube video
@@ -180,7 +185,10 @@ bridge to the player. Screens read `session.store` and call the session; no scre
 - `fanOf` takes as many rooms as fit and then as much light as fits; a name never stands half in the light (`fan.test.ts` holds it on eight windows). `null` (a low window, letters larger than usual, a lying phone, one room): the light
   stays on the last room as before, with the list (`ui/first-light.tsx`). On a phone lower than 640 points the list of rooms comes before the tickets.
 - The finger is followed on the UI thread: `leave` are the angles worked out beforehand at which the light goes on to the next room, `giveWay` lets it follow the finger a little inside one. On the JS thread the light ran ahead of the words.
-- **Only the room in the light is asked for** (`useHome` in `index.tsx`): once it has rested there for 300 ms, then every 20 s. Who comes back from a room finds the light on that room.
+- **Which rooms are asked for** (`useHome` in `index.tsx`, `askNow` in `core/who.ts`): the room in the light once it has rested there for 300 ms, then every 20 s; the other ones of the newest six once a minute. Who comes back from a room finds the light on that room.
+- **What is on right now** (card APP40; `playingIn`, `nowWords` in `core/who.ts`, `ui/playing.tsx`): the play mark and the title stand in the light and in the list; a room beside the light has only the mark. Nothing is on: nothing is said. In a small light
+  the title takes the line that says who is there (the faces say it, and the screen reader hears both).
+- **"Shorts"** (card APP40; the goal `shorts` in `go.ts`, `core/begin.ts` `onceIn`): makes a room, the ticket as always, and once I am in the popular row starts, as the website's own door does. Only once, and never over something that is already on.
 - **An invitation tears along its dotted line from either side** (`ui/tear.ts`, `TearLine` in `ui/ticket.tsx`, `app/ticket.tsx`): half the way is enough, less closes it again. The round button and "Just come in" tear it too. Nothing
   connects before it is torn. "Reduce motion": the line goes with the finger, nothing turns or flies. Whoever comes back from the name page finds it whole.
 - **The icon is Stub's face** (`scripts/stub-icon.mjs` draws it from the mascot, `npm run icons -- <chromium>` makes the pictures): Android's front, back and one-colour picture, the iPhone's and the opening picture.
@@ -263,7 +271,7 @@ The owner's pick of 23 Dec 2026: a ticket with the date, the people and what was
 ## What it is for, privacy, thanks (card APP28)
 - **"What is this?"** (`app/about.tsx`, texts `what.*`; from the first screen and the settings) shows it instead of telling it: two little phones, a tap on
   one stops both (`ui/same-moment.tsx`, our own drawing, nothing is loaded), seats, a ticket (`SlipPaper` in `ui/slip.tsx`, shared with the evening's stub).
-- **The settings' groups:** language; "In a room" (vibrations, sounds, hands, party lights); "Safety and privacy" (the people I blocked, privacy, terms); "About Moviemigo" (what it is for, help, questions, the work of others); delete my data. The pages open on the site, in the app's language.
+- **The settings' groups:** language; "In a room" (vibrations, sounds, hands, flying emojis, party lights); "Safety and privacy" (the people I blocked, privacy, terms); "About Moviemigo" (what it is for, help, questions, the work of others); delete my data. The pages open on the site, in the app's language.
 - **`privacy.html#phone-app`** says what the app does differently from the site. Whatever the app starts to keep or send changes that section first (both languages).
 - **Thanks** (`apps/web/public/app-notices.txt`): the licences of everything in the app, written by `node scripts/notices.mjs` from the bundle
   (needs the development server). A test fails when `package.json` has a library the page does not name.
