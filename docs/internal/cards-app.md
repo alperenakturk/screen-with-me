@@ -115,38 +115,9 @@ without waiting for a phone on the cable; what only a real phone can prove is sa
 - What: both drawn anew for one thumb and a small screen, not the site's page in a frame; a design page with pictures first, the owner sees it before it is built. Last Heart stays out of the app (the stores' age limits for simulated gambling).
 - 28 Dec 2026: drawings of all three sent to the owner in the chat; not built before the owner has answered. In the app they grow with the time spent in a room with friends, never with a video playing (YouTube allows no reward for watching).
 
-### APP40. Five small things the website has (owner, 28 Dec 2026, evening: "you can do these too, start"; 🔨 Developer, main session)
-- What: (1) "Scroll Shorts together" from the first page, one tap; (2) what is on right now in each saved room on the first page; (3) the time on chat messages; (4) hiding flying emojis only for me; (5) a button that opens a video the app cannot play in the phone's browser.
-- Done when: each works on the emulator with the website beside it, in both languages, with large letters and with TalkBack's names. Tests: unit tests per rule, the room test.
-- Built 28 Dec 2026 ([#1134](https://github.com/alperenakturk/screen-with-me/pull/1134), waits for the owner's yes to go in): all five.
-
-### APP41. Voice and cameras, the rest of it (owner, 28 Dec 2026, same words; 🔨 Developer; after APP40)
-- What: the film gets quieter while somebody talks (a setting, as on the website); a friend's camera larger, or hidden for me; push to talk. Done when: tried on the emulator with website friends; how much quieter is judged on a real phone.
-- Built 28 Dec 2026 ([#1136](https://github.com/alperenakturk/screen-with-me/pull/1136), waits for the owner's yes): all three. Left: the owner's ear.
-
-### APP42. A shared screen in the app (owner, 28 Dec 2026, same words; 🔨 Developer; after APP41)
-- What: first watching a friend's shared screen, then sharing the phone's own (Android asks each time; the note says it runs). Privacy page in both languages. Done when: website and app see each other's screen on the emulator.
-- Built 28 Dec 2026 ([#1137](https://github.com/alperenakturk/screen-with-me/pull/1137), waits for the owner's yes): both ways, tried with a drawn picture, never a real screen.
-
-### APP43. Sending a picture into the chat (owner, 28 Dec 2026, same words; 🔨 Developer; after APP42)
-- What: the phone's own picture chooser (no permission for all photos), made small on the phone as on the website, the place in it removed; the website's rules about who may send. Done when: a picture from the app shows on the website and the other way round.
-- Built 28 Dec 2026 ([#1138](https://github.com/alperenakturk/screen-with-me/pull/1138), waits for the owner's yes).
-
-### APP44. Videos beyond YouTube (owner, 28 Dec 2026, same words; 🔨 Developer; after APP43)
-- What: the website's own list of services, each only with its official player; first a look at each one's rules inside an app. Done when: every one that is allowed plays in step with the website; the rest keep APP40's button.
-- Built 28 Dec 2026 ([#1140](https://github.com/alperenakturk/screen-with-me/pull/1140), waits for the owner's yes): Vimeo and video files. Twitch, Kick, SoundCloud and TikTok keep the button; why is in `architecture/mobile.md` "Vimeo and video files".
-
 ### APP47. A first page that does not look made by a machine (owner, 28 Dec 2026, 22:03; 🎨 Design, then 🔨 Developer; next after APP43)
 - What: the owner about the first page: a triangle, a light that looks artificial and does not come out of anything, shapes pushed into each other. New drawings first (still pictures, several directions), the owner picks, then it is built. Done when: the owner has picked, the page works from the smallest phone to a tablet, with the largest letters (today "New room" is cut there), with no room, one, several, a shared link and tickets.
 - 28 Dec 2026: four drawings sent to the owner in the chat: 1 Auditorium (recommended), 2 Door, 3 Sign, 4 Projector. Not built before the owner's pick.
-
-### APP45. The evening's recap and the group photo (owner, 28 Dec 2026, same words; 🎨 Design + 🔨 Developer; after APP23)
-- What: next to the ticket: what was watched, who was there, the loudest moments; the group photo only from cameras whose people said yes, as on the website. Done when: it says the same as the website's recap of the same evening.
-- Built 29 Dec 2026 ([#1141](https://github.com/alperenakturk/screen-with-me/pull/1141), waits for the owner's yes): the show in the video's place, the group photo (Premiere; share, save), the page in "About this room", the back of the ticket. How: `architecture/mobile.md` "The evening's recap".
-
-### APP46. Themes and letters (owner, 28 Dec 2026, same words; 🎨 Design + 🔨 Developer; after APP45)
-- What: the website's ten looks and its letters in the app's own drawing; the room's theme and mine as on the website. Done when: every screen is readable in every look (4.5 : 1, checked by a test).
-- Built 29 Dec 2026 ([#1142](https://github.com/alperenakturk/screen-with-me/pull/1142), waits for the owner's yes): the ten themes beside the app's own look ("Default"), six fonts and the phone's own, chosen in Settings → Look, on at once. A theme belongs to one phone only, as on the website, where it belongs to one browser. Tickets, the mascot and the boards keep their colours in every look.
 
 ## Proposed (found while building, 28 Dec 2026; each waits for the owner's yes)
 

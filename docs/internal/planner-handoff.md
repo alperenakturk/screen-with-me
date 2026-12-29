@@ -5,9 +5,8 @@ The Planner's working memory, so a fresh Planner session can continue without th
 rules stay in `CLAUDE.md`, cards in `CARDS.md` / `cards-games.md` / `cards-proposed.md`, the owner's lists in `STATUS.md`.
 
 ## State on 29 Dec 2026, night (local main session)
-- **All three groups the owner started on 28 Dec are built**, APP23 and APP47 wait for the owner's word on their drawings. Pull requests, each green and **waiting for the owner's yes to merge** (auto mode refuses the merge without it):
-  #1135 (the red scheduled tests; alone, onto main), then a chain in this order: #1133 (idle minute), #1134 (APP40), #1136 (APP41), #1137 (APP42), #1138 (APP43), #1140 (APP44), #1141 (APP45), #1142 (APP46), and the one that brought this line.
-  After each squash the next one may need main merged in; #1135 touches `reference.md`, `mobile.md`, `cards-proposed.md` and `use-room.ts` too.
+- **All three groups the owner started on 28 Dec are built**, APP23 and APP47 wait for the owner's word on their drawings. All in main since the night of 29 December, on the owner's word ("merge them all"): #1135, #1133, #1134, #1136, #1137, #1138, #1140, #1141, #1142 and the one that brought this line.
+  Pull requests that stand on each other go in with a merge commit (`gh pr merge --merge`): squashed, each next one conflicts with its own older half.
 - **Open questions to the owner:** (1) the first page's new drawing: 1 Auditorium (recommended), 2 Door, 3 Sign, 4 Projector (APP47); (2) the drawings of Snack Bar, Window Garden and Five Frames: fine, or what to change (APP23); (3) GAMES-TIME: the website's two games count the time together instead of the film (recommended); (4) MobSF: keep the program (2.5 GB on his computer) or delete it. All four stand on his board, tab "Kararların".
 - **Tried in the finished (shrunk) kind of the app on an emulator:** entering a room, chat, sending a picture, voice and camera with the website, sharing the screen both ways, a video file, Vimeo, YouTube, the evening's recap, asking the host for it, the group photo and saving it, a theme, a font.
   Work for one message: about 0.07 s of the processor (0.65 s in the test build), for one flying emoji about 0.1 s plus drawing. **Never on a real phone, never on an iPhone.**
