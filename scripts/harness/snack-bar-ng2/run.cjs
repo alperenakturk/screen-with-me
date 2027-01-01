@@ -1,6 +1,6 @@
 // 🍿 Snack Bar extras (card NG2): a save from before NG2 carries over, each place has its own shop-front colours, a
 // stand's milestone plays its own sound, this week's seasonal stand sits on top of Upgrades and the Test Lab moves the
-// week on, the film's receipt carries the manager's report; laptop and phone, no scrollbars.
+// week on, the hour's receipt carries the manager's report; laptop and phone, no scrollbars.
 //
 //   npm run dev (or wrangler dev with the built site), then: node scripts/harness/snack-bar-ng2/run.cjs [site]
 const { chromium, devices } = require('playwright');
@@ -86,8 +86,8 @@ const weekNow = () => Math.floor((Math.floor(pageNow() / 86_400_000) + 3) / 7);
   const old = {
     v: 2, coins: 5e6, earned: 5e6, lifetime: 5e6, watched: 0, stars: 0, cinemas: 0, seen: pageNow(),
     levels: { popcorn: 49, soda: 12, nachos: 3, candy: 0, 'second-counter': 0, hotdog: 0, 'ice-cream': 0, arcade: 0 },
-    stats: { served: 5, customers: 0, together: 0, voiceServed: 0, films: 0, watched: 0 }, badges: ['first-sale'], film: null,
-    receipts: [], decor: ['marquee'], recipes: [], staff: [],
+    stats: { served: 5, customers: 0, together: 0, voiceServed: 0, films: 0, watched: 0 }, badges: ['first-sale'],
+    decor: ['marquee'], recipes: [], staff: [],
   };
   const page = await person(ctx, 'sbn' + Math.random().toString(36).slice(2, 8), { snackBar: JSON.stringify(old) });
   check(await openSnack(page), 'Snack Bar opens with a save from before NG2');
@@ -151,7 +151,7 @@ const weekNow = () => Math.floor((Math.floor(pageNow() / 86_400_000) + 3) / 7);
   }));
   check(after.row === SEASONS[(weekNow() + 1) % 4] && /cocoa|lemonade|cotton-candy|caramel-apple/.test(JSON.stringify(next)) && JSON.stringify(next).includes(after.row) && after.season === null && /Hot cocoa|Lemonade|Cotton candy|Caramel apples/.test(after.hint), "next week: last week's stand leaves and the next one comes", JSON.stringify({ next, ...after }));
 
-  // The manager's report on the film's receipt.
+  // The manager's report on the hour's receipt.
   await page.evaluate(() => document.querySelector('.sb-panel-close')?.click());
   await lab(page, 'snackBar.report');
   await wait(500);

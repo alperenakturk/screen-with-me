@@ -1,7 +1,7 @@
 // 🍿 Snack Bar in the room (card "Snack Bar"): two people, Alex opens it from 🎮 → "Play on the side".
 // Checks: the hub entry, the window fits without scrollbars (default, smallest free window, phone sheet), no income
 // while nothing plays, income + the together bonus while the sync test plays, a tap serves, buying a stand, the
-// nothing paid for the time away (only in a room, 0.9.97.31) and the "closed until the film plays" sign, buttons never take the focus (the message box keeps it), one tab plays at a time,
+// nothing paid for the time away (only in a room, 0.9.97.31) and the "closed until a friend is here" sign, buttons never take the focus (the message box keeps it), one tab plays at a time,
 // closing saves.
 //
 //   npm run dev, then: node scripts/harness/snack-bar/run.cjs [site]
@@ -25,7 +25,7 @@ const until = async (fn, ms = 10000) => {
 };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function person(ctx, name, avatar, extra = {}) {
+async function person(ctx, name, avatar, extra = {}, where = room) {
   const page = await ctx.newPage();
   await page.goto(`${SITE}/`);
   await page.waitForTimeout(800);
@@ -38,7 +38,7 @@ async function person(ctx, name, avatar, extra = {}) {
     for (const k of ['snackBar', 'windowGarden', 'fiveFrames']) localStorage.setItem(k + ':howSeen', '1');
     for (const [k, v] of Object.entries(more)) localStorage.setItem(k, v);
   }, [name, avatar, extra]);
-  await page.goto(`${SITE}/r/${room}#back`);
+  await page.goto(`${SITE}/r/${where}#back`);
   await until(() => page.evaluate(() => document.documentElement.classList.contains('in-room') && !!document.querySelector('#game-btn')));
   await page.waitForTimeout(1500);
   return page;
@@ -88,9 +88,8 @@ const text = (page, sel) => page.evaluate((s) => document.querySelector(s)?.text
   const browser = await chromium.launch();
   const ctxA = await browser.newContext({ viewport: { width: 1366, height: 768 } });
   const ctxS = await browser.newContext({ viewport: { width: 1280, height: 800 } });
-  const seed = JSON.stringify({ v: 1, coins: 500, earned: 500, lifetime: 500, watched: 0, levels: { popcorn: 1 }, stars: 0, cinemas: 0, seen: pageNow() - 600_000, film: { item: 'film-x', watched: 400, served: 3, coins: 60 } });
-  const alex = await person(ctxA, 'Alex', 'wizard', { snackBar: seed, 'snackBar:testGuests': '1', sideFilms: JSON.stringify([{ id: 'film-x', duration: 1500, at: pageNow() }]) });
-  const sam = await person(ctxS, 'Sam', 'elf');
+  const seed = JSON.stringify({ v: 1, coins: 500, earned: 500, lifetime: 500, watched: 0, levels: { popcorn: 1 }, stars: 0, cinemas: 0, seen: pageNow() - 600_000, film: { item: 'film-x', watched: 3700, served: 3, coins: 60 } });
+  const alex = await person(ctxA, 'Alex', 'wizard', { snackBar: seed, 'snackBar:testGuests': '1' });
 
   const hub = await alex.evaluate(async () => {
     document.getElementById('game-btn').click();
@@ -108,18 +107,19 @@ const text = (page, sel) => page.evaluate((s) => document.querySelector(s)?.text
   const afterAway = await coins(alex);
   check(afterAway === 500, 'nothing is paid for the 10 min away (only in a room)', String(afterAway));
 
-  // Pick 2 B: a film that ended while the game was closed: Glowbeam's receipt waits, with a golden bucket.
+  // Pick 2 B: an hour together that was over when the game closed (an old save counted it per film): the receipt waits,
+  // with a golden bucket.
   await wait(400);
   await alex.screenshot({ path: __dirname + '/snack-receipt.png' });
   const receipt = await alex.evaluate(() => { const p = document.querySelector('.sb-panel.sb-panel-receipt'); return p && !p.hidden ? p.textContent : null; });
-  check(!!receipt && /Receipt/.test(receipt) && /Customersserved3/.test(receipt.replace(/\s+/g, '')) && /Golden bucket/.test(receipt), 'the film\'s receipt waits (served 3, golden bucket)', String(receipt));
+  check(!!receipt && /Receipt/.test(receipt) && /Customersserved3/.test(receipt.replace(/\s+/g, '')) && /Golden bucket/.test(receipt), 'the hour\'s receipt waits (served 3, golden bucket)', String(receipt));
   await alex.evaluate(() => document.querySelector('.sb-collect').click());
   await wait(600);
   const afterBucket = await alex.evaluate(() => JSON.parse(localStorage.getItem('snackBar')));
   check(afterBucket.coins === 530 && afterBucket.stats.films === 1 && afterBucket.badges.includes('film-1'), 'Collect pays the bucket (60 s of income) and earns the "First receipt" badge', JSON.stringify({ coins: afterBucket.coins, films: afterBucket.stats.films, badges: afterBucket.badges }));
   check(await alex.evaluate(() => document.querySelector('.sb-panel').hidden), 'the receipt goes away after Collect');
   const rest = await alex.evaluate(() => { const n = document.querySelector('.sb-rest'); return n && !n.hidden ? n.textContent : null; });
-  check(!!rest && /Closed until the film plays/.test(rest) && /away/.test(rest), 'the scene says it is closed until the film plays', String(rest));
+  check(!!rest && /Closed until a friend is here/.test(rest) && /Until then/.test(rest), 'alone: the scene says it is closed until a friend is here', String(rest));
   // 0.9.97.12x (QA2): the closed note sits clear of the SNACK BAR sign.
   const signClear = await alex.evaluate((() => {
     const sb = document.querySelector('.sb-rest'), art = document.querySelector('.sb-scene-art');
@@ -133,14 +133,14 @@ const text = (page, sel) => page.evaluate((s) => document.querySelector(s)?.text
   check(/float/.test(place), 'it opens as a free window', place);
   check((await fits(alex)).length === 0, 'fits without scrollbars at its own size', (await fits(alex)).join('; '));
 
-  // Nothing plays: no income.
+  // Alone: no income, with a film or without.
   const c0 = await alex.evaluate(() => document.querySelector('.sb-coins').textContent);
   await wait(3200);
   const c1 = await alex.evaluate(() => document.querySelector('.sb-coins').textContent);
-  check(c0 === c1, 'no income while nothing plays', `${c0} → ${c1}`);
-  check(/Paused/.test(await text(alex, '.sb-state')), 'the pill says paused', await text(alex, '.sb-state'));
+  check(c0 === c1, 'no income alone in the room', `${c0} → ${c1}`);
+  check(/Closed/.test(await text(alex, '.sb-state')), 'the pill says closed', await text(alex, '.sb-state'));
   await alex.evaluate(() => document.querySelector('.sb-scene').click());
-  check(/while the film plays/.test(await text(alex, '.sb-note')), 'a tap while paused explains customers come with the film', await text(alex, '.sb-note'));
+  check(/while somebody else is in the room/.test(await text(alex, '.sb-note')), 'a tap while closed says when customers come', await text(alex, '.sb-note'));
 
   const faint = await pale(alex);
   check(faint.length === 0, 'the words on every button are easy to read (4.5 : 1), a price I can pay too', JSON.stringify(faint));
@@ -157,6 +157,12 @@ const text = (page, sel) => page.evaluate((s) => document.querySelector(s)?.text
   const sceneSoda = await alex.evaluate(() => { const g = [...document.querySelectorAll('.sb-scene-art g')].find((x) => x.id.endsWith('soda')); return g && g.style.display !== 'none'; });
   check(!!sceneSoda, 'the soda appears on the counter');
 
+  // Sam comes: the bar opens, although no film plays (GAMES-TIME).
+  const sam = await person(ctxS, 'Sam', 'elf');
+  const open = await until(() => alex.evaluate(() => document.querySelector('.sb-state').classList.contains('on') && /Open/.test(document.querySelector('.sb-state').getAttribute('aria-label'))), 10000);
+  check(!!open && (await alex.evaluate(() => !document.querySelector('#player iframe, #player video'))), 'a friend comes: the pill says "Open", with no film in the room');
+  check(await alex.evaluate(() => document.querySelector('.sb-rest').hidden), 'the "closed" sign goes away');
+
   // Keys still reach the room: Escape out of the box, then "1" sends the first emoji.
   await alex.evaluate(() => document.activeElement?.blur());
   await alex.mouse.click(5, 300);
@@ -164,16 +170,12 @@ const text = (page, sel) => page.evaluate((s) => document.querySelector(s)?.text
   await alex.keyboard.press('1');
   check(await reacted, 'key 1 still sends an emoji to the room with Snack Bar open');
 
-  // The sync test plays: income comes, with the together bonus for Sam.
-  await alex.evaluate(() => document.getElementById('sync-test')?.click());
-  const playing = await until(() => alex.evaluate(() => document.querySelector('.sb-state').classList.contains('on') && /Film on/.test(document.querySelector('.sb-state').getAttribute('aria-label'))), 10000);
-  check(!!playing, 'the pill turns to "Film on" when the room plays');
-  check(await alex.evaluate(() => document.querySelector('.sb-rest').hidden), 'the "closed" sign goes away while the film plays');
+  // Income comes, with the together bonus for Sam.
   check(/\+10%/.test(await text(alex, '.sb-together')), 'together bonus +10% with one other person', await text(alex, '.sb-together'));
   const p0 = await alex.evaluate(() => JSON.parse(localStorage.getItem('snackBar')).coins);
   await wait(5600);
   const p1 = await alex.evaluate(() => JSON.parse(localStorage.getItem('snackBar')).coins);
-  check(p1 > p0, 'income while the video plays (saved every 5 s)', `${p0} → ${p1}`);
+  check(p1 > p0, 'income while Sam is here (saved every 5 s)', `${p0} → ${p1}`);
   const served = await alex.evaluate(async () => {
     const before = document.querySelector('.sb-coins').textContent;
     document.querySelector('.sb-scene').click();
@@ -304,9 +306,9 @@ const text = (page, sel) => page.evaluate((s) => document.querySelector(s)?.text
   await wait(400);
   await alex.screenshot({ path: __dirname + '/snack-rooftop.png' });
 
-  // Phone: the sheet fits, all five rows.
+  // Phone: the sheet fits, all five rows. Alone in a room of its own, so the "closed" note shows.
   const phone = await browser.newContext({ ...devices['iPhone 13'] });
-  const pam = await person(phone, 'Pam', 'elf');
+  const pam = await person(phone, 'Pam', 'elf', {}, `${room}p`);
   const opened = await pam.evaluate(async () => {
     const btn = document.getElementById('game-btn');
     btn.click();

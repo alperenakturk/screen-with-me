@@ -101,7 +101,7 @@ import { createSettingsPanel } from './ui/settings.ts';
 import { createTabs, isTabId } from './ui/tabs.ts';
 import { createSettingsDialog, type SettingsSection } from './ui/settings-dialog.ts';
 import { guestMay } from '@swm/shared/settings-access';
-import { rememberGift, watchFilmEnds } from './games/film-end.ts';
+import { rememberGift } from './games/side-gifts.ts';
 import { createLazyGameStage } from './games/stage-lazy.ts';
 import type { SoloRoom } from '@swm/shared/games/catalog';
 import { createLive } from './ui/live.ts';
@@ -1570,10 +1570,10 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     moreGameButton.click();
   }
   /**
-   * What a solo side game needs (Snack Bar): is the room's video playing, how many other people are here (by name +
-   * avatar, my other tabs and TVs left out) and how many of them are in voice with me.
+   * What a solo side game needs (Snack Bar): how many other people are here (by name + avatar, my other tabs and TVs
+   * left out) and how many of them are in voice with me.
    */
-  let tipJar: { fill: number; size: number; boost: string | null } | null = null;
+  let tipJar: { fill: number; size: number; until: number } | null = null;
   /** Where a side-game note points: the games button that shows (the rail's 🎮 on a computer, else the toolbar's / ⋯). */
   const gamesAnchor = (): HTMLElement =>
     ['#dock-game', '#game-btn', '#ph-tab-games', '#ph-shorts-more'].map((sel) => document.querySelector<HTMLElement>(sel)).find((e) => e && e.getBoundingClientRect().width > 0) ?? $('#game-btn');
@@ -1586,27 +1586,16 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       if (m.tv || m.id === myId || key === self) continue;
       others.set(key, (others.get(key) ?? false) || !!m.voice);
     }
-    const playing = !!roomState?.item && !roomState.paused && roomState.updatedAt <= clock.now();
-    const state = roomState;
-    const item = state?.item
-      ? {
-          id: state.item.id,
-          duration: current?.player.getDuration() ?? 0,
-          position: state.position + (state.paused ? 0 : Math.max(0, (clock.now() - state.updatedAt) / 1000) * state.rate),
-          title: state.item.title ?? '',
-        }
-      : null;
     const names = [...new Set(members.filter((m) => !m.tv && m.id !== myId && personOf(m) !== self).map((m) => m.name))];
     // Side games 2: the tip jar and cuttings for friends (people by member id, my other tabs and TVs left out).
     const people = members.filter((m) => !m.tv && m.id !== myId && personOf(m) !== self).map((m) => ({ id: m.id, name: m.name }));
     return {
-      playing,
       others: others.size,
       voiceOthers: mine?.voice ? [...others.values()].filter(Boolean).length : 0,
-      item,
+      item: roomState?.item ? { duration: current?.player.getDuration() ?? 0, title: roomState.item.title ?? '' } : null,
       names,
       people,
-      tipJar: tipJar && { fill: tipJar.fill, size: tipJar.size, boost: !!state?.item && tipJar.boost === state.item.id },
+      tipJar: tipJar && { fill: tipJar.fill, size: tipJar.size, boost: tipJar.until > clock.now() },
       tip: () => void send({ t: 'tip' }),
       gift: (to: string, plant: string) => send({ t: 'gift', to, plant }) !== false,
     };
@@ -1643,8 +1632,6 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       return true;
     },
   });
-  // Films that end while I'm in the room give Window Garden's seed even with the game closed (owner's pick 11 B).
-  watchFilmEnds(() => soloContext().item);
   const reactions = createReactions(
     app,
     send,
@@ -2238,7 +2225,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         break;
       case 'tipjar':
         // Side games 2 (pick 5): the room's shared tip jar; Snack Bar reads it through `soloContext`.
-        tipJar = { fill: message.fill, size: message.size, boost: message.boost };
+        tipJar = { fill: message.fill, size: message.size, until: message.until };
         if (message.by) flashHint(gamesAnchor(), t('tipJarFull', { name: message.by.name }), 5000);
         break;
       case 'gift':

@@ -1,5 +1,5 @@
-// 🐞 Test Lab, games part (card DL3, Game Studio). The hall's commands (open any game, side-game time ×10, "pretend the
-// film plays", restore my real saves) and the sandbox the side games' own lab commands use: before the first cheat a
+// 🐞 Test Lab, games part (card DL3, Game Studio). The hall's commands (open any game, side-game time ×10, "pretend a
+// friend is here", restore my real saves) and the sandbox the side games' own lab commands use: before the first cheat a
 // game's real save is copied aside, and "Restore my real saves" puts every copy back. Nothing here talks to the server.
 // With the lab off, `debugHooks.register` only stores the factory; it runs only while the lab is open.
 
@@ -11,11 +11,8 @@ import { tableAnswered } from './answered.ts';
 import { watchSteady } from './steady.ts';
 import { load, save } from '../storage.ts';
 
-/** Side games: how fast their clock runs, and whether they act as if the room's film played. */
-export const labClock = { speed: 1, playing: false };
-/** The fake film "pretend the film plays" gives the side games (an hour long, its position moving with time). */
-const LAB_FILM = 'lab-film';
-let labFilmStart = 0;
+/** Side games: how fast their clock runs, and whether they act as if a friend were in the room. */
+export const labClock = { speed: 1, friend: false };
 
 /** The save keys the side games keep (the sandbox copies only these). */
 export const SIDE_SAVES = ['snackBar', 'windowGarden', 'fiveFrames'] as const;
@@ -61,12 +58,8 @@ export function restoreSaves(): string[] {
   return done;
 }
 
-/** The room as the side games see it, with the lab's "pretend the film plays". */
-export function labRoom(r: SoloRoom): SoloRoom {
-  if (!labClock.playing || r.playing) return r;
-  const position = (Date.now() - labFilmStart) / 1000;
-  return { ...r, playing: true, item: r.item ?? { id: LAB_FILM, duration: 3600, position, title: 'Lab film' } };
-}
+/** The room as the side games see it, with the lab's "pretend a friend is here". */
+export const labRoom = (r: SoloRoom): SoloRoom => (labClock.friend && !r.others ? { ...r, others: 1, names: ['Lab friend'] } : r);
 
 /** How many ticks a side game runs for one real tick (×10 time). */
 export const labTicks = (): number => labClock.speed;
@@ -366,25 +359,24 @@ export function registerGamesLab(
         },
       },
       {
-        id: 'games.playing',
-        title: labClock.playing ? { en: 'Side games: stop pretending', tr: 'Yan oyunlar: rol yapmayı bırak' } : { en: 'Side games: pretend the film plays', tr: 'Yan oyunlar: film oynuyormuş gibi yap' },
-        help: { en: 'The side games act as if the room played an hour-long film, so they earn and grow; the room itself gets nothing.', tr: 'Yan oyunlar odada bir saatlik film oynuyormuş gibi davranır, kazanır ve büyür; odaya hiçbir şey gitmez.' },
+        id: 'games.together',
+        title: labClock.friend ? { en: 'Side games: stop pretending', tr: 'Yan oyunlar: rol yapmayı bırak' } : { en: 'Side games: pretend a friend is here', tr: 'Yan oyunlar: bir arkadaş varmış gibi yap' },
+        help: { en: 'The side games act as if somebody else were in the room, so they earn and grow; the room itself gets nothing.', tr: 'Yan oyunlar odada başka biri varmış gibi davranır, kazanır ve büyür; odaya hiçbir şey gitmez.' },
         tab: 'games',
         run: () => {
-          labClock.playing = !labClock.playing;
-          if (labClock.playing) labFilmStart = Date.now();
-          return labClock.playing ? { en: 'pretending', tr: 'rol yapıyor' } : { en: 'off', tr: 'kapalı' };
+          labClock.friend = !labClock.friend;
+          return labClock.friend ? { en: 'pretending', tr: 'rol yapıyor' } : { en: 'off', tr: 'kapalı' };
         },
         undo: () => {
-          labClock.playing = false;
+          labClock.friend = false;
         },
       },
       {
         id: 'games.tipjar',
         title: { en: 'Fill the tip jar now', tr: 'Bahşiş kavanozunu hemen doldur' },
-        help: { en: 'Local lab server only: the room\'s tip jar fills for the film playing (+10 % for everyone this film).', tr: 'Sadece yerel test sunucusunda: odanın bahşiş kavanozu oynayan film için dolar (bu film boyunca herkese +%10).' },
+        help: { en: 'Local lab server only: the room\'s tip jar fills (+10 % for everyone for an hour).', tr: 'Sadece yerel test sunucusunda: odanın bahşiş kavanozu dolar (bir saat boyunca herkese +%10).' },
         tab: 'games',
-        where: { en: 'in a room with a film', tr: 'film oynayan bir odada' },
+        where: { en: 'in a room', tr: 'bir odada' },
         available: () => labServerHere() || LOCAL_ONLY,
         run: () => void send({ t: 'lab', op: 'tipjar' }),
       },
@@ -487,7 +479,7 @@ export function registerGamesLab(
     return {
       commands,
       status: (): [LabText, LabText][] => [
-        [{ en: 'Side-game time', tr: 'Yan oyun zamanı' }, { en: `×${labClock.speed}${labClock.playing ? ' · pretending the film plays' : ''}`, tr: `×${labClock.speed}${labClock.playing ? ' · film oynuyormuş gibi' : ''}` }],
+        [{ en: 'Side-game time', tr: 'Yan oyun zamanı' }, { en: `×${labClock.speed}${labClock.friend ? ' · pretending a friend is here' : ''}`, tr: `×${labClock.speed}${labClock.friend ? ' · bir arkadaş varmış gibi' : ''}` }],
         [{ en: 'Saves kept aside', tr: 'Kenara ayrılan kayıtlar' }, sandboxed().join(', ') || { en: 'none', tr: 'yok' }],
         [{ en: '🤖 friends at tables', tr: 'Masadaki 🤖 arkadaşlar' }, String(friendsAtTables)],
       ],

@@ -292,8 +292,9 @@ function memberOf(attachment: Joined): Member {
 }
 
 /** Yöneticilik ve atma için kişiyi tanıyan anahtar: kalıcı kimlik varsa o, yoksa bağlantı. */
-/** Serves that fill the room's tip jar (side games 2). */
+/** Serves that fill the room's tip jar (side games 2), and how long a full one pays everybody more. */
 const TIP_JAR_SIZE = 60;
+const TIP_JAR_MS = 60 * 60_000;
 
 function keyOf(attachment: Attachment): string {
   return attachment.cid ? `c:${attachment.cid}` : `i:${attachment.id}`;
@@ -504,7 +505,7 @@ export class Room extends DurableObject<Env> {
   private readonly tipLimit = new RateLimiter(2, 0.5);
   private readonly giftLimit = new RateLimiter(1, 1 / 30);
   /** The room's tip jar (pick 5): filled by everyone's Snack Bar serves; full = +10 % for everyone till the film ends. */
-  private tipJar: { fill: number; boost: string | null } = { fill: 0, boost: null };
+  private tipJar = { fill: 0, until: 0 };
   /** Custom emojis added today in this room (`stickerDay` in storage); at most STICKER_ADDS_PER_DAY. */
   private stickerDay: { day: number; count: number } = { day: 0, count: 0 };
   /** Özel emoji ekleme: birkaç tane hemen, sonra 20 sn'de bir (büyük veri). */
@@ -894,15 +895,12 @@ export class Room extends DurableObject<Env> {
         await this.relayTv(ws, attachment, message.op, message.value);
         return;
       case 'tip': {
-        // Only while something plays; the jar is for this film.
-        if (!this.room.state.item || this.room.state.paused || !this.tipLimit.allow(keyOf(attachment))) return;
+        // GAMES-TIME: only while somebody else is here (my other tabs and a TV are not), film or not.
+        const person = keyOf(attachment);
+        if (!this.joined().some((a) => !a.tv && keyOf(a) !== person) || !this.tipLimit.allow(person)) return;
         this.tipJar.fill += 1;
-        if (this.tipJar.fill >= TIP_JAR_SIZE) {
-          this.tipJar = { fill: 0, boost: this.room.state.item.id };
-          this.broadcast({ t: 'tipjar', fill: 0, size: TIP_JAR_SIZE, boost: this.tipJar.boost, by: me });
-        } else if (this.tipJar.fill % 5 === 0) {
-          this.broadcast({ t: 'tipjar', fill: this.tipJar.fill, size: TIP_JAR_SIZE, boost: this.tipJar.boost });
-        }
+        if (this.tipJar.fill >= TIP_JAR_SIZE) this.fillTipJar(me);
+        else if (this.tipJar.fill % 5 === 0) this.broadcast({ t: 'tipjar', size: TIP_JAR_SIZE, ...this.tipJar });
         return;
       }
       case 'feed': {
@@ -1022,9 +1020,7 @@ export class Room extends DurableObject<Env> {
           this.broadcast({ t: 'chat', message: { id: newId(), text: `Lab: ${base + 250} messages kept`, by: me, at: Date.now() } });
           return;
         }
-        if (!this.room.state.item) return;
-        this.tipJar = { fill: 0, boost: this.room.state.item.id };
-        this.broadcast({ t: 'tipjar', fill: 0, size: TIP_JAR_SIZE, boost: this.tipJar.boost, by: me });
+        this.fillTipJar(me);
         return;
       case 'gift': {
         // A cutting goes to one person in the room (by person, not to myself); its plant is checked against the album.
@@ -1734,7 +1730,7 @@ export class Room extends DurableObject<Env> {
     this.photoPoseAt.clear();
     this.photoAgainAt = 0;
     this.endedItem = null;
-    this.tipJar = { fill: 0, boost: null };
+    this.tipJar = { fill: 0, until: 0 };
     this.titles.clear();
     this.lateRateIps = null;
     this.lead = null;
@@ -1869,6 +1865,12 @@ export class Room extends DurableObject<Env> {
       }
     }
     this.sendKnocks(target && !allow ? target : undefined);
+  }
+
+  /** The tip jar is full: everybody's Snack Bar earns more for an hour, and the jar starts again. */
+  private fillTipJar(by: Member): void {
+    this.tipJar = { fill: 0, until: Date.now() + TIP_JAR_MS };
+    this.broadcast({ t: 'tipjar', size: TIP_JAR_SIZE, ...this.tipJar, by });
   }
 
   /** R12: this person may pass the door for a day (also refreshed whenever they join or leave). */
@@ -2545,7 +2547,7 @@ export class Room extends DurableObject<Env> {
     // Chat images of the history, one per message (the 1 MB limit again).
     for (const [id, data] of this.chatImages) this.sendTo(ws, { t: 'chat-image', id, data });
     await this.sendReacts(ws, this.chatStore.recent.map((m) => m.id));
-    if (this.tipJar.fill || this.tipJar.boost) this.sendTo(ws, { t: 'tipjar', fill: this.tipJar.fill, size: TIP_JAR_SIZE, boost: this.tipJar.boost });
+    if (this.tipJar.fill || this.tipJar.until > Date.now()) this.sendTo(ws, { t: 'tipjar', size: TIP_JAR_SIZE, ...this.tipJar });
     this.broadcast({ t: 'members', members, hostId }, ws);
     this.sendBans();
     // R12: the host (any of their tabs) sees who is waiting at the door; those waiting learn a host is here.

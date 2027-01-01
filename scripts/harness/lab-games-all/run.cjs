@@ -37,7 +37,7 @@ const TABLES = {
   draw: { root: '.draw-page', ids: ['draw.referee', 'draw.skip', 'draw.toEnd', 'draw.silent', 'games.tutorial'] },
   poker: { root: '.pk', ids: ['poker.referee', 'poker.end', 'poker.silent', 'games.tutorial'] },
 };
-const GLOBAL = ['games.speed', 'games.playing', 'games.tipjar', 'games.friend', 'games.friendLeave', 'games.restore'];
+const GLOBAL = ['games.speed', 'games.together', 'games.tipjar', 'games.friend', 'games.friendLeave', 'games.restore'];
 
 async function audit(browser, device, lang) {
   const label = `${device}-${lang}`;

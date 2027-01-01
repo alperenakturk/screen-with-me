@@ -160,7 +160,7 @@ export interface StageOptions {
   activity: (text: () => string) => void;
   /** A short bubble by 🎮. */
   hint: (text: string) => void;
-  /** What a solo game needs from the room: is the video playing, how many others are here / in voice with me. */
+  /** What a solo game needs from the room: how many others are here / in voice with me. */
   room: () => SoloRoom;
   /**
    * 0.9.97.114 (owner): pauses the room's video the way a press of ⏸ would (the sync engine sends it to everyone; the

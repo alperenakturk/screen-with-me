@@ -6,7 +6,7 @@
 import './garden.css';
 import { gameHint } from './hint.ts';
 import {
-  ALBUM_IDS, GARDEN_DECOR, GARDEN_VIEWS, POT_COLORS, COMPOST_PETALS, compost, waterAll, type GardenView, type PotColor, GARDEN_KEY, VISITORS, buyGardenDecor, seeVisitor, visitorFor, type GardenDecorId, type VisitorId, HYBRID_COLORS, LAMP_BONUS, PLANT_IDS, POTS, RARITIES, albumId, plantColor, type HybridColor, filmEnded, found, freshGarden, lampFree, lampOn, placeLamp, inBloom, loadGarden, pick, nextStageAt, secondsTo, waterSecondsLeft, DRY_SPEED, WATER_LAST_S, plant, rarityOf,
+  ALBUM_IDS, GARDEN_DECOR, GARDEN_VIEWS, POT_COLORS, COMPOST_PETALS, compost, waterAll, type GardenView, type PotColor, GARDEN_KEY, VISITORS, buyGardenDecor, seeVisitor, visitorFor, type GardenDecorId, type VisitorId, HYBRID_COLORS, LAMP_BONUS, PLANT_IDS, POTS, RARITIES, albumId, plantColor, type HybridColor, found, freshGarden, lampFree, lampOn, placeLamp, inBloom, loadGarden, pick, nextStageAt, secondsTo, waterSecondsLeft, DRY_SPEED, WATER_LAST_S, plant, rarityOf,
   saveGarden, stageOf, tickGarden, water, type GardenSave, type Rarity, canGift, giveCutting, plantGift, receiveCutting, type PlantId,
 } from '@swm/shared/games/garden';
 import type { SoloRoom } from '@swm/shared/games/catalog';
@@ -29,11 +29,11 @@ import reelVine from './art/garden/reel-vine.svg?raw';
 import popcornShrub from './art/garden/popcorn-shrub.svg?raw';
 // MASCOT3: Stub lights the pot with his usher's torch.
 import stubLamp from './art/garden/stub-lamp.svg?raw';
-import { takeFilmEnds, takeGifts } from './film-end.ts';
+import { takeGifts } from './side-gifts.ts';
 import how1 from './art/tutorial/garden-1-plant.svg?raw';
 import how2 from './art/tutorial/garden-2-water.svg?raw';
 import how3 from './art/tutorial/garden-3-album.svg?raw';
-import how4 from './art/tutorial/garden-4-film.svg?raw';
+import how4 from './art/tutorial/garden-4-hour.svg?raw';
 import { howToPlay, restartButton } from './how-to-play.ts';
 
 /** Garden decorations and visitors (pick 6), drawn here over the window scene (same 340 × 226 frame; our own art). */
@@ -89,40 +89,42 @@ const TEXT = {
   en: {
     how1Title: 'Plant a seed',
     how1: 'Pick a pot and plant one of your seeds.',
-    how2Title: 'Water it, then watch',
-    how2: "Plants grow only while the room's video plays. Water gives full speed for 25 minutes; a dry plant grows 4× slower. The pot's card shows when the next stage comes.",
+    how2Title: 'Water it',
+    how2: "Plants grow while somebody else is in the room, film or not. Water gives full speed for 25 minutes; a dry plant grows 4× slower. The pot's card shows when the next stage comes.",
     how3Title: 'Pick the flower',
     how3: 'Every bloom goes into your album. Find all 8 plants.',
-    how4Title: 'Films give seeds',
-    how4: 'Watch a film of 20 minutes or more to the end for a new seed.',
+    how4Title: 'Time together gives seeds',
+    how4: 'One every 30 minutes, a better one every hour, and a rare one after a long evening with friends.',
     growing: '▶ Growing',
     paused: '🌙 Resting',
-    restingTitle: 'Plants grow while the film plays',
-    rest: '🌙 Resting until the film plays',
-    restLine: "Nothing grows or dries while you're away",
+    restingTitle: 'Plants grow while somebody else is in the room',
+    rest: '🌙 Resting until a friend is here',
+    restLine: 'Until then nothing grows or dries',
     album: 'Album {n}/{all}',
     seeds: 'Seeds',
     water: '💧 Water',
     watered: 'Full of water',
     pick: '✿ Pick it',
     plantSeed: 'Plant a seed',
-    noSeeds: 'No seeds yet: one comes every 30 watched minutes',
+    noSeeds: 'No seeds yet: one comes every 30 minutes together',
     growLine: 'Next stage in {n} min',
     growLast: 'Blooms in {n} min',
-    growTitle: 'Minutes of the film playing: plants grow only while the film plays.',
+    growLineRest: 'Next stage: {n} min together',
+    growLastRest: 'Blooms after {n} min together',
+    growTitle: 'Minutes together: plants grow while somebody else is in the room.',
     waterLine: '{n} min of water, then {x}× slower',
     waterLeft: '{n} min of water',
     waterThen: ', then {x}× slower',
     waterLow: 'Water runs out in {n} min: water it',
     waterDry: 'Dry: grows {x}× slower. Water it!',
-    waterTitle: 'Watering gives full speed for {n} film minutes. A dry plant grows {x}× slower.',
+    waterTitle: 'Watering gives full speed for {n} minutes together. A dry plant grows {x}× slower.',
     bloom: 'In bloom!',
     empty: 'Empty pot',
     sprouting: 'sprouting',
     picked: '{name} went into your album',
     pickedNew: 'New in your album: {name}!',
     seedCame: 'A seed! ({kind})',
-    filmSeed: 'The film ended: a seed! ({kind})',
+    hourSeed: 'An hour together: a better seed! ({kind})',
     eveningSeed: 'A long evening together: a rare seed!',
     bloomed: '{name} is in bloom',
     'rarity.common': 'common',
@@ -180,9 +182,9 @@ const TEXT = {
     visitorNew: 'A {name} came to your window! It is in your album now.',
     visitorNone: 'None yet: they come at dusk and at night.',
     lamp: '✨ Stub’s lamp',
-    lampTitle: 'Stub shines on this pot until the film ends: +{n}% growth (once per film)',
-    lampOn: 'Stub shines on it: +{n}% until the film ends',
-    lampUsed: 'Stub is busy with another pot this film',
+    lampTitle: 'Stub shines on this pot for an hour together: +{n}% growth',
+    lampOn: 'Stub shines on it for {m} more min: +{n}%',
+    lampUsed: 'Stub shines on another pot for {m} more min',
     restart: 'Start over',
     restartAsk: 'Start Window Garden over?',
     restartText: 'Your pots, seeds and album all go back to the start. This cannot be undone.',
@@ -204,40 +206,42 @@ const TEXT = {
   tr: {
     how1Title: 'Tohum ek',
     how1: 'Bir saksı seç, tohumlarından birini ek.',
-    how2Title: 'Sula, sonra izle',
-    how2: 'Bitkiler yalnızca odanın videosu oynarken büyür. Su 25 dakika tam hız verir; kuru bitki 4 kat yavaş büyür. Saksının kartı sonraki aşamanın ne zaman geleceğini gösterir.',
+    how2Title: 'Sula',
+    how2: 'Bitkiler odada senden başka biri varken büyür, film oynasa da oynamasa da. Su 25 dakika tam hız verir; kuru bitki 4 kat yavaş büyür. Saksının kartı sonraki aşamanın ne zaman geleceğini gösterir.',
     how3Title: 'Çiçeği topla',
     how3: 'Her çiçek albümüne girer. 8 bitkinin hepsini bul.',
-    how4Title: 'Filmler tohum verir',
-    how4: '20 dakikalık ya da daha uzun bir filmi sonuna kadar izle, yeni tohum kazan.',
+    how4Title: 'Birlikte geçen zaman tohum verir',
+    how4: 'Her 30 dakikada bir tohum, her saat daha iyi bir tohum, arkadaşlarla uzun bir akşamın sonunda nadir bir tohum gelir.',
     growing: '▶ Büyüyor',
     paused: '🌙 Dinleniyor',
-    restingTitle: 'Bitkiler film oynarken büyür',
-    rest: '🌙 Film oynayınca büyür',
-    restLine: 'Sen yokken ne büyür ne kurur',
+    restingTitle: 'Bitkiler odada senden başka biri varken büyür',
+    rest: '🌙 Bir arkadaşın gelince büyür',
+    restLine: 'O zamana kadar ne büyür ne kurur',
     album: 'Albüm {n}/{all}',
     seeds: 'Tohumlar',
     water: '💧 Sula',
     watered: 'Suyu dolu',
     pick: '✿ Topla',
     plantSeed: 'Tohum ek',
-    noSeeds: 'Henüz tohum yok: her 30 dakikalık izlemede bir tohum gelir',
+    noSeeds: 'Henüz tohum yok: birlikte geçen her 30 dakikada bir tohum gelir',
     growLine: 'Sonraki aşamaya {n} dk',
     growLast: 'Açmasına {n} dk',
-    growTitle: 'Film oynarken geçen dakikalar: bitkiler yalnızca film oynarken büyür.',
+    growLineRest: 'Sonraki aşama: birlikte {n} dk',
+    growLastRest: 'Açması: birlikte {n} dk',
+    growTitle: 'Birlikte geçen dakikalar: bitkiler odada senden başka biri varken büyür.',
     waterLine: '{n} dk su var, sonra {x} kat yavaş büyür',
     waterLeft: '{n} dk su var',
     waterThen: ', sonra {x} kat yavaş büyür',
     waterLow: 'Su {n} dk sonra bitiyor: sula',
     waterDry: 'Kurudu: {x} kat yavaş büyür. Sula!',
-    waterTitle: 'Sulamak {n} film dakikası boyunca tam hız verir. Kuru bitki {x} kat yavaş büyür.',
+    waterTitle: 'Sulamak birlikte geçen {n} dakika boyunca tam hız verir. Kuru bitki {x} kat yavaş büyür.',
     bloom: 'Çiçek açtı!',
     empty: 'Boş saksı',
     sprouting: 'filizleniyor',
     picked: '{name} albümüne girdi',
     pickedNew: 'Albümünde yeni: {name}!',
     seedCame: 'Bir tohum! ({kind})',
-    filmSeed: 'Film bitti: bir tohum! ({kind})',
+    hourSeed: 'Birlikte bir saat: daha iyi bir tohum! ({kind})',
     eveningSeed: 'Birlikte uzun bir akşam: nadir bir tohum!',
     bloomed: '{name} çiçek açtı',
     'rarity.common': 'sıradan',
@@ -295,9 +299,9 @@ const TEXT = {
     visitorNew: 'Pencerene bir {name} geldi! Artık albümünde.',
     visitorNone: 'Henüz yok: akşamları ve geceleri gelirler.',
     lamp: '✨ Stub’un ışığı',
-    lampTitle: 'Stub film bitene kadar bu saksıyı aydınlatır: büyüme +%{n} (her filmde bir kez)',
-    lampOn: 'Stub onu aydınlatıyor: film bitene kadar +%{n}',
-    lampUsed: 'Stub bu filmde başka bir saksıda',
+    lampTitle: 'Stub birlikte geçen bir saat boyunca bu saksıyı aydınlatır: büyüme +%{n}',
+    lampOn: 'Stub {m} dk daha aydınlatıyor: +%{n}',
+    lampUsed: 'Stub {m} dk daha başka bir saksıda',
     restart: 'Baştan başla',
     restartAsk: 'Pencere Bahçesi baştan başlasın mı?',
     restartText: 'Saksıların, tohumların ve albümün ilk hâline döner. Bu geri alınamaz.',
@@ -379,7 +383,7 @@ export function mountGarden(root: HTMLElement, room: () => SoloRoom): () => void
     });
     return button;
   });
-  // While the room's film does not play the garden rests, and says so on the scene (owner, 4 Nov 2026).
+  // While nobody else is in the room the garden rests, and says so on the scene (owner, 4 Nov 2026; GAMES-TIME).
   const restTitle = el('b', {});
   const restLine = el('small', {});
   const rest = el('span', { class: 'wg-rest', 'aria-hidden': 'true' }, restTitle, restLine);
@@ -559,8 +563,7 @@ export function mountGarden(root: HTMLElement, room: () => SoloRoom): () => void
       return;
     }
     actionTitle.textContent = name;
-    const itemId = room().item?.id;
-    const lit = lampOn(garden, selected, itemId);
+    const lit = lampOn(garden, selected);
     const bonus = Math.round(LAMP_BONUS * 100);
     showMeters(p, lit);
     const full = p.water >= 0.98;
@@ -577,36 +580,41 @@ export function mountGarden(root: HTMLElement, room: () => SoloRoom): () => void
     }, full);
     waterButton.title = full ? t('watered') : t('waterTitle', { n: WATER_LAST_S / 60, x: Math.round(1 / DRY_SPEED) });
     actionButtons.append(waterButton);
-    // Stub the grow lamp: once per film, on a growing plant (owner's pick 9).
-    if (!lit && itemId) {
-      const free = lampFree(garden, itemId);
+    // Stub the grow lamp: an hour together on one growing plant (owner's pick 9).
+    if (!lit) {
+      const free = lampFree(garden);
       const lampButton = actionButton(t('lamp'), 'lamp', () => {
-        if (!placeLamp(garden, selected, room().item?.id)) return;
+        if (!placeLamp(garden, selected)) return;
         playSound('gardenBloom');
         persist();
         draw();
       }, !free);
-      lampButton.title = free ? t('lampTitle', { n: bonus }) : t('lampUsed');
+      lampButton.title = free ? t('lampTitle', { n: bonus }) : t('lampUsed', { m: lampMinutes() });
       actionButtons.append(lampButton);
     }
   }
+
+  const lampMinutes = () => Math.max(1, Math.ceil((garden.lamp?.left ?? 0) / 60));
 
   /** GP1: how far the plant is, when its next stage and its bloom come, and how long its water lasts. */
   function showMeters(p: NonNullable<GardenSave['pots'][number]>, lit: boolean): void {
     actionText.hidden = true;
     meters.hidden = false;
     const min = (seconds: number) => Math.max(1, Math.ceil(seconds / 60 - 1e-9));
-    const bloomS = secondsTo(p, 1, lit);
+    const lamp = lit ? garden.lamp!.left : 0;
+    const bloomS = secondsTo(p, 1, lamp);
     const lastStage = nextStageAt(p) >= 1;
     const spark = lit ? '✨ ' : '';
+    // While the garden rests the minutes do not run: the lines say they are minutes together.
+    const [next, last] = room().others > 0 ? (['growLine', 'growLast'] as const) : (['growLineRest', 'growLastRest'] as const);
     // The bud's next stage is the bloom: the first line says so, the second stays (same height) and repeats it quietly.
-    growText.textContent = spark + (lastStage ? t('growLast', { n: min(bloomS) }) : t('growLine', { n: min(secondsTo(p, nextStageAt(p), lit)) }));
-    bloomText.textContent = t('growLast', { n: min(bloomS) });
+    growText.textContent = spark + (lastStage ? t(last, { n: min(bloomS) }) : t(next, { n: min(secondsTo(p, nextStageAt(p), lamp)) }));
+    bloomText.textContent = t(last, { n: min(bloomS) });
     bloomRow.title = t('growTitle');
     growText.title = growText.textContent;
     bloomText.title = bloomText.textContent;
     growFill.style.width = `${Math.round(p.growth * 100)}%`;
-    growRow.title = lit ? `${t('lampOn', { n: Math.round(LAMP_BONUS * 100) })}. ${t('growTitle')}` : t('growTitle');
+    growRow.title = lit ? `${t('lampOn', { n: Math.round(LAMP_BONUS * 100), m: lampMinutes() })}. ${t('growTitle')}` : t('growTitle');
     const left = waterSecondsLeft(p);
     const slower = Math.round(1 / DRY_SPEED);
     const full = left <= 0 ? t('waterDry', { x: slower }) : p.water < THIRSTY ? t('waterLow', { n: min(left) }) : t('waterLine', { n: min(left), x: slower });
@@ -621,15 +629,15 @@ export function mountGarden(root: HTMLElement, room: () => SoloRoom): () => void
   }
 
   function draw(): void {
-    const ctx = room();
-    // GW play-through: in Turkish "▶ Büyüyor" left the seed count cut to "🌰…": while the film plays the pill is just ▶.
-    // QA3 review (12): the word goes in a narrow bar (garden.css); the scene's sign says "Resting until the film plays".
+    const growing = room().others > 0;
+    // GW play-through: in Turkish "▶ Büyüyor" left the seed count cut to "🌰…": while plants grow the pill is just ▶.
+    // QA3 review (12): the word goes in a narrow bar (garden.css); the scene's sign says what it waits for.
     const [icon, ...word] = t('paused').split(' ');
-    if (ctx.playing) state.textContent = '▶';
+    if (growing) state.textContent = '▶';
     else state.replaceChildren(el('span', {}, icon ?? ''), el('span', { class: 'wg-state-word' }, ` ${word.join(' ')}`));
-    state.setAttribute('aria-label', ctx.playing ? t('growing') : t('paused'));
-    state.classList.toggle('on', ctx.playing);
-    state.title = ctx.playing ? t('growing') : t('restingTitle');
+    state.setAttribute('aria-label', growing ? t('growing') : t('paused'));
+    state.classList.toggle('on', growing);
+    state.title = growing ? t('growing') : t('restingTitle');
     // (j) Every icon in the bar says what it is (the 🎨 had no name).
     decorButton.title = t('decor');
     decorButton.setAttribute('aria-label', t('decor'));
@@ -643,7 +651,7 @@ export function mountGarden(root: HTMLElement, room: () => SoloRoom): () => void
     const seedCount = RARITIES.reduce((n, r) => n + garden.seeds[r], 0) + garden.colorSeeds.length + garden.giftSeeds.length;
     seedsLine.textContent = `🌰 ${seedCount}`;
     seedsLine.title = `${t('seeds')}: ${RARITIES.map((r) => `${rarityName(r)} ${garden.seeds[r]}`).join(' · ')}${garden.colorSeeds.length ? ` · 🌈 ${garden.colorSeeds.length}` : ''}${garden.giftSeeds.length ? ` · 🎁 ${garden.giftSeeds.length}` : ''}`;
-    box.classList.toggle('wg-idle', !ctx.playing);
+    box.classList.toggle('wg-idle', !growing);
     decorButton.title = t('decor');
     decorButton.setAttribute('aria-label', t('decor'));
     applyView();
@@ -652,12 +660,12 @@ export function mountGarden(root: HTMLElement, room: () => SoloRoom): () => void
       const node = decorLayer.querySelector<SVGGElement>(`[data-decor="${d.id}"]`);
       if (node) node.style.display = garden.decor.includes(d.id) ? '' : 'none';
     }
-    rest.hidden = ctx.playing || blocked;
+    rest.hidden = growing || blocked;
     restTitle.textContent = t('rest');
     restLine.textContent = t('restLine');
     pots.forEach((button, i) => {
       const p = garden.pots[i] ?? null;
-      const lit = lampOn(garden, i, ctx.item?.id);
+      const lit = lampOn(garden, i);
       const key = p ? `${p.plant}|${stageOf(p)}|${p.water < THIRSTY}|${blocked}|${lit}` : `-|${blocked}|${lit}`;
       button.classList.toggle('on', i === selected);
       if (button.dataset.key === key) return;
@@ -780,7 +788,7 @@ export function mountGarden(root: HTMLElement, room: () => SoloRoom): () => void
   }
 
   let visitorTimer: ReturnType<typeof setTimeout> | undefined;
-  /** Once a watched minute: maybe a visitor flutters by the window for 40 s. */
+  /** Once a minute together: maybe a visitor flutters by the window for 40 s. */
   function maybeVisitor(random: () => number = Math.random): VisitorId | null {
     const sky = (sceneBox.dataset.time ?? 'night') as 'night' | 'dawn' | 'day' | 'dusk';
     const who = visitorFor(garden, sky, random);
@@ -893,19 +901,7 @@ export function mountGarden(root: HTMLElement, room: () => SoloRoom): () => void
       result.hybrids.push(...more.hybrids);
     }
     if (result.hybrids.length) persist();
-    if (ctx.playing && Math.floor(garden.watched / 60) !== Math.floor((garden.watched - seconds * times) / 60)) maybeVisitor();
-    // Films of 20 min or more that ended while I was in the room (the room page notes them even with the garden
-    // closed, owner's pick 11 B), and the one ending now: one seed each, once per item.
-    const item = ctx.item;
-    const ends = takeFilmEnds();
-    if (item && item.duration > 0 && item.position >= item.duration - 10) ends.push({ id: item.id, duration: item.duration });
-    for (const end of ends) {
-      const kind = filmEnded(garden, end.id, end.duration);
-      if (kind) {
-        playSound('gardenSeed');
-        flash(t('filmSeed', { kind: rarityName(kind) }));
-      }
-    }
+    if (ctx.others > 0 && Math.floor(garden.watched / 60) !== Math.floor((garden.watched - seconds * times) / 60)) maybeVisitor();
     // Cuttings friends gave me (they wait in this browser, `windowGarden:gifts`, even with the garden closed).
     for (const gift of takeGifts()) {
       const ok = PLANT_IDS.includes(gift.plant as PlantId) && receiveCutting(garden, gift.plant as PlantId, gift.from);
@@ -916,9 +912,9 @@ export function mountGarden(root: HTMLElement, room: () => SoloRoom): () => void
         persist();
       }
     }
-    for (const kind of result.seeds) {
+    for (const { rarity, why } of result.seeds) {
       playSound('gardenSeed');
-      flash(kind === 'rare' ? t('eveningSeed') : t('seedCame', { kind: rarityName(kind) }));
+      flash(why === 'evening' ? t('eveningSeed') : t(why === 'hour' ? 'hourSeed' : 'seedCame', { kind: rarityName(rarity) }));
     }
     for (const seed of result.hybrids) {
       playSound('gardenNew');

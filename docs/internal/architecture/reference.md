@@ -3614,25 +3614,27 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `packages/shared/src/ghost.test.ts`; harness `scripts/harness/games-drop/run.cjs` (`games` job; fails without (1));
   e2e `ghost.mjs` (Draw's grace 60 s).
 - **Solo side games ("Play on the side", 🎮 Game Studio since 4 Nov 2026):** they move only in a room: while their
-  window is open (or minimized) in a room page and the room's video plays; nothing is paid, grown or dried for the time
-  away (owner, 0.9.97.31). Their window has no close (✕ minimizes, ↺ "Start over" in the game is the only reset,
+  window is open (or minimized) in a room page and **somebody else is in the room, film or not** (GAMES-TIME, owner's
+  pick 1 Jan 2027: nobody is rewarded for watching, as YouTube's rules ask; before it they moved with the film); nothing
+  is paid, grown or dried for the time away or alone (owner, 0.9.97.31). Their window has no close (✕ minimizes, ↺ "Start over" in the game is the only reset,
   0.9.97.31). pure rules in `packages/shared/src/games/` (`snack-bar.ts`,
   `garden.ts`, `five-frames.ts`, each with one versioned JSON save in `localStorage`, cleaned field by field), the
   window is the games stage: `catalog.ts` `SOLO_KINDS` / `SOLO_CATALOG` (size / fit), `stage.ts` `solo` next to
   `current` (one game in the window at a time: opening a solo game leaves my table, opening a table closes the solo
-  game), the hub's "Play on the side" section, `openSolo`; the room passes `room: soloContext` (playing = an item, not
-  paused, past the "3-2-1" hold; others = people by name + avatar without my tabs and TVs; voiceOthers = those in
-  voice while I am). **🍿 Snack Bar** (`games/snack-bar.ts` + `snack-bar.css`, a lazy chunk; art copied from
+  game), the hub's "Play on the side" section, `openSolo`; the room passes `room: soloContext` (others = people by name + avatar without my tabs and TVs; voiceOthers = those in
+  voice while I am; `item {duration, title}` only for what a customer says and the album page's line). **🍿 Snack Bar** (`games/snack-bar.ts` + `snack-bar.css`, a lazy chunk; art copied from
   `docs/internal/design/side-games/snack-bar/` to `games/art/snack-bar/`, inlined with unique ids): ticks once a
-  second, saves every 5 s / on close / `pagehide`; income only while playing, +10 % per other person, +5 % per one in
-  voice with me; no "while you were away" pay since 0.9.97.31; a tap on the scene serves. **Economy v2 (card SB3,
+  second, saves every 5 s / on close / `pagehide`; income only while `others ≥ 1`, +10 % per other person, +5 % per one in
+  voice with me; no "while you were away" pay since 0.9.97.31; a tap on the scene serves. The receipt comes after every hour together: `save.shift
+  {time, served, coins}`, `SHIFT_S` 3600, `receiptFor` / `collectReceipt` (an old save's `film` record goes on as the
+  shift; the keys `stats.films` / `watched` and the badge ids `film-*` keep their names). **Economy v2 (card SB3,
   `SNACK_VERSION = 2`, design + balance tables `docs/internal/design/games/snack-bar-3.md`):** 8 stands (popcorn …
   second counter, hot dog, ice cream, arcade), each with its own price growth 1.08–1.15 (`costOf`, bulk = geometric
   sum); ×2 milestones at 10/25/50/100/200/300/400; 3 recipes per stand (×2 each, `RECIPE_STEPS`, `buyRecipe`);
   the menu +10 % per stand at level ≥ 25 (`menuFactor`); staff kept over cinemas (`hire`: tip box, usher serves after
   `USHER_DELAY_S`, long line halves the wait, manager); today's special ×2 (`specialOf(dayNumber())`, passed as
   `ctx.special`); new cinema from `PRESTIGE_MIN` 100 B, stars ⌊∛(earned / 6.4 M)⌋, +2 % each; places cycle lobby,
-  drive-in, rooftop, art house, seaside (customers ×2), planetarium (+25 % alone). `loadSnack` migrates v1 (stars ×2.5
+  drive-in, rooftop, art house, seaside (customers ×2), planetarium (+25 % with exactly one other person). `loadSnack` migrates v1 (stars ×2.5
   rounded up, nothing earns less; unit test). The page: buy bar ×1 / ×10 / Max (`snackBar:buyMode`), "📋 Upgrades"
   panel (recipes + staff, dot when affordable), rows = open stands + the next locked one, as many as fit (`fitRows`,
   real pixels × the window's `--fit`; the rest "+N more"). Balance: `scripts/snack-sim.mjs --check` (CI `checks` job);
@@ -3653,10 +3655,10 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   the week on, `labWeeks`). Tests: `snack-bar.test.ts` NG2 block, harness `scripts/harness/snack-bar-ng2/run.cjs`
   (CI `games-more` job).
   **Tip jar and cuttings (side games 2, picks 5 + 8):** the room's only side-game messages. `{t:'tip'}` (Snack Bar's serve
-  and customer serve, `SoloRoom.tip`) counts only while an item plays and not paused, ≤ 1 per 2 s per person
-  (`tipLimit`); the room object keeps `tipJar {fill, boost}` in memory (`TIP_JAR_SIZE` 60), broadcasts `{t:'tipjar',
-  fill, size, boost, by?}` every 5 coins and when full (boost = the item id: +10 % `TIP_BOOST` for that film, the 🫙 pill
-  `.sb-jar`), and sends it after `welcome`. `{t:'gift', to, plant}` (Window Garden "🎁 Give a cutting" on a bloom, one per
+  and customer serve, `SoloRoom.tip`) counts only while another person is here (my other tabs and TVs do not count), ≤ 1 per 2 s per person
+  (`tipLimit`); the room object keeps `tipJar {fill, until}` in memory (`TIP_JAR_SIZE` 60), broadcasts `{t:'tipjar',
+  fill, size, until, by?}` every 5 coins and when full (`until` = server time, `TIP_JAR_MS` one hour from now: +10 %
+  `TIP_BOOST`, 0 = none; the 🫙 pill `.sb-jar`), and sends it after `welcome`. `{t:'gift', to, plant}` (Window Garden "🎁 Give a cutting" on a bloom, one per
   bloom `Pot.gifted`, ≤ 1 per 30 s per person) goes only to the recipient person's connections (not myself, not TVs,
   only `PLANT_IDS`); the page keeps it in `windowGarden:gifts` (`rememberGift`) until the garden takes it into
   `giftSeeds` (≤ 9, planted with `plantGift`, "🎁 Mint" on an empty pot). Tests: e2e `sidegames.mjs`, harness
@@ -3695,9 +3697,12 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `TEXT`, art from `docs/internal/design/side-games/garden/` in `games/art/garden/`). The scene's `#pot-1..3` groups are
   hidden and three pot buttons stand on the sill (26 / 50 / 74 %); a pot shows seed → sprout → the plant at 72 / 86 /
   100 %, a 💧 when water < 25 %, ✿ and a soft sway in bloom. The action bar acts on the chosen pot: 💧 Water, ✿ Pick,
-  or 🌰 seeds to plant; the album strip shows all 8 plants (found in colour). **GP1 (meters):** the pot's card is a grid (name + buttons on the first row, the text across the card under them; one column ≤ 420 px and in the wide-low layout); the text area is three lines (one column ≤ 420 px); a growing plant shows three meter rows (`.wg-meters`): 🌱 growth bar with a tick per stage and "Next stage in N min" (the bud: "Blooms in N min"; ✨ with Stub's lamp), 🌸 "Blooms in M min", 💧 water bar with "N min of water, then 4× slower" / "runs out in N min" (gold, under 25 %) / "Dry: grows 4× slower". Times are watched minutes from shared `secondsTo(pot, target, lamp)` / `nextStageAt` / `waterSecondsLeft` (no more watering assumed; unit tests in `garden.test.ts`); the Water button's tooltip says what watering does. Lab `garden.dry` empties every growing pot's water. The garden harness checks the meters. Ticks once a second with `room()`
-  (`SoloRoom`: `catalog.ts`, now with `item {id, duration, position}`: `room.ts` reads the duration from the player and
-  the position from the room's state); a film of ≥ 20 min within its last 10 s gives its seed once (`filmEnded`).
+  or 🌰 seeds to plant; the album strip shows all 8 plants (found in colour). **GP1 (meters):** the pot's card is a grid (name + buttons on the first row, the text across the card under them; one column ≤ 420 px and in the wide-low layout); the text area is three lines (one column ≤ 420 px); a growing plant shows three meter rows (`.wg-meters`): 🌱 growth bar with a tick per stage and "Next stage in N min" (the bud: "Blooms in N min"; ✨ with Stub's lamp), 🌸 "Blooms in M min", 💧 water bar with "N min of water, then 4× slower" / "runs out in N min" (gold, under 25 %) / "Dry: grows 4× slower". While the garden rests the lines say "Next stage: N min together" (nothing runs then). Times are minutes together from shared `secondsTo(pot, target, lampLeft)` / `nextStageAt` / `waterSecondsLeft` (no more watering assumed; unit tests in `garden.test.ts`); the Water button's tooltip says what watering does. Lab `garden.dry` empties every growing pot's water. The garden harness checks the meters. Ticks once a second with `room()`
+  (`SoloRoom`: `catalog.ts`). Seeds (GAMES-TIME): a common one every 30 minutes together, a better one every hour
+  (`HOUR_SEED_S`, save field `hourClock`; rare 1 in 5), a rare one after a long evening; `TickResult.seeds` says why each
+  came (`time` / `hour` / `evening`). Stub's lamp shines for an hour together (`LAMP_S`, `lamp {pot, left}`; an old
+  lamp tied to a film loads with a full hour), then it is free for another pot. `games/side-gifts.ts` keeps the cuttings
+  that came while the garden was closed.
   Saves every 5 s, on a seed / bloom, on close and `pagehide`; one tab at a time (`windowGarden:tab`). Sounds
   `gardenPlant` / `gardenWater` / `gardenSeed` / `gardenBloom` / `gardenPick` / `gardenNew`. Gallery progress
   "🌱 2 growing · 📖 3/8". Harness `scripts/harness/garden/run.cjs` (39 checks, CI game-windows since GL10).
@@ -4040,8 +4045,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   **Games (DL3a, Game Studio):** `games/lab-tools.ts` is loaded only with the lab on (the games stage imports it
   dynamically when `swm:debug` is set, so it is not in the room page's budget; the side games' chunks import it). The hall's
   commands (`games.open.<kind>` for every table and side game, `games.speed` ×10 side-game time (each tick runs `labTicks()`
-  times, still capped like a real second), `games.playing` "pretend the film plays" (`labRoom` gives the side games an
-  hour-long `lab-film`, nothing is sent), `games.restore`); each side game registers its own while its window is open
+  times, still capped like a real second), `games.together` "pretend a friend is here" (`labRoom` gives the side games one
+  other person, "Lab friend"; nothing is sent), `games.restore`); each side game registers its own while its window is open
   (`registerSideLab`): Snack Bar `snackBar.coins` / `.customer` / `.receipt` / `.badges` / `.place` / `.upgrades` (open recipes + all staff) / `.levels` (every stand to 30), Window Garden
   `garden.grow` / `.dry` / `.bloom` / `.seeds` / `.hybrid` / `.sky` / `.rain` / `.visitor`, Five Frames `fiveFrames.answer` / `.day` / `.category` (FW1: a category or `daily`; logs its word count, hint and today's word).
   **Sandbox:** before a game's first cheat its real save is copied to `lab:real:<key>` (localStorage only, never synced);
@@ -4072,7 +4077,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `scripts/harness/lab-games-all/run.cjs` (every command, laptop / phone × EN / TR; `LIVE=1` on a live-like host:
   local-only ones say so) and `scripts/harness/lab-table-friend/run.cjs` (the friend at each table), both in CI's
   `games-more`. The owner's steps: `archive/status-history.md` "Test round with the Lab: games".
-  Messages: room `{t:'lab', op:'tipjar'}` (the tip jar fills for the film playing; elsewhere `bad_message`), Classics
+  Messages: room `{t:'lab', op:'tipjar'}` (the tip jar fills, for an hour; elsewhere `bad_message`), Classics
   `{t:'lab', position}` (`games/lab-positions.ts` `LAB_POSITIONS`: chess `mate1`, dama `chain`, backgammon `bearoff`,
   each checked by its board's state check; a player; elsewhere `lab_off`), Quiz / Draw `{t:'lab', op:'skip'}` (the phase
   ends now; elsewhere `lab_off`). Lab commands: `classics.position.<name>`, `quiz.skip`, `draw.skip` (registered by the

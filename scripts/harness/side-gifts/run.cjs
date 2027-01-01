@@ -61,13 +61,12 @@ const clickButton = (page, re) => page.evaluate((src) => {
     v: 1,
     pots: [{ plant: 'mint', growth: 1, water: 1 }, null, null],
     seeds: { common: 0, uncommon: 0, rare: 0, legendary: 0 },
-    album: {}, watched: 0, seedClock: 0, together: 0, eveningSeed: false, seen: pageNow(), ended: [],
+    album: {}, watched: 0, seedClock: 0, together: 0, eveningSeed: false, seen: pageNow(),
   });
   const alex = await person(browser, 'Alex', 'wizard', { windowGarden: bloom });
   const sam = await person(browser, 'Sam', 'elf');
 
-  // The tip jar: the sync test plays, Alex serves at the counter.
-  await alex.evaluate(() => document.getElementById('sync-test').click());
+  // The tip jar: Alex serves at the counter (Sam is here; no film is needed).
   check(await openSolo(alex, 'snack', '.sb'), 'Alex opens Snack Bar');
   await until(() => alex.evaluate(() => document.querySelector('.sb-state')?.classList.contains('on')), 10000);
   for (let i = 0; i < 9; i++) {

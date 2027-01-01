@@ -656,7 +656,7 @@ async function windowPasses(page, label, g, phone) {
         }
         if (g.busy) {
           for (let i = 0; i < 3; i++) await run('friends.add');
-          await run('games.playing');
+          await run('games.together');
           await page.waitForFunction(() => window.__swmLab?.list?.().some((c) => c.id === 'snackBar.levels'), null, { timeout: 10000 }).catch(() => {});
           await run('snackBar.levels');
           await run('snackBar.coins', '5000000000');

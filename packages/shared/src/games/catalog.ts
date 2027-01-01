@@ -63,7 +63,7 @@ export const CLASSICS_SIZES: Record<'picker' | 'xox' | 'four' | 'dama' | 'chess'
 };
 
 /**
- * Games played on the side, alone, while the room watches (no server, no table; saves stay in the browser). They open
+ * Games played on the side, alone, while friends are in the room (no server, no table; saves stay in the browser). They open
  * in the same game window as the room games.
  */
 export const SOLO_KINDS = ['snack', 'garden', 'word'] as const;
@@ -72,19 +72,20 @@ export const isSoloKind = (kind: string): kind is SoloKind => (SOLO_KINDS as rea
 
 /** What a solo game may know about the room, read on my screen only (nothing is sent anywhere). */
 export interface SoloRoom {
-  /** The room's video is playing (an item, not paused, past the "3-2-1" hold). */
-  playing: boolean;
-  /** Other people in the room (by person: my other tabs and TVs left out). */
+  /**
+   * Other people in the room (by person: my other tabs and TVs left out). GAMES-TIME: Snack Bar and Window Garden move
+   * only while there is one, whatever the video does (nobody is rewarded for watching).
+   */
   others: number;
   /** Of them, those in voice while I am in voice too. */
   voiceOthers: number;
-  /** The room's item now: its id, its length (0 = not known yet), where the room is in it (seconds), its title. */
-  item: { id: string; duration: number; position: number; title?: string } | null;
+  /** The room's item now: its length (0 = not known yet) and its title. */
+  item: { duration: number; title?: string } | null;
   /** Others' names (Window Garden's memories keep them in this browser only). */
   names?: string[];
   /** Others in the room, by member id (Window Garden gives them cuttings). */
   people?: { id: string; name: string }[];
-  /** The room's tip jar: how full, its size, and whether its +10 % is on for this film. */
+  /** The room's tip jar: how full, its size, and whether its +10 % is on. */
   tipJar?: { fill: number; size: number; boost: boolean } | null;
   /** A Snack Bar serve puts a coin in the room's tip jar. */
   tip?: () => void;
