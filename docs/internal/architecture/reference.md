@@ -2519,7 +2519,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   A button in an upright rail (`#fs-dock` a narrow column) gets its bubble on its left, level with it (`railSpot`), so
   it never covers the rail button above it or runs past the screen edge.
 - **Why a video does not play (`#player-error`, cards ROOM1 R2, VIDEO-WHY):** `packages/shared/src/video-fault.ts`
-  `faultOf(kind, code)` names the reason: `refused` (YouTube 101 / 150), `gone` (100, 2), `stuck` (YouTube's other
+  `faultOf(kind, code)` names the reason: `refused` (YouTube 101 / 150), `gone` (100, 2; the real
+  YouTube says 150 about a number that does not exist, too, so for `refused` our server is asked and its `gone` wins), `stuck` (YouTube's other
   codes, a player that did not start in a second player either, code that did not load), `file` (our own `<video>` /
   `<audio>`), `here` (the other services only say that something is wrong). `playerFails` / `showFault` in `room.ts` show a
   plain line at once, the lazy `ui/video-fault.ts` gives it the reason's words and its buttons: "Try again"

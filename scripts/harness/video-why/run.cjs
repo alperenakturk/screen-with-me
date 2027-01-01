@@ -30,7 +30,8 @@ const until = async (fn, ms = 10000) => {
   return null;
 };
 const DESK = { viewport: { width: 1366, height: 768 } };
-const ERRORS = { VidRefused1: 101, VidRemoved1: 100 };
+// The real YouTube says 150 about a number that does not exist, too (tried 1 Jan 2027).
+const ERRORS = { VidRefused1: 101, VidRemoved1: 100, LabLinkGone: 150 };
 
 async function join(browser, room, name, options = DESK, lang = 'en', youtube = {}) {
   const ctx = await browser.newContext(options);
@@ -213,6 +214,11 @@ async function link(browser) {
   check(!!c && /LabLinkLock/.test(c.open) && (await empty()), 'link: one that plays only on YouTube says so, with the way there', c);
   await alex.click('[data-link=anyway]').catch(() => {});
   check(!!(await until(async () => !(await empty()) && !(await ask()) && (await box()) === '')), 'link: "Add anyway" adds it');
+  await put(alex, yt('LabLinkGone'));
+  await until(async () => (await ask())?.answer === 'gone');
+  await alex.click('[data-link=anyway]').catch(() => {});
+  const why = await until(async () => { const now = await alex.evaluate(() => document.getElementById('player-error').textContent); return /no longer there/.test(now) && now; });
+  check(!!why && !(await alex.$('#player-error [data-fault=open]')), 'link: added anyway, it says "gone" even where YouTube says "not here"', why ?? (await alex.textContent('#player-error')));
   await put(alex, yt('VidFirst001'), 'enqueue');
   await put(alex, yt('VidSecond01'), 'enqueue');
   await until(async () => (await queue(alex)) === 2);

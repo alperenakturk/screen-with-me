@@ -3,10 +3,11 @@
  * video's place. The player behind it is hidden meanwhile (video-fault.css), so nothing of ours lies over a player.
  */
 import type { Media } from '@swm/shared/protocol';
-import type { Fault } from '@swm/shared/video-fault';
+import type { Fault, LinkAnswer } from '@swm/shared/video-fault';
 import { el } from '../dom.ts';
 import { lang } from '../i18n.ts';
 import { mediaUrl } from '../media-info.ts';
+import { askLink } from './link-ask.ts';
 import { siteOf } from './site-name.ts';
 import './video-fault.css';
 
@@ -39,7 +40,22 @@ export interface FaultActs {
   next: (() => void) | null;
 }
 
-export function draw(box: HTMLElement, why: Fault, media: Media, acts: FaultActs): void {
+/** The last video YouTube refused: it answers "not on other sites" for one that does not exist, too, so our server asks. */
+let refused: { media: string; answer?: LinkAnswer } | null = null;
+
+export function draw(box: HTMLElement, fault: Fault, media: Media, acts: FaultActs): void {
+  let why = fault;
+  if (why === 'refused') {
+    const id = JSON.stringify(media);
+    if (refused?.media !== id) {
+      const asked: NonNullable<typeof refused> = (refused = { media: id });
+      void askLink(media).then((answer) => {
+        asked.answer = answer;
+        // Still the same notice: with the better reason.
+        if (answer === 'gone' && !box.hidden && box.dataset.fault?.includes(id)) draw(box, fault, media, acts);
+      });
+    } else if (refused.answer === 'gone') why = 'gone';
+  }
   const site = siteOf(media);
   const tx = (key: keyof typeof TEXT.en) => TEXT[lang() === 'tr' ? 'tr' : 'en'][key].replace('{site}', site ?? '');
   // The same again (the queue changed somewhere else): a button that has the focus keeps it.
