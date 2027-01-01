@@ -1,5 +1,5 @@
 import { memo, useEffect, useMemo, useRef } from 'react';
-import { FlatList, Pressable, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { FlatList, Platform, Pressable, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { mentions } from '@swm/shared/mention';
 import type { ChatReact, Member, Reaction } from '@swm/shared/protocol';
@@ -26,6 +26,8 @@ const SIDE = 10;
 /** A picture in the list is at most this large, and where the chat is low. */
 const PICTURE = { width: 230, height: 170 };
 const SMALL = { width: 160, height: 96 };
+/** Android lets the lines themselves fade, whatever light is behind them; elsewhere a veil in the ground's colour lies over them. */
+const FADES = Platform.OS === 'android';
 /** So near the newest line somebody is not reading older ones. */
 const NEAR_END = 60;
 const NONE: readonly ChatReact[] = [];
@@ -198,11 +200,12 @@ export function Chat({ state, dim, ground, width, height, low = false, plain = f
         maintainVisibleContentPosition={{ minIndexForVisible: 0, autoscrollToTopThreshold: NEAR_END }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
+        fadingEdgeLength={{ start: 0, end: fade }}
         style={[styles.list, ground !== null && styles.wider, dim && styles.dim]}
         contentContainerStyle={[styles.content, { paddingBottom: Math.round(fade * 0.7) }, !ground && styles.inside]}
         initialNumToRender={20}
       />
-      <Svg width={width + 2 * SIDE} height={fade} style={[styles.fade, ground !== null && styles.wide]} pointerEvents="none" accessible={false}>
+      {!FADES && <Svg width={width + 2 * SIDE} height={fade} style={[styles.fade, ground !== null && styles.wide]} pointerEvents="none" accessible={false}>
         <Defs>
           <LinearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
             <Stop offset={ground ? 0.3 : 0} stopColor={ground ?? color.night} stopOpacity={ground ? 1 : 0.9} />
@@ -210,7 +213,7 @@ export function Chat({ state, dim, ground, width, height, low = false, plain = f
           </LinearGradient>
         </Defs>
         <Rect width={width + 2 * SIDE} height={fade} fill="url(#fade)" />
-      </Svg>
+      </Svg>}
     </View>
   );
 }

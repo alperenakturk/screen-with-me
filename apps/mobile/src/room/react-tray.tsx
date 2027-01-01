@@ -189,11 +189,11 @@ export function ReactTray({ columns, rows = 2, width, look, line, onPick, acts =
                 onPress={() => (again ? setToning(!toning) : go(section.tab))}
                 style={({ pressed }) => [styles.tab, on && styles.open, pressed && styles.dim]}
               >
-                <View style={styles.sign}>
+                <View style={[styles.sign, on && section.pages.length > 1 && !toning && styles.over]}>
                   {section.tab === 'own' ? <Icon name="photo" size={23} tint={on ? color.cream : color.soft} /> : <Words max={1} style={styles.glyph}>{section.tab === 'faces' ? '😂' : toned('✋', tone)}</Words>}
                   {again && <Icon name={toning ? 'up' : 'down'} size={15} tint={color.cream} />}
                 </View>
-                {on && section.pages.length > 1 && !toning && <View style={styles.few}>{section.pages.map((_, i) => <View key={i} style={[styles.dot, i === last - startOf(section.tab) && styles.now]} />)}</View>}
+                {on && section.pages.length > 1 && !toning && <View style={styles.few}>{section.pages.map((_, i) => <View key={i} style={[styles.dot, styles.pale, i === last - startOf(section.tab) && styles.lit]} />)}</View>}
               </Pressable>
             );
           })}
@@ -243,12 +243,16 @@ const styles = sheet(() => ({
   dots: { height: DOTS, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6 },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: color.line },
   now: { backgroundColor: color.cream },
+  // On the open way, which has the colour of the other dots.
+  pale: { width: 5, height: 5, backgroundColor: color.cream, opacity: 0.4 },
+  lit: { opacity: 1 },
+  over: { marginBottom: 7 },
   tabs: { height: TABS, flexDirection: 'row', gap: 6, paddingHorizontal: 10, paddingVertical: 2 },
   tab: { flex: 1, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   open: { backgroundColor: color.line },
   sign: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   glyph: { fontSize: 21, lineHeight: 28 },
-  few: { position: 'absolute', bottom: 4, flexDirection: 'row', gap: 4 },
+  few: { position: 'absolute', bottom: 5, flexDirection: 'row', gap: 4 },
   acts: { gap: 0, paddingHorizontal: 0 },
   bare: { borderTopWidth: 0 },
   act: { flex: 1, height: ROW, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, paddingHorizontal: 10 },
