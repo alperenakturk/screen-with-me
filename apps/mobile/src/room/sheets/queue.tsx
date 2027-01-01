@@ -67,11 +67,12 @@ export function Queue({ session, state, place, whole, floating, safe, onClose, o
       by={item.by === myName ? t('queue.by.you') : t('queue.by', { name: item.by })}
       open={tools === item.id}
       haul={haul}
-      onPlay={may.steer ? () => { session.send({ t: 'jump', id: item.id }); onClose(); } : null}
+      onPlay={may.steer && item.media.kind !== 'song' ? () => { session.send({ t: 'jump', id: item.id }); onClose(); } : null}
       onVote={() => vote(item.id)}
       onTools={may.queue ? () => openTools(item.id, index) : null}
       onMove={move}
       onRemove={() => { setTools(null); session.send({ t: 'dequeue', id: item.id }); }}
+      onAsk={(op) => session.send({ t: 'song', id: item.id, op })}
       onHeight={(h) => { high.current.set(item.id, h); measure(); }}
     />
   );

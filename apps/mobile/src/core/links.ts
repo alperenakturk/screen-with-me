@@ -1,5 +1,6 @@
 import { parseMediaInput, parseMediaList, parsePlaylist, sharedLink } from '@swm/shared/media';
 import type { Media } from '@swm/shared/protocol';
+import { songLinesFrom, type SongLine } from '@swm/shared/song-list';
 import { cleanText, ROOM_ID_PATTERN } from '@swm/shared/protocol';
 import type { Film } from '../player/film-page.ts';
 import { playableOf, watchPage } from './playable.ts';
@@ -14,6 +15,8 @@ export type Found =
   | { kind: 'film'; media: Film; title: string | null }
   | { kind: 'many'; videos: Video[]; skipped: number }
   | { kind: 'list'; id: string }
+  /** Lines of songs (card APP54); the room finds their videos. */
+  | { kind: 'songs'; songs: SongLine[] }
   | { kind: 'other' }
   | { kind: 'words'; text: string };
 
@@ -23,6 +26,7 @@ export const inviteLink = (origin: string, roomId: string): string => `${origin}
 
 /** What a field shows of it: a video's short address, not the words around it or the marks YouTube hangs on its addresses. */
 export function tidyLink(text: string, found: Found): string {
+  if (found.kind === 'songs') return '';
   if (found.kind === 'film') return found.media.kind === 'html5' ? found.media.url : watchPage(found.media)!;
   return found.kind !== 'video' ? text.trim() : found.short ? `https://youtube.com/shorts/${found.id}` : `https://youtu.be/${found.id}`;
 }
@@ -76,6 +80,8 @@ export function readLink(text: string, origin: string): Found | null {
     const film = playableOf(media)?.film;
     return film ? { kind: 'film', media: film, title: film.kind === 'html5' ? fileName(film.url) : null } : { kind: 'other' };
   }
+  const songs = songLinesFrom(text);
+  if (songs) return { kind: 'songs', songs };
   const words = cleanText(text, WORDS_MAX);
   return words ? { kind: 'words', text: words } : null;
 }

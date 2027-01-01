@@ -10,13 +10,14 @@ import { Words } from './words.tsx';
 export function SharedCard({ shared: { found }, first, low, onClose }: { shared: Shared; first: boolean; low: boolean; onClose(): void }) {
   const video = found.kind === 'video' || found.kind === 'film';
   const { width, fontScale } = useWindowDimensions();
+  const songs = found.kind === 'songs';
   const some = found.kind === 'many' || found.kind === 'list';
   return (
     <View style={styles.card}>
       {/* Beside the largest letters, or on half a lying phone, it would leave a word or two a line. */}
       {found.kind === 'video' && (fontScale < 1.4 || width >= 420) && !low && <Image source={{ uri: thumbnail(found.id) }} style={styles.picture} fadeDuration={0} />}
       <Words kind={low ? 'smallStrong' : 'strong'} live max={1.6} style={styles.words}>
-        {t(some ? (first ? 'shared.first.some' : 'shared.pick.some') : video ? (first ? 'shared.first' : 'shared.pick') : found.kind === 'other' ? 'find.other' : 'shared.none')}
+        {t(songs ? (first ? 'shared.first.songs' : 'shared.pick.songs') : some ? (first ? 'shared.first.some' : 'shared.pick.some') : video ? (first ? 'shared.first' : 'shared.pick') : found.kind === 'other' ? 'find.other' : 'shared.none')}
       </Words>
       <Round icon="x" label={t('close')} look="bare" quiet onPress={onClose} />
     </View>

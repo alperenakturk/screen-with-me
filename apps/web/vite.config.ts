@@ -41,6 +41,13 @@ export default defineConfig({
   define: { __SITE__: JSON.stringify(site) },
   // Card MUS5: the screenshot reader's files under /ocr/ (scripts/ocr-files.mjs).
   plugins: [siteAddress(), ocrFiles()],
+  build: {
+    rollupOptions: {
+      // Card APP54: the phone app asks for the screenshot reader at an address that never changes.
+      input: { index: 'index.html', 'read-picture': 'src/read-picture.ts' },
+      output: { entryFileNames: (chunk) => (chunk.name === 'read-picture' ? 'ocr/read-picture.js' : 'assets/[name]-[hash].js') },
+    },
+  },
   server: {
     port: Number(process.env.SWM_WEB_PORT ?? 5173),
     // Geliştirirken /api isteklerini (WebSocket dahil) yerel Cloudflare sunucusuna yönlendir.

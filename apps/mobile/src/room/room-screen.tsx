@@ -260,7 +260,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   const pickFor = useCallback((what: 'send' | 'emoji') => {
     Keyboard.dismiss();
     session.choosing(true);
-    void pickPicture(() => askPicture(what === 'emoji')).then((picked) => {
+    void pickPicture(() => askPicture(what === 'emoji' ? 'emoji' : 'chat')).then((picked) => {
       session.choosing(false);
       if (!picked) return;
       if ('problem' in picked) return say(t(`send.${picked.problem}`));

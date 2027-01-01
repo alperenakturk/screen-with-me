@@ -19,7 +19,7 @@ interface PhonePart {
   hear?(on: boolean): Promise<void>;
   show?(channel: string): Promise<void>;
   showOpen?(scale: number): Promise<string>;
-  pickPicture?(small: boolean): Promise<string | null>;
+  pickPicture?(what: PictureFor): Promise<string | null>;
   showNote?(words: ShowWords): Promise<void>;
   showOver?(): Promise<void>;
   addListener?(what: 'talkEnd' | 'showEnd', heard: () => void): EventSubscription;

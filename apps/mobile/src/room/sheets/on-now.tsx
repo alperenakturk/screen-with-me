@@ -12,6 +12,7 @@ import { Field } from '../../ui/field.tsx';
 import { color, sheet } from '../../ui/theme.ts';
 import { Words } from '../../ui/words.tsx';
 import { everyone } from '../people.ts';
+import { mayAsk } from '../songs.ts';
 import { Still } from '../still.tsx';
 import { mayOf, timeWords } from '../words.ts';
 
@@ -58,6 +59,7 @@ export function OnNow({ session, state, onClose, onSay }: { session: RoomSession
         {/* Vimeo has one speed; only somebody's older choice can be taken back. */}
         {may.steer && (item.media.kind !== 'vimeo' || rate !== 1) && <Button small look={rate === 1 ? 'night' : 'cream'} label={rateWords(rate)} say={t('queue.speed.now', { rate: rateWords(rate) })} selected={faster} onPress={() => setFaster(!faster)} />}
         {!may.steer && rate !== 1 && <Words kind="smallStrong" tone="soft" max={1.4} style={styles.rate}>{t('queue.speed.is', { rate: rateWords(rate) })}</Words>}
+        {may.steer && mayAsk(item) === 'other' && <Button small icon="note" look="night" label={t('songs.other')} say={t('songs.other.say')} onPress={() => session.send({ t: 'song', id: item.id, op: 'other' })} />}
         {together && may.steer && <Button small icon="gather" look="night" label={t('queue.gather')} onPress={() => { if (session.gather()) onSay(t('queue.gather.done')); }} />}
         {together && <Button small icon="out" look="night" label={t('queue.leave')} say={t('queue.leave.say')} onPress={() => { session.leaveVideo(); onClose(); }} />}
       </View>

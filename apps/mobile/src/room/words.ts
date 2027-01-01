@@ -13,7 +13,7 @@ type Said = NonNullable<RoomState['notice']>['code'];
 const NO: Partial<Record<Said, TextKey | null>> = {
   // The session asks again by itself.
   join_busy: null, not_joined: null,
-  not_host: 'no.host', rate_limited: 'no.fast', flood: 'no.fast', queue_full: 'no.queue', bad_message: 'no.link', private_gone: 'no.gone', others_watching: 'no.film', private_unsure: 'no.unsure', picture_unsent: 'no.picture', first: 'no.first',
+  not_host: 'no.host', rate_limited: 'no.fast', flood: 'no.fast', queue_full: 'no.queue', bad_message: 'no.link', private_gone: 'no.gone', others_watching: 'no.film', private_unsure: 'no.unsure', picture_unsent: 'no.picture', first: 'no.first', song_last: 'songs.last',
   recap_shown: 'recap.no.shown', recap_not_ready: 'recap.no.ready', recap_empty: 'recap.no.ready',
   feed_host: 'no.host', feed_end: 'no.row.end', feed_quota: 'no.row.quota', feed_off: 'no.row.off',
 };

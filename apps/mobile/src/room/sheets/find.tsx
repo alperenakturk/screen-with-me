@@ -1,4 +1,5 @@
 import type { Media } from '@swm/shared/protocol';
+import type { SongLine } from '@swm/shared/song-list';
 import type { SearchError, SearchResult } from '@swm/shared/youtube-search';
 import * as Clipboard from 'expo-clipboard';
 import { useEffect, useRef, useState } from 'react';
@@ -25,6 +26,7 @@ import { Topics } from '../shorts/topics.tsx';
 import { tagFlow } from '../tags.ts';
 import { cameWords, mayOf, timeWords } from '../words.ts';
 import { AddTabs } from './add-tabs.tsx';
+import { Songs } from './songs.tsx';
 import type { SheetPart } from './types.ts';
 
 /** `film`: it is not YouTube's; `picture` is Vimeo's own small one of it. */
@@ -40,8 +42,17 @@ export const IDEAS = ['find.idea.party', 'find.idea.karaoke', 'find.idea.standup
 const LIST_WHY: Record<SearchError, TextKey> = { ...WHY, quota: 'find.list.quota', off: 'find.list.failed', failed: 'find.list.failed' };
 const forWords = (n: number) => (n <= 1 ? t('find.for.one') : n === 2 ? t('find.for.two') : t('find.for.many', { n }));
 
+/** Videos one by one, or a whole list of songs. */
+export function Find(part: SheetPart) {
+  const sent = part.start?.found;
+  const [songs, setSongs] = useState<readonly SongLine[] | null>(sent?.kind === 'songs' ? sent.songs : null);
+  const [been, setBeen] = useState(false);
+  const to = (next: readonly SongLine[] | null) => { setBeen(true); setSongs(next); };
+  return songs === null ? <FindVideos {...part} still={been || part.still} onSongs={to} /> : <Songs {...part} still={been || part.still} start={songs} onBack={() => to(null)} />;
+}
+
 /** One field for words and links. Searching costs the site a part of its day, so it starts only when somebody asks for it. */
-export function Find({ session, state, place, whole, floating, safe, start, still, onClose, onOpen, onSay }: SheetPart) {
+function FindVideos({ session, state, place, whole, floating, safe, start, still, onClose, onOpen, onSay, onSongs }: SheetPart & { onSongs(songs: readonly SongLine[]): void }) {
   const may = mayOf(state);
   const people = everyone(state.members, state.me);
   const [links] = useState(() => isOff('search'));
@@ -114,6 +125,7 @@ export function Find({ session, state, place, whole, floating, safe, start, stil
     const found = readLink(typed, ORIGIN);
     if (!found) return;
     field.current?.blur();
+    if (found.kind === 'songs') return onSongs(found.songs);
     if (found.kind === 'words') return links ? setWhy('find.links') : void search(found.text, short);
     if (found.kind === 'many' || found.kind === 'list') return void together(found);
     turn.current++;
@@ -127,7 +139,8 @@ export function Find({ session, state, place, whole, floating, safe, start, stil
     const copied = await Clipboard.getStringAsync().catch(() => '');
     const found = readLink(copied, ORIGIN);
     // Whatever else was copied is nobody's business: it is not shown and not searched for.
-    if (!found || found.kind === 'words') return setWhy('find.clipboard');
+    if (!found || found.kind === 'words' || (found.kind === 'songs' && !may.queue)) return setWhy('find.clipboard');
+    if (found.kind === 'songs') return onSongs(found.songs);
     setText(tidyLink(copied, found));
     look(copied);
   }
@@ -150,6 +163,9 @@ export function Find({ session, state, place, whole, floating, safe, start, stil
   const [browses] = useState(canBrowse);
   const lookAround = async () => { if (!await browse(youtubePage(text, ORIGIN), { add: t('find.browse.add'), none: t('find.browse.none') })) onSay(t('find.browse.failed')); };
   const around = browses && <Button small look={whole ? 'raise' : 'night'} icon="look" label={t('find.browse')} say={t('find.browse.say')} onPress={() => void lookAround()} style={styles.start} />;
+
+  /** Without our search nobody would find the songs of a list. */
+  const list = may.queue && !links && <Button small look={whole ? 'raise' : 'night'} icon="note" label={t('songs.title')} say={t('songs.open')} onPress={() => onSongs([])} style={styles.start} />;
 
   const topics = may.feed && !isOff('shorts');
   const begun = () => { onSay(cameWords(short ? 'shorts' : 'videos', state.queue)); onClose(); };
@@ -202,7 +218,12 @@ export function Find({ session, state, place, whole, floating, safe, start, stil
         placeholder={t(links ? 'find.field.links' : 'find.field')}
         look={whole ? 'raise' : 'night'}
         value={text}
-        onChangeText={(next) => { setText(next); if (linked) setChoice(null); if (results?.all) setResults(null); }}
+        onChangeText={(next) => {
+          // A list put in by the keyboard's own "Paste": in one line its songs could not be told apart.
+          const list = next.includes('\n') && may.queue ? readLink(next, ORIGIN) : null;
+          if (list?.kind === 'songs') return onSongs(list.songs);
+          setText(next); if (linked) setChoice(null); if (results?.all) setResults(null);
+        }}
         onSubmitEditing={() => look(text)}
         returnKeyType="search"
         autoCorrect={false}
@@ -215,8 +236,8 @@ export function Find({ session, state, place, whole, floating, safe, start, stil
         {!linked && !links && chip(false, t('find.videos'))}
         {/* On a narrow phone the drawing says it, and so does the field above. */}
         {wide < 340 && !links
-          ? <View style={styles.paste}><Round icon="paste" look="bare" label={t('find.paste')} onPress={() => void paste()} /></View>
-          : <Button small look="bare" icon="paste" label={t('find.paste')} onPress={() => void paste()} style={styles.paste} />}
+          ? <View style={styles.paste}><Round icon="paste" look="bare" label={t('find.paste.say')} onPress={() => void paste()} /></View>
+          : <Button small look="bare" icon="paste" label={t('find.paste')} say={t('find.paste.say')} onPress={() => void paste()} style={styles.paste} />}
       </View>}
     </View>
   );
@@ -278,7 +299,7 @@ export function Find({ session, state, place, whole, floating, safe, start, stil
         extraData={choice?.id}
         ListEmptyComponent={busy || linked ? undefined : why || links ? around || undefined : (
           <View style={styles.ideas}>
-            {around}
+            {(around || list) && <View style={[styles.row, styles.wrap]}>{around}{list}</View>}
             {!(short && topics) && (
               <View style={styles.idea}>
                 <Words kind="small" tone="soft">{t('find.ideas')}</Words>

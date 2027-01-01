@@ -169,6 +169,52 @@ const closeBox = (page) => page.evaluate(() => document.querySelector('.shot-clo
     await ctx.close();
   }
 
+  // Card APP54: the phone app's unseen page (apps/mobile/src/core/shot-reader.ts) with the same reader: handed a picture, it
+  // answers with the songs; nothing is asked for outside /ocr/ and /assets/, and nothing is sent.
+  {
+    const { readerPage, readScript, readerAnswer } = await import('../../../apps/mobile/src/core/shot-reader.ts');
+    const ctx = await browser.newContext(devices['Pixel 7']);
+    const page = await ctx.newPage();
+    const problems = [];
+    const said = [];
+    page.on('console', (m) => /Content Security Policy|Refused to/i.test(m.text()) && problems.push(`csp: ${m.text().slice(0, 160)}`));
+    page.on('pageerror', (e) => problems.push(`error: ${e.message}`));
+    ctx.on('request', (r) => {
+      const at = new URL(r.url());
+      if (r.method() !== 'GET' || (at.pathname !== '/app-reader' && !(at.origin === new URL(SITE).origin && /^\/(ocr|assets)\//.test(at.pathname)))) problems.push(`asked: ${r.method()} ${r.url().slice(0, 100)}`);
+    });
+    await ctx.route('**/app-reader', (route) => route.fulfill({ contentType: 'text/html', body: readerPage(new URL(SITE).origin) }));
+    await page.exposeFunction('sayToApp', (raw) => said.push(readerAnswer(raw)));
+    await page.addInitScript(() => { window.ReactNativeWebView = { postMessage: (raw) => window.sayToApp(raw) }; });
+    const heard = async (kinds, from = 0) => {
+      const until = Date.now() + 90000;
+      while (Date.now() < until) {
+        const one = said.slice(from).find((a) => kinds.includes(a?.t));
+        if (one) return one;
+        await new Promise((done) => setTimeout(done, 100)); // wait-ok: looks again until the page has said it
+      }
+      return null;
+    };
+    const ask = async (bytes) => {
+      const from = said.length;
+      await page.evaluate(readScript(`data:image/png;base64,${bytes}`, ['eng', 'tur']));
+      return heard(['lines', 'problem'], from);
+    };
+    await page.goto(`${SITE}/app-reader`);
+    check((await heard(['ready']))?.t === 'ready', 'the app\'s unseen page says when it is ready');
+    const sample = (name) => fs.readFileSync(path.join(SAMPLES, `${name}.png`)).toString('base64');
+    const got = await ask(sample('phoneDark-tr'));
+    const want = expected['phoneDark-tr'];
+    check(got?.t === 'lines' && rightOf(want, got.lines) / want.length >= 0.9, 'the app\'s unseen page reads a screenshot with the same reader', JSON.stringify(got).slice(0, 200));
+    check(said.some((a) => a?.t === 'progress'), 'and says on the way how far it is');
+    const none = await ask(sample('nolist'));
+    check(none?.t === 'lines' && none.lines.length === 0, 'a photo with no list: no lines', JSON.stringify(none));
+    const broken = await ask(Buffer.from('no picture').toString('base64'));
+    check(broken?.t === 'problem', 'something that is no picture: a problem, and it goes on', JSON.stringify(broken));
+    check(!said.includes(null) && problems.length === 0, 'it says nothing the app would not take, asks only for the reader\'s own files and sends nothing', problems.slice(0, 5).join(' | '));
+    await ctx.close();
+  }
+
   // A browser that can't read pictures (no WebAssembly) says so plainly instead of hanging.
   {
     const { ctx, page } = await joinRoom(browser, { viewport: { width: 1366, height: 768 } }, 'en');
