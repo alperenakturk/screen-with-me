@@ -273,3 +273,33 @@ fix for tonight.
 
 ### STREAM-NOTE. "This file can't be played" stands over a friend's stream (found 29 Dec 2026 while trying the app; lane B, low)
 - Why: somebody watches a friend's screen in the frame while the room's own video cannot be played: the notice about the video stands in the middle of the friend's screen. Done when: no notice about the room's video shows while a stream is in the frame, and it is back when the stream is left; a check in the stream harness.
+
+**App and website side by side (owner, 1 Jan 2027: "what does the site lack, what does the app lack"; both used on the live site on 1 Jan: the finished app on an emulator, friends on a computer and a phone-sized page).** The website's side is here, the app's in `cards-app.md` (APP48, APP49). Most useful first; each waits for the owner's yes.
+
+### CHAT-KEEP. The website never loses or misdirects a chat message (found 1 Jan 2027; lane A, a real fault, first)
+- Why: seen on the live site: (1) a message sent while the line to the room is down disappears, the box is empty and nothing says so (`ui/chat.ts` empties the box without looking at what `send` answers); the same when it was sent too fast; (2) somebody writes a private message, the friend leaves: the words are gone and the same box writes to everybody, so the next try is read by the whole room.
+- Do: as in the app: the words stay (or come back) until the room has them; the private box stays private and cannot send until the person presses ✕, which does not carry the words into the public box.
+- Done when: a harness cuts the line, sends too fast and lets the friend leave; no word is lost or public; Test Lab `chat` scenarios.
+
+### VIDEO-WHY. The website says why a video does not play, and what to do (found 1 Jan 2027; lane A)
+- Why: every fault of a player gives one sentence ("its owner may have turned off playback on other sites"), also when that is not the reason, and without a button. A video that does not start asks for a reload of the page. The app tells "not allowed here", "gone" and "does not start" apart and offers "Try again", "Next" and "Open on YouTube".
+- Do: the same three, with the same buttons; a pasted link is asked about before it goes to everybody (`core/link-check.ts` in the app). VIMEO-NOTE and STREAM-NOTE are about the same notice and go with it.
+- Done when: a harness per reason; the rule of no own drawing over a playing player holds.
+
+### CLEAR-WIN. Small windows one can read through (found 1 Jan 2027; 🎨 Design + lane A, small)
+- Why: in the default look and four more the window of my profile and the "…" window let the page behind shine through the words (`.profile-pop`, `.room-more-pop` on `--surface`, 84 to 86 % opaque). The first tip covers the line that says no microphone was found. The home page's card "No app" stands on a phone under a line that says an app is on its way.
+- Done when: both windows are solid in every look; the tip gives way to a fault; the card says something that stays true ("Nothing to install"); first look by a fresh reviewer.
+
+### VOICE-LISTEN. Listen in voice without a microphone, on the website (found 1 Jan 2027; lane A)
+- Why: a computer without a microphone (or with the permission refused) cannot join voice at all, also with "Join with my microphone off" ticked. The app has "Just listen"; the engine both share can do it already (`voice-p2p.ts`, `listen`).
+- Done when: "Just listen" in the window before voice, offered by itself when no microphone is found; voice harness with no microphone.
+
+### BLOCK2. Blocking and reporting on the website as complete as in the app (found 1 Jan 2027; 🛡️ Security + lane A; before the store)
+- Why: the website's block covers chat and emojis, the app's voice too; the app lists the people I blocked and reaches somebody who has just left. Its report has more reasons, offers the e-mail address when sending fails and the block in the same step.
+- Done when: both do the same; texts in both languages; help and privacy page checked.
+
+### FROM-APP. What is nicer in the app, brought to the website (found 1 Jan 2027; lane A; the owner picks which)
+- Recommended: "Say why" after my own pause (the site shows a reason already, nobody there can give one); "Undo" after a jump; the video waits for the friend I have just invited ("Start now" is there); the names of who is in my saved rooms; the ticket after an evening.
+- Smaller: first ideas and "Show more" in the search; "Is something wrong?" in the room; who is still loading, on the faces; "Play next" in the queue; the room is full as a page of its own.
+- Left as it is on purpose: no notice about the internet address (owner, SIMP1), the recap after two hours together (owner, RC2).
+- Owner's pick: needed.
