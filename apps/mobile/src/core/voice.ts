@@ -15,6 +15,8 @@ export interface VoiceEngine {
   readonly camera: MediaStream | null;
   setCam(on: boolean): Promise<void>;
   join(mic?: boolean, listen?: boolean): Promise<void>;
+  /** Whoever only listened gets a microphone, still closed. */
+  speak(): Promise<void>;
   setMic(on: boolean): void;
   leave(): void;
   resume(): void;
@@ -302,8 +304,15 @@ export function createRoomVoice({ store, send, phone }: { store: RoomStore; send
       const said = await phone.allow().catch(() => 'no' as const);
       if (mine !== turn) return;
       if (said !== 'yes') return change(problem(said));
-      engine.leave();
-      await enter(true, !closed);
+      begin(true);
+      try { await engine.speak(); } catch {
+        if (mine !== turn) return;
+        begin(false);
+        return change(problem('failed'));
+      }
+      if (mine !== turn) return;
+      if (!closed) engine.setMic(true);
+      change({ mic: closed ? 'off' : 'on', problem: null });
     },
     async cam(on) {
       if (state.on !== 'yes') return;

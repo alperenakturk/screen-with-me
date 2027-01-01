@@ -4,7 +4,8 @@ export interface ConfirmOptions {
   icon?: string;
   title: string;
   text: string;
-  yes: string;
+  /** A node of mine when the words change while the dialog is open. */
+  yes: string | Node;
   /** No "Cancel" button: a notice with one OK button (the browser's `alert()` in our own style, card UX7). */
   no?: string | false;
   /** Extra content under the text (e.g. the extension page link). */

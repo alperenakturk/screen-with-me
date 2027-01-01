@@ -462,13 +462,15 @@ export class P2pVoice implements Voice {
   }
 
 
-  /** `listen`: join without a microphone (a TV): voices and cameras arrive, nothing is sent. */
+  /** In voice without a microphone: I only hear and see the others. */
+  get listening(): boolean {
+    return this.joined && !this.mic;
+  }
+
+  /** `listen`: join without a microphone (a TV, a computer that has none): voices and cameras arrive, no voice is sent. */
   async join(mic = true, listen = false): Promise<void> {
     if (this.joined) return;
-    this.mic = listen
-      ? null
-      : await (this.options.getMic?.() ??
-          navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false }));
+    this.mic = listen ? null : await this.openMic();
     if (listen) mic = false;
     this.joined = true;
     // A muted person stays muted when voice is rebuilt after a reconnect (the track is disabled before anyone hears it).
@@ -480,9 +482,19 @@ export class P2pVoice implements Voice {
 
   setMic(on: boolean): void {
     if (!this.joined) return;
+    on &&= !!this.mic;
     this.micOn = on;
     for (const track of this.mic?.getAudioTracks() ?? []) track.enabled = on;
     this.options.announce(true, on, this.camEnabled);
+  }
+
+  /** I only listened and want to talk: my microphone opens, still switched off, on the connections I have. */
+  async speak(): Promise<void> {
+    if (this.listening) await this.switchMic(await this.openMic());
+  }
+
+  private openMic(): Promise<MediaStream> {
+    return this.options.getMic?.() ?? navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false });
   }
 
   /** Another microphone while in voice: every connection gets the new track in place (no one sees me leave). */
@@ -723,8 +735,9 @@ export class P2pVoice implements Voice {
   private async call(memberId: string): Promise<void> {
     const peer = this.peer(memberId, connectionId());
     const track = this.mic?.getAudioTracks()[0];
-    // Without a microphone (listening only) the audio channel still has to be there, or no voice would arrive.
-    peer.pc.addTransceiver(track ?? 'audio', { direction: track ? 'sendrecv' : 'recvonly' });
+    // Without a microphone (listening only) the audio channel still has to be there, or no voice would arrive; open both
+    // ways, so my microphone can come later without a new agreement (`speak`).
+    peer.pc.addTransceiver(track ?? 'audio', { direction: 'sendrecv' });
     // Görüntü kanalı hep açılır (kamera kapalıyken boş): sonradan açınca yeniden pazarlık gerekmez.
     const cam = this.cam?.getVideoTracks()[0];
     peer.pc.addTransceiver(cam ?? 'video', { direction: 'sendrecv' });

@@ -32,7 +32,10 @@ export interface Voice {
   readonly active: boolean;
   readonly micEnabled: boolean;
   /** `mic`: start with the microphone on (default) or muted — a reconnect keeps the person's choice. */
-  join(mic?: boolean): Promise<void>;
+  join(mic?: boolean, listen?: boolean): Promise<void>;
+  /** Card VOICE-LISTEN (peer-to-peer only): in voice without a microphone, and opening it later without leaving. */
+  readonly listening?: boolean;
+  speak?(): Promise<void>;
   setMic(on: boolean): void;
   leave(): void;
   sync(members: Member[], myId: string | null): void;

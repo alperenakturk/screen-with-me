@@ -76,11 +76,16 @@ async function tip(browser) {
   await page.waitForSelector('.first-tip', { timeout: 15000 });
   const before = await page.isVisible('.first-tip');
   await page.evaluate(() => document.getElementById('voice-join').click());
-  // "Hear yourself first" may come before the room's voice.
+  // Without a microphone the window before voice joins to listen; 🎙 then says that there is none.
   const line = await until(async () => {
     const go = await page.$('.dialog-backdrop:not([hidden]) .btn.primary');
     if (go) await go.click({ timeout: 500 }).catch(() => {});
-    return page.evaluate(() => document.querySelector('.hint-bubble')?.textContent);
+    return page.evaluate(() => {
+      const mic = document.getElementById('voice-mic');
+      const hint = document.querySelector('.hint-bubble')?.textContent;
+      if (!hint && mic?.getClientRects().length) mic.click();
+      return hint;
+    });
   });
   const over = () => page.evaluate(() => {
     const a = document.querySelector('.hint-bubble').getBoundingClientRect();

@@ -4158,6 +4158,13 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   opens `shellDeviceCheck`. `mic.html` asks microphone + camera in one prompt (audio only if that fails), and the
   site's pre-join check asks both at once when both are still unanswered and the camera is wanted. Test:
   `voice/shell.mjs` (🎛 lists the extension's mics, voice survives a switch).
+  **Voice without a microphone (card VOICE-LISTEN, 1 Jan 2027):** "Just listen, without a microphone" in the pre-join
+  check joins with no microphone at all (`P2pVoice.join(mic, listen)`, `listening`); the sound line is made both ways, so
+  `speak()` (🎙, push-to-talk, the phone remote) puts a microphone on it later and nobody sees me leave. When no
+  microphone opens, the check says why, ticks it by itself and its button becomes "Just listen"; after "don't ask
+  again" the check comes back once for that. Saved as `opt:joinListen` (not when only a missing microphone ticked it)
+  and `voiceMic:<room>` = `none`, so a reload comes back listening without asking for the microphone. Not on the film
+  page (`canListen` needs `speak`). Test Lab: `voice.blocked` tells `listening`. Test: `voice-listen/run.cjs`.
   **On the film page (0.9.65):** cameras run in offscreen (`voice` `cam`; without permission `mic.html?cam=1`);
   incoming streams + my own preview (`me`) reach the site in the overlay through a **local WebRTC bridge**
   (`{op:'loop'}`: offscreen makes the offer, `cams` = mid → member; the bridge restarts on every change; no `data` = no

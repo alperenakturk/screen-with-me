@@ -55,7 +55,6 @@ import { formatTime, itemTitle, mediaUrl, rememberTitle } from './media-info.ts'
 import { createShellPlayer, type ShellPlayer } from './players/shell.ts';
 import { createHtml5Player } from './players/html5.ts';
 import type { StartTiming } from './ui/start-timing.ts';
-import { registerPlayerLab } from './players/lab.ts';
 import {
   clientId,
   extensionSupportsShell,
@@ -2403,7 +2402,10 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   /** `own`: our bar is this player's remote (the sync test); otherwise the player shows its own controls. */
   let current: { player: PlayerAdapter; slot: HTMLElement; youtube: boolean; own: boolean } | null = null;
   // Card SRC3: Test Lab `player.<kind>` (what a link plays as, what plays here now).
-  registerPlayerLab(() => ({ media: roomState?.item?.media ?? null, player: current?.player ?? null }));
+  lazyLabHooks('players', async () => {
+    const m = await loadChunk(() => import('./players/lab.ts'));
+    return m && (() => m.playerLab(() => ({ media: roomState?.item?.media ?? null, player: current?.player ?? null })));
+  });
   let mediaToken = 0;
   /**
    * Card VS1: link → first frame, step by step (Test Lab `video.startTiming`). A small lazy chunk (room page budget):

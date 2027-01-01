@@ -5064,3 +5064,8 @@ leaves room; check at 1366, 1920 and a phone. Each card: Test Lab hook, harness 
   a friend whose player failed is not shown as "Video loading"; a line when somebody joins or leaves voice; "Watch again" at the end; the host may close somebody's game table.
 - Done when: each works with a website friend in one room on the emulator; unit tests; small phone and tablet; `architecture/mobile.md`.
 - Built 1 Jan 2027 (owner: "do them all in order"; branch `claude/app-small-things`).
+
+### VOICE-LISTEN. Listen in voice without a microphone, on the website (found 1 Jan 2027; lane A)
+- Why: a computer without a microphone (or with the permission refused) cannot join voice at all, also with "Join with my microphone off" ticked. The app has "Just listen"; the engine both share can do it already (`voice-p2p.ts`, `listen`).
+- Done when: "Just listen" in the window before voice, offered by itself when no microphone is found; voice harness with no microphone.
+- Built 1 Jan 2027 (owner: "do them all in order"; branch `claude/voice-just-listen`): reference "Voice without a microphone".
