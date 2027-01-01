@@ -8,6 +8,7 @@ import { createBlocks } from '@swm/shared/blocks';
 import { createRing, LOUDNESS, loudOf, type Chime, type Loudness } from './core/chimes.ts';
 import { createChoice } from './core/choice.ts';
 import { createDeletion } from './core/deletion.ts';
+import { createEmojis, TONES } from './core/emojis.ts';
 import { createEvenings } from '@swm/shared/evenings';
 import { forgetRooms, letGo } from './core/forget.ts';
 import { createGlow } from './core/glow.ts';
@@ -51,6 +52,9 @@ export const hands = createGlow(phoneStore, 'hands');
 export const sounds = createChoice(phoneStore, 'sounds', LOUDNESS, 'full');
 /** The emojis others send; my own I always see. */
 export const flying = createGlow(phoneStore, 'flying-emojis');
+/** The emojis I made and keep, and the color of my hands among them (card APP56). */
+export const emojis = createEmojis(phoneStore);
+export const handTone = createChoice(phoneStore, 'hand-tone', TONES, '0');
 /** The film gets quieter while somebody talks. Off at first, as on the website. */
 export const quieter = createGlow(phoneStore, 'quieter-film', false);
 /** Push to talk. */
@@ -150,7 +154,7 @@ async function forgetPhoneData(): Promise<void> {
   try {
     // The slow part first, so nobody can write something new between the rest and the end.
     await clearTraces();
-    await forgetPhone(phoneSecret, phoneStore, [rooms, blocks, evenings, glow, hands, sounds, flying, quieter, pushed, wardrobe]);
+    await forgetPhone(phoneSecret, phoneStore, [rooms, blocks, evenings, glow, hands, sounds, flying, emojis, handTone, quieter, pushed, wardrobe]);
   } finally {
     chooseLanguage(getLanguage());
   }
@@ -160,6 +164,7 @@ export const deletion = createDeletion({ leave: () => visits.leave(), reach: let
 export const useGlow = (): boolean => useSyncExternalStore(glow.subscribe, glow.get);
 export const useSounds = (): Loudness => useSyncExternalStore(sounds.subscribe, sounds.get);
 export const useFlying = (): boolean => useSyncExternalStore(flying.subscribe, flying.get);
+export const useHandTone = (): number => Number(useSyncExternalStore(handTone.subscribe, handTone.get));
 export const useHandsOn = (): boolean => useSyncExternalStore(hands.subscribe, hands.get);
 export const useQuieter = (): boolean => useSyncExternalStore(quieter.subscribe, quieter.get);
 export const usePushed = (): boolean => useSyncExternalStore(pushed.subscribe, pushed.get);

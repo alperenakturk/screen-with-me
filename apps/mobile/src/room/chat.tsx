@@ -16,6 +16,7 @@ import { begins, onlyEmoji, onlySaid } from './chat-lines.ts';
 import { saidAt } from './film-words.ts';
 import { isMine, tintOf } from './people.ts';
 import { Reacts, seenOf } from './reacts.tsx';
+import type { RoomEmojis } from '../core/emojis.ts';
 import { peopleOf, SaidText, type People } from './said-text.tsx';
 import { lineWords, pictureWords } from './words.ts';
 import { useWorn } from '../ui/use-worn.ts';
@@ -40,11 +41,12 @@ interface LineProps {
   /** Which colour the name has. */
   tint: number | null;
   reacts: readonly ChatReact[];
+  own: RoomEmojis;
   /** Somebody chooses a reaction for it. */
   chosen: boolean;
   onPerson: ((who: Member) => void) | undefined;
   onChoose: ((line: Said) => void) | undefined;
-  onReact: ((id: string, emoji: Reaction) => void) | undefined;
+  onReact: ((id: string, emoji: string) => void) | undefined;
   onLink: ((address: string) => void) | undefined;
   onPicture: ((line: Said) => void) | undefined;
   /** The picture sent with it, if the room still has it. */
@@ -59,7 +61,7 @@ interface LineProps {
 }
 
 /** One line. The name and what was said are one text, so a screen reader reads them as one. */
-const Line = memo(function Line({ line, me, mine, first, face, tint, reacts, chosen, onPerson, onChoose, onReact, onLink, onPicture, picture, low, mark, people, onJump }: LineProps) {
+const Line = memo(function Line({ line, me, mine, first, face, tint, reacts, own, chosen, onPerson, onChoose, onReact, onLink, onPicture, picture, low, mark, people, onJump }: LineProps) {
   useWorn();
   const indent = { paddingLeft: SIDE + face + 10 };
   if (line.kind === 'pin') {
@@ -118,7 +120,7 @@ const Line = memo(function Line({ line, me, mine, first, face, tint, reacts, cho
           </View>
         )}
         {seen && <View style={styles.sent}><ChatPicture uri={picture} name={who.name} {...(low ? SMALL : PICTURE)} onPress={() => onPicture(line)} onLongPress={may ? () => onChoose(line) : undefined} /></View>}
-        <Reacts of={seenOf(reacts)} onReact={onReact && ((emoji) => onReact(line.id, emoji))} />
+        <Reacts of={seenOf(reacts, own)} onReact={onReact && ((emoji) => onReact(line.id, emoji))} />
       </View>
     </Pressable>
   );
@@ -151,12 +153,12 @@ export interface ChatProps {
   /** The line a reaction is being chosen for. */
   chosen?: string | null;
   /** A tap on a reaction under a line: mine too, or not any more. */
-  onReact?(id: string, emoji: Reaction): void;
+  onReact?(id: string, emoji: string): void;
 }
 
 /** The newest line stands at the lower edge; who reads older ones is not pulled away when a new one comes. */
 export function Chat({ state, dim, ground, width, height, low = false, plain = false, scale, onOlder, onPerson, onChoose, chosen, onReact, onLink, onPicture, onJump }: ChatProps) {
-  const { me, members, reacts, older, playback, pictures } = state;
+  const { me, members, reacts, older, playback, pictures, stickers } = state;
   const lines = useMemo(() => (plain ? onlySaid(state.lines) : state.lines), [plain, state.lines]);
   const people = useMemo(() => peopleOf(members, me), [members, me]);
   const playing = playback?.item?.id;
@@ -191,7 +193,7 @@ export function Chat({ state, dim, ground, width, height, low = false, plain = f
         onContentSizeChange={() => { if (!reading.current && !chosen) list.current?.scrollToOffset({ offset: 0, animated: false }); }}
         data={newest}
         keyExtractor={(line) => line.id}
-        renderItem={({ item, index }) => <Line line={item} me={me} mine={mine(item)} first={begins(item, newest[index + 1])} face={face} tint={item.kind === 'said' ? tintOf(item.who, members) : null} reacts={reacts.get(item.id) ?? NONE} chosen={chosen === item.id} onPerson={onPerson} onChoose={onChoose} onReact={onReact} onLink={onLink} onPicture={onPicture} picture={item.kind === 'said' && item.picture !== null ? pictures.get(item.picture) : undefined} low={low} mark={ground === color.raise ? color.night : color.raise} people={people} onJump={item.kind === 'pin' && item.item === playing ? onJump : undefined} />}
+        renderItem={({ item, index }) => <Line line={item} me={me} mine={mine(item)} first={begins(item, newest[index + 1])} face={face} tint={item.kind === 'said' ? tintOf(item.who, members) : null} own={stickers} reacts={reacts.get(item.id) ?? NONE} chosen={chosen === item.id} onPerson={onPerson} onChoose={onChoose} onReact={onReact} onLink={onLink} onPicture={onPicture} picture={item.kind === 'said' && item.picture !== null ? pictures.get(item.picture) : undefined} low={low} mark={ground === color.raise ? color.night : color.raise} people={people} onJump={item.kind === 'pin' && item.item === playing ? onJump : undefined} />}
         ListFooterComponent={older === null ? undefined : <Button small look="bare" label={t('chat.older')} onPress={() => onOlder(older)} />}
         maintainVisibleContentPosition={{ minIndexForVisible: 0, autoscrollToTopThreshold: NEAR_END }}
         keyboardShouldPersistTaps="handled"

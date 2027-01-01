@@ -19,7 +19,7 @@ interface PhonePart {
   hear?(on: boolean): Promise<void>;
   show?(channel: string): Promise<void>;
   showOpen?(scale: number): Promise<string>;
-  pickPicture?(): Promise<string | null>;
+  pickPicture?(small: boolean): Promise<string | null>;
   showNote?(words: ShowWords): Promise<void>;
   showOver?(): Promise<void>;
   addListener?(what: 'talkEnd' | 'showEnd', heard: () => void): EventSubscription;
@@ -103,7 +103,7 @@ export const openShow = async (scale: number): Promise<string> => { if (!part?.s
 /** Can this phone put one of its pictures into the chat? (Android.) */
 export const canPick = part?.pickPicture !== undefined;
 /** The phone's own chooser. It shows us only the picture somebody takes, so no permission is asked. */
-export const askPicture = async (): Promise<string | null> => (await part?.pickPicture?.()) ?? null;
+export const askPicture = async (small: boolean): Promise<string | null> => (await part?.pickPicture?.(small)) ?? null;
 /** A line of words over whatever is on the screen, for some seconds. */
 export const sayAnywhere = (words: string): void => { if (Platform.OS === 'android') ToastAndroid.show(words, ToastAndroid.LONG); };
 export const noteShow = (words: ShowWords): void => { part?.showNote?.({ ...words }).catch(() => {}); };

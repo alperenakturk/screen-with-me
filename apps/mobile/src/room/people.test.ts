@@ -95,13 +95,13 @@ describe('who is in the light', () => {
   it('whoever wrote, reacted or steered last', () => {
     const before = room();
     expect(whoActed(before, room({ lines: [said('1', 'a')] }))).toBe('a');
-    expect(whoActed(before, room({ reactions: [{ key: 1, by: 'b', emoji: '😂' }] }))).toBe('b');
+    expect(whoActed(before, room({ reactions: [{ key: 1, by: 'b', emoji: '😂', picture: null }] }))).toBe('b');
     expect(whoActed(before, room({ last: { action: 'pause', by: m('b') } }))).toBe('b');
     expect(whoActed(before, before)).toBeNull();
   });
 
   it('nobody, when I block somebody or take it back', () => {
-    const reactions = [{ key: 1, by: 'a', emoji: '😂' }, { key: 2, by: 'b', emoji: '😂' }];
+    const reactions = [{ key: 1, by: 'a', emoji: '😂', picture: null }, { key: 2, by: 'b', emoji: '😂', picture: null }];
     const before = room({ reactions, lines: [said('1', 'a')] });
     const after = room({ blocked: ['b'], reactions: reactions.slice(0, 1), lines: [said('1', 'a')] });
     expect(whoActed(before, after)).toBeNull();

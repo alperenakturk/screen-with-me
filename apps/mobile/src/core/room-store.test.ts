@@ -280,11 +280,27 @@ describe('the rest', () => {
     expect(store.get().touch).toBeNull();
   });
 
-  it('shows reactions with the person they come from, a stand-in for the room\'s own pictures', () => {
+  it('knows the room\'s own emojis and which are mine; only a picture becomes one, and they come anew with every welcome', () => {
+    const data = 'data:image/webp;base64,AAAA';
     store.receive(welcome());
+    store.receive({ t: 'sticker', sticker: { id: '0123456789ab', data }, mine: true });
+    store.receive({ t: 'sticker', sticker: { id: '0123456789ac', data: 'data:image/gif;base64,AAAA' } });
+    store.receive({ t: 'sticker', sticker: { id: '0123456789ad', data: 'https://example.com/a.png' } });
+    store.receive({ t: 'sticker', sticker: { id: 'nonsense', data } });
+    expect([...store.get().stickers]).toEqual([['0123456789ab', { data, mine: true }], ['0123456789ac', { data: 'data:image/gif;base64,AAAA', mine: false }]]);
+    store.receive({ t: 'sticker-removed', id: '0123456789ab' });
+    expect([...store.get().stickers.keys()]).toEqual(['0123456789ac']);
+    store.receive(welcome());
+    expect(store.get().stickers.size).toBe(0);
+  });
+
+  it('shows reactions with the person they come from; one of the room\'s own with its picture, a stand-in where it is not known', () => {
+    store.receive(welcome());
+    store.receive({ t: 'sticker', sticker: { id: '0123456789ab', data: 'data:image/webp;base64,AAAA' } });
     store.receive({ t: 'reaction', emoji: '😂', by: sam });
     store.receive({ t: 'reaction', sticker: 'abc', by: kim });
-    expect(store.get().reactions.map((r) => [r.by, r.emoji])).toEqual([['s', '😂'], ['k', '🖼️']]);
+    store.receive({ t: 'reaction', sticker: '0123456789ab', by: kim });
+    expect(store.get().reactions.map((r) => [r.by, r.emoji, r.picture])).toEqual([['s', '😂', null], ['k', '🖼️', null], ['k', '🖼️', 'data:image/webp;base64,AAAA']]);
     for (let i = 0; i < 50; i++) store.receive({ t: 'reaction', emoji: '😂', by: sam });
     expect(store.get().reactions.length).toBeLessThanOrEqual(12);
     expect(new Set(store.get().reactions.map((r) => r.key)).size).toBe(store.get().reactions.length);

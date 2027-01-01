@@ -1,6 +1,6 @@
 import { personOf, type Member } from '@swm/shared/protocol';
 import { useEffect, type ReactNode, type RefObject } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { SEAT, underFilm, type RoomLayout } from '../layout/room-layout.ts';
 import { t } from '../texts/index.ts';
@@ -29,7 +29,9 @@ export function Jump({ reaction, size, over }: { reaction: Reaction; size: numbe
   const box = Math.round(letter * 1.38);
   return (
     <Animated.View pointerEvents="none" style={[styles.jump, { left: size - box * (1 - over), top: size * 0.44 - box / 2, width: box }, style]}>
-      <Words max={1} center style={{ fontSize: letter, lineHeight: box }}>{reaction.emoji}</Words>
+      {reaction.picture !== null
+        ? <Image source={{ uri: reaction.picture }} style={{ width: box, height: box }} resizeMode="contain" fadeDuration={0} />
+        : <Words max={1} center style={{ fontSize: letter, lineHeight: box }}>{reaction.emoji}</Words>}
     </Animated.View>
   );
 }

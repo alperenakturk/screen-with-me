@@ -9,6 +9,7 @@ import { createBridge, type Bridge, type PlayerView } from '../player/bridge.ts'
 import type { PlayerMessage } from '../player/messages.ts';
 import type { RoomBlocks } from '@swm/shared/blocks';
 import type { Film } from '../player/film-page.ts';
+import { reactOf } from './emojis.ts';
 import { pageName, playableOf } from './playable.ts';
 import { pour, type Pourable } from './pour.ts';
 import { createRoomStore, type RoomStore, type Way } from './room-store.ts';
@@ -87,7 +88,7 @@ export interface RoomSession {
   /** So fast for everybody, or as near to it as the video allows. */
   speed(rate: number): void;
   /** An emoji for the whole room. Too soon after my last one it stays here, and the answer is how many seconds the host wants between two; else 0. */
-  react(emoji: Emoji): number;
+  react(emoji: string): number;
   /** For the diagnostics page: the room's clock against this phone's (ms), and what YouTube's page said last. */
   facts(): { offset: number; rtt: number | null; player: number | null; report: Bridge['last'] };
   /** The videos I voted for since I came in: the server tells how many votes there are, never whose. */
@@ -488,7 +489,7 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
     react(emoji) {
       const gap = store.get().settings.reactionGap ?? 0;
       if (Date.now() - reactedAt < gap * 1000) return gap;
-      if (!gone && line.send({ t: 'react', emoji })) reactedAt = Date.now();
+      if (!gone && line.send({ t: 'react', ...reactOf(emoji) })) reactedAt = Date.now();
       return 0;
     },
     facts: () => ({ offset: clock.offsetMs, rtt: clock.rtt, player: page ? bridge.getTime() : null, report: bridge.last }),

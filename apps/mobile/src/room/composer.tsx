@@ -1,4 +1,4 @@
-import { CHAT_MAX_LENGTH, REACTION_PAGES, type Member, type Reaction } from '@swm/shared/protocol';
+import { CHAT_MAX_LENGTH, REACTION_PAGES, type Member } from '@swm/shared/protocol';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import type { RoomState } from '../core/room-store.ts';
@@ -11,6 +11,7 @@ import { color, sheet } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
 import { calling, withCall } from './calling.ts';
 import type { Call } from './name-row.tsx';
+import { toned } from '../core/emojis.ts';
 import { ActCell, FOR_LINES, type LineAct } from './react-tray.tsx';
 
 export interface ComposerProps {
@@ -33,14 +34,16 @@ export interface ComposerProps {
   onSay(text: string): boolean;
   /** Puts one of this phone's pictures into the chat. `null`: not here. */
   onPhoto: (() => void) | null;
-  onReact(emoji: Reaction): void;
+  onReact(emoji: string): void;
+  /** The color of my hands. */
+  tone: number;
   /** Somebody looks for a reaction. `above`: the tray over the field has them, else they stand here in the field's place. */
   choosing: boolean;
   above: boolean;
   onChoosing(on: boolean): void;
   /** Whose line in the chat a reaction is being chosen for; `null`: none, a reaction jumps beside my face. */
   line: string | null;
-  onLine(emoji: Reaction | null): void;
+  onLine(emoji: string | null): void;
   /** What else can be done with that line. */
   acts: readonly LineAct[];
   /** Whom I can call with "@"; `onCall`: whose names fit what stands there now. */
@@ -56,7 +59,7 @@ const FOCUS_MS = 150;
 const PHOTO_FROM = 230;
 
 /** The message field, one for each reader (`key`), and in its place the reactions while somebody chooses one. */
-export function Composer({ look, size, width, typing, off, mayReact, draft, unsent, onLost, to, onAll, onSay, onPhoto, onReact, choosing, above, onChoosing, line, onLine, acts, who, onCall }: ComposerProps) {
+export function Composer({ look, size, width, typing, off, mayReact, draft, unsent, onLost, to, onAll, onSay, onPhoto, onReact, tone, choosing, above, onChoosing, line, onLine, acts, who, onCall }: ComposerProps) {
   const [text, setText] = useState(draft.text);
   const [caret, setCaret] = useState(0);
   const write = (next: string) => { draft.write(next); setText(next); };
@@ -88,7 +91,7 @@ export function Composer({ look, size, width, typing, off, mayReact, draft, unse
   const looking = (line !== null && (mayReact || acts.length > 0)) || (choosing && !to && mayReact);
   const stop = () => { if (line !== null) onLine(null); else onChoosing(false); };
   if (looking && !above) {
-    const row = !mayReact ? [] : line !== null ? FOR_LINES : REACTION_PAGES[0];
+    const row = (!mayReact ? [] : line !== null ? FOR_LINES : REACTION_PAGES[0]).map((emoji) => toned(emoji, tone));
     const one = Math.max(LEAST, Math.floor((width - size - 21) / (row.length + acts.length)));
     return (
       <View style={styles.row}>

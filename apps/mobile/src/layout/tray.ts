@@ -5,6 +5,8 @@ export const CELL = 54;
 const PAD = 8;
 /** Under the reactions, the dots that say how many pages there are. */
 export const DOTS = 20;
+/** In their place where there is room: the ways to the faces, the hands and the room's own emojis. */
+export const TABS = 48;
 /** A row under them: the party lights, or what else can be done with a message. */
 export const ROW = 60;
 /** One row of names. */
@@ -17,24 +19,37 @@ export interface Tray {
   columns: 4 | 8;
   /** There was room for the row under them. */
   row: boolean;
-  /** What the chat keeps meanwhile. */
-  chat: Rect;
+  /** There was room for the three ways; else dots count the pages. */
+  tabs: boolean;
+  /** What the chat keeps meanwhile; `null`: the tray has all of its place. */
+  chat: Rect | null;
 }
 
 /**
  * The reactions stand on the message field and the chat moves up for them, so what was just written stays in sight.
  * `null`: two lines of the chat would not stay; then one row takes the field's place instead. `row`: `may` be left out where
- * it has no room (the lights have their switch in "About this room" too), or `must` be there.
+ * it has no room (the lights have their switch in "About this room" too), or `must` be there. The three ways come before the lights.
+ * `cover`: for the whole room the chat may give up its place, so that a narrow phone has the three ways too.
  */
-export function trayPlace(chat: Rect | null, field: Rect | null, line: number, row: 'may' | 'must' | null = null, emojis = true): Tray | null {
+export function trayPlace(chat: Rect | null, field: Rect | null, line: number, row: 'may' | 'must' | null = null, emojis = true, cover = false): Tray | null {
+  const ways = emojis ? [true, false] : [false];
+  const tries = [...ways.map((tabs) => ({ tabs, row: row !== null })), ...(row === 'may' ? ways.map((tabs) => ({ tabs, row: false })) : [])].sort((a, b) => Number(b.tabs) - Number(a.tabs));
+  for (const [i, one] of tries.entries()) {
+    const tray = placed(chat, field, line, one, emojis) ?? (cover && one.tabs !== tries[i + 1]?.tabs ? placed(chat, field, line, one, emojis, true) : null);
+    if (tray) return tray;
+  }
+  return null;
+}
+
+function placed(chat: Rect | null, field: Rect | null, line: number, { row, tabs }: { row: boolean; tabs: boolean }, emojis: boolean, all = false): Tray | null {
   if (!chat || !field) return null;
   const w = Math.min(field.w, 460);
   const columns = w >= 8 * LEAST + 2 * PAD ? 8 : 4;
-  const h = (emojis ? PAD + (8 / columns) * CELL + DOTS : 0) + (row ? ROW : 0);
+  const h = (emojis ? PAD + (8 / columns) * CELL + (tabs ? TABS : DOTS) : 0) + (row ? ROW : 0);
   const y = field.y - PAD - h;
   const left = Math.min(chat.h, y - 6 - chat.y);
-  if (left < 2 * line) return row === 'may' ? trayPlace(chat, field, line) : null;
-  return { row: row !== null, place: { x: field.x, y, w, h }, columns, chat: { ...chat, h: Math.floor(left) } };
+  if (all ? y < chat.y - PAD : left < 2 * line) return null;
+  return { row, tabs, place: { x: field.x, y, w, h }, columns, chat: all ? null : { ...chat, h: Math.floor(left) } };
 }
 
 /** The names that can be called while somebody writes "@": one row on the message field, in the chat's place where it has no line left for itself. */
