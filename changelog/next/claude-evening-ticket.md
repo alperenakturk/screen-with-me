@@ -1,1 +1,2 @@
 - After an evening with friends the home page has a ticket for you: the day, who was there, how long and what was on. It is kept in this browser only; you can share it as text or throw it away.
+- In the phone app the ticket says the names too, and an old one says its date instead of a weekday.
