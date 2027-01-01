@@ -101,7 +101,7 @@ without waiting for a phone on the cable; what only a real phone can prove is sa
 
 ## Ready
 
-**The owner's picks of 1 Jan 2027 (the board: everything marked "first").** Order: APP47, APP50, APP51, APP52, APP53, APP56, APP54, APP57, APP55, APP23; the website's five are in `cards-proposed.md` (FROM-APP-2). The rules of 27 Dec below hold for them too. All 🎨 Design + 🔨 Developer, main session.
+**The owner's picks of 1 Jan 2027 (the board: everything marked "first").** Order: APP47 (built), APP50, APP51, APP52, APP53, APP56, APP54, APP57, APP55, APP23; the website's five are in `cards-proposed.md` (FROM-APP-2). The rules of 27 Dec below hold for them too. All 🎨 Design + 🔨 Developer, main session.
 
 ### APP50. The video over the whole screen of a lying phone
 - Why: the website has a full screen; a lying phone of the app keeps a column of faces or the chat beside the video.
@@ -148,10 +148,6 @@ without waiting for a phone on the cable; what only a real phone can prove is sa
 ### APP23. Snack Bar, Window Garden and Five Frames (alone) for a phone (🎮 Game Studio; after APP44; the owner sees a drawing before it is built)
 - What: both drawn anew for one thumb and a small screen, not the site's page in a frame; a design page with pictures first, the owner sees it before it is built. Last Heart stays out of the app (the stores' age limits for simulated gambling).
 - **Owner's pick, 1 Jan 2027 (the board): "fine, begin"**, all three as drawn on 28 Dec 2026: the train passes over the moon at the top of each; Window Garden is a window sill with pots and a watering can, its seeds on cards below; Snack Bar a counter with the guests in front of their wishes, trays below; Five Frames a strip of film per try. In the app they grow with the time spent in a room with friends, never with a video playing (YouTube allows no reward for watching).
-
-### APP47. A first page that does not look made by a machine (owner, 28 Dec 2026, 22:03; 🎨 Design, then 🔨 Developer; next after APP43)
-- What: the owner about the first page: a triangle, a light that looks artificial and does not come out of anything, shapes pushed into each other. New drawings first (still pictures, several directions), the owner picks, then it is built. Done when: the owner has picked, the page works from the smallest phone to a tablet, with the largest letters (today "New room" is cut there), with no room, one, several, a shared link and tickets.
-- **Owner's pick, 1 Jan 2027 (the board): 1 Auditorium**, out of four (Auditorium, Door, Sign, Projector): a screen between curtains with a picture on it, two rows of seats seen from behind, in the front one the friends who are in the room and a lit seat that says "You"; below it the room's name, who waits, "Take your seat"; then "Your other rooms" as small screens, lit where somebody is in; then the three buttons.
 
 ## Proposed (found while building, 28 Dec 2026; each waits for the owner's yes)
 

@@ -36,6 +36,41 @@ export const avatars: Record<Avatar, number> = {
   wizard: require('../../assets/avatars/wizard.webp'),
 };
 
+/** The same people without their round ground, for a seat. */
+export const figures: Record<Avatar, number> = {
+  alien: require('../../assets/figures/alien.webp'),
+  armadillo: require('../../assets/figures/armadillo.webp'),
+  astronaut: require('../../assets/figures/astronaut.webp'),
+  captain: require('../../assets/figures/captain.webp'),
+  chef: require('../../assets/figures/chef.webp'),
+  conductor: require('../../assets/figures/conductor.webp'),
+  cowboy: require('../../assets/figures/cowboy.webp'),
+  detective: require('../../assets/figures/detective.webp'),
+  director: require('../../assets/figures/director.webp'),
+  diva: require('../../assets/figures/diva.webp'),
+  driver: require('../../assets/figures/driver.webp'),
+  dwarf: require('../../assets/figures/dwarf.webp'),
+  elf: require('../../assets/figures/elf.webp'),
+  explorer: require('../../assets/figures/explorer.webp'),
+  fairy: require('../../assets/figures/fairy.webp'),
+  ghost: require('../../assets/figures/ghost.webp'),
+  hero: require('../../assets/figures/hero.webp'),
+  horseman: require('../../assets/figures/horseman.webp'),
+  inventor: require('../../assets/figures/inventor.webp'),
+  janissary: require('../../assets/figures/janissary.webp'),
+  ninja: require('../../assets/figures/ninja.webp'),
+  pirate: require('../../assets/figures/pirate.webp'),
+  robot: require('../../assets/figures/robot.webp'),
+  rocker: require('../../assets/figures/rocker.webp'),
+  samurai: require('../../assets/figures/samurai.webp'),
+  sorceress: require('../../assets/figures/sorceress.webp'),
+  spy: require('../../assets/figures/spy.webp'),
+  vampire: require('../../assets/figures/vampire.webp'),
+  veiled: require('../../assets/figures/veiled.webp'),
+  warrior: require('../../assets/figures/warrior.webp'),
+  wizard: require('../../assets/figures/wizard.webp'),
+};
+
 export const stub = {
   happy: require('../../assets/stub/happy.webp'),
   waiting: require('../../assets/stub/waiting.webp'),

@@ -1,4 +1,4 @@
-import { Image, View } from 'react-native';
+import { Image, useWindowDimensions, View } from 'react-native';
 import type { Shared } from '../core/shared-link.ts';
 import { thumbnail } from '../room/pictures.ts';
 import { t } from '../texts/index.ts';
@@ -6,14 +6,16 @@ import { Round } from './button.tsx';
 import { color, sheet } from './theme.ts';
 import { Words } from './words.tsx';
 
-/** On the first screen: a video another app shared waits for its room. `first`: there is no room to pick yet. */
-export function SharedCard({ shared: { found }, first, onClose }: { shared: Shared; first: boolean; onClose(): void }) {
+/** On the first screen: a video another app shared waits for its room. `first`: there is no room to pick yet. `low`: a lying phone, where the rooms to pick need the height. */
+export function SharedCard({ shared: { found }, first, low, onClose }: { shared: Shared; first: boolean; low: boolean; onClose(): void }) {
   const video = found.kind === 'video' || found.kind === 'film';
+  const { width, fontScale } = useWindowDimensions();
   const some = found.kind === 'many' || found.kind === 'list';
   return (
     <View style={styles.card}>
-      {found.kind === 'video' && <Image source={{ uri: thumbnail(found.id) }} style={styles.picture} fadeDuration={0} />}
-      <Words kind="strong" live max={1.6} style={styles.words}>
+      {/* Beside the largest letters, or on half a lying phone, it would leave a word or two a line. */}
+      {found.kind === 'video' && (fontScale < 1.4 || width >= 420) && !low && <Image source={{ uri: thumbnail(found.id) }} style={styles.picture} fadeDuration={0} />}
+      <Words kind={low ? 'smallStrong' : 'strong'} live max={1.6} style={styles.words}>
         {t(some ? (first ? 'shared.first.some' : 'shared.pick.some') : video ? (first ? 'shared.first' : 'shared.pick') : found.kind === 'other' ? 'find.other' : 'shared.none')}
       </Words>
       <Round icon="x" label={t('close')} look="bare" quiet onPress={onClose} />
