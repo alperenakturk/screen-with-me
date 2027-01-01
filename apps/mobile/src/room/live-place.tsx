@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import type { LiveState } from '../core/live.ts';
@@ -6,16 +6,13 @@ import type { Rect } from '../layout/room-layout.ts';
 import { t } from '../texts/index.ts';
 import { Button, Round } from '../ui/button.tsx';
 import { Icon } from '../ui/icon.tsx';
-import { useReader } from '../ui/reader.ts';
 import { Stub } from '../ui/stub.tsx';
 import { film as color, sheet } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
 import { OnDark } from '../ui/on-dark.ts';
+import { useShown } from './use-shown.ts';
 
 const Picture = lazy(() => import('../voice/picture.tsx'));
-
-/** So long the buttons stand on the picture; a tap brings them back, or takes them away sooner. */
-const STAY_MS = 4000;
 
 /** The picture that has come through: small or large, it does not come twice. */
 let through: string | null = null;
@@ -41,15 +38,7 @@ export function LivePlace({ live, place, large, film, onLarge, onStop, onMute }:
   /** The line stands a moment before the first picture comes through it. */
   const [seen, setSeen] = useState(through);
   const comes = live.picture === null || seen !== live.picture;
-  const reads = useReader();
-  const [touched, setTouched] = useState({ on: true, n: 0 });
-  const shown = touched.on || reads || comes;
-  useEffect(() => {
-    if (!touched.on || comes) return;
-    const wait = setTimeout(() => setTouched((now) => ({ ...now, on: false })), STAY_MS);
-    return () => clearTimeout(wait);
-  }, [touched, comes]);
-  const stay = (act: () => void) => () => { setTouched((now) => ({ on: true, n: now.n + 1 })); act(); };
+  const { shown, flip, stay } = useShown(!comes);
   const roomy = place.w >= 300;
   const back = t(film ? 'live.back' : 'live.stop');
   return (
@@ -66,7 +55,7 @@ export function LivePlace({ live, place, large, film, onLarge, onStop, onMute }:
           <Words kind="strong" center live lines={2} max={1.4}>{t('live.coming', { name })}</Words>
         </View>
       ) : (
-        <Pressable accessible accessibilityRole="image" accessibilityLabel={t('live.picture', { name })} style={StyleSheet.absoluteFill} onPress={() => setTouched((now) => ({ on: !now.on, n: now.n + 1 }))} />
+        <Pressable accessible accessibilityRole="image" accessibilityLabel={t('live.picture', { name })} style={StyleSheet.absoluteFill} onPress={flip} />
       )}
       {shown && !comes && (
         <Animated.View entering={FadeIn.duration(140)} exiting={FadeOut.duration(180)} pointerEvents="none" importantForAccessibility="no-hide-descendants" style={styles.whose}>
@@ -80,7 +69,7 @@ export function LivePlace({ live, place, large, film, onLarge, onStop, onMute }:
             : <Round look="raise" icon={film ? 'undo' : 'x'} label={back} onPress={onStop} />}
           {!comes && (
             <View style={styles.right}>
-              {live.sound !== 'none' && <Round look="raise" icon={live.sound === 'on' ? 'loud' : 'silent'} label={t(live.sound === 'on' ? 'live.mute' : 'live.unmute')} onPress={stay(() => onMute(live.sound === 'on'))} />}
+              {live.sound !== 'none' && <Round look="raise" icon={live.sound === 'on' ? 'loud' : 'silent'} label={t(live.sound === 'on' ? 'live.mute' : 'live.unmute')} onPress={() => { stay(); onMute(live.sound === 'on'); }} />}
               <Round look="raise" icon={large ? 'small' : 'whole'} label={t(large ? 'live.small' : 'live.large')} onPress={() => onLarge(!large)} />
             </View>
           )}

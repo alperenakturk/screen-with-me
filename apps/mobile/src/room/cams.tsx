@@ -32,6 +32,8 @@ export interface CamsProps {
   big: string | null;
   /** Makes one large, or none. `null`: here is no room for that. */
   onBig: ((id: string | null) => void) | null;
+  /** Gives a friend's camera the whole screen. */
+  onWhole(id: string): void;
   people: readonly Member[];
   me: string | null;
   /** Whose camera is on, by their place in `people`, and what draws it. */
@@ -52,9 +54,9 @@ export interface CamsProps {
 
 /**
  * Card APP38: cameras are on, so large pictures stand where the faces were; whoever has none stands there with their face.
- * A tap makes one camera large and small again (card APP41), a longer press asks what can be done about somebody.
+ * A tap makes one camera large and small again (card APP41), a button on the large one gives it the whole screen (APP51), a longer press asks what can be done about somebody.
  */
-export function Cams({ place, grid, spots, big, onBig, people, me, pictures, front, talking, waiting, reactions, stage, covered, onPeople, onPerson, onTurn }: CamsProps) {
+export function Cams({ place, grid, spots, big, onBig, onWhole, people, me, pictures, front, talking, waiting, reactions, stage, covered, onPeople, onPerson, onTurn }: CamsProps) {
   const large = spots ? big : null;
   const places = spots?.length ?? grid.n;
   const actors = useMemo(() => people.map(({ id }) => ({ id, cam: pictures.has(id), big: id === large })), [people, pictures, large]);
@@ -127,6 +129,13 @@ export function Cams({ place, grid, spots, big, onBig, people, me, pictures, fro
           </Pressable>
         </View>;
       })}
+      {first && first.id !== me && corner && (
+        <View style={[styles.over, { left: corner.x + corner.w - TURN - 2, top: corner.y + 2 }]}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('cam.whole', { name: first.name })} onPress={() => { feel('tick'); onWhole(first.id); }} style={({ pressed }) => [styles.turn, pressed && styles.pressed]}>
+            <View style={styles.round}><Icon name="whole" size={18} /></View>
+          </Pressable>
+        </View>
+      )}
       {/* A tap on a camera makes it large, so everybody who is here has a way of their own. */}
       {onBig && corner && (
         <Pressable accessibilityRole="button" accessibilityLabel={t(people.length === 1 ? 'room.people.one' : 'room.people', { n: people.length })} onPress={onPeople} style={({ pressed }) => [styles.over, styles.count, { left: corner.x, top: corner.y }, pressed && styles.pressed]}>

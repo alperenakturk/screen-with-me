@@ -46,7 +46,7 @@ function Loud({ session: { voice }, who }: { session: SheetPart['session']; who:
 }
 
 /** How I see this friend's camera; nobody else sees a difference, and they are not told. */
-function Camera({ name, large, covered, onSize, onCover }: { name: string; large: boolean; covered: boolean; onSize: (() => void) | null; onCover: () => void }) {
+function Camera({ name, large, covered, onSize, onWhole, onCover }: { name: string; large: boolean; covered: boolean; onSize: (() => void) | null; onWhole: () => void; onCover: () => void }) {
   const roomless = useWindowDimensions().fontScale > 1.3;
   const only = t('person.cam.hide.body', { name });
   return (
@@ -54,6 +54,7 @@ function Camera({ name, large, covered, onSize, onCover }: { name: string; large
       <Words kind="bold" lines={2} max={1.4} style={!roomless && styles.words}>{t('person.cam')}</Words>
       <View style={styles.pair}>
         {!covered && onSize && <Button small look="night" label={t(large ? 'person.cam.small' : 'person.cam.big')} say={t(large ? 'person.cam.small.say' : 'person.cam.big.say')} onPress={onSize} />}
+        {!covered && <Button small look="night" label={t('person.cam.whole')} say={t('cam.whole', { name })} onPress={onWhole} />}
         <Button small look="night" label={t(covered ? 'person.cam.show' : 'person.cam.hide')} say={covered ? t('person.cam.show.say') : `${t('person.cam.hide.say')}. ${only}`} onPress={onCover} />
       </View>
     </View>
@@ -61,7 +62,7 @@ function Camera({ name, large, covered, onSize, onCover }: { name: string; large
 }
 
 /** What can be done about one person. Somebody who has left can still be blocked and reported. */
-export function Person({ who, session, state, voice, live, roomId, place, whole, floating, safe, big, onBig, onClose, onOpen, onWrite, onWatch, onSay }: SheetPart) {
+export function Person({ who, session, state, voice, live, roomId, place, whole, floating, safe, big, onBig, onWhole, onClose, onOpen, onWrite, onWatch, onSay }: SheetPart) {
   // Beside the button there is no room left for large letters.
   const roomless = useWindowDimensions().fontScale > 1.3;
   if (!who) return null;
@@ -87,7 +88,7 @@ export function Person({ who, session, state, voice, live, roomId, place, whole,
           </View>
         )}
         {here?.voice && voice?.on === 'yes' && !blocked && here.id !== state.me && <Loud session={session} who={here} />}
-        {films && <Camera name={name} large={large} covered={covered} onSize={onBig && (() => { onBig(large ? null : here.id); onClose(); })} onCover={() => { session.voice?.cover(here, !covered); onClose(); }} />}
+        {films && <Camera name={name} large={large} covered={covered} onSize={onBig && (() => { onBig(large ? null : here.id); onClose(); })} onWhole={() => { onClose(); onWhole(here.id); }} onCover={() => { session.voice?.cover(here, !covered); onClose(); }} />}
         <Rows>
           {here && live?.who === here.id && live.on === 'no' && live.mine === 'no' && <Row icon="play" title={t(live.what === 'camera' ? 'person.watch.cam' : 'person.watch')} onPress={() => { onClose(); onWatch(); }} />}
           {here && !blocked && <Row icon="lock" title={t('person.message')} onPress={() => onWrite(here)} />}

@@ -163,10 +163,11 @@ const EMPTY = { top: null, faceArea: null, tools: null, dock: null, strip: null,
 export const besideWords = (w: number, scale: number): boolean => w >= 300 * Math.max(1, scale);
 /** The same with two buttons beside the words. */
 export const besideTwo = (w: number, scale: number): boolean => w >= 360 * Math.max(1, scale);
-const lineHeight = (f: Frame, w: number) => (besideWords(w, f.scale) ? f.button : f.button + 28 * f.scale);
+/** Such a line is so high. */
+export const barHeight = (w: number, scale: number, button: number): number => Math.round(besideWords(w, scale) ? button : button + 28 * Math.max(1, scale));
 /** A card: a title, two or three lines (about 640 points of words), a row of buttons. */
 const cardHeight = (f: Frame, w: number) => 45 + f.button + f.scale * (26 + LINE * Math.ceil((640 * f.scale) / (w - 40)));
-const noticeHeight = (f: Frame, w: number) => (f.notice === 'card' ? cardHeight(f, w) : lineHeight(f, w));
+const noticeHeight = (f: Frame, w: number) => (f.notice === 'card' ? cardHeight(f, w) : barHeight(w, f.scale, f.button));
 /** While somebody types: the sheet's title and tabs over the field. Android takes no letters for a field that lies outside. */
 const SHEET_HEAD = 130;
 const sheetNeeds = (f: Frame) => f.field + (f.typing ? SHEET_HEAD * f.scale : 24);
@@ -411,7 +412,7 @@ function phoneRoom(f: Frame): Placed {
     return { ...base, faces: 'none', faceSize: 46, notice, chat: chatFor(bottom(notice) + 16) };
   }
   const dockAt = (from: number) => rect(16, from, wide, dockHeight(f));
-  const line = f.notice === 'line' ? lineHeight(f, wide) : 0;
+  const line = f.notice === 'line' ? barHeight(wide, f.scale, f.button) : 0;
   const notice = line ? rect(16, below + 12, wide, line) : null;
   if (!lean && f.cams > 0) {
     const from = notice ? bottom(notice) + 10 : below + 12;
