@@ -27,8 +27,12 @@ interface PhonePart {
   chime?(name: string, loud: number): void;
   keepOutOfBackups?(): boolean;
   clearTraces?(): Promise<void>;
+  alone?(on: boolean): Promise<void>;
 }
 const part = requireOptionalNativeModule<PhonePart>('MoviemigoPhone');
+
+/** The phone's own bars go while the film has the whole screen; a swipe from the edge shows them for a moment (Android). */
+export const aloneOnScreen = (on: boolean): void => { part?.alone?.(on)?.catch(() => {}); };
 
 /** What another app shared with us since the last time we asked (Android). */
 export const takeSharedText = (): string | null => part?.takeSharedText?.() ?? null;

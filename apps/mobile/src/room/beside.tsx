@@ -66,16 +66,21 @@ export function Said({ place, line, onPress }: { place: Rect; line: NonNullable<
   );
 }
 
-/** The way to the chat, with how much is new there. `game`: what the row about a game says; a die stands on the button while nothing else is new. */
-export function Opener({ place, count, game, onPress }: { place: Rect; count: number; game: string | null; onPress(): void }) {
+/** The way to the chat, with how much is new there; `calm`: beside a film in the dark it is not as bright until something is. `game`: what the row about a game says; a die stands on the button while nothing else is new. */
+export function Opener({ place, count, game, calm, onPress }: { place: Rect; count: number; game: string | null; calm: boolean; onPress(): void }) {
   const label = [t('shorts.chat'), count > 0 ? t('chat.new', { n: count }) : null, game].filter(Boolean).join('. ');
   return (
-    <View style={at(place)}>
+    <View style={[at(place), calm && count === 0 && game === null && styles.calm]}>
       <Round icon="chat" size={place.w} label={label} onPress={onPress} />
       {count > 0 && <Animated.View key={count} entering={ZoomIn.duration(160)} pointerEvents="none" style={styles.count}><Words kind="smallest" tone="ink" max={1} style={styles.number}>{count > 99 ? '99' : String(count)}</Words></Animated.View>}
       {count === 0 && game !== null && <Animated.View entering={ZoomIn.duration(160)} pointerEvents="none" style={[styles.count, styles.die]}><Icon name="dice" size={15} tint={color.ink} /></Animated.View>}
     </View>
   );
+}
+
+/** Beside the film of a lying phone: gives it the whole screen, and takes that back. */
+export function Grow({ place, on, onPress }: { place: Rect; on: boolean; onPress(): void }) {
+  return <View style={[at(place), on && styles.calm]}><Round icon={on ? 'small' : 'whole'} size={place.w} label={t(on ? 'film.beside' : 'film.whole')} onPress={onPress} /></View>;
 }
 
 export interface NoticeBesideProps extends Omit<ActsAbout, 'session'> { session: RoomSession; notice: Notice; place: Rect; button: number; /** Whoever it is about. */ who: Member | null }
@@ -114,6 +119,7 @@ export function NoticeBeside({ notice, place, button, who, ...about }: NoticeBes
 }
 
 const styles = sheet(() => ({
+  calm: { opacity: 0.6 },
   low: { justifyContent: 'flex-end' },
   said: { backgroundColor: color.raise, borderRadius: 16, paddingHorizontal: 10, paddingVertical: 7 },
   who: { fontFamily: font.bold },

@@ -969,6 +969,8 @@ export const tr: Record<TextKey, string> = {
   'live.unmute': 'Sesini aç',
   'live.large': 'Bütün ekranı kapla',
   'live.small': 'Yeniden küçült',
+  'film.whole': 'Film bütün ekranda',
+  'film.beside': 'Arkadaşlar ve sohbet yine filmin yanında',
   'live.picture': 'Paylaşan: {name}',
   'live.first.body': 'Görüntü sunucumuzdan geçmez, paylaşan kişiden doğrudan sana gelir. Bu yüzden {name} internet adresini görebilir.',
   'live.first.tip': 'Film diğerleri için sürer. İstediğin an ona dönebilirsin.',

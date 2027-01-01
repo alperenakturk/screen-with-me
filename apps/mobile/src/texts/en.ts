@@ -969,6 +969,8 @@ export const en = {
   'live.unmute': 'Turn its sound on',
   'live.large': 'Fill the screen',
   'live.small': 'Make it small again',
+  'film.whole': 'The film on the whole screen',
+  'film.beside': 'Friends and chat beside the film again',
   'live.picture': 'What {name} is sharing',
   'live.first.body': 'The picture does not pass through our server, it comes straight from {name}. That is why {name} can see your internet address.',
   'live.first.tip': 'The film goes on for the others. You can come back to it any time.',

@@ -104,6 +104,8 @@ export const knowsShare = flag('knows-share');
 export const unfelt = flag('unfelt');
 /** A board game takes the whole screen, the video rests meanwhile. */
 export const wholeBoard = flag('whole-board');
+/** Lying down, the film has the whole screen: no faces, no chat beside it. */
+export const wholeFilm = flag('whole-film');
 const HEARD: Partial<Record<Feel, Chime>> = { turn: 'your_turn', won: 'win', no: 'error' };
 setHand((what) => {
   if (!unfelt.get()) onHand(what);

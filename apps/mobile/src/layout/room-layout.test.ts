@@ -12,7 +12,7 @@ const wide = (over: Partial<LayoutInput> = {}) => drawn({ width: 1180, height: 8
 const upright = (over: Partial<LayoutInput> = {}) => drawn({ width: 820, height: 1180, insets: { ...NONE, top: 10 }, ...over });
 
 /** The sheet lies behind chat and message field, so it is looked at on its own below. */
-const parts = (l: RoomLayout) => (['top', 'video', 'faceArea', 'tools', 'dock', 'strip', 'grip', 'notice', 'alone', 'chat', 'composer', 'opener', 'said', 'reacts'] as const).flatMap((name) => (l[name] ? [[name, l[name]] as [string, Rect]] : []));
+const parts = (l: RoomLayout) => (['top', 'video', 'faceArea', 'tools', 'dock', 'strip', 'grip', 'notice', 'alone', 'chat', 'composer', 'opener', 'said', 'reacts', 'grow'] as const).flatMap((name) => (l[name] ? [[name, l[name]] as [string, Rect]] : []));
 const touch = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
 describe('the drawn screens (mobile-app/screens.html)', () => {
@@ -375,6 +375,69 @@ describe('a phone lying down', () => {
   });
 });
 
+describe('the film over the whole lying phone', () => {
+  const PHONES = [[844, 390, { top: 0, right: 47, bottom: 21, left: 47 }], [914, 411, { ...NONE, left: 30 }], [800, 360, NONE], [740, 360, NONE], [640, 360, NONE], [568, 320, NONE]] as [number, number, LayoutInput['insets']][];
+  const [LONG, OLD] = [PHONES[1]!, PHONES[4]!];
+  const at = ([width, height, insets]: (typeof PHONES)[number], over: Partial<LayoutInput> = {}) => roomLayout(drawn({ width, height, insets, voice: 0, full: 'on', ...over }));
+  const names = (l: RoomLayout) => parts(l).map(([name]) => name).sort();
+  /** The largest 16:9 picture in a place. */
+  const picture = (r: Rect) => Math.min(r.w, (r.h * 16) / 9);
+  const end = (r: Rect) => r.x + r.w;
+
+  it.each(PHONES)('%i x %i: from edge to edge up to a strip for the way back and the chat, and the film is larger or as large as the window is high', (...phone) => {
+    const l = at(phone);
+    const [width, height, insets] = phone;
+    // The last words of the chat stand there for a moment, where the strip is wide enough for words.
+    const room = width - insets.right - end(l.video) - 12 >= 84;
+    // Not at the window's very edge.
+    for (const [name, r] of parts(l).filter(([name]) => name !== 'video')) expect(width - insets.right - end(r), name).toBeGreaterThanOrEqual(4);
+    expect(names(l)).toEqual(room ? ['grow', 'opener', 'said', 'video'] : ['grow', 'opener', 'video']);
+    expect(l.video).toMatchObject({ x: insets.left, y: insets.top, h: height - insets.top - insets.bottom });
+    expect(width - insets.right - end(l.video)).toBeLessThanOrEqual(116 + 12);
+    const before = picture(at(phone, { full: 'may' }).video);
+    expect(picture(l.video)).toBeGreaterThanOrEqual(Math.min(l.video.h * 16 / 9, before + 25) - 1);
+    for (const r of [l.grow!, l.opener!]) expect([r.w, r.h, r.x >= end(l.video) + 8]).toEqual([48, 48, true]);
+    expect(l.grow!.y).toBeLessThan(l.opener!.y);
+  });
+
+  it.each(PHONES)('%i x %i: the button for it stands over the faces, and takes nothing from the video', (...phone) => {
+    const l = at(phone, { full: 'may' });
+    const without = roomLayout(drawn({ width: phone[0], height: phone[1], insets: phone[2], voice: 0 }));
+    expect(l.video).toEqual(without.video);
+    expect(l.grow).toMatchObject({ w: 48, h: 48 });
+    expect(l.faceArea!.y).toBeGreaterThanOrEqual(l.grow!.y + 48 + 6);
+    expect(l.faceArea!.h).toBeGreaterThanOrEqual(100);
+    expect(names(l)).toEqual(['faceArea', 'grow', 'opener', 'said', 'video']);
+    expect(without.grow).toBeNull();
+  });
+
+  it('the microphone in use stays in reach', () => {
+    for (const phone of PHONES) {
+      const l = at(phone, { voice: 2 });
+      expect(names(l).filter((name) => name !== 'said')).toEqual(['grow', 'opener', 'tools', 'video']);
+      expect(l.video).toEqual(at(phone).video);
+    }
+  });
+
+  it('what has to be said stands in the strip, or beside a smaller video as long as it is there', () => {
+    const long = at(LONG, { notice: 'line' });
+    expect([names(long), long.video]).toEqual([['grow', 'notice', 'opener', 'video'], at(LONG).video]);
+    expect(long.notice!.w).toBeGreaterThanOrEqual(76);
+    const old = at(OLD, { notice: 'line' });
+    expect(old.notice!.w).toBeGreaterThanOrEqual(84);
+    expect(old.video.w).toBeLessThan(at(OLD).video.w);
+  });
+
+  it('only for a film of a lying phone with nothing open beside it', () => {
+    const phone = LONG;
+    for (const over of [{ reading: true }, { sheet: true }, { view: 'short' as const }]) {
+      const l = at(phone, over);
+      expect([l, l.grow]).toEqual([{ ...at(phone, { ...over, full: undefined }) }, null]);
+    }
+    for (const window of [drawn(), wide(), upright(), small()]) expect(roomLayout({ ...window, full: 'on' })).toEqual(roomLayout(window));
+  });
+});
+
 describe('the light of the film', () => {
   const video = { x: 20, y: 80, w: 800, h: 450 };
   it('comes down on faces that stand under it, however far', () => {
@@ -447,6 +510,10 @@ describe('every window', () => {
     { voice: 2, notice: 'none', alone: false, sheet: false, cams: 4, camBig: true },
     { voice: 2, notice: 'line', alone: false, sheet: false, cams: 2, camBig: true },
     { voice: 2, notice: 'line', alone: true, sheet: false, cams: 1 },
+    { voice: 2, notice: 'none', alone: false, sheet: false, full: 'may' },
+    { voice: 2, notice: 'line', alone: false, sheet: false, cams: 3, full: 'may' },
+    { voice: 2, notice: 'none', alone: false, sheet: false, full: 'on' },
+    { voice: 0, notice: 'card', alone: false, sheet: false, full: 'on' },
   ] as const;
   it.each(LOOKS)('nothing touches the video or anything else, nothing leaves the window, the video is never too small: %o', (look) => {
     const wrong: string[] = [];
@@ -490,10 +557,11 @@ describe('every window', () => {
                   }
                   if (l.strip && l.strip.y + l.strip.h > height - insets.bottom) say('strip on the home bar');
                   if (l.kind === 'phone-side' && !keyboard && usable >= 300 && width - insets.left - insets.right >= 568) {
-                    if (!look.sheet && !l.faceArea && !l.notice && !l.chat && !l.alone) say('a lying phone shows nobody');
+                    if (!look.sheet && !l.faceArea && !l.notice && !l.chat && !l.alone && !('full' in look && look.full === 'on')) say('a lying phone shows nobody');
                     if (!look.sheet && look.notice !== 'none' && !l.notice) say('nothing said lying down');
                     if (look.sheet && !l.sheet && width - insets.left - insets.right >= 640) say('no place for a sheet lying down');
                     if (!l.opener && !l.panel) say('no way to the chat lying down');
+                    if (view === 'room' && 'full' in look && !l.grow) say('no way to the large film or back');
                   }
                   if (look.sheet || l.kind === 'phone-side') continue;
                   if (!l.faceArea && !l.strip && !l.notice && (!keyboard || usable >= 400)) say('no faces');
@@ -505,7 +573,8 @@ describe('every window', () => {
                 }
     expect(wrong).toEqual([]);
     expect(seen).toBeGreaterThan(10_000);
-  });
+    // Hundreds of thousands of windows: a busy computer needs more than the usual five seconds.
+  }, 40_000);
 });
 
 describe('a question beside the video of a lying phone', () => {

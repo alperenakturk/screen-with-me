@@ -52,7 +52,7 @@ const icons = {
   /** The game takes the whole screen. */
   whole: 'M4 9.5V4h5.5M14.5 4H20v5.5M20 14.5V20h-5.5M9.5 20H4v-5.5',
   /** Back from there. */
-  small: 'M9.5 4v5.500H4M14.500 4v5.500H20M14.500 20v-5.500H20M9.500 20v-5.500H4',
+  small: 'M8.5 3.5v5h-5M15.5 3.5v5h5M15.5 20.5v-5h5M8.5 20.5v-5h-5',
   loud: 'M4 9.500h3.500L12 5.500v13l-4.500-4H4zM15.500 9.500a4 4 0 0 1 0 5M18 7a8 8 0 0 1 0 10',
   silent: 'M4 9.500h3.500L12 5.500v13l-4.500-4H4zM16 9.500l5 5M21 9.500l-5 5',
   /** The video, where it is not to be seen. */
