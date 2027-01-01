@@ -63,6 +63,7 @@ export function People({ session, state, voice, live, place, whole, floating, sa
               onPress={m.id === me ? toSettings : () => onOpen('person', m)}
             />
           ))}
+          {voice?.on === 'no' && <Row icon="mic" title={t('try.title')} body={t('try.start')} more onPress={() => onOpen('tryout')} />}
           {voice?.on === 'yes' && canSoften && <Toggle title={t('settings.quieter')} value={softer} onChange={quieter.set} />}
           {voice?.on === 'yes' && <Toggle title={t('settings.pushed')} value={pushes} onChange={pushed.set} />}
           {live && live.may !== 'no' && <Row icon="screen" title={t(live.mine === 'no' ? 'live.share' : 'live.end.say')} body={live.mine === 'no' && t(live.may === 'yes' ? 'live.share.body' : live.may === 'host' ? 'live.host' : 'live.busy', { n: LIVE_MAX_VIEWERS })} onPress={() => { onClose(); onShare(); }} />}

@@ -831,6 +831,23 @@ export const en = {
   'voice.failed': 'Voice did not start. Try again in a moment.',
   'voice.unreached': 'You and {name} cannot hear each other on this network. Chat still works.',
 
+  // My own microphone and camera, before voice
+  'try.title': 'Try your microphone and camera',
+  'try.first': 'Try your microphone and camera first',
+  'try.start': 'Only for you: nobody hears or sees you yet.',
+  'try.say': 'Say something: the bulbs light up with your voice.',
+  'try.works': 'Your microphone works.',
+  'try.silent': 'No sound yet. Something may cover the microphone, or it is switched off on this phone.',
+  'try.mic.no': 'The phone did not let us use the microphone.',
+  'try.cam.no': 'The phone did not let us use the camera.',
+  'try.mic.failed': 'The microphone did not start. Another app may be using it.',
+  'try.mic.on': 'Try the microphone',
+  'try.mic.off': 'Turn the microphone off again',
+  'try.cam.on': 'Try the camera',
+  'try.cam.off': 'Turn the camera off again',
+  'try.mirror': 'You in a mirror, the way your friends would see you',
+  'try.mirror.dark': 'A mirror with bulbs. The camera is off',
+
   // Cameras in voice
   'cam.word': 'Camera',
   'cam.say': 'Show yourself to everyone in voice',

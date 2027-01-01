@@ -11,7 +11,7 @@ import type { ActsAbout } from '../notice-acts.ts';
 import type { Shot } from '../recap/photo.ts';
 import type { MicPress } from '../use-press.ts';
 
-export type SheetName = 'queue' | 'find' | 'invite' | 'about' | 'people' | 'person' | 'report' | 'removed' | 'games' | 'both' | 'film' | 'picture' | 'trouble' | 'flow' | 'voice' | 'cam' | 'watch' | 'share' | 'send' | 'recap';
+export type SheetName = 'queue' | 'find' | 'invite' | 'about' | 'people' | 'person' | 'report' | 'removed' | 'games' | 'both' | 'film' | 'picture' | 'trouble' | 'flow' | 'voice' | 'tryout' | 'cam' | 'watch' | 'share' | 'send' | 'recap';
 
 /** What every sheet of a room gets. */
 export interface SheetPart {

@@ -831,6 +831,23 @@ export const tr: Record<TextKey, string> = {
   'voice.failed': 'Ses başlamadı. Birazdan yeniden dene.',
   'voice.unreached': 'Bu ağda {name} ile birbirinizi duyamıyorsunuz. Sohbet çalışıyor.',
 
+  // My own microphone and camera, before voice
+  'try.title': 'Mikrofonunu ve kameranı dene',
+  'try.first': 'Önce mikrofonunu ve kameranı dene',
+  'try.start': 'Yalnızca sana: henüz kimse seni duymuyor, görmüyor.',
+  'try.say': 'Bir şey söyle: sesinle ampuller yanar.',
+  'try.works': 'Mikrofonun çalışıyor.',
+  'try.silent': 'Henüz ses yok. Mikrofonun üstü kapalı ya da telefonda kapatılmış olabilir.',
+  'try.mic.no': 'Telefon mikrofonu kullanmamıza izin vermedi.',
+  'try.cam.no': 'Telefon kamerayı kullanmamıza izin vermedi.',
+  'try.mic.failed': 'Mikrofon başlamadı. Başka bir uygulama kullanıyor olabilir.',
+  'try.mic.on': 'Mikrofonu dene',
+  'try.mic.off': 'Mikrofonu yeniden kapat',
+  'try.cam.on': 'Kamerayı dene',
+  'try.cam.off': 'Kamerayı yeniden kapat',
+  'try.mirror': 'Aynadaki sen, arkadaşların seni nasıl görecekse öyle',
+  'try.mirror.dark': 'Ampullü bir ayna. Kamera kapalı',
+
   // Seste kameralar
   'cam.word': 'Kamera',
   'cam.say': 'Kendini sesteki herkese göster',
