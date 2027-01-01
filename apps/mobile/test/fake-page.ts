@@ -16,6 +16,8 @@ export class FakePage implements PlayerView {
   refuseSound = false;
   /** YouTube forgets this many plays, as it sometimes does right after it got ready. */
   drops = 0;
+  /** YouTube stands on its first picture and answers neither a play nor a jump, until it is given the video anew. */
+  asleep = false;
   /** How long YouTube loads before the picture moves. */
   delay = 0;
   /** How long YouTube loads after a jump; meanwhile it says "loading" and the old time, and another jump begins it anew. */
@@ -116,7 +118,7 @@ export class FakePage implements PlayerView {
     this.base = start;
     this.state = 5;
     this.plays = play;
-    if (play) this.begin(); else if (until > Date.now()) this.warmUp(until); else this.report();
+    if (play && !this.asleep) this.begin(); else if (!play && until > Date.now()) this.warmUp(until); else this.report();
   }
   private warmUp(until = 0): void {
     this.warming = true;
@@ -134,7 +136,7 @@ export class FakePage implements PlayerView {
       this.warmUp();
     });
   }
-  play(): void { this.asked.play++; this.then(() => { this.plays = true; if (this.drops > 0) this.drops--; else this.begin(); }); }
+  play(): void { this.asked.play++; this.then(() => { this.plays = true; if (this.asleep) return; if (this.drops > 0) this.drops--; else this.begin(); }); }
   pause(): void {
     this.asked.pause++;
     if (this.early) { this.early[2] = false; this.early[3] = 0; }
@@ -143,6 +145,7 @@ export class FakePage implements PlayerView {
   seek(to: number): void {
     this.asked.seek++;
     this.then(() => {
+      if (this.asleep) return;
       const still = this.state !== 1 && this.state !== 2 && this.state !== 3;
       if (still) return this.open(this.video, to, this.plays);
       if (!this.loading || this.state === 2) return this.jump(to);
@@ -156,6 +159,7 @@ export class FakePage implements PlayerView {
   load(id: string, start: number, play: boolean, until = 0): void {
     this.asked.load++;
     if (!this.up) this.early = [id, start, play, until];
+    else this.asleep = false;
     this.then(() => this.open(id, start, play, until), true);
   }
 }

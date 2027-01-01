@@ -47,6 +47,8 @@ bridge to the player. Screens read `session.store` and call the session; no scre
   - One jump at a time: "loading" at the old time is YouTube on its way (up to 10 s). Another jump close by would only begin the
     loading anew, so it is dropped; the engine asks again once the page is there. Meanwhile the room hears "not ready" and waits.
   - Where the video is after a silence, or after a jump that ended somewhere else, is a fresh start for the engine, not a jump.
+  - A video that still stands on its first picture after our play **and** our jump has lost both: it counts as standing ready at
+    the new place, so the engine asks again and the page loads it anew (1 Jan 2027: before, the engine only jumped for ever).
   - A video that only stands ready has the time we gave it. `page.ts` never sends a jump to one that stands ready or is over,
     because YouTube would start it.
 - **A phone that lags jumps ahead:** when its jumps come half a second late or more, the next one goes that much further (at most
