@@ -136,7 +136,7 @@ const micLabel = (page) => page.evaluate(() => ({ off: document.getElementById('
 
   await click(robin, 'voice-join');
   const shown = await until(async () => { const a = await asks(robin); return a?.note && a; });
-  check(!!shown && shown.yes === 'Yalnızca dinle', '"don’t ask again" and no microphone: it asks after all (Turkish)', shown ?? (await asks(robin)));
+  check(!!shown && shown.yes === 'Sadece dinle', '"don’t ask again" and no microphone: it asks after all (Turkish)', shown ?? (await asks(robin)));
   await answer(robin);
   check(!!(await inVoice(robin)) && !!(await loud(robin)), 'Robin hears the others');
 
