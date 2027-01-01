@@ -85,7 +85,9 @@ export interface RoomLab {
   /** The person menu's "🔒 Message privately" (false when that member is not here). */
   openPrivate(memberId: string): boolean;
   /** QA6 (5): who the chat box writes to privately, with what its bar and placeholder say (null: the room chat). */
-  privateState(): { name: string; placeholder: string; bar: string | null } | null;
+  privateState(): { name: string; placeholder: string; bar: string | null; left: boolean } | null;
+  /** CHAT-KEEP: what the line over the chat box says about words that did not go out, and what stands in the box. */
+  keptState(): { says: string | null; box: string };
   /** Writes in the chat box and sends it (to the private person when the box is private). */
   write(text: string): void;
 }

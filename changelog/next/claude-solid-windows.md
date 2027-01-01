@@ -1,0 +1,4 @@
+- The window of your profile, the "…" menu and every other small window can be read in all looks: what is behind them no longer shows through.
+- The first tips step aside while a note such as "No microphone found" shows.
+- The home page's first card now says "Nothing to install".
+- On phones 390 px wide the face beside the Shorts buttons is no longer cut in half.

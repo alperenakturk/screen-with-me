@@ -79,7 +79,8 @@ export function decodePng(buf) {
 
 const CHROME = process.env.CHROME ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 
-export async function launch({ ext, out, width = 1280, height = 860, headless = true, args = [] }) {
+/** `lang`: what a fresh browser has chosen before the site's first line runs (set later, the extension may already have copied the other one). */
+export async function launch({ ext, out, width = 1280, height = 860, headless = true, args = [], lang = 'tr' }) {
   const chrome = spawn(
     CHROME,
     [
@@ -161,8 +162,8 @@ export async function launch({ ext, out, width = 1280, height = 860, headless = 
     return send(method, params, sid);
   };
   await cdp('Page.enable');
-  // The site starts in English (0.9.92.3); these harnesses check Turkish texts, so a fresh browser picks Turkish.
-  await cdp('Page.addScriptToEvaluateOnNewDocument', { source: "try { if (!localStorage.getItem('lang')) localStorage.setItem('lang', 'tr'); } catch (e) {}" });
+  // The site starts in English (0.9.92.3); the older harnesses check Turkish texts, so a fresh browser picks Turkish unless told.
+  await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `try { if (!localStorage.getItem('lang')) localStorage.setItem('lang', '${lang}'); } catch (e) {}` });
   await cdp('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: false, flatten: true });
   await cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
   const evaluate = async (expression) =>

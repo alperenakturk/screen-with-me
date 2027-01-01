@@ -27,10 +27,12 @@ export interface HallProps {
   busy: boolean;
   onStart(start: Start): void;
   onJoin(table: RoomGame): void;
+  /** Closes it for everybody. `null`: I may not. */
+  shutOf(table: RoomGame): (() => void) | null;
 }
 
 /** All games in one list: first the tables that are open, then what can be opened. One tap shows a game, the next opens it. */
-export function Hall({ tables, members, width, busy, onStart, onJoin }: HallProps) {
+export function Hall({ tables, members, width, busy, onStart, onJoin, shutOf }: HallProps) {
   const [game, setGame] = useState<Pick | null>(null);
   useBack(game !== null, () => setGame(null));
   if (game) return <Card game={game} width={width} busy={busy} onStart={onStart} onBack={() => setGame(null)} />;
@@ -38,7 +40,7 @@ export function Hall({ tables, members, width, busy, onStart, onJoin }: HallProp
   const tile = (Math.min(width, 900) - 2 * SIDE - GAP * (columns - 1)) / columns;
   return (
     <ScrollView contentContainerStyle={styles.list}>
-      {tables.map((table) => <Open key={table.id} table={table} people={peopleAt(members, table.id)} narrow={width < NARROW} onJoin={() => onJoin(table)} />)}
+      {tables.map((table) => <Open key={table.id} table={table} people={peopleAt(members, table.id)} narrow={width < NARROW} onJoin={() => onJoin(table)} onShut={shutOf(table)} />)}
       <View style={styles.tiles}>
         {GAMES.map((one) => (
           <Pressable key={one} accessibilityRole="button" accessibilityLabel={`${say(one)}, ${say(`people.${one}`)}`} onPress={() => setGame(one)} style={({ pressed }) => [styles.tile, { width: tile }, pressed && styles.pressed]}>
@@ -53,17 +55,18 @@ export function Hall({ tables, members, width, busy, onStart, onJoin }: HallProp
 }
 
 /** A table somebody has opened. */
-function Open({ table, people, narrow, onJoin }: { table: RoomGame; people: readonly Member[]; narrow: boolean; onJoin(): void }) {
+function Open({ table, people, narrow, onJoin, onShut }: { table: RoomGame; people: readonly Member[]; narrow: boolean; onJoin(): void; onShut: (() => void) | null }) {
   const names = people.map((p) => p.name).join(', ');
   const label = say(isFull(table, people) ? 'watch' : 'join');
   return (
     <View style={styles.open}>
       {!narrow && <View style={styles.small}><GamePicture game={pictureOf(table.kind)} width={84} /></View>}
       <View style={styles.fill}>
-        <Words kind="bold" lines={1} max={1.4}>{tableName(table.kind)}</Words>
+        <Words kind="bold" lines={2} max={1.4}>{tableName(table.kind)}</Words>
         {people.length > 0 ? <FaceRow people={people.slice(0, 5)} size={26} edge={color.night} /> : <Words kind="small" tone="soft" lines={1}>{say('open.by', { name: table.by.name })}</Words>}
       </View>
       {canSit(table) ? <Button small label={label} say={names ? `${label}: ${names}` : undefined} onPress={onJoin} /> : <Words kind="small" tone="soft" style={styles.web}>{say('website')}</Words>}
+      {onShut && <Round icon="x" look="bare" quiet size={44} label={say('shut.say', { name: table.by.name })} onPress={onShut} />}
     </View>
   );
 }

@@ -17,6 +17,8 @@
  *   dropPlays the first N `playVideo` calls are silently ignored (YouTube sometimes drops a play sent right after
  *             `onReady` or a seek: the player stays UNSTARTED / CUED)
  *   deadPlayers the first N players built in the page never play at all (a player that is stuck for good)
+ * Card VIDEO-WHY: errors  { videoId: code }: that video answers with YouTube's error number (100 gone, 101 / 150 not on
+ *   other sites) and never plays
  * Card VS2: the next video in the same player (Shorts):
  *   cueMs     time `cueVideoById` / `loadVideoById` takes to fetch the new video's details (UNSTARTED meanwhile)
  *   the buffer is the old video's: a new video starts with nothing buffered (`bufferMs` again)
@@ -30,6 +32,7 @@ const PLAYER = (duration, o = {}) => `(() => {
   const BUFFER_MS = ${Number(o.bufferMs) || 80};
   const AHEAD_S = ${Number(o.aheadS) || 0};
   const CUE_MS = ${Number(o.cueMs) || 0};
+  const ERRORS = ${JSON.stringify(o.errors || {})};
   let dropPlays = ${Number(o.dropPlays) || 0};
   let deadPlayers = ${Number(o.deadPlayers) || 0};
   class Player {
@@ -59,8 +62,13 @@ const PLAYER = (duration, o = {}) => `(() => {
       this._timer = setInterval(() => {
         if (this._state === S.PLAYING && this._now() >= DURATION) this._set(S.ENDED, DURATION);
       }, 200);
-      setTimeout(() => this._events.onReady && this._events.onReady({ target: this }), READY_MS);
+      setTimeout(() => { this._events.onReady && this._events.onReady({ target: this }); this._fail(); }, READY_MS);
       if (opts.playerVars && opts.playerVars.autoplay) setTimeout(() => this.playVideo(), 40);
+    }
+    _fail() {
+      const code = ERRORS[this._video];
+      if (code) setTimeout(() => this._events.onError && this._events.onError({ target: this, data: code }), 60);
+      return !!code;
     }
     _now() {
       return this._state === S.PLAYING ? Math.min(DURATION, this._time + ((performance.now() - this._at) / 1000) * this._rate) : this._time;
@@ -84,7 +92,7 @@ const PLAYER = (duration, o = {}) => `(() => {
     }
     playVideo() {
       if (this._state === S.PLAYING || this._state === S.BUFFERING) return;
-      if (this._dead) return;
+      if (this._dead || ERRORS[this._video]) return;
       // Card VS2: a play while the new video's details are still coming starts once they are there.
       if (this._cueing) { this._wantPlay = true; return; }
       if (dropPlays > 0) { dropPlays--; return; }
@@ -127,7 +135,7 @@ const PLAYER = (duration, o = {}) => `(() => {
       this._set(S.UNSTARTED, Number(typeof id === 'object' ? id.startSeconds : start) || 0);
       const token = (this._cue = (this._cue || 0) + 1);
       this._cueing = !!CUE_MS;
-      const go = () => { if (this._cue === token) { this._cueing = false; then(); } };
+      const go = () => { if (this._cue === token) { this._cueing = false; if (!this._fail()) then(); } };
       if (CUE_MS) setTimeout(go, CUE_MS); else go();
     }
     loadVideoById(id, start) {

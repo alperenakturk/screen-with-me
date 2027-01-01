@@ -1,5 +1,5 @@
 import { mentions } from '@swm/shared/mention';
-import { isShortMedia, type Member, type Reaction } from '@swm/shared/protocol';
+import { isShortMedia, type Member } from '@swm/shared/protocol';
 import { friendlyRoomName } from '@swm/shared/room-id';
 import { setStringAsync } from 'expo-clipboard';
 import { useIsFocused } from 'expo-router';
@@ -21,21 +21,24 @@ import { TablePlace, useCalled } from '../games/table-place.tsx';
 import { hasRow, TableRow, useRowWords } from '../games/table-row.tsx';
 import { say as sayGame } from '../games/texts/common.ts';
 import { goHome, shared } from '../go.ts';
-import { besideWords, LINE, questionWidth, roomLayout, toastPlace, type LayoutInput, type Rect, type RoomLayout } from '../layout/room-layout.ts';
+import { barHeight, besideTwo, besideWords, LINE, questionWidth, roomLayout, toastPlace, type LayoutInput, type Rect, type RoomLayout } from '../layout/room-layout.ts';
 import { bigIn, gridIn } from '../layout/cam-grid.ts';
 import { namesPlace, trayPlace } from '../layout/tray.ts';
+import { reactOf } from '../core/emojis.ts';
 import { pickPicture } from '../core/pick.ts';
 import type { Way } from '../core/room-store.ts';
-import { askPicture, canPick } from '../native.ts';
-import { ORIGIN, swiped, useGlow, useHandsOn, useLanguage, wholeBoard } from '../phone.ts';
+import { aloneOnScreen, askPicture, canPick } from '../native.ts';
+import { handTone, ORIGIN, swiped, useGlow, useHandsOn, useHandTone, useLanguage, wholeBoard, wholeFilm } from '../phone.ts';
 import { t } from '../texts/index.ts';
 import { ask, onQuestion, question } from '../ui/ask.ts';
 import { Button, Round } from '../ui/button.tsx';
 import { Icon } from '../ui/icon.tsx';
 import { Ground, groundAt } from '../ui/ground.tsx';
 import { useKeyboard } from '../ui/keyboard.ts';
+import { OnDark } from '../ui/on-dark.ts';
 import { color, sheet } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
+import { CamPlace } from './cam-place.tsx';
 import { Cams } from './cams.tsx';
 import { Chat } from './chat.tsx';
 import { Composer } from './composer.tsx';
@@ -45,7 +48,8 @@ import { houseLit } from './house.ts';
 import { lineActs } from './line-acts.ts';
 import { MicButton } from './mic-button.tsx';
 import { NameRow, type Call } from './name-row.tsx';
-import { ReactTray, type LineAct } from './react-tray.tsx';
+import { ReactTray, type LineAct, type TrayTab } from './react-tray.tsx';
+import { useEmojis } from './use-emojis.ts';
 import { Fold, Titles } from './titles.tsx';
 import { titlesFit } from './titles.ts';
 import { Dock, type DockItem, type DockMic } from './dock.tsx';
@@ -55,7 +59,7 @@ import { createDraft } from './draft.ts';
 import { onPhone } from './film-words.ts';
 import { LivePlace } from './live-place.tsx';
 import { NoticeBar } from './notice-bar.tsx';
-import { NoticeBeside, Opener, Reads, Said, useNews } from './beside.tsx';
+import { Grow, NoticeBeside, Opener, Reads, Said, useNews } from './beside.tsx';
 import { noticeOf, waits } from './notice.ts';
 import { everyone, isMine, inList, presentOf } from './people.ts';
 import { at } from './place.ts';
@@ -76,6 +80,8 @@ import { RecapSheet } from './sheets/recap.tsx';
 import { Report } from './sheets/report.tsx';
 import { SendPicture } from './sheets/send.tsx';
 import { Trouble } from './sheets/trouble.tsx';
+import { OwnEmoji } from './sheets/emoji.tsx';
+import { Tryout } from './sheets/tryout.tsx';
 import { Cam, Share, Voice, Watch } from './sheets/voice.tsx';
 import type { SheetName, SheetPart } from './sheets/types.ts';
 import { Grip } from './shorts/grip.tsx';
@@ -94,10 +100,12 @@ import { VideoPlace } from './video-place.tsx';
 import { Waiting } from './waiting.tsx';
 import { doorWords, mayOf, noWords } from './words.ts';
 
-const SHEETS: Record<SheetName, (part: SheetPart) => React.ReactNode> = { queue: Queue, find: Find, invite: Invite, about: About, people: People, person: Person, report: Report, removed: Removed, games: Games, both: BothSheet, film: Film, picture: Picture, trouble: Trouble, flow: Flow, voice: Voice, cam: Cam, watch: Watch, share: Share, send: SendPicture, recap: RecapSheet };
+const SHEETS: Record<SheetName, (part: SheetPart) => React.ReactNode> = { queue: Queue, find: Find, invite: Invite, about: About, people: People, person: Person, report: Report, removed: Removed, games: Games, both: BothSheet, film: Film, picture: Picture, trouble: Trouble, flow: Flow, voice: Voice, tryout: Tryout, cam: Cam, watch: Watch, share: Share, send: SendPicture, emoji: OwnEmoji, recap: RecapSheet };
 
 /** Android 13 and later show by themselves what was copied, at the very place of our own line. */
 const TELLS_COPIES = Platform.OS === 'android' && Platform.Version >= 33;
+
+const wearTone = (tone: number) => handTone.set(String(tone));
 
 /** A chat this low has small pictures. */
 const LOW = 260;
@@ -146,10 +154,13 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   const [call, setCall] = useState<Call | null>(null);
   /** Somebody looks for a reaction for the room. */
   const [choosing, setChoosing] = useState(false);
+  /** Where the reactions were left. */
+  const [tab, setTab] = useState<TrayTab>('faces');
+  const tone = useHandTone();
   const seating = useRef<(string | null)[]>([]);
   /** No other page of the app lies on it. */
   const onTop = useIsFocused();
-  const react = useCallback((emoji: Reaction) => {
+  const react = useCallback((emoji: string) => {
     const gap = session.react(emoji);
     if (gap > 0) say(t('no.emoji', { n: gap }));
   }, [session, say]);
@@ -166,6 +177,9 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   /** The table I am at fills the window; the room stands behind it and lends it the video and the chat. */
   const game = front ? table : null;
   const [keep, setKeep] = useState(() => !wholeBoard.get());
+  /** Lying down, the film stands alone. */
+  const [full, setFull] = useState(() => wholeFilm.get());
+  const giveAll = useCallback((on: boolean) => { wholeFilm.set(on); setFull(on); }, []);
   /** Where the table wants the video; `undefined`: it has not said so yet, the room's own place counts. */
   const [videoAt, setVideoAt] = useState<Rect | null | undefined>();
   const open = game ? null : opened;
@@ -208,7 +222,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   const hands = useHands(session, state, people, handsOn && here, say);
   const show = useCallback((name: SheetName, about?: Member, still = false) => { Keyboard.dismiss(); setHeld(null); setChoosing(false); setStart(undefined); setWho(about); setStill(still); setOpen(name); }, []);
   const hold = useCallback((line: Extract<ChatLine, { kind: 'said' }>) => { Keyboard.dismiss(); setChoosing(false); setHeld(line.id); }, []);
-  const reactTo = useCallback((id: string, emoji: Reaction) => { session.send({ t: 'chat-react', id, emoji }); }, [session]);
+  const reactTo = useCallback((id: string, emoji: string) => { session.send({ t: 'chat-react', id, ...reactOf(emoji) }); }, [session]);
   const talk = useTalk(session, members, people, me, here && !lost, say, show);
   const { mic, talking, voice, pictures: cams } = talk;
   const { live, news: shows, onWatch, onShare, onShow, onStop } = useShow(session, members, here && !lost, say, show);
@@ -225,29 +239,37 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   if (opened === 'recap' && glanced !== since) setGlanced(since);
   const ready = glanced !== since && stageOf(state, Date.now() + session.facts().offset).is === 'ready';
   const [filled, setFilled] = useState(false);
+  /** Whose camera has the whole screen. */
+  const [wide, setWide] = useState<string | null>(null);
   /** It fills the window; the next one begins small again. */
   const filling = filled && live?.on === 'yes' && onTop && !run;
   if (filled && (!watching || run)) setFilled(false);
   useBack(filling, () => setFilled(false));
-  useAwake(here && (watching || run !== null || (state.playback?.item != null && !state.playback.paused && !state.player.over)));
+  useAwake(here && (watching || run !== null || wide !== null || (state.playback?.item != null && !state.playback.paused && !state.player.over && !state.player.left)));
   const [stage] = useState(createStage);
   /** Whose camera I made large; it is small again when it goes off. */
   const [grown, setGrown] = useState<string | null>(null);
   const big = grown !== null && cams.has(grown) ? grown : null;
   if (grown !== big) setGrown(big);
+  /** It goes back by itself when the camera does, or when something else opens. */
+  const faced = wide !== null && cams.has(wide) && !front && !run && !opened && onTop ? members.find((m) => m.id === wide) ?? null : null;
+  if (wide !== null && !faced) setWide(null);
+  useBack(faced !== null, () => setWide(null));
   const person = useCallback((about: Member) => show('person', about), [show]);
   const look = useCallback((line: Extract<ChatLine, { kind: 'said' }>) => { setPicture(line.picture ?? undefined); show('picture', line.who); }, [show]);
-  const photo = useCallback(() => {
+  const pickFor = useCallback((what: 'send' | 'emoji') => {
     Keyboard.dismiss();
     session.choosing(true);
-    void pickPicture(askPicture).then((picked) => {
+    void pickPicture(() => askPicture(what === 'emoji' ? 'emoji' : 'chat')).then((picked) => {
       session.choosing(false);
       if (!picked) return;
       if ('problem' in picked) return say(t(`send.${picked.problem}`));
       setSending(picked.data);
-      show('send');
+      show(what);
     });
   }, [say, show, session]);
+  const photo = useCallback(() => pickFor('send'), [pickFor]);
+  const newEmoji = useCallback(() => pickFor('emoji'), [pickFor]);
   /** A video goes to where it can be put on; every other address leaves the app, so that is asked first. */
   const follow = useCallback((address: string) => {
     const found = readLink(address, ORIGIN);
@@ -310,7 +332,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   const small = chatting && !watching && !run && playback?.item != null && isShortMedia(playback.item.media) && width < 600 && height >= 480;
   const mayLeave = () => ask(t('room.leave.ask'), undefined, { text: t('room.leave'), onPress: () => goHome(true) }, { text: t('room.stay') });
   const back = useRef(() => {});
-  useEffect(() => { back.current = () => { if (place !== 'in') goHome(); else if (game) desk.back(); else if (open) setOpen(null); else if (heldId !== null) setHeld(null); else if (choosing) setChoosing(false); else if (small) setChatting(false); else mayLeave(); }; });
+  useEffect(() => { back.current = () => { if (place !== 'in') goHome(); else if (game) desk.back(); else if (open) setOpen(null); else if (heldId !== null) setHeld(null); else if (choosing) setChoosing(false); else if (small) setChatting(false); else if (films) giveAll(false); else mayLeave(); }; });
   useEffect(() => {
     if (!onTop) return;
     const watching = BackHandler.addEventListener('hardwareBackPress', () => { back.current(); return true; });
@@ -319,6 +341,16 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
 
   /** The phone lies: a film has the chat behind a button there, a Short has room for both. */
   const sideways = height < 480 && height < width;
+  /** A film is on that may have the whole screen; a friend's picture has its own button for that. */
+  const film = sideways && !front && !watching && !run && playback?.item != null && !isShortMedia(playback.item.media);
+  /** It has it: nothing else is open now. */
+  const films = film && full && !opened && !reading && !asking;
+  const clear = (films || filling || faced !== null) && place === 'in' && onTop && here;
+  useEffect(() => {
+    if (!clear) return;
+    aloneOnScreen(true);
+    return () => aloneOnScreen(false);
+  }, [clear]);
   /** The chat of the table I am at is on the screen: what is written now is read there. */
   const [atTable, setAtTable] = useState(false);
   const unread = useNews(me, state.lines, sideways && !reading && !atTable && !(!watching && !run && playback?.item != null && isShortMedia(playback.item.media)), place === 'in');
@@ -339,6 +371,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   }, [newest, myName, me, here, session]);
   const callees = useMemo(() => callable(members, me, state.blocked), [members, me, state.blocked]);
   const asks = useAsks(playback?.item?.media) !== null;
+  const own = useEmojis(session, { stickers: state.stickers, lines: heldId !== null && state.lines.some((l) => l.id === heldId) }, mayOf(state).host, say, newEmoji);
 
   if (place !== 'in') return <Waiting state={state} session={session} lost={lost} onHome={() => goHome()} />;
 
@@ -361,7 +394,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   const input: LayoutInput = {
     width, height, insets, keyboard, textScale: fontScale, people: people.length, voice: !mic ? 0 : voice?.on === 'yes' ? 2 : 1, cams: camPlaces(big !== null), camBig: big !== null,
     view: !short ? 'room' : chatting || open || game || asking || keyboard > 0 ? 'short-chat' : 'short',
-    notice: notice ? (notice.kind === 'lost' ? 'card' : 'line') : 'none', alone, sheet: open !== null, reading: reading || (asking && sideways),
+    notice: notice ? (notice.kind === 'lost' ? 'card' : 'line') : 'none', alone, sheet: open !== null, reading: reading || (asking && sideways), full: !film ? undefined : full ? 'on' : 'may',
   };
   // The games' row takes its place from the chat; while somebody writes, every point is the chat's.
   const games = keyboard === 0 && hasRow({ table }, state.tables, members, me);
@@ -391,16 +424,16 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   ];
   const reacting = held ? can?.react === true : may.react;
   const tray = (held || (choosing && !to && may.react)) && !lost && !bare && !open && keyboard === 0
-    ? trayPlace(places.chat, layout.composer, line, held ? (acts.length > 0 ? 'must' : null) : may.steer ? 'may' : null, reacting)
+    ? trayPlace(places.chat, layout.composer, line, held ? (acts.length > 0 ? 'must' : null) : may.steer ? 'may' : null, reacting, !held)
     : null;
   // YouTube's player never plays where nobody can see it: behind another page there is none.
-  const stands = !onTop ? null : game ? (videoAt === undefined ? layout.video : videoAt) : bare ? null : layout.video;
+  const stands = !onTop ? null : game ? (videoAt === undefined ? layout.video : videoAt) : bare || faced ? null : layout.video;
   const player = under(stands) ? null : stands;
   if (recapSeen !== (player !== null)) setRecapSeen(player !== null);
   // Under a sheet the chat stays where it is, unseen, so whoever reads older lines finds them again.
   const named = call && !game && !whole && !open ? namesPlace(chat, composer, line) : null;
-  const seen = whole || game ? null : tray?.chat ?? (named ? named.chat : chat);
-  const chatAt = seen ?? (open ? withRow(roomLayout({ ...input, sheet: false, keyboard: 0 })).chat : null);
+  const seen = whole || game ? null : tray ? tray.chat : named ? named.chat : chat;
+  const chatAt = seen ?? (tray ? places.chat : open ? withRow(roomLayout({ ...input, sheet: false, keyboard: 0 })).chat : null);
 
   // Whoever writes sees the list; so does a place too low for large words, and every place but a phone's room.
   const roomy = tray ? places.chat : chatAt;
@@ -456,13 +489,17 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   const over = place2 && open ? place2 : null;
   const end = height - Math.max(keyboard, insets.bottom);
   // Beside the video of a lying phone it takes the whole narrow column, down to the way to the chat.
-  const column = lying && !layout.panel ? layout.notice ?? layout.faceArea : null;
+  const column = lying && !layout.panel ? layout.notice ?? layout.faceArea ?? layout.said : null;
   const beside = column && { ...column, y: layout.tools?.y ?? layout.opener?.y ?? end };
   const near = game ? { x: page.x + 16, y: floor, w: page.w - 32, h: 52 } : over ?? composer ?? layout.strip ?? layout.reacts ?? beside;
-  const toastAt = near && toastPlace(player, near, page.y, end);
-  const lift = over ? end - Math.min(end, over.y + over.h) + 96 : near ? end - near.y + 10 : 0;
+  /** A picture of a friend fills the screen: what has to be said stands on it, under their name and over the buttons. */
+  const onPicture = filling || faced !== null;
+  const knockWide = Math.min(page.w - 24, 460);
+  const knock: Rect = { x: page.x + 12, y: page.y + 52, w: knockWide, h: barHeight(knockWide - 24, fontScale, layout.button) + 24 };
+  const toastAt = onPicture ? { x: page.x + 16, y: page.y, w: page.w - 32, h: page.h - 68 } : near && toastPlace(player, near, page.y, end);
+  const lift = onPicture ? 0 : over ? end - Math.min(end, over.y + over.h) + 96 : near ? end - near.y + 10 : 0;
 
-  const pickForLine = (emoji: Reaction | null) => { if (held && emoji) reactTo(held.id, emoji); setHeld(null); };
+  const pickForLine = (emoji: string | null) => { if (held && emoji) reactTo(held.id, emoji); setHeld(null); };
   const touches = { ...(game ? {} : { onPerson: person, onPicture: look }), onLink: follow, ...(lost ? {} : { onChoose: hold, chosen: held?.id ?? null }), ...(may.react && !lost ? { onReact: reactTo } : {}) };
   /** Whoever the notice is about, for the face beside the video. */
   const about = !notice ? null : notice.kind === 'door' ? { id: notice.id, name: notice.name } : 'by' in notice && notice.by ? members.find((m) => m.id === notice.by?.id) ?? notice.by : null;
@@ -486,6 +523,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
       onSay={(text) => session.send({ t: 'chat', text, ...(secret ? { to: secret.id } : {}) })}
       onPhoto={canPick && !game ? photo : null}
       onReact={react}
+      tone={tone}
       choosing={choosing}
       above={tray !== null}
       onChoosing={setChoosing}
@@ -498,7 +536,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   );
   const door = notice?.kind === 'door' ? notice : null;
   const noticeIn = (r: Rect, what: NonNullable<typeof notice>) => (
-    <View style={at(r)}><NoticeBar notice={what} me={me} asks={asks} session={session} wide={besideWords(r.w, fontScale)} onAdd={mayAdd ? add : null} onSay={say} onBoth={() => show('both')} onLater={setLater} onShow={onShow} onRecap={recaps.onRecap} /></View>
+    <View style={at(r)}><NoticeBar notice={what} me={me} asks={asks} session={session} wide={besideWords(r.w, fontScale)} roomy={besideTwo(r.w, fontScale)} onAdd={mayAdd ? add : null} onSay={say} onBoth={() => show('both')} onLater={setLater} onShow={onShow} onRecap={recaps.onRecap} /></View>
   );
   /** The chat as a table shows it: whoever stands at the door can be answered there too. */
   const chatAtTable = (r: Rect) => {
@@ -536,6 +574,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
       )}
       {!bare && layout.panel && <View style={[at(layout.panel), styles.panel, layout.kind === 'phone' ? { height: height - layout.panel.y } : styles.floating]} />}
       {!bare && layout.strip && layout.video.w > page.w - 1 && <View style={[styles.black, { height: layout.video.y + layout.video.h }]} />}
+      {films && !bare && <View style={[StyleSheet.absoluteFill, styles.filled]} />}
       <View key="video" style={player ? [at(player), styles.video] : styles.gone}>
         {player && run && <RecapPlace key={run.id} run={run} place={player} me={myself} cam={me === null ? null : cams.get(me) ?? null} pose={recaps.pose} mayCam={recaps.mayCam} shot={recaps.shot} onPose={recaps.onPose} onTake={recaps.onTake} onAgain={() => { session.send({ t: 'recap-photo-again' }); }} onSay={say} />}
         {player && !run && watching && !filling && <LivePlace live={live} place={player} large={false} film={item != null} onLarge={setFilled} onStop={onStop} onMute={(on) => session.live?.mute(on)} />}
@@ -586,8 +625,9 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
       )}
       {!bare && layout.faceArea && (
         <View style={at(layout.faceArea)}>
+          {/* Two moving pictures in one place lie on the same level of the phone's screen: the small ones would shine through the large one. */}
           {grid
-            ? <Cams place={layout.faceArea} grid={grid} spots={spots} big={big} onBig={mayGrow ? setGrown : null} people={people} me={me} pictures={cams} front={voice?.front !== false} talking={talking} waiting={state.waiting} reactions={reactions} stage={stage} covered={(who) => session.voice?.isCovered(who) === true} onPeople={() => show('people')} onPerson={person} onTurn={() => void session.voice?.turn()} />
+            ? !onPicture && <Cams place={layout.faceArea} grid={grid} spots={spots} big={big} onBig={mayGrow ? setGrown : null} onWhole={setWide} people={people} me={me} pictures={cams} front={voice?.front !== false} talking={talking} waiting={state.waiting} reactions={reactions} stage={stage} covered={(who) => session.voice?.isCovered(who) === true} onPeople={() => show('people')} onPerson={person} onTurn={() => void session.voice?.turn()} />
             : <Faces layout={layout} people={people} me={me} lit={lit} talking={talking} waiting={state.waiting} reactions={reactions} seating={seating} near={rests} onPress={() => show('people')} onInvite={lost ? null : () => show('invite')} hands={hands} />}
         </View>
       )}
@@ -606,13 +646,14 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
         </View>
       )}
       {!bare && layout.notice && notice && (layout.opener || (lying && !layout.panel)
-        ? <NoticeBeside notice={notice} place={layout.notice} button={layout.button} who={about} session={session} me={me} asks={asks} onAdd={mayAdd ? add : null} onSay={say} onBoth={() => show('both')} onLater={setLater} onShow={onShow} onRecap={recaps.onRecap} />
+        ? <OnDark value={films}><NoticeBeside notice={notice} place={layout.notice} button={layout.button} who={about} session={session} me={me} asks={asks} onAdd={mayAdd ? add : null} onSay={say} onBoth={() => show('both')} onLater={setLater} onShow={onShow} onRecap={recaps.onRecap} /></OnDark>
         : noticeIn(layout.notice, notice))}
+      {!bare && layout.grow && <Grow place={layout.grow} on={full} onPress={() => giveAll(!full)} />}
       {!bare && layout.said && unread.last && <Said place={layout.said} line={unread.last} onPress={openChat} />}
-      {!bare && layout.opener && <Opener place={layout.opener} count={unread.count} game={rowWords.mine ? (rowWords.mine.turn ? `${rowWords.mine.title}: ${rowWords.mine.line}` : null) : games ? rowWords.opened?.line ?? null : null} onPress={openChat} />}
+      {!bare && layout.opener && <Opener place={layout.opener} calm={layout.grow !== null && full} count={unread.count} game={rowWords.mine ? (rowWords.mine.turn ? `${rowWords.mine.title}: ${rowWords.mine.line}` : null) : games ? rowWords.opened?.line ?? null : null} onPress={openChat} />}
       {!bare && layout.reacts && (
         <View style={at(layout.reacts)}>
-          {(reacting || acts.length > 0) && !lost && <ReactTray key={held?.id ?? 'beside'} columns={4} rows={1} width={layout.reacts.w} look="night" line={held?.who.name ?? null} acts={acts} party={null} onPick={reacting ? (emoji) => { if (held) pickForLine(emoji); else react(emoji); } : null} />}
+          {(reacting || acts.length > 0) && !lost && <ReactTray key={held?.id ?? 'beside'} columns={4} rows={1} width={layout.reacts.w} look="night" line={held?.who.name ?? null} acts={acts} tone={tone} onTone={wearTone} own={own} party={null} onPick={reacting ? (emoji) => { if (held) pickForLine(emoji); else react(emoji); } : null} />}
           {/* The line keeps its height; the button over it is as high as a finger needs. */}
           <Words kind="small" tone="soft" center lines={1} max={1.4}>{held ? ' ' : t('chat.upright')}</Words>
           {held && (
@@ -641,10 +682,16 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
           <ReactTray
             key={held?.id ?? 'room'}
             columns={tray.columns}
+            tall={tray.cell}
             width={tray.place.w}
             look={layout.panel ? 'night' : 'raise'}
             line={held?.who.name ?? null}
             acts={acts}
+            tabs={tray.tabs}
+            {...(held ? {} : { tab, onTab: setTab })}
+            tone={tone}
+            onTone={wearTone}
+            own={own}
             party={tray.row && !held ? { on: settings.party === true, onFlip: () => { session.send({ t: 'party', on: settings.party !== true }); } } : null}
             onPick={reacting ? (emoji) => { if (held) pickForLine(emoji); else react(emoji); } : null}
           />
@@ -669,6 +716,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
           still={still}
           safe={keyboard > 0 ? 0 : Math.max(0, over.y + over.h - (height - insets.bottom))}
           onClose={close}
+          onEmojis={() => { close(); setTab('own'); setChoosing(true); }}
           onOpen={show}
           onWrite={(about) => { write(about); setOpen(null); }}
           onTalk={talk.onTalk}
@@ -678,12 +726,29 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
           onShare={onShare}
           big={big}
           onBig={mayGrow ? setGrown : null}
+          onWhole={setWide}
           shot={recaps.shot}
           watching={run !== null}
           onRecap={recaps.onRecap}
           onPlay={recaps.onPlay}
           onSay={say}
         />
+      )}
+      {filling && live && (
+        <View style={[StyleSheet.absoluteFill, styles.filled, { paddingTop: insets.top, paddingBottom: insets.bottom, paddingLeft: insets.left, paddingRight: insets.right }]} accessibilityViewIsModal>
+          <LivePlace live={live} place={{ x: 0, y: 0, w: width, h: height }} large film={item != null} onLarge={setFilled} onStop={onStop} onMute={(on) => session.live?.mute(on)} />
+        </View>
+      )}
+      {faced && (
+        <View style={[StyleSheet.absoluteFill, styles.filled, { paddingTop: insets.top, paddingBottom: insets.bottom, paddingLeft: insets.left, paddingRight: insets.right }]} accessibilityViewIsModal>
+          <CamPlace name={faced.name} picture={cams.get(faced.id)!} mic={mic} onMic={talk.onMic} onClose={() => setWide(null)} />
+        </View>
+      )}
+      {onPicture && door && (
+        // Whoever stands at the door waits for an answer, whatever fills the screen.
+        <View style={[at(knock), styles.knock]}>
+          <NoticeBar notice={door} me={me} asks={asks} session={session} wide={besideWords(knock.w - 24, fontScale)} roomy={false} onAdd={null} onSay={say} onBoth={() => {}} onLater={setLater} onShow={onShow} onRecap={recaps.onRecap} />
+        </View>
       )}
       {toast && toastAt && (
         <View style={[at(toastAt), styles.toastPlace]} pointerEvents="none">
@@ -693,12 +758,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
           <View style={{ height: lift, flexShrink: 1 }} />
         </View>
       )}
-      {filling && live && (
-        <View style={[StyleSheet.absoluteFill, styles.filled, { paddingTop: insets.top, paddingBottom: insets.bottom, paddingLeft: insets.left, paddingRight: insets.right }]} accessibilityViewIsModal>
-          <LivePlace live={live} place={{ x: 0, y: 0, w: width, h: height }} large film={item != null} onLarge={setFilled} onStop={onStop} onMute={(on) => session.live?.mute(on)} />
-        </View>
-      )}
-      {onTop && (sideways || filling) && <StatusBar hidden />}
+      {onTop && (sideways || onPicture) && <StatusBar hidden />}
       {RoomFacts && <RoomFacts session={session} />}
     </Ground>
   );
@@ -708,6 +768,7 @@ const styles = sheet(() => ({
   video: { backgroundColor: color.night, overflow: 'hidden' },
   black: { position: 'absolute', left: 0, right: 0, top: 0, backgroundColor: color.black },
   filled: { backgroundColor: color.black },
+  knock: { backgroundColor: color.raise, borderRadius: 24, padding: 12 },
   gone: { position: 'absolute', width: 0, height: 0 },
   unseen: { opacity: 0 },
   panel: { backgroundColor: color.raise, borderTopLeftRadius: 28, borderTopRightRadius: 28 },

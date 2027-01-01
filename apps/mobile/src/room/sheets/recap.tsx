@@ -1,7 +1,7 @@
 import { RECAP_READY_MS } from '@swm/shared/recap';
 import { useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
-import { dayWords } from '../../core/evening-words.ts';
+import { dayWords } from '@swm/shared/evening-words';
 import { stageOf } from '../../core/recap.ts';
 import { getLanguage, t } from '../../texts/index.ts';
 import { Button, Round } from '../../ui/button.tsx';

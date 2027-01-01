@@ -1,0 +1,3 @@
+- A video that does not play now says why: the site it comes from does not let it play here, it was removed or is private, it does not start, or the file is broken. Buttons help: "Try again", "Next video", "Open on YouTube".
+- A YouTube or Vimeo link you paste is checked before it opens for everybody. If the video is gone or only plays on its own site, a note says so; "Add anyway" still adds it.
+- The notice no longer stands over a Vimeo video that plays after all, over a friend's stream, or in the corner of the Shorts view.

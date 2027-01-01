@@ -62,6 +62,13 @@ describe('readLink', () => {
     for (const other of ['http://films.example/a.mp4', 'https://vimeo.com/staff', 'https://www.tiktok.com/@sam/video/7000000000000000000', 'https://www.twitch.tv/videos/123456']) expect(readLink(other, ORIGIN), other).toEqual({ kind: 'other' });
   });
 
+  it('knows a list of songs by its lines; one line is words, and lines with links are links', () => {
+    expect(readLink('1. Queen - One\n2. Abba – Two 3:20\r\n', ORIGIN)).toEqual({ kind: 'songs', songs: [{ q: 'Queen – One' }, { q: 'Abba – Two', len: 200 }] });
+    expect(readLink('Queen - One', ORIGIN)).toEqual({ kind: 'words', text: 'Queen - One' });
+    expect(readLink('Queen - One\nhttps://youtu.be/dQw4w9WgXcQ', ORIGIN)).toEqual({ kind: 'video', id: 'dQw4w9WgXcQ', short: false });
+    expect(tidyLink('Queen - One\nAbba – Two', readLink('Queen - One\nAbba – Two', ORIGIN)!)).toBe('');
+  });
+
   it('knows a playlist or an album; a video out of one stays that video, and a private list nobody can read', () => {
     expect(readLink('Our list: https://www.youtube.com/playlist?list=PLabcdefghijklmnop&si=x', ORIGIN)).toEqual({ kind: 'list', id: 'PLabcdefghijklmnop' });
     expect(readLink('music.youtube.com/playlist?list=OLAK5uy_kAbCdEfGhIjKlMnOp', ORIGIN)).toEqual({ kind: 'list', id: 'OLAK5uy_kAbCdEfGhIjKlMnOp' });

@@ -21,7 +21,7 @@
   /* Card UI4: the block sits in the middle of its place (it sat at the top with empty space below), and the page
      under it never shows through (a theme's surface may be see-through). */
   justify-content: center;
-  background: linear-gradient(var(--surface), var(--surface)), var(--bg);
+  background: var(--window);
   color: var(--text);
   border: 1px solid var(--border);
   border-radius: calc(var(--radius) + 4px);

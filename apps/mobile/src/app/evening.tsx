@@ -2,7 +2,7 @@ import { Redirect, router } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { findNodeHandle, Pressable, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedStyle, interpolate, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
-import { toSend, weekday } from '../core/evening-words.ts';
+import { dayName, toSend } from '@swm/shared/evening-words';
 import { getEvening } from '../go.ts';
 import { sharePicture } from '../native.ts';
 import { evenings, useLanguage } from '../phone.ts';
@@ -67,7 +67,7 @@ export default function EveningPage() {
       )}
       top={34}
     >
-      <Words kind="title" header>{t('evening.title', { day: weekday(evening, language) })}</Words>
+      <Words kind="title" header>{t('evening.title', { day: dayName(evening, language) })}</Words>
       <Animated.View style={[styles.ticket, laid]}>
         <Animated.View style={front} importantForAccessibility={turned ? 'no-hide-descendants' : 'auto'} accessibilityElementsHidden={turned}><EveningPaper evening={evening} width={width} onHigh={setHigh} /></Animated.View>
         {loud && high.top > 0 && <Animated.View style={[StyleSheet.absoluteFill, back]} importantForAccessibility={turned ? 'auto' : 'no-hide-descendants'} accessibilityElementsHidden={!turned}><EveningBack loud={loud} width={width} high={high} /></Animated.View>}

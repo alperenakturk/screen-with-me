@@ -19,6 +19,8 @@ export interface WordsProps {
   /** How far the phone's text size may enlarge it; only where the place cannot grow. */
   max?: number;
   header?: boolean;
+  /** Two lines about as long as each other (Android): no last word alone. */
+  even?: boolean;
   /** Read out when it appears or changes. */
   live?: boolean;
   /** A link in the middle of a sentence. */
@@ -33,7 +35,7 @@ function useSaid(words: string | null) {
 }
 
 /** Every text of the app goes through here, so there is one place for fonts and sizes. */
-export function Words({ kind = 'text', tone = 'cream', center, lines, least, max, header, live, onPress, style, children }: WordsProps) {
+export function Words({ kind = 'text', tone = 'cream', center, lines, least, max, header, even, live, onPress, style, children }: WordsProps) {
   useSaid(live && typeof children === 'string' ? children : null);
   const { fontScale } = useWindowDimensions();
   const tones = useContext(OnDark) ? film : color;
@@ -46,6 +48,7 @@ export function Words({ kind = 'text', tone = 'cream', center, lines, least, max
       adjustsFontSizeToFit={least !== undefined}
       minimumFontScale={least}
       maxFontSizeMultiplier={max}
+      textBreakStrategy={even ? 'balanced' : undefined}
       onPress={onPress}
       accessibilityRole={header ? 'header' : onPress ? 'link' : undefined}
       accessibilityLiveRegion={live ? 'polite' : undefined}

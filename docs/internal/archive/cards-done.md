@@ -5033,3 +5033,104 @@ leaves room; check at 1366, 1920 and a phone. Each card: Test Lab hook, harness 
 ### APP46. Themes and letters (owner, 28 Dec 2026, same words; 🎨 Design + 🔨 Developer; after APP45)
 - What: the website's ten looks and its letters in the app's own drawing; the room's theme and mine as on the website. Done when: every screen is readable in every look (4.5 : 1, checked by a test).
 - Built 29 Dec 2026 ([#1142](https://github.com/alperenakturk/screen-with-me/pull/1142), in main since 29 Dec 2026): the ten themes beside the app's own look ("Default"), six fonts and the phone's own, chosen in Settings → Look, on at once. A theme belongs to one phone only, as on the website, where it belongs to one browser. Tickets, the mascot and the boards keep their colours in every look.
+
+### CHAT-KEEP. The website never loses or misdirects a chat message (found 1 Jan 2027; lane A, a real fault, first)
+- Why: seen on the live site: (1) a message sent while the line to the room is down disappears, the box is empty and nothing says so (`ui/chat.ts` empties the box without looking at what `send` answers); the same when it was sent too fast; (2) somebody writes a private message, the friend leaves: the words are gone and the same box writes to everybody, so the next try is read by the whole room.
+- Do: as in the app: the words stay (or come back) until the room has them; the private box stays private and cannot send until the person presses ✕, which does not carry the words into the public box.
+- Done when: a harness cuts the line, sends too fast and lets the friend leave; no word is lost or public; Test Lab `chat` scenarios.
+- Built 1 Jan 2027 (owner: "do them all in order"; branch `claude/chat-keeps-words`): reference "Words that did not go out".
+
+### VIMEO-NOTE. A protected Vimeo video says it cannot be played, and plays (found 28 Dec 2026 while building APP44; lane B, low)
+- Why: on the website the notice "This video can't be played here" stands over some Vimeo videos that go on playing. Done when: the notice waits for the player's own error, or goes when time passes.
+- Built 1 Jan 2027 (owner: "do them all in order"; branch `claude/video-why`): reference "Why a video does not play".
+
+### STREAM-NOTE. "This file can't be played" stands over a friend's stream (found 29 Dec 2026 while trying the app; lane B, low)
+- Why: somebody watches a friend's screen in the frame while the room's own video cannot be played: the notice about the video stands in the middle of the friend's screen. Done when: no notice about the room's video shows while a stream is in the frame, and it is back when the stream is left; a check in the stream harness.
+- Built 1 Jan 2027 (owner: "do them all in order"; branch `claude/video-why`): reference "Why a video does not play".
+
+### VIDEO-WHY. The website says why a video does not play, and what to do (found 1 Jan 2027; lane A)
+- Why: every fault of a player gives one sentence ("its owner may have turned off playback on other sites"), also when that is not the reason, and without a button. A video that does not start asks for a reload of the page. The app tells "not allowed here", "gone" and "does not start" apart and offers "Try again", "Next" and "Open on YouTube".
+- Do: the same three, with the same buttons; a pasted link is asked about before it goes to everybody (`core/link-check.ts` in the app). VIMEO-NOTE and STREAM-NOTE are about the same notice and go with it.
+- Done when: a harness per reason; the rule of no own drawing over a playing player holds.
+- Built 1 Jan 2027 (owner: "do them all in order"; branch `claude/video-why`): reference "Why a video does not play".
+
+### CLEAR-WIN. Small windows one can read through (found 1 Jan 2027; 🎨 Design + lane A, small)
+- Why: in the default look and four more the window of my profile and the "…" window let the page behind shine through the words (`.profile-pop`, `.room-more-pop` on `--surface`, 84 to 86 % opaque). The first tip covers the line that says no microphone was found. The home page's card "No app" stands on a phone under a line that says an app is on its way.
+- Done when: both windows are solid in every look; the tip gives way to a fault; the card says something that stays true ("Nothing to install"); first look by a fresh reviewer.
+- Built 1 Jan 2027 (owner: "do them all in order"; branch `claude/solid-windows`): 25 floating windows, not only the two; reference "Solid windows".
+
+### APP48. Small things the website does better (found 1 Jan 2027, app and website side by side; 🔨 Developer; recommended)
+- "Next" while a normal video plays and others wait in the queue (today only in Shorts, at the end, or through the queue); "Sync everyone to me"; the host's switch "only the host may share a screen" (the app obeys it and cannot set it); "leave the video" only for me, with a way back in;
+  a friend whose player failed is not shown as "Video loading"; a line when somebody joins or leaves voice; "Watch again" at the end; the host may close somebody's game table.
+- Done when: each works with a website friend in one room on the emulator; unit tests; small phone and tablet; `architecture/mobile.md`.
+- Built 1 Jan 2027 (owner: "do them all in order"; branch `claude/app-small-things`).
+
+### VOICE-LISTEN. Listen in voice without a microphone, on the website (found 1 Jan 2027; lane A)
+- Why: a computer without a microphone (or with the permission refused) cannot join voice at all, also with "Join with my microphone off" ticked. The app has "Just listen"; the engine both share can do it already (`voice-p2p.ts`, `listen`).
+- Done when: "Just listen" in the window before voice, offered by itself when no microphone is found; voice harness with no microphone.
+- Built 1 Jan 2027 (owner: "do them all in order"; branch `claude/voice-just-listen`): reference "Voice without a microphone".
+
+### BLOCK2. Blocking and reporting on the website as complete as in the app (found 1 Jan 2027; 🛡️ Security + lane A; before the store)
+- Why: the website's block covers chat and emojis, the app's voice too; the app lists the people I blocked and reaches somebody who has just left. Its report has more reasons, offers the e-mail address when sending fails and the block in the same step.
+- Done when: both do the same; texts in both languages; help and privacy page checked.
+- Built 1 Jan 2027 on `claude/block-everywhere`: the rules moved to `packages/shared` (`blocks.ts`, `report.ts`, `silent.ts`), the website uses them for voice, cameras, streams, the drawing table, the chat and the report window; harness `block-everywhere`.
+
+### FROM-APP. What is nicer in the app, brought to the website (found 1 Jan 2027; lane A)
+- "Say why" after my own pause (the site shows a reason already, nobody there can give one); "Undo" after a jump; the video waits for the friend I have just invited ("Start now" is there); the names of who is in my saved rooms. (The ticket after an evening: card TICKET1.)
+- Done when: the four work as in the app on a computer and an upright phone, beside a YouTube player and over a film page; harness, Test Lab hook.
+- - Built 1 Jan 2027 (owner: "do them all in order"; branch `claude/from-app`): reference "After a pause, a jump and an invitation" and "Who is there"; harness `after-acts`, `film-tab`.
+
+### TICKET1. The ticket after an evening, on the website (split from FROM-APP, 1 Jan 2027; lane A)
+- Why: the app leaves a ticket after an evening together (when, with whom, for how long, what was on); the website leaves nothing.
+- Done when: the home page shows the newest ticket and the older ones, kept in this browser only, with "Delete"; the same rules as in the app (shared code); privacy page in both languages; harness, Test Lab hook.
+- Owner (1 Jan 2027): "do them all in order".
+- Built 1 Jan 2027 on `claude/evening-ticket` (PR after #1153): the rules moved from the app to `packages/shared` (`evenings.ts`, `evening-words.ts`, `moments.ts`), `ui/evening.ts` writes, `ui/tickets.ts` shows; the same findings fixed in the app (names on the ticket, an old ticket says its date, one video is not "the longest"); harness `evening-ticket`, Test Lab `evening.now`.
+
+### TALK-WORD. One name for the button of voice (found 1 Jan 2027; 🔨 Developer)
+- Why: the app's button said "Talk" ("Konuş"), the website's "Join voice" ("Sese katıl"). Since one can join only to listen, the website's word is the true one.
+- Owner's pick, 1 Jan 2027 (the board): "Sese katıl" in both.
+- Built 1 Jan 2027 on `claude/app-join-voice`: the words of button and sheet; the letters under the dock's drawings are measured, no longer counted, so the longer word does not make the row small (`ui/fit.ts` `dockLetter`).
+
+### GAMES-TIME. Snack Bar and Window Garden count the time together, not the film (found 28 Dec 2026 while drawing APP23; 🎮 Game Studio)
+- Why: on the website both earn only while the room's video plays. YouTube's rules for its player do not want people rewarded for watching, and its people look at the site when we ask for more searches a day (YTQ1). In the app they count the time in a room with friends.
+- Do: the same rule on the website: they count while somebody else is in the room, film or not. New texts in both languages, the same speed of growth.
+- Done when: a paused room with two people earns, the help texts no longer speak of the film, Test Lab `games` scenarios follow.
+- Owner's pick, 1 Jan 2027 (the board): "yes, the time in the room".
+
+**App and website side by side (owner, 1 Jan 2027: "what does the site lack, what does the app lack"; both used on the live site on 1 Jan: the finished app on an emulator, friends on a computer and a phone-sized page).** The website's side is here, the app's in `cards-app.md` (APP48, APP49). Most useful first; each waits for the owner's yes.
+- - Built: 1 Jan 2027, branch `claude/games-time` (on top of `claude/app-join-voice`): both games move while somebody else is in the room, film or not; receipt, better seed and lamp by the hour together; the tip jar's +10 % for an hour; Test Lab `games.together` "pretend a friend is here"; texts, pictures, harnesses, e2e and the balance check follow.
+
+### APP47. A first page that does not look made by a machine (owner, 28 Dec 2026, 22:03; 🎨 Design, then 🔨 Developer; next after APP43)
+- What: the owner about the first page: a triangle, a light that looks artificial and does not come out of anything, shapes pushed into each other. New drawings first (still pictures, several directions), the owner picks, then it is built. Done when: the owner has picked, the page works from the smallest phone to a tablet, with the largest letters (today "New room" is cut there), with no room, one, several, a shared link and tickets.
+- **Owner's pick, 1 Jan 2027 (the board): 1 Auditorium**, out of four (Auditorium, Door, Sign, Projector): a screen between curtains with a picture on it, two rows of seats seen from behind, in the front one the friends who are in the room and a lit seat that says "You"; below it the room's name, who waits, "Take your seat"; then "Your other rooms" as small screens, lit where somebody is in; then the three buttons.
+- Built 1 Jan 2027 (branch `claude/app-salon`): the hall, the small screens, all eleven looks, lying phone and tablet; the turning light is gone.
+
+### APP50. The video over the whole screen of a lying phone
+- Why: the website has a full screen; a lying phone of the app keeps a column of faces or the chat beside the video.
+- Done when: a button (and the way back) gives the video everything a 16:9 picture can take; nothing of ours lies over YouTube's player; the microphone in use, a question of the room and a new message still reach me; kept for the next time; unit tests over many windows; emulator.
+- Built 1 Jan 2027 (branch `claude/app-whole-film`): a button beside the film, kept on the phone; the player from edge to edge up to a strip with the way back, microphone, chat button, last words and questions; the phone's own bar goes meanwhile. A tablet keeps its view.
+
+### APP51. A friend's camera over the whole screen
+- Why: the website's camera windows grow to the full screen; in the app a camera is at most as large as its place.
+- Done when: a tap on the large camera fills the window, the video rests or stays whole beside it as YouTube's rules ask, back by tap, swipe and Android's back; the voice goes on; emulator with a website friend's camera.
+- Built 1 Jan 2027: `room/cam-place.tsx`, button on the large picture and on the person's page; back by tap, pull and Android's back; a knock at the door and toasts stand on it.
+
+### APP52. A look at my microphone and camera before joining voice
+- Why: the website shows a moving bar and my own picture before I am heard or seen.
+- Done when: the sheet before voice shows that my microphone works and how I look, and nothing of it goes to anybody before "Join voice"; no permission is asked for before the tap that needs it; everything is closed when the sheet closes.
+- Built 1 Jan 2027: a dressing room mirror whose bulbs light up with my voice (`sheets/tryout.tsx`), from the sheet before the first voice and from the list of people.
+
+### APP53. How loud the room's sounds are
+- Why: the app knows only on and off; the website has a slider.
+- Done when: three or more steps in the settings with a sound to try, kept on the phone, "off" stays; unit tests.
+- Built 1 Jan 2027: off, low, medium, full in the settings; a tap plays the bell that loud.
+
+### APP56. Own emojis, and the colour of the hands
+- Why: both are on the website; the app shows a friend's own emojis and cannot make or choose any.
+- Done when: making one from a picture of the phone with the website's limits, sending it, removing it; the hands' colour chosen once and used everywhere a hand is sent.
+- Built 1 Jan 2027: the tray has three ways (faces, hands, the room's own); an emoji out of a picture, seen on my face first; the skin tone for every hand.
+
+### APP54. A list of songs, or a screenshot of one, into the queue
+- Why: the website turns a pasted list (MUS3) and a screenshot (MUS5) into videos of the queue.
+- Done when: the same shared rules (one place for both), pasted text and a picture from the phone's picker, each song seen and chosen before it goes in, the room's limit on adding said in words; the picture never leaves the phone; emulator.
+- Built: 2 Jan 2027, pull request of `claude/app-song-lists` (one reader for both: the website's, in an unseen page; picture stays on the phone).

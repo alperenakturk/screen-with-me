@@ -656,6 +656,8 @@ export function mountDebugPanel(): void {
     debugHooks.register('railSpeed', () => ({ commands: [{ id: 'rail.speed', tab: 'video', run: async () => (await loadChunk(() => import('./lab-room.ts')))?.railSpeed() ?? 'no chunk' }] })),
     debugHooks.register('room-idle', () => ({ commands: [{ id: 'room.idle', tab: 'video', run: async (arg?: string) => (await loadChunk(() => import('./lab-room.ts')))?.roomIdle(arg) ?? 'no chunk' }] })),
     debugHooks.register('room-hold', () => ({ commands: [{ id: 'room.hold', tab: 'video', run: async (arg?: string) => (await loadChunk(() => import('./lab-room.ts')))?.roomHold(arg) ?? 'no chunk' }] })),
+    debugHooks.register('room-acts', () => ({ commands: [{ id: 'room.acts', tab: 'video', run: async (arg?: string) => (await loadChunk(() => import('./lab-room.ts')))?.roomActs(arg) ?? 'no chunk' }] })),
+    debugHooks.register('evening', () => ({ commands: [{ id: 'evening.now', tab: 'friends', run: async (arg?: string) => (await loadChunk(() => import('./lab-room.ts')))?.eveningNow(arg) ?? 'no chunk' }] })),
     debugHooks.register('party', () => ({ commands: [{ id: 'party.lights', tab: 'screen', run: async (arg?: string) => (await loadChunk(() => import('./lab-room.ts')))?.partyLights(arg) ?? 'no chunk' }] })),
   ];
   // ♪ Song lists (card MUS3): the song chunk's own lab commands (kept out of the room's chunk for its JS budget).

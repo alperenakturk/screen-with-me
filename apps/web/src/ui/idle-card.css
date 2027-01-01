@@ -28,6 +28,15 @@
   font-size: 17px;
 }
 
+/* A small video on an upright phone: low and wide, above the video's own buttons. */
+html.phone:not(.sideways) .frame-idle {
+  top: calc(50% - 24px);
+  gap: 6px;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 8px 14px 10px;
+}
+
 /* The side rail takes the frame's right edge: centred in the space left of it (as "Join in?" is). */
 html:not(.phone) .theater.side-rail.dock-mode .frame-idle {
   margin-left: calc(var(--rail-w) / -2);

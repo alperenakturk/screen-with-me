@@ -473,6 +473,15 @@ export function createFriends(roomId: string | null, log: Log, labCommand: (id: 
       },
     },
     {
+      // Card CHAT-KEEP: words the room did not take (the line was down, too fast, the friend left) stand in the box again.
+      id: 'chat.kept',
+      title: { en: 'Chat: words that did not go out', tr: 'Sohbet: gitmeyen sözler' },
+      help: { en: 'Writes what the line over the chat box says and what stands in the box. Try it with net.drop, or by sending ten messages at once.', tr: 'Sohbet kutusunun üstündeki satırın ne dediğini ve kutuda ne durduğunu yazar. net.drop ile ya da art arda on mesaj göndererek dene.' },
+      tab: 'friends',
+      available: needRoom,
+      run: () => JSON.stringify(debugRoom()?.lab?.keptState() ?? null),
+    },
+    {
       id: 'friends.chatty',
       title: { en: 'Fake friends chat by themselves (on / off)', tr: 'Sahte arkadaşlar kendi kendine konuşsun (aç / kapat)' },
       help: { en: `They write and send emojis on their own every ${pace} s, like a lively room. A number 2, 5 or 10 sets how often.`, tr: `Hareketli bir oda gibi her ${pace} sn'de bir kendileri yazar ve emoji gönderir. 2, 5 ya da 10 yazarsan sıklığı o olur.` },

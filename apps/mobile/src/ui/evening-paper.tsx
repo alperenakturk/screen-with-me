@@ -1,6 +1,6 @@
 import { Image, View } from 'react-native';
-import { dayOf, howLong, month, roomOf, whatWasOn } from '../core/evening-words.ts';
-import type { Evening } from '../core/evenings.ts';
+import { dayOf, howLong, month, names, onlyOne, roomOf, whatWasOn } from '@swm/shared/evening-words';
+import type { Evening } from '@swm/shared/evenings';
 import { thumbnail } from '../room/pictures.ts';
 import { getLanguage, t } from '../texts/index.ts';
 import type { Halves } from './evening-back.tsx';
@@ -41,6 +41,7 @@ export function EveningPaper({ evening, width, toGive = false, onHigh }: { eveni
             {more > 0 && <Words kind="bold" tone="print" max={most(1.3)}>{`+${more}`}</Words>}
           </View>
           <View>
+            <Words tone="print" max={most(1.6)} lines={2}>{names(evening, t)}</Words>
             <Words kind="strong" tone="print" max={most(1.6)}>{howLong(evening, t)}</Words>
             {best && on && <Words tone="print" max={most(1.6)}>{on}</Words>}
           </View>
@@ -50,7 +51,7 @@ export function EveningPaper({ evening, width, toGive = false, onHigh }: { eveni
         <View style={styles.lower}>
           {best ? (
             <>
-              <Words kind="smallStrong" tone="print" max={most(1.6)}>{t('evening.best')}</Words>
+              <Words kind="smallStrong" tone="print" max={most(1.6)}>{t(onlyOne(evening) ? 'evening.best.one' : 'evening.best')}</Words>
               <View style={styles.best}>
                 {best.video && !toGive && <Image source={{ uri: thumbnail(best.video) }} style={styles.picture} fadeDuration={0} accessible={false} />}
                 <Words tone="print" max={most(1.4)} lines={2} style={styles.grow}>{best.title}</Words>

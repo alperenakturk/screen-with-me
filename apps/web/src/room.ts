@@ -11,6 +11,7 @@ import { pttLayoutCode } from './ui/ptt-key.ts';
 import { isKickPage, isTikTokShortLink, parseMediaInput, parseMediaList, parsePlaylist, samePage, musicList } from '@swm/shared/media';
 import { ALT_VOICE_COMMANDS, cleanAltVoice, EXT_COMPAT, holePath, mergeRects, type AltVoice, type AltVoiceCommand, type FilmBlocked, type Rect, type ShellLayout } from '@swm/shared/shell';
 import { boxAspect, type PlayerAdapter } from '@swm/shared/player';
+import { faultOf, movesOn, type Fault } from '@swm/shared/video-fault';
 import {
   COUNTDOWN_MS,
   countdownMedia,
@@ -33,6 +34,7 @@ import {
   type KnockEntry,
   type Member,
   type Media,
+  type PlaybackAction,
   type PlaybackState,
   type QueueItem,
   QUEUE_MAX_LENGTH,
@@ -45,16 +47,16 @@ import { JoinFilter, personKey } from '@swm/shared/sound-policy';
 import { isPoolRegionChoice, POOL_KINDS, type PoolKind, type PoolRegionChoice } from '@swm/shared/youtube-search';
 import type { FeedKind } from '@swm/shared/feed';
 import type { BothRoom } from './ui/both.ts';
+import type { CardRoom } from './ui/idle-card.ts';
 import type { ShortsMotion } from './ui/shorts-motion.ts';
 import type { ShortsSpare } from './ui/shorts-spare.ts';
-import { canInstallExtension, canShareSheet, hasMouse, isPhone, isPhoneLayout, isTouch, onPhoneLayout, onTabletUpright } from './device.ts';
+import { canInstallExtension, canShareSheet, hasMouse, isPhone, isPhoneLayout, isSideways, isTouch, onPhoneLayout, onTabletUpright } from './device.ts';
 import { el } from './dom.ts';
 import { helpHref, lang, t, translate, type I18nKey } from './i18n.ts';
-import { formatTime, itemTitle, mediaUrl, rememberTitle } from './media-info.ts';
+import { formatTime, foundTitle, itemTitle, mediaUrl, rememberTitle } from './media-info.ts';
 import { createShellPlayer, type ShellPlayer } from './players/shell.ts';
 import { createHtml5Player } from './players/html5.ts';
 import type { StartTiming } from './ui/start-timing.ts';
-import { registerPlayerLab } from './players/lab.ts';
 import {
   clientId,
   extensionSupportsShell,
@@ -99,7 +101,7 @@ import { createSettingsPanel } from './ui/settings.ts';
 import { createTabs, isTabId } from './ui/tabs.ts';
 import { createSettingsDialog, type SettingsSection } from './ui/settings-dialog.ts';
 import { guestMay } from '@swm/shared/settings-access';
-import { rememberGift, watchFilmEnds } from './games/film-end.ts';
+import { rememberGift } from './games/side-gifts.ts';
 import { createLazyGameStage } from './games/stage-lazy.ts';
 import type { SoloRoom } from '@swm/shared/games/catalog';
 import { createLive } from './ui/live.ts';
@@ -116,8 +118,6 @@ import { loadChunk, songHold, whenIdle, type SongRoom } from './ui/lazy.ts';
 import { createWakeLock } from './ui/wake-lock.ts';
 import { frameOwner } from './ui/frame-owner.ts';
 import { createBlocks } from './ui/blocks.ts';
-import { watchTogetherCompact } from './ui/together-compact.ts';
-import { REPORT_LINES } from '@swm/shared/feedback';
 import type { createTvRoom } from './ui/tv-room.ts';
 /** "Send feedback" (card 9): its own lazy chunk (texts, styles), so the room page stays within its size budget. */
 
@@ -140,8 +140,8 @@ function speedPicker(preset: string): string {
 const SEEK_STEP = 5;
 
 /** The invite window and its QR encoder load when it is first opened (phone speed, 0.9.93.6). */
-function openInvite(url: string, door?: { on: boolean; set: (on: boolean) => void }): void {
-  void import('./ui/invite.ts').then(({ openInviteDialog }) => openInviteDialog(url, door));
+function openInvite(...about: Parameters<typeof import('./ui/invite.ts').openInviteDialog>): void {
+  void import('./ui/invite.ts').then(({ openInviteDialog }) => openInviteDialog(...about));
 }
 
 /**
@@ -980,6 +980,9 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       get altFilmFor() {
         return altFilmFor;
       },
+      get showFault() {
+        return showFault;
+      },
       get altFilmOpen() {
         return altFilmOpen;
       },
@@ -1244,7 +1247,13 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   }
   const chatBadge = $('#chat-badge');
   // SAFE1: "Block for me" (local, per room); the chat keeps their lines but draws none of them.
-  const blocks = createBlocks(roomId);
+  const blocks = createBlocks(roomId, () => {
+    chat.render();
+    // BLOCK2: voice, cameras and streams let go of them (or take them back).
+    renderMembers();
+    drawBlocked();
+  });
+  const drawBlocked = () => void loadChunk(() => import('./ui/blocked-list.ts')).then((m) => m?.drawBlocked(blocks));
   const chat = createChatPanel(app, send, () => myId, (count) => {
     chatBadge.hidden = count === 0;
     chatBadge.textContent = count > 9 ? '9+' : String(count);
@@ -1253,24 +1262,35 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     // MSG1: my message from before a reload (another member id, the same person key).
     const mine = members.find((m) => m.id === myId)?.pk;
     return !!mine && by.pk === mine;
+  }, (text) => toasts.show('', text, true), (by, at) => {
+    // BLOCK2: not in the room any more: their name opens what is left to do about them.
+    if (members.some((m) => m.id === by.id || personOf(m) === personOf(by))) return false;
+    // Below their message, not over it.
+    voice.personMenu(by, at.closest('li') ?? at);
+    return true;
   });
-  blocks.onChange(() => {
-    chat.render();
-    people.render();
-  });
+  if (blocks.list().length) drawBlocked();
   /** Card QA3 (2): where the newest reaction went (Test Lab `reactions.place`). */
   let lastReaction: { beside: boolean; table: boolean } | null = null;
   /** Card QA27a: the member-change lines written so far (Test Lab `members.lines`). */
   const memberLines = { joined: 0, left: 0, host: 0 };
   // Card CH1: the chat kept until the room is deleted, in the Test Lab (and a lab-only fill to try it).
   lazyLabHooks('chat-history', labHooksFrom('chat-history'));
+  const blockedId = (id: string) => members.some((m) => m.id === id && blocks.has(m));
   // SAFE1: the same two actions in the People tab / the phone's People sheet and in the person menu.
   const safety = {
     isBlocked: (member: Member) => blocks.has(member),
     toggleBlock: (member: Member) => flashHint($('#chat-input'), t(blocks.toggle(member) ? 'safety.blocked' : 'safety.unblocked', { name: member.name }), 6000),
     report: (member: Member) =>
       void loadChunk(() => import('./ui/report.ts')).then((m) =>
-        m?.openReport({ room: roomId, name: member.name, lines: chat.linesBy(member, REPORT_LINES), blocked: blocks.has(member), done: (result) => blocks.reported(result) }),
+        m?.openReport({
+          room: roomId,
+          name: member.name,
+          lines: (most) => chat.linesBy(member, most),
+          ...(blocks.has(member) ? {} : { block: () => blocks.add(member) }),
+          ...(amHost() && !member.owner && members.some((m) => m.id === member.id) ? { remove: () => send({ t: 'kick', id: member.id }) } : {}),
+          done: (result) => (blocks.lastReport = result),
+        }),
       ),
   };
   const people = createPeoplePanel(app, send, (member) => void askMakeHost(member), safety);
@@ -1550,10 +1570,10 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     moreGameButton.click();
   }
   /**
-   * What a solo side game needs (Snack Bar): is the room's video playing, how many other people are here (by name +
-   * avatar, my other tabs and TVs left out) and how many of them are in voice with me.
+   * What a solo side game needs (Snack Bar): how many other people are here (by name + avatar, my other tabs and TVs
+   * left out) and how many of them are in voice with me.
    */
-  let tipJar: { fill: number; size: number; boost: string | null } | null = null;
+  let tipJar: { fill: number; size: number; until: number } | null = null;
   /** Where a side-game note points: the games button that shows (the rail's 🎮 on a computer, else the toolbar's / ⋯). */
   const gamesAnchor = (): HTMLElement =>
     ['#dock-game', '#game-btn', '#ph-tab-games', '#ph-shorts-more'].map((sel) => document.querySelector<HTMLElement>(sel)).find((e) => e && e.getBoundingClientRect().width > 0) ?? $('#game-btn');
@@ -1566,27 +1586,16 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       if (m.tv || m.id === myId || key === self) continue;
       others.set(key, (others.get(key) ?? false) || !!m.voice);
     }
-    const playing = !!roomState?.item && !roomState.paused && roomState.updatedAt <= clock.now();
-    const state = roomState;
-    const item = state?.item
-      ? {
-          id: state.item.id,
-          duration: current?.player.getDuration() ?? 0,
-          position: state.position + (state.paused ? 0 : Math.max(0, (clock.now() - state.updatedAt) / 1000) * state.rate),
-          title: state.item.title ?? '',
-        }
-      : null;
     const names = [...new Set(members.filter((m) => !m.tv && m.id !== myId && personOf(m) !== self).map((m) => m.name))];
     // Side games 2: the tip jar and cuttings for friends (people by member id, my other tabs and TVs left out).
     const people = members.filter((m) => !m.tv && m.id !== myId && personOf(m) !== self).map((m) => ({ id: m.id, name: m.name }));
     return {
-      playing,
       others: others.size,
       voiceOthers: mine?.voice ? [...others.values()].filter(Boolean).length : 0,
-      item,
+      item: roomState?.item ? { duration: current?.player.getDuration() ?? 0, title: roomState.item.title ?? '' } : null,
       names,
       people,
-      tipJar: tipJar && { fill: tipJar.fill, size: tipJar.size, boost: !!state?.item && tipJar.boost === state.item.id },
+      tipJar: tipJar && { fill: tipJar.fill, size: tipJar.size, boost: tipJar.until > clock.now() },
       tip: () => void send({ t: 'tip' }),
       gift: (to: string, plant: string) => send({ t: 'gift', to, plant }) !== false,
     };
@@ -1609,6 +1618,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     me: () => ({ id: myId, name: myName, avatar: myAvatar }),
     amHost,
     members: () => members,
+    blocked: blocks.has,
     activity: (text) => addActivity(text),
     // Card ROOM1 R1: at the games button that shows (a hidden #game-btn has no box: its note landed on the logo).
     hint: (text) => flashHint(gamesAnchor(), text),
@@ -1622,8 +1632,6 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       return true;
     },
   });
-  // Films that end while I'm in the room give Window Garden's seed even with the game closed (owner's pick 11 B).
-  watchFilmEnds(() => soloContext().item);
   const reactions = createReactions(
     app,
     send,
@@ -1772,6 +1780,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       return true;
     },
     privateState: () => chat.privateState(),
+    keptState: () => chat.keptState(),
     openPrivate: (id) => {
       const member = members.find((m) => m.id === id);
       if (member) openPrivate(member);
@@ -1810,7 +1819,10 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     onMessage: handleMessage,
     onStatus: (next) => {
       status = next;
-      if (next === 'open') everOpen = true;
+      if (next === 'open') {
+        everOpen = true;
+        chat.opened();
+      }
       renderStatus();
     },
     // Birkaç denemede hiç bağlanılamazsa (bazı mobil hatlar/okul ağları oda bağlantısını geçirmiyor) ne olduğunu ve
@@ -1933,6 +1945,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       case 'welcome':
         myId = message.you;
         owner = message.owner === true;
+        blocks.meet([...message.members, ...message.chat.map((m) => m.by)]);
         if (joinBusyTries > 0) {
           joinBusyTries = 0;
           showError(null);
@@ -1960,6 +1973,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         chat.set(message.chat, message.chatMore);
         lastBy = null;
         void applyState(message.state);
+        if (message.state.hold) afterAct(null, 'pause');
         countAlong();
         // APP31: a new connection hears of a running round by itself; without one the old one is over.
         if (bothUsed) bothSays(null);
@@ -2007,7 +2021,9 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       case 'state': {
         lastBy = message.by;
         startedHere = message.action === 'load' && message.by.id === myId;
+        const was = roomState;
         void applyState(message.state);
+        afterAct(was, message.action, message.by);
         // QUIET-START: the "3, 2, 1" only over the video's place showing the video (or "Join in?"), never over a game, a
         // stream or the cameras (a table with my video docked beside it included), so never in a quiet full screen.
         showCountdown(message.state);
@@ -2033,6 +2049,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         if (by.id === SYSTEM_MEMBER_ID && action === 'play') startTiming?.mark('go', state.item?.id);
         // Otomatik bekleme hareketleri "waiting" mesajıyla ayrıca anlatılıyor.
         if (by.id === SYSTEM_MEMBER_ID) break;
+        // The reason for a pause that stands already: its own line says it (ui/after-acts.ts).
+        if (state.hold && was?.paused && action === 'pause') break;
         const item = state.item;
         if (by.id !== myId && (action === 'play' || action === 'pause' || action === 'seek' || action === 'rate')) {
           showActionNotice(by, t(`action.${action}`, { name: displayName(by), title: '', time: formatTime(state.position), rate: state.rate.toLocaleString(lang()) }));
@@ -2207,7 +2225,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         break;
       case 'tipjar':
         // Side games 2 (pick 5): the room's shared tip jar; Snack Bar reads it through `soloContext`.
-        tipJar = { fill: message.fill, size: message.size, boost: message.boost };
+        tipJar = { fill: message.fill, size: message.size, until: message.until };
         if (message.by) flashHint(gamesAnchor(), t('tipJarFull', { name: message.by.name }), 5000);
         break;
       case 'gift':
@@ -2252,6 +2270,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         chat.setImage(message.id, message.data);
         break;
       case 'chat-older':
+        blocks.meet([...members, ...message.messages.map((m) => m.by)]);
         chat.older(message.messages, message.more);
         break;
       case 'chat-deleted':
@@ -2295,10 +2314,10 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         voice.rtc(message);
         break;
       case 'signal':
-        voice.signal(message.from, message.data);
+        if (!blockedId(message.from)) voice.signal(message.from, message.data);
         break;
       case 'live-signal':
-        live.signal(message.from, message.data);
+        if (!blockedId(message.from)) live.signal(message.from, message.data);
         break;
       case 'error':
         if (message.code === 'voice_full' || message.code === 'voice_unavailable') {
@@ -2377,8 +2396,11 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
           }
           break;
         }
-        if (message.code === 'private_gone') chat.privateGone();
-        showError(() => t(`error.${message.code}`));
+        chat.refused(message.code);
+        // The bar over the chat box says who has left and that nothing went out.
+        if (message.code === 'private_gone') break;
+        const why = message.code;
+        showError(() => t(`error.${why}`));
         if (message.code === 'version' || message.code === 'room_full' || message.code === 'room_ip_full' || message.code === 'knock_busy') connection.close();
         break;
       case 'pong':
@@ -2392,7 +2414,10 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   /** `own`: our bar is this player's remote (the sync test); otherwise the player shows its own controls. */
   let current: { player: PlayerAdapter; slot: HTMLElement; youtube: boolean; own: boolean } | null = null;
   // Card SRC3: Test Lab `player.<kind>` (what a link plays as, what plays here now).
-  registerPlayerLab(() => ({ media: roomState?.item?.media ?? null, player: current?.player ?? null }));
+  lazyLabHooks('players', async () => {
+    const m = await loadChunk(() => import('./players/lab.ts'));
+    return m && (() => m.playerLab(() => ({ media: roomState?.item?.media ?? null, player: current?.player ?? null })));
+  });
   let mediaToken = 0;
   /**
    * Card VS1: link → first frame, step by step (Test Lab `video.startTiming`). A small lazy chunk (room page budget):
@@ -2438,21 +2463,69 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       // Card SRC3-fix1: not while "Start watching" shows either: the video is loaded and waits for that click.
       const countdownShown = countdownEl !== null;
       const waitsForClick = engine.isAutoplayBlocked() || !autoplayEl.hidden;
-      set(!s.paused && !countdownShown && !waitsForClick && waited > LOADING_NOTE_MS ? (rebuiltFor === itemId ? 'retry' : 'loading') : null);
+      set(!fault && !s.paused && !countdownShown && !waitsForClick && waited > LOADING_NOTE_MS ? (rebuiltFor === itemId ? 'retry' : 'loading') : null);
     }, 250);
   }
   function rebuildStuck(): void {
     const s = roomState;
     if (!s?.item || film) return;
-    if (rebuiltFor === s.item.id) {
-      showError(() => t('videoStuck'));
-      return;
-    }
+    if (rebuiltFor === s.item.id) return showFault('stuck');
     rebuiltFor = s.item.id;
     startTiming?.mark('rebuild', s.item.id);
+    reopen();
+  }
+  /** The same video in a new player. */
+  function reopen(): void {
+    if (!roomState?.item) return;
     freshPlayer = true;
     currentItemId = null;
-    void applyState(s);
+    void applyState(roomState);
+  }
+
+  // ---- Card VIDEO-WHY: why the room's video does not play here, in its place, with what can be done (ui/video-fault.ts).
+  // The player behind it is hidden; if it plays after all (Vimeo reports errors and plays on), the card goes. ----
+  let fault: Fault | null = null;
+  let faultTimer: ReturnType<typeof setInterval> | undefined;
+  /** What is not sure waits this long for the video to move. */
+  const FAULT_WAIT_MS = 1500;
+  function playerFails(code?: number): void {
+    const item = roomState?.item;
+    if (!item || away) return;
+    const { why, sure } = faultOf(item.media.kind, code);
+    showFault(why, sure ? 0 : FAULT_WAIT_MS);
+  }
+  function showFault(why: Fault | null, wait = 0): void {
+    clearInterval(faultTimer);
+    if (!why) {
+      if (fault) {
+        fault = null;
+        engine.cannotPlay(false);
+        showError(null);
+      }
+      return;
+    }
+    const show = () => {
+      fault = why;
+      engine.cannotPlay(true);
+      showError(() => t(why === 'file' ? 'playerErrorFile' : 'playerError'), true);
+    };
+    if (!wait) show();
+    const moves = movesOn();
+    const since = performance.now();
+    faultTimer = setInterval(() => {
+      if (current && moves(current.player.getTime())) showFault(null);
+      else if (fault !== why && performance.now() - since >= wait) show();
+    }, 300);
+  }
+  lazyLabHooks('video-fault', labHooksFrom('video-fault'));
+  /** Puts the reason's own words and its buttons into the line. */
+  function drawFault(): void {
+    const why = fault;
+    const item = roomState?.item;
+    if (!why || !item) return;
+    void loadChunk(() => import('./ui/video-fault.ts')).then((m) => {
+      if (fault === why && roomState?.item?.id === item.id && playerErrorEl.classList.contains('on-player')) m?.draw(playerErrorEl, why, item.media, { again: reopen, next: queue.length > 0 && queueCan.play() ? skip : null });
+    });
   }
 
   // ---- Card SLOT1 (owner, 23 Nov 2026): who owns my frame (ui/frame-owner.ts). A game, the camera stage or a stream I
@@ -2476,19 +2549,21 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     frameOwner.closeVideo();
     if (keys) joinButton.focus();
   });
+  /** What the lazy cards about a stopped or moved video know of the room. */
+  const cardRoom = (): CardRoom => ({ wrap: $('.player-wrap'), state: roomState, me: myId, members, may: !roomSettings.hostOnly || amHost(), away, shell: isShell, send, log: addActivity, clock, now: clock.now() });
   /** ROOM-IDLE: "▶ Continue" over the room's own idle pause, where my frame shows the video (ui/idle-card.ts, lazy). */
   let idleShown = false;
-  /** Card APP16: I gave the reason for this pause (by person: two people can have the same name). */
-  function holdIsMine(): boolean {
-    const mine = members.find((m) => m.id === myId);
-    const hold = roomState?.hold;
-    return !!hold && !!mine && (hold.pk ? hold.pk === mine.pk : hold.by === mine.name);
-  }
   function idleCard(): void {
     // Read again once the chunk is in: the room may have moved on meanwhile (no card left over a playing room).
-    const on = () => (!!roomState?.idle || !!roomState?.hold) && roomState.paused && !!roomState.item && roomState.item.media.kind !== 'page' && !away && !isShell;
-    // A guest in a host-only room gets the note without the button (their play would be refused).
-    if (on() || idleShown) void loadChunk(() => import('./ui/idle-card.ts')).then((m) => m?.show($('.player-wrap'), (idleShown = on()), roomSettings.hostOnly && !amHost() ? null : () => send(roomState!.hold ? { t: 'go' } : { t: 'play', position: roomState!.position, at: clock.now() }), roomState?.hold, holdIsMine()));
+    if (idleShown || roomState?.idle || roomState?.hold) void loadChunk(() => import('./ui/idle-card.ts')).then((m) => (idleShown = !!m?.show(cardRoom())));
+  }
+  /** Card FROM-APP: "Tell the others why" and "Undo" right after a pause or a jump (ui/after-acts.ts, lazy). */
+  let actsOn = false;
+  /** Card TICKET1: once somebody else is here, the evening is written down for the ticket on my home page (ui/evening.ts, lazy). */
+  let eveningOn = isShell;
+  function afterAct(was: PlaybackState | null, action: PlaybackAction, by?: Member): void {
+    const room = cardRoom();
+    if ((actsOn ||= action === 'pause' || action === 'seek')) void loadChunk(() => import('./ui/after-acts.ts')).then((m) => m?.told(room, was, action, by));
   }
   function renderFrame(): void {
     idleCard();
@@ -2554,6 +2629,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         // video's countdown goes with it (QUIET-START: never a "3, 2, 1" over a game, a stream or the cameras).
         runCountdown(() => 0);
         mediaToken++;
+        // STREAM-NOTE: what is in my frame now has nothing to do with the room's video.
+        showFault(null);
         engine.detach();
         closeCurrent();
         if (loadingTimer !== null) clearInterval(loadingTimer);
@@ -2708,6 +2785,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       if (taken) current = { ...current, ...taken };
       const { player } = current;
       autoplayEl.hidden = true;
+      showFault(null);
       showError(null);
       engine.receive(state);
       emptyEl.hidden = true;
@@ -2727,6 +2805,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     engine.detach();
     closeCurrent();
     autoplayEl.hidden = true;
+    showFault(null);
     showError(null);
     engine.receive(state);
     emptyEl.hidden = state.item !== null;
@@ -2756,11 +2835,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     }
     const slot = el('div', { class: 'slot' });
     playerEl.append(slot);
-    // Card ROOM1 R2: "its owner may have turned off playback on other sites" is an embed's reason (YouTube, Vimeo …);
-    // a file of our own <video> / <audio> (html5, radio) fails for its own reasons and says so.
-    const errorKey = media.kind === 'html5' || media.kind === 'radio' ? 'playerErrorFile' : 'playerError';
-    // QA4: a player that can't play says so on the player itself (it stays black there).
-    const onError = () => showError(() => t(errorKey), true);
+    // YouTube's player stays for the next video (another token); any other one that is no longer wanted is not heard.
+    const onError = (code?: number) => (media.kind === 'youtube' || token === mediaToken) && playerFails(code);
     let player: PlayerAdapter;
     const itemId0 = state.item.id;
     try {
@@ -2788,8 +2864,9 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
                 ? (await import('./players/test.ts')).createTestPlayer(slot)
                 : createHtml5Player(slot, media.url, onError, media.poster);
     } catch {
-      onError();
+      // Its code or its page did not load.
       slot.remove();
+      if (token === mediaToken) showFault('stuck');
       return;
     }
     if (token !== mediaToken) {
@@ -3714,6 +3791,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     }
     skipEl.disabled = queue.length === 0;
     fullscreen.setSkipEnabled(queue.length > 0);
+    drawFault();
     songCtx.now?.(item);
   }
 
@@ -3782,6 +3860,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     leaveFull: () => fullscreen.isActive() && fullscreen.toggle(),
     ring: () => playSound('gameInvite'),
     now: () => clock.now(),
+    blocked: blocks.has,
   };
   function bothSays(message: Parameters<typeof import('./ui/both.ts').bothCame>[0]): void {
     bothUsed = true;
@@ -3874,7 +3953,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
                 player: () => current?.player ?? null,
                 token: () => mediaToken,
                 youtube: youtubeChunk,
-                onError: (player) => current?.player === player && showError(() => t('playerError'), true),
+                onError: (player, code) => current?.player === player && playerFails(code),
               }) ?? null;
             // The Short playing as the view opens gets its spare too.
             spareMod?.afterStart();
@@ -4167,8 +4246,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     const input = $<HTMLInputElement>('#shorts-input');
     const text = input.value.trim();
     if (!text) return;
-    send({ t: 'chat', text });
-    input.value = '';
+    if (chat.say(text, input)) input.value = '';
   });
 
   autoplayEl.querySelector('button')!.addEventListener('click', () => {
@@ -4278,7 +4356,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       quietEnd();
     },
     landscape: () => !isShortItem(roomState?.item),
-    send,
+    say: chat.say,
     onSkip: skip,
     onRate: requestRate,
   });
@@ -4328,7 +4406,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     },
   });
   // Card TG1: the Together card gets compact while a game window lies over the side panel.
-  watchTogetherCompact($('#together'));
+  lazyLabHooks('together', () => loadChunk(() => import('./ui/together-compact.ts')).then((m) => m && (() => m.togetherLab($('#together')))));
   /**
    * B2 on .132: on a computer an open game window can sit over the side panel's chat (a side game's free window lines
    * up with it), so a new message would show nowhere. While it covers most of the visible chat lines, messages also
@@ -4411,12 +4489,13 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   // above all, or a game invite) wait beside the video: in the empty bottom left corner on a computer, in the slim
   // bar's message slot on a phone. They used to sit on the video, over the player.
   const noticeShorts = el('div', { class: 'yt-notices yt-notices-shorts' });
-  const NOTICES = '#waiting-banner, #sync-badge, #game-invite, #both-invite, .end-card, .countdown';
+  const NOTICES = '#waiting-banner, #sync-badge, #game-invite, #both-invite, #after-act, .end-card, .countdown';
   function placeNotices(): void {
     const wrap = $('.player-wrap');
     const html = document.documentElement;
     const shortsView = html.classList.contains('shorts-view') && !fullscreen.isActive();
-    const youtube = $('#theater').classList.contains('yt-rail') && !isShell && !html.classList.contains('shorts-view');
+    // (Twitch stops its video while anything lies over it: beside it too.)
+    const youtube = ($('#theater').classList.contains('yt-rail') || wrap.classList.contains('twitch-on')) && !isShell && !html.classList.contains('shorts-view');
     if (shortsView) {
       const bar = html.classList.contains('ph-shorts') ? document.querySelector<HTMLElement>('.ph-shorts-bar') : null;
       const home = bar ?? roomEl;
@@ -4425,16 +4504,19 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     // Card R15 (owner): in fullscreen the notes sit on the video, YouTube too, as for video files.
     const target = shortsView ? noticeShorts : !youtube || fullscreen.isActive() ? wrap : roomEl.classList.contains('side-hidden') ? noticeTop : noticeChat;
     for (const box of [wrap, noticeChat, noticeTop, noticeShorts]) {
-      if (box === target) continue;
-      for (const node of box.querySelectorAll<HTMLElement>(`:scope > :is(${NOTICES})`)) target.append(node);
+      for (const node of box.querySelectorAll<HTMLElement>(`:scope > :is(${NOTICES})`)) {
+        // FROM-APP: an upright phone's video is small: the line after a pause or a jump stands by the chat there too.
+        const home = node.id === 'after-act' && target === wrap && isPhoneLayout() && !isSideways() && !fullscreen.isActive() ? noticeChat : target;
+        if (home !== box) home.append(node);
+      }
     }
     // Card A11y / sweep (Planner-approved): on a computer with the side panel the "can't be played" line sits above
     // the message box too; under the video it made the room scroll by its height.
     const errInChat = !isShell && !isPhoneLayout() && innerWidth > 860 && !roomEl.classList.contains('side-hidden') && !fullscreen.isActive() && !shortsOn;
     // In the Shorts view on a computer the "can't be played" card shares the bottom left corner with the notes.
-    const errInShorts = shortsView && !html.classList.contains('ph-shorts');
     // QA4: a failed player's line sits on that player (a card over its black picture: no room scroll).
     const errOnPlayer = playerErrorEl.classList.contains('on-player') && !playerErrorEl.hidden;
+    const errInShorts = shortsView && !html.classList.contains('ph-shorts') && !errOnPlayer;
     if (errInShorts && playerErrorEl.parentElement !== noticeShorts) noticeShorts.append(playerErrorEl);
     else if (errInShorts) return;
     else if (errOnPlayer && playerErrorEl.parentElement !== wrap) wrap.append(playerErrorEl);
@@ -4446,7 +4528,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   const errNext = playerErrorEl.nextSibling;
   addEventListener('resize', placeNotices);
   const watchNotices = new MutationObserver(placeNotices);
-  watchNotices.observe($('.player-wrap'), { childList: true });
+  watchNotices.observe($('.player-wrap'), { childList: true, attributes: true, attributeFilter: ['class'] });
   watchNotices.observe($('#theater'), { attributes: true, attributeFilter: ['class'] });
   watchNotices.observe(roomEl, { attributes: true, attributeFilter: ['class'] });
   watchNotices.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
@@ -4756,7 +4838,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     search.close();
     // Enter counts as the first button (🔍): words search, a link goes to the queue; the playing video never changes by
     // accident (only "Şimdi aç" loads it).
-    addMedia(media, mode);
+    void addLink(media, mode);
   });
 
   /**
@@ -5026,6 +5108,29 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     add();
   }
 
+  /** Card VIDEO-WHY: a pasted link is asked about before it goes to everybody (ui/link-ask.ts). */
+  async function addLink(media: Media, mode: 'load' | 'enqueue'): Promise<void> {
+    if (media.kind !== 'youtube' && media.kind !== 'vimeo') return addMedia(media, mode);
+    // The box is free for the next link at once; what is typed there meanwhile stays.
+    const said = mediaInput.value;
+    mediaInput.value = '';
+    const add = () => {
+      const typed = mediaInput.value;
+      addMedia(media, mode);
+      mediaInput.value = typed === said ? '' : typed;
+    };
+    const ask = await loadChunk(() => import('./ui/link-ask.ts'));
+    const asked = ask?.askLink(media);
+    // Two links one after the other keep their order.
+    await (linkTurn = Promise.all([asked, linkTurn]));
+    const answer = await asked;
+    if (ask && (answer === 'gone' || answer === 'locked')) {
+      mediaInput.value ||= said;
+      ask.showLinkCard(mediaForm, media, answer, add);
+    } else add();
+  }
+  let linkTurn: Promise<unknown> = Promise.resolve();
+
   // ---- Herkesi bana eşitle: kendi konumumu odaya yayar (biri kaydıysa tek tıkla düzelir). ----
   const syncAllEl = $<HTMLButtonElement>('#sync-all');
   syncAllEl.addEventListener('click', () => {
@@ -5054,9 +5159,12 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   const inviteUrl = () => `${location.origin}/r/${roomId}${lang() === 'tr' ? '?lang=tr' : ''}`;
   // Telefonda (dokunmatik + paylaşım menüsü varsa) "Paylaş": WhatsApp vb. doğrudan açılır.
   const canShare = canShareSheet();
+  /** Card FROM-APP: the link goes to a friend: alone here, the next video waits for them (`EXPECT_MS`). */
+  const invited = () => void send({ t: 'expect' });
   async function shareInvite(button: HTMLButtonElement, idleText: () => string, text: HTMLElement = button): Promise<void> {
     if (canShare) {
       try {
+        invited();
         await navigator.share({ title: 'Moviemigo', text: t('inviteShareText'), url: inviteUrl() });
         return;
       } catch (error) {
@@ -5072,6 +5180,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       if (!canShare) void copyTextDialog(t('invite'), inviteUrl());
       return;
     }
+    invited();
     text.textContent = t('copied');
     button.classList.add('done');
     setTimeout(() => {
@@ -5102,7 +5211,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   // 0.9.93.1: 🔗 Invite opens the invite window (link, copy, share, WhatsApp, QR); ⋯ → Invite on a phone presses it too.
   // R12: the host also gets "Ask before letting people in" in the invite window.
   const door = () => (amHost() ? { on: roomSettings.knock === true, set: (on: boolean) => send({ t: 'settings', knock: on }) } : undefined);
-  copyEl.addEventListener('click', () => openInvite(inviteUrl(), door()));
+  copyEl.addEventListener('click', () => openInvite(inviteUrl(), door(), invited));
   /**
    * Alone in the room on entering it (not after a reload, the film page or a TV): the invite window opens by itself
    * once the opening animation is over (owner: "like other watch sites, even a QR code"). "Show this when I'm alone in
@@ -5121,7 +5230,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       document.documentElement.classList.remove('invite-pending');
       // Someone came in meanwhile, or another window is already open (name, avatar, a confirm): not now.
       if (members.some((m) => m.id !== myId && !m.tv) || document.querySelector('.dialog-backdrop:not([hidden])')) return;
-      openInvite(inviteUrl(), door());
+      openInvite(inviteUrl(), door(), invited);
     });
   }
   const emptyInviteEl = $<HTMLButtonElement>('#empty-invite');
@@ -5162,11 +5271,17 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       // the room while in voice only gets the "left" line.
       const wasInVoice = new Set(members.filter((m) => m.voice).map((m) => m.id));
       for (const m of next) {
+        if (blocks.has(m)) continue;
         if (m.voice && !wasInVoice.has(m.id) && before.has(m.id)) addActivity(() => t('voiceJoined', { name: displayName(m) }));
         if (!m.voice && wasInVoice.has(m.id)) addActivity(() => t('voiceLeft', { name: displayName(m) }));
       }
     }
     members = next;
+    blocks.meet(next);
+    if (!eveningOn && next.some((m) => m.id !== myId && !m.tv)) {
+      eveningOn = true;
+      void loadChunk(() => import('./ui/evening.ts')).then((m) => m?.start(roomId, cardRoom, { here: () => status === 'open' && !removedHere, blocked: (m) => blocks.has(m), settings: () => roomSettings, title: foundTitle }));
+    }
     hostId = nextHost;
     hostTold = host;
     renderMembers();
@@ -5194,7 +5309,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     const before = new Map(members.map((m) => [m.id, m]));
     for (const m of next) {
       const old = before.get(m.id);
-      if (!old || m.id === myId || personKey(m) === mine) continue;
+      if (!old || m.id === myId || personKey(m) === mine || blocks.has(m)) continue;
       if (meNow?.voice && meBefore?.voice) {
         if (m.voice && !old.voice && now - (voiceAway.get(m.id) ?? 0) > 30_000) playSound('voiceJoin');
         if (!m.voice && old.voice) playSound('voiceLeave');
@@ -5247,8 +5362,9 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     const hostRow = host ? persons.find((p) => personOf(p) === personOf(host))?.id ?? hostId : hostId;
     people.set(persons, hostRow, myId);
     seats.setMembers(members, myId);
-    voice.members(members);
-    live.members(members);
+    const heard = blocks.quiet(members);
+    voice.members(heard);
+    live.members(heard);
     $('#people-count').textContent = String(persons.length);
     drawRoomTitle();
     renderAlone();
@@ -5718,6 +5834,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     playerErrorEl.hidden = text === null;
     playerErrorEl.textContent = text?.() ?? '';
     playerErrorEl.classList.toggle('on-player', text !== null && onPlayer);
+    if (text && onPlayer) drawFault();
   }
 
   function renderLabels(): void {

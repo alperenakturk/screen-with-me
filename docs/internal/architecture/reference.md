@@ -348,7 +348,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   ahead of where it stands is not chased (`lateStart`), the drift correction brings it in once it plays; a player that
   says it loads but never moved is told to play again every `STUCK_RETRY_MS` (4 s) and after `STUCK_REBUILD_MS` (8 s)
   `onStuck` → the room builds the player anew once (`rebuildStuck`, never the reused YouTube player); a second time the
-  error line says "The video won't start. Reload the page to try again." The YouTube adapter also re-sends a play that
+  error line says "The video won't start.", with "Try again". The YouTube adapter also re-sends a play that
   has not begun loading after `PLAY_RESEND_MS` (0.8 s; the prime every 0.8 s). **Loading note:** while my video has not
   moved for 1.2 s and the room means to play (no "3-2-1" on screen), `#waiting-banner` says "⏳ Loading the video…"
   ("…trying again…" after a rebuild): on a computer in the "Now playing" row right above the video (`#now-loading`; first look: in the chat panel it was easy to miss), on phones / the Shorts view / fullscreen in `#waiting-banner`, one of the notes `placeNotices` keeps beside a YouTube player, never on it. The YouTube wrapper (`players/youtube.ts`) and `ui/start-timing.ts` became lazy chunks fetched as the room opens (room page budget: 144.0 → 143.8 kB).
@@ -558,6 +558,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `open`) fires a real paste / drop event at the box. `room.ts` holds only that stub; the picked file goes to the lazy
   chunk `ui/shot-list.ts` (its box, `TEXT` EN + TR, `shot-list.css`), which loads `ui/shot-read.ts` (Tesseract.js
   7.0.0, Apache-2.0, its ESM build `tesseract.js/dist/tesseract.esm.min.js`, typed by `ui/tesseract-esm.d.ts`).
+  **The phone app reads with the same code (card APP54):** `apps/web/src/read-picture.ts` is a second entry of the build, `/ocr/read-picture.js` (`window.readPicture(picture, languages)` → `progress` / `lines` / `problem` to the app's unseen page; `mobile.md`). That page stands at another address, hence `Access-Control-Allow-Origin: *` on `/ocr/*` and `/assets/*` (public files only) and `read(…, site)`.
   **On the device only:** the picture is drawn on a canvas (grey, a dark picture inverted, the long side ≤ 2600 px,
   narrow ones enlarged to 1000 px) and read by a worker from our own address: `/ocr/worker.min.js`, the engine
   `/ocr/tesseract-core-{,simd-,relaxedsimd-}lstm.wasm.js` (the worker picks the build the browser runs) and the language
@@ -1822,6 +1823,21 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   alone there after `HOLD_STALE_MS`. The engine primes a player that stood in place while the room was paused (`prime()`, once per item).
   Site: `idle-card.ts` says why, with "Go on" / "I'm back" / "Start now"; the join screen says "The video starts when you are in";
   `runCountdown` shows numbers only for the last 3 s; whoever learns of the start from `welcome`, or of the second person only after it, counts too (`countAlong`). Lab: `room.hold`. Tests: e2e `hold.mjs`; harness `room-idle` (4); unit `room-logic`, `protocol`, `sync-engine`.
+  **After a pause, a jump and an invitation (card FROM-APP, 1 Jan 2027; the app had them since APP16 / APP18):** `room.ts`
+  `afterAct(was, action, by)` → `ui/after-acts.ts` (lazy, loaded with the room's first pause or jump; `told()` hears every
+  later `state`; both it and `idle-card.ts` read the room through `cardRoom()`, type `CardRoom`). One line, `#after-act`
+  (`.home-ask`): my own pause with another person in the room (not a TV, not a Short, not a guest in a host-only room) asks
+  "Tell the others why" for `WHY_MS` (20 s; tea / the door / 1 minute → `hold`); a jump of 6 s or more (`@swm/shared/jump`
+  `jumpOf`, shared with the app: several of one person are one, so one press of an arrow key, 5 s, asks nothing and two do (`small` steps are remembered); the way back is none) says who and where to with "Undo" for
+  `JUMP_MS` (7 s, sends `seek`) to everybody who may steer, instead of the short "Sam jumped to …" note. On a film page (the
+  room tab and the shell), where `idle-card.ts` shows nothing, the line also says a friend's reason with "Go on" / "I'm
+  back"; a new reason ends the offer of an older jump. The setting "Alex paused" note off: neither question, the reason stays.
+  Place: `NOTICES` (YouTube and Twitch, whose player stops while anything lies over it: by the chat, or in the open tab, `ui/ask-place.ts` `intoOpenTab`, shared with "Pick together");
+  an upright phone always by the chat (its video is small). `.after-act` hides while something else has my frame.
+  Invitations: copying, sharing, WhatsApp or the QR picture (`openInviteDialog(…, sent)`, `shareInvite`) send `expect`.
+  The reason is its own activity line ("You are making tea.", `CardRoom.log`), instead of a second
+  "paused". The chat keeps its newest line in view when its list gets smaller (`chat.ts`, a `ResizeObserver`).
+  Lab: `room.acts`. Tests: `jump.test.ts`; harness `after-acts`, `film-tab` (the real extension).
   Known leftovers: a saved room's `history` for a dropped silent connection keeps the drop time; a knocker who was
   never let in still keeps the room from counting as empty. Lab: `room.idle` (`ui/lab-room.ts`, registered by the lab: `idle-now` pauses the
   room as the alarm would; `past` = `idle-past`, the playing room's place moves 12 h on; `fast` = `idle-fast`; writes
@@ -1876,7 +1892,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   Card QA4: one run per tab; Esc ends them only while a bubble shows (the Esc that closed the invite window used to mark
   them seen while the waiting tip still came back); `show()` stops once `tipsSeen` is set and a `storage` event ends
   them in every tab of the browser. A bubble avoids the main buttons (`KEEP_CLEAR`: Invite, the link box, Join voice,
-  ⋯): centred under its button first, then slid so the arrow is near one end (≥ 10 px), then above. Test Lab
+  ⋯): centred under its button first, then slid so the arrow is near one end (≥ 10 px), then above. A note at a button
+  (`.hint-bubble`, "No microphone found") goes before a tip: one in its way is hidden until the note is gone (CLEAR-WIN). Test Lab
   `tips.show` (forget and start again; Undo ends them), `tips.state` (seen, running, the bubble's text and step, what it covers,
   `done`: the tips skipped now); harness `qa4`.
   NIGHT1 (H1, M3): `KEEP_CLEAR` also holds the link row's ⠿, 🔍, Add to queue, Play now and the rail `#fs-dock` (a bubble
@@ -2518,14 +2535,34 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   the table", `hub.closedBy`) anchor on `gamesAnchor()`, the games button that shows (the rail's 🎮 on a computer).
   A button in an upright rail (`#fs-dock` a narrow column) gets its bubble on its left, level with it (`railSpot`), so
   it never covers the rail button above it or runs past the screen edge.
-- **Player errors (`#player-error`, `showError`):** an embed (YouTube, Vimeo, TikTok, SoundCloud, Twitch) that fails
-  says `playerError` ("its owner may have turned off playback on other sites"); our own `<video>` / `<audio>` (`html5`
-  files and HLS, `radio`) says `playerErrorFile` (broken link or a format this browser can't play), card ROOM1 R2. Test:
-  `scripts/harness/players/run.cjs` `brokenFile` (a 404 `.webm`, EN + TR: the file's words, no "owner", no iframe).
+- **Why a video does not play (`#player-error`, cards ROOM1 R2, VIDEO-WHY):** `packages/shared/src/video-fault.ts`
+  `faultOf(kind, code)` names the reason: `refused` (YouTube 101 / 150), `gone` (100, 2; the real
+  YouTube says 150 about a number that does not exist, too, so for `refused` our server is asked and its `gone` wins), `stuck` (YouTube's other
+  codes, a player that did not start in a second player either, code that did not load), `file` (our own `<video>` /
+  `<audio>`), `here` (the other services only say that something is wrong). `playerFails` / `showFault` in `room.ts` show a
+  plain line at once, the lazy `ui/video-fault.ts` gives it the reason's words and its buttons: "Try again"
+  (`reopen()`: a new player), "Next video" (something waits and I may skip), "Open on YouTube" (no link for `gone`).
+  While it shows, `video-fault.css` hides the player's slot, so nothing of ours lies over a player, and
+  `engine.cannotPlay(true)` (card APP48) says "ready" to the room and keeps it there: before, a player that stood still
+  for good counted as loading, the room waited up to 12 s for it and the app showed the person as "Video loading". What is not `sure`
+  waits `FAULT_WAIT_MS` (1.5 s), and a player whose time goes on (`movesOn`: two small steps, a seek is none) takes the
+  notice away: some Vimeo videos report an error and play on (VIMEO-NOTE). Nothing shows, and late errors are not heard,
+  while something else has my frame (`away`, STREAM-NOTE). In the Shorts view it stands in the Short's place too.
+  A phone held sideways shows "Turn your phone upright" instead. Test Lab `player.fault`. Tests: `video-fault.test.ts`,
+  harness `video-why`, and `scripts/harness/players/run.cjs` `brokenFile` (a 404 `.webm`, EN + TR: the file's words, no
+  "owner", no iframe).
+- **A pasted link is asked about (card VIDEO-WHY, `ui/link-ask.ts`, lazy):** one YouTube or Vimeo link from the link box,
+  a paste, a drop or the Shorts bar's ＋ Add goes to `GET /api/link` first (`apps/server/src/link.ts`: our origin only,
+  `LINK_LIMIT` 30 / min per IP hash, the service's public oEmbed address, 2 s, nothing kept; the browser itself meets the
+  service only once a video plays). `gone` / `locked` → a `.music-card` under the box, the link stays in it, "Add anyway"
+  adds it; `there`, `unknown`, no answer in 2.5 s → added as before. Two links sent one after the other keep their order
+  (`linkTurn`). Lists, several links at once and search results are not asked about. A local lab server never asks the
+  real services: `LabLinkGone`, `LabLinkLock`, `LabLinkGood` answer as named, all others `unknown`. Tests: harness
+  `video-why`, e2e `links`.
   Card QA4: a failed player's line (`showError(text, true)`, class `.on-player`) is moved into `.player-wrap`
   (`placeNotices`, which watches the line's class / hidden) as a card in the middle of the black picture (light text on
-  a dark card, danger border, `pointer-events: none`); other errors (server answers, "video stuck") keep their place
-  (above the message box on a computer). The Shorts view keeps its bottom-left corner. Harness `qa4` (1366, 1920).
+  a dark card, danger border, only its buttons take a press); other errors (server answers) keep their place
+  (above the message box on a computer; the bottom-left corner of the Shorts view). Harness `qa4` (1366, 1920).
 - **No sync when alone:** on the site "Herkesi bana eşitle" and the sync test are dimmed; pressing shows a "you are
   alone" bubble (`isAlone`, `ui/hint.ts` `flashHint`); on the server there is no "everyone ready" wait when fewer than
   2 distinct cids are present.
@@ -2587,7 +2624,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   push-to-talk keeps it off); 🎙 while deafened undeafens with the mic on (Discord-like). Kept per room
   (`voiceDeaf:<room>`): a rejoin or reload stays deafened with the mic off. The film's own sound is untouched. Test Lab
   `voice.deafen` (arg `on` / `off`); e2e `voice.mjs`; harness `scripts/harness/deafen/run.cjs`.
-  **Push-to-talk key (card PTT1, 21 Nov 2026):** `ui/ptt-key.ts`. The key is any single key, matched by
+  **Push-to-talk key (card PTT1, 21 Nov 2026):** `ui/ptt-key.ts` (the picking itself, `refusal` and the lab command: `ui/ptt-pick.ts`, lazy since FROM-APP). The key is any single key, matched by
   `KeyboardEvent.code` (the physical key: Shift and the keyboard layout don't change it) and saved per browser
   (`opt:pttKey` = code, `opt:pttLabel` = what the key printed when picked; default `KeyV` / "V",
   `DEFAULT_PTT_CODE` in `packages/shared/src/embed.ts`). `#voice-ptt-key` (shown while push-to-talk is on) waits for
@@ -3578,25 +3615,27 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `packages/shared/src/ghost.test.ts`; harness `scripts/harness/games-drop/run.cjs` (`games` job; fails without (1));
   e2e `ghost.mjs` (Draw's grace 60 s).
 - **Solo side games ("Play on the side", 🎮 Game Studio since 4 Nov 2026):** they move only in a room: while their
-  window is open (or minimized) in a room page and the room's video plays; nothing is paid, grown or dried for the time
-  away (owner, 0.9.97.31). Their window has no close (✕ minimizes, ↺ "Start over" in the game is the only reset,
+  window is open (or minimized) in a room page and **somebody else is in the room, film or not** (GAMES-TIME, owner's
+  pick 1 Jan 2027: nobody is rewarded for watching, as YouTube's rules ask; before it they moved with the film); nothing
+  is paid, grown or dried for the time away or alone (owner, 0.9.97.31). Their window has no close (✕ minimizes, ↺ "Start over" in the game is the only reset,
   0.9.97.31). pure rules in `packages/shared/src/games/` (`snack-bar.ts`,
   `garden.ts`, `five-frames.ts`, each with one versioned JSON save in `localStorage`, cleaned field by field), the
   window is the games stage: `catalog.ts` `SOLO_KINDS` / `SOLO_CATALOG` (size / fit), `stage.ts` `solo` next to
   `current` (one game in the window at a time: opening a solo game leaves my table, opening a table closes the solo
-  game), the hub's "Play on the side" section, `openSolo`; the room passes `room: soloContext` (playing = an item, not
-  paused, past the "3-2-1" hold; others = people by name + avatar without my tabs and TVs; voiceOthers = those in
-  voice while I am). **🍿 Snack Bar** (`games/snack-bar.ts` + `snack-bar.css`, a lazy chunk; art copied from
+  game), the hub's "Play on the side" section, `openSolo`; the room passes `room: soloContext` (others = people by name + avatar without my tabs and TVs; voiceOthers = those in
+  voice while I am; `item {duration, title}` only for what a customer says and the album page's line). **🍿 Snack Bar** (`games/snack-bar.ts` + `snack-bar.css`, a lazy chunk; art copied from
   `docs/internal/design/side-games/snack-bar/` to `games/art/snack-bar/`, inlined with unique ids): ticks once a
-  second, saves every 5 s / on close / `pagehide`; income only while playing, +10 % per other person, +5 % per one in
-  voice with me; no "while you were away" pay since 0.9.97.31; a tap on the scene serves. **Economy v2 (card SB3,
+  second, saves every 5 s / on close / `pagehide`; income only while `others ≥ 1`, +10 % per other person, +5 % per one in
+  voice with me; no "while you were away" pay since 0.9.97.31; a tap on the scene serves. The receipt comes after every hour together: `save.shift
+  {time, served, coins}`, `SHIFT_S` 3600, `receiptFor` / `collectReceipt` (an old save's `film` record goes on as the
+  shift; the keys `stats.films` / `watched` and the badge ids `film-*` keep their names). **Economy v2 (card SB3,
   `SNACK_VERSION = 2`, design + balance tables `docs/internal/design/games/snack-bar-3.md`):** 8 stands (popcorn …
   second counter, hot dog, ice cream, arcade), each with its own price growth 1.08–1.15 (`costOf`, bulk = geometric
   sum); ×2 milestones at 10/25/50/100/200/300/400; 3 recipes per stand (×2 each, `RECIPE_STEPS`, `buyRecipe`);
   the menu +10 % per stand at level ≥ 25 (`menuFactor`); staff kept over cinemas (`hire`: tip box, usher serves after
   `USHER_DELAY_S`, long line halves the wait, manager); today's special ×2 (`specialOf(dayNumber())`, passed as
   `ctx.special`); new cinema from `PRESTIGE_MIN` 100 B, stars ⌊∛(earned / 6.4 M)⌋, +2 % each; places cycle lobby,
-  drive-in, rooftop, art house, seaside (customers ×2), planetarium (+25 % alone). `loadSnack` migrates v1 (stars ×2.5
+  drive-in, rooftop, art house, seaside (customers ×2), planetarium (+25 % with exactly one other person). `loadSnack` migrates v1 (stars ×2.5
   rounded up, nothing earns less; unit test). The page: buy bar ×1 / ×10 / Max (`snackBar:buyMode`), "📋 Upgrades"
   panel (recipes + staff, dot when affordable), rows = open stands + the next locked one, as many as fit (`fitRows`,
   real pixels × the window's `--fit`; the rest "+N more"). Balance: `scripts/snack-sim.mjs --check` (CI `checks` job);
@@ -3617,10 +3656,10 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   the week on, `labWeeks`). Tests: `snack-bar.test.ts` NG2 block, harness `scripts/harness/snack-bar-ng2/run.cjs`
   (CI `games-more` job).
   **Tip jar and cuttings (side games 2, picks 5 + 8):** the room's only side-game messages. `{t:'tip'}` (Snack Bar's serve
-  and customer serve, `SoloRoom.tip`) counts only while an item plays and not paused, ≤ 1 per 2 s per person
-  (`tipLimit`); the room object keeps `tipJar {fill, boost}` in memory (`TIP_JAR_SIZE` 60), broadcasts `{t:'tipjar',
-  fill, size, boost, by?}` every 5 coins and when full (boost = the item id: +10 % `TIP_BOOST` for that film, the 🫙 pill
-  `.sb-jar`), and sends it after `welcome`. `{t:'gift', to, plant}` (Window Garden "🎁 Give a cutting" on a bloom, one per
+  and customer serve, `SoloRoom.tip`) counts only while another person is here (my other tabs and TVs do not count), ≤ 1 per 2 s per person
+  (`tipLimit`); the room object keeps `tipJar {fill, until}` in memory (`TIP_JAR_SIZE` 60), broadcasts `{t:'tipjar',
+  fill, size, until, by?}` every 5 coins and when full (`until` = server time, `TIP_JAR_MS` one hour from now: +10 %
+  `TIP_BOOST`, 0 = none; the 🫙 pill `.sb-jar`), and sends it after `welcome`. `{t:'gift', to, plant}` (Window Garden "🎁 Give a cutting" on a bloom, one per
   bloom `Pot.gifted`, ≤ 1 per 30 s per person) goes only to the recipient person's connections (not myself, not TVs,
   only `PLANT_IDS`); the page keeps it in `windowGarden:gifts` (`rememberGift`) until the garden takes it into
   `giftSeeds` (≤ 9, planted with `plantGift`, "🎁 Mint" on an empty pot). Tests: e2e `sidegames.mjs`, harness
@@ -3659,9 +3698,12 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `TEXT`, art from `docs/internal/design/side-games/garden/` in `games/art/garden/`). The scene's `#pot-1..3` groups are
   hidden and three pot buttons stand on the sill (26 / 50 / 74 %); a pot shows seed → sprout → the plant at 72 / 86 /
   100 %, a 💧 when water < 25 %, ✿ and a soft sway in bloom. The action bar acts on the chosen pot: 💧 Water, ✿ Pick,
-  or 🌰 seeds to plant; the album strip shows all 8 plants (found in colour). **GP1 (meters):** the pot's card is a grid (name + buttons on the first row, the text across the card under them; one column ≤ 420 px and in the wide-low layout); the text area is three lines (one column ≤ 420 px); a growing plant shows three meter rows (`.wg-meters`): 🌱 growth bar with a tick per stage and "Next stage in N min" (the bud: "Blooms in N min"; ✨ with Stub's lamp), 🌸 "Blooms in M min", 💧 water bar with "N min of water, then 4× slower" / "runs out in N min" (gold, under 25 %) / "Dry: grows 4× slower". Times are watched minutes from shared `secondsTo(pot, target, lamp)` / `nextStageAt` / `waterSecondsLeft` (no more watering assumed; unit tests in `garden.test.ts`); the Water button's tooltip says what watering does. Lab `garden.dry` empties every growing pot's water. The garden harness checks the meters. Ticks once a second with `room()`
-  (`SoloRoom`: `catalog.ts`, now with `item {id, duration, position}`: `room.ts` reads the duration from the player and
-  the position from the room's state); a film of ≥ 20 min within its last 10 s gives its seed once (`filmEnded`).
+  or 🌰 seeds to plant; the album strip shows all 8 plants (found in colour). **GP1 (meters):** the pot's card is a grid (name + buttons on the first row, the text across the card under them; one column ≤ 420 px and in the wide-low layout); the text area is three lines (one column ≤ 420 px); a growing plant shows three meter rows (`.wg-meters`): 🌱 growth bar with a tick per stage and "Next stage in N min" (the bud: "Blooms in N min"; ✨ with Stub's lamp), 🌸 "Blooms in M min", 💧 water bar with "N min of water, then 4× slower" / "runs out in N min" (gold, under 25 %) / "Dry: grows 4× slower". While the garden rests the lines say "Next stage: N min together" (nothing runs then). Times are minutes together from shared `secondsTo(pot, target, lampLeft)` / `nextStageAt` / `waterSecondsLeft` (no more watering assumed; unit tests in `garden.test.ts`); the Water button's tooltip says what watering does. Lab `garden.dry` empties every growing pot's water. The garden harness checks the meters. Ticks once a second with `room()`
+  (`SoloRoom`: `catalog.ts`). Seeds (GAMES-TIME): a common one every 30 minutes together, a better one every hour
+  (`HOUR_SEED_S`, save field `hourClock`; rare 1 in 5), a rare one after a long evening; `TickResult.seeds` says why each
+  came (`time` / `hour` / `evening`). Stub's lamp shines for an hour together (`LAMP_S`, `lamp {pot, left}`; an old
+  lamp tied to a film loads with a full hour), then it is free for another pot. `games/side-gifts.ts` keeps the cuttings
+  that came while the garden was closed.
   Saves every 5 s, on a seed / bloom, on close and `pagehide`; one tab at a time (`windowGarden:tab`). Sounds
   `gardenPlant` / `gardenWater` / `gardenSeed` / `gardenBloom` / `gardenPick` / `gardenNew`. Gallery progress
   "🌱 2 growing · 📖 3/8". Harness `scripts/harness/garden/run.cjs` (39 checks, CI game-windows since GL10).
@@ -4004,8 +4046,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   **Games (DL3a, Game Studio):** `games/lab-tools.ts` is loaded only with the lab on (the games stage imports it
   dynamically when `swm:debug` is set, so it is not in the room page's budget; the side games' chunks import it). The hall's
   commands (`games.open.<kind>` for every table and side game, `games.speed` ×10 side-game time (each tick runs `labTicks()`
-  times, still capped like a real second), `games.playing` "pretend the film plays" (`labRoom` gives the side games an
-  hour-long `lab-film`, nothing is sent), `games.restore`); each side game registers its own while its window is open
+  times, still capped like a real second), `games.together` "pretend a friend is here" (`labRoom` gives the side games one
+  other person, "Lab friend"; nothing is sent), `games.restore`); each side game registers its own while its window is open
   (`registerSideLab`): Snack Bar `snackBar.coins` / `.customer` / `.receipt` / `.badges` / `.place` / `.upgrades` (open recipes + all staff) / `.levels` (every stand to 30), Window Garden
   `garden.grow` / `.dry` / `.bloom` / `.seeds` / `.hybrid` / `.sky` / `.rain` / `.visitor`, Five Frames `fiveFrames.answer` / `.day` / `.category` (FW1: a category or `daily`; logs its word count, hint and today's word).
   **Sandbox:** before a game's first cheat its real save is copied to `lab:real:<key>` (localStorage only, never synced);
@@ -4036,7 +4078,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `scripts/harness/lab-games-all/run.cjs` (every command, laptop / phone × EN / TR; `LIVE=1` on a live-like host:
   local-only ones say so) and `scripts/harness/lab-table-friend/run.cjs` (the friend at each table), both in CI's
   `games-more`. The owner's steps: `archive/status-history.md` "Test round with the Lab: games".
-  Messages: room `{t:'lab', op:'tipjar'}` (the tip jar fills for the film playing; elsewhere `bad_message`), Classics
+  Messages: room `{t:'lab', op:'tipjar'}` (the tip jar fills, for an hour; elsewhere `bad_message`), Classics
   `{t:'lab', position}` (`games/lab-positions.ts` `LAB_POSITIONS`: chess `mate1`, dama `chain`, backgammon `bearoff`,
   each checked by its board's state check; a player; elsewhere `lab_off`), Quiz / Draw `{t:'lab', op:'skip'}` (the phase
   ends now; elsewhere `lab_off`). Lab commands: `classics.position.<name>`, `quiz.skip`, `draw.skip` (registered by the
@@ -4137,6 +4179,13 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   opens `shellDeviceCheck`. `mic.html` asks microphone + camera in one prompt (audio only if that fails), and the
   site's pre-join check asks both at once when both are still unanswered and the camera is wanted. Test:
   `voice/shell.mjs` (🎛 lists the extension's mics, voice survives a switch).
+  **Voice without a microphone (card VOICE-LISTEN, 1 Jan 2027):** "Just listen, without a microphone" in the pre-join
+  check joins with no microphone at all (`P2pVoice.join(mic, listen)`, `listening`); the sound line is made both ways, so
+  `speak()` (🎙, push-to-talk, the phone remote) puts a microphone on it later and nobody sees me leave. When no
+  microphone opens, the check says why, ticks it by itself and its button becomes "Just listen"; after "don't ask
+  again" the check comes back once for that. Saved as `opt:joinListen` (not when only a missing microphone ticked it)
+  and `voiceMic:<room>` = `none`, so a reload comes back listening without asking for the microphone. Not on the film
+  page (`canListen` needs `speak`). Test Lab: `voice.blocked` tells `listening`. Test: `voice-listen/run.cjs`.
   **On the film page (0.9.65):** cameras run in offscreen (`voice` `cam`; without permission `mic.html?cam=1`);
   incoming streams + my own preview (`me`) reach the site in the overlay through a **local WebRTC bridge**
   (`{op:'loop'}`: offscreen makes the offer, `cams` = mid → member; the bridge restarts on every change; no `data` = no
@@ -4186,7 +4235,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `scripts/harness/cam-phone/run.cjs` (computer + iPhone 13, in CI).
 - **Compact Together card beside a game (card TG1, owner, 19 Nov 2026; automatic compaction removed by card ROOM2 (8),
   owner 2 Dec 2026: "the voice / people box keeps its normal size"; GL4's `clearOfTogether` already places the window
-  below the card, so Join voice and Share stay clear. `watchTogetherCompact` now only applies the Test Lab's `on`;
+  below the card, so Join voice and Share stay clear. Since BLOCK2 `ui/together-compact.ts` is a lazy chunk of the Test
+  Lab's (`togetherLab`), outside the room's first download; nothing watches the window any more;
   `together.compact` still reports `gameOverPanel`; the harness checks the full card beside three side games and a
   table, in and out of voice. What follows is the TG1 design kept for `on`):** a side game's free window lines up with the
   side panel down to the message box, so at 1366 a tall one (Five Frames) covered "Join voice" and "Share".
@@ -4582,22 +4632,36 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   unticked, its exact lines shown (`technicalInfo`: site / extension version, browser · OS · window, transport,
   `diagLast` from `/connection`). Privacy policy `#feedback`. Tests: unit `feedback.test.ts`, e2e `feedback.mjs` (live:
   refusals only), harness `scripts/harness/feedback/run.cjs`.
-- **Block for me and Report (card SAFE1, 0.9.97.131):** for anyone, on each other person (never on me or a TV):
+- **Block for me and Report (card SAFE1, 0.9.97.131; BLOCK2, Jan 2027: as complete as in the app):** for anyone, on each other person (never on me or a TV):
   the person menu (`voice.ts` `openPersonMenu`: `🔇 Block for me` / `🔈 Unblock`, `🚩 Report`, from `VoiceRoom.isBlocked`
   / `toggleBlock` / `report`) and the People list rows (`people.ts` `PeopleSafety`: `.safety-block` with `aria-pressed`,
   `.safety-report`; on a phone a face opens this list as the People sheet, so the rows are the phone's way in).
-  **Block** (`ui/blocks.ts` `createBlocks`) is local only: `block:<room>` in storage = `personOf(member)` → shown name
-  (the server's per-room person key, else name + avatar, so a reload or their second tab stays blocked); nothing is sent.
+  **Block** (`ui/blocks.ts` `createBlocks`) is local only, nothing is sent. The list is the app's own
+  (`shared/blocks.ts`: name, avatar, time, the keys the room knows that person by; `fromNames` reads the `key → name`
+  object kept before), one room's in `block:<room>`; `room.ts` shows it everybody it hears of (`meet`: member lists, chat).
+  Another tab's change counts at once (`storage`). **Everywhere (BLOCK2):** voice, cameras and streams get the people
+  through `blocks.quiet` (a blocked person without `voice` / `live` / `watching`), so `client.sync` closes the link and none
+  is opened; `signal` / `live-signal` of a blocked sender are dropped, `volumeOf` is 0 until the link is gone, and the other
+  side is told nothing. No joined / left voice lines or sounds for them, no held hand (`BothRoom.blocked`), and at the
+  drawing table their guesses are left out by name (`shared/silent.ts`, as in the app). A name in the chat of somebody who
+  has left opens the person menu with only Block and Report (`createChatPanel` `gone` → `voice.personMenu`). **"People I
+  blocked"** (`ui/blocked-list.ts`, lazy, `#blocked` above the bans in the People tab) takes a block back.
   `room.ts` passes `blocks.has` to `createChatPanel`, which keeps a blocked person's lines in memory but never draws them
   (unblock redraws; no unread count, toast, Shorts bubble or sound), and drops their `reaction`s. **Report** (lazy chunk
   `ui/report.ts`, own `TEXT` EN / TR checked by `check-game-text.mjs`, styles from `feedback.css`; on a sideways phone, 0.9.97.133, the chips stay on one row that scrolls and the note box keeps ≥ 2 lines, checked at 844 × 390 EN / TR and 667 × 375 TR by the safety harness): reason chips
-  `REPORT_REASONS` (spam / abuse / sexual / other), an optional note, "See what is sent", a link to
+  `REASONS` (`shared/report.ts`, the app's six: "A child may be at risk" and "Someone is in danger" go as `other` with that
+  sentence first in the note, and the window then says to call the emergency number), an optional note, "Also block
+  {name}" (ticked; hidden when already blocked), our e-mail address whenever sending fails (on a small phone `.fb-scroll`
+  scrolls; that note and the buttons stay in view), at the end "Remove {name}" for the
+  host or "Leave the room" (not in the film page's layer), "See what is sent", a link to
   `terms.html#abuse`; posts `{kind:'report', reason, room, name, lines, note?}` to `/api/feedback` with the chat's
   `linesBy(member, REPORT_LINES)` (their last 5 lines). The Worker tries `validateReport` first (room must match
   `ROOM_ID_PATTERN`; name ≤ 40, lines ≤ 5 × 300, note ≤ 500; every other field dropped, so no `id` / `pk` / `cid` / IP
   can pass) and `buildReportIssue` (everything fenced and `neutralise`d, labels `report` + `report:<reason>`), with the
   same Origin check, body cap, burst binding and `FeedbackGate` counts as feedback. Privacy policy `#report`. Test Lab:
   `safety.state` (status tab) writes the blocked names and the last report's result. Tests: unit `feedback.test.ts`,
+  `blocks.test.ts`, `report.test.ts`; harness `scripts/harness/block-everywhere/run.cjs` (three in voice with cameras, a shared
+  screen, the drawing table, a reload, the list, somebody who left, the report with its block and ways out);
   harness `scripts/harness/safety/run.cjs` (CI `checks`: computer + phone in Turkish, a third person still sees
   everything, reload, unblock, the report body, the Worker accepting / refusing, the 24-hour Turkish chat clock).
   Chat times follow the site's language (`tr-TR` / `en-US`), not the browser's.
@@ -4620,7 +4684,26 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   "Make host" and `settleHost`), kept in room.ts `owner`; never `amHost()`, which is also true for a guest acting as
   host while the host is away. The save / rename form (`renderSaved`) and the home page's "create a saved room" follow
   `owner` too. Test Lab `room.owner` (owner, acting host, this room's row); harness `qa4`, `saved-host`; e2e `host.mjs`. "My room" and recent rooms were removed.
-  **Card QA6 (3)–(4), 1 Dec 2026:** the row's "N inside" counts people, not connections (`/info` `online` = distinct `keyOf`; two tabs of one browser said "3 inside" for 2 people). A saved room resumed a finished film at its very end (1:31:45 of 1:31:44, and the host got "rate it together?" at once): the room used to "play" on past the end when nothing was queued and autoplay was off. Now a video that played to its end (`endedItem`, storage `endedItem`, set on `queueEnded`) and still stands there when the room moves on is forgotten like one passed with "next", and a resumed spot within `RESTART_NEAR_END_S` (60 s) of the end is started over by the one who opened it once the player knows its length (`restartNearEnd` in room.ts; the server never knows a video's length). Harness `qa6` parts (3), (4).
+  **Who is there (card FROM-APP, 1 Jan 2027):** the rows and "Continue where you left off" say names ("Sam and Alex are there", `home.ts` `whoIsThere`, from `/info` `people` + `count`), without my own name in that room (my seat stays for a moment, another tab may be open); a room with a door only says how many.
+  **Card QA6 (3)–(4), 1 Dec 2026:** the row counts people, not connections (two tabs of one browser said "3 inside" for 2 people). A saved room resumed a finished film at its very end (1:31:45 of 1:31:44, and the host got "rate it together?" at once): the room used to "play" on past the end when nothing was queued and autoplay was off. Now a video that played to its end (`endedItem`, storage `endedItem`, set on `queueEnded`) and still stands there when the room moves on is forgotten like one passed with "next", and a resumed spot within `RESTART_NEAR_END_S` (60 s) of the end is started over by the one who opened it once the player knows its length (`restartNearEnd` in room.ts; the server never knows a video's length). Harness `qa6` parts (3), (4).
+- **The ticket after an evening (card TICKET1, 1 Jan 2027; the app had it since 24 Dec 2026):** the rules are one file for
+  both, `packages/shared/src/evenings.ts` (ten minutes with somebody make an evening, the same room within three hours goes
+  on with it, at most 60, a YouTube title and id go after 30 days) and `evening-words.ts` (day, time, what was on,
+  `toSend`); how the app uses them: `mobile.md` "The ticket after an evening". On the website:
+  - **Writing:** `ui/evening.ts` (lazy; `setMembers` in `room.ts` loads it once somebody else who is not a TV is there,
+    never in the film page's overlay) looks at the room once a second and saves to `localStorage` `evenings` at most once a
+    minute. Two tabs of mine in one room are one evening: a Web Lock (`evening:<room>`) lets one of them write, the next
+    goes on when that one is closed; my own second tab is no company (`pk`). A hidden tab is woken once a minute, so only
+    a silence of more than 150 s counts as being away (`asleep`; the app: 40 s). People I blocked are not on it.
+  - **Showing:** `ui/tickets.ts` (lazy; `home.ts` loads it only when there are tickets): "Your tickets" on the home page,
+    the newest six (three on a phone) and "Show all"; a press opens the whole ticket (Share, "Throw it away", which asks
+    first, Done). Leaving the room in the same tab opens a new ticket by itself once (`sessionStorage` `ticket`, written on
+    `pagehide`), or the old one when it has grown by half an hour. Being removed or losing the line never does.
+  - **Left out on purpose:** the video's picture (the home page would fetch it from YouTube just by being opened) and the
+    ticket's back with the recap's loud moments. Paper keeps its colours in every theme.
+  - Nothing of it reaches our server; with the extension the list is mirrored in its store like every setting, and it moves
+    along to a new address of the site (`domain-move.ts`, up to 60 kB a key).
+  - Test Lab `evening.now` (what is noted; "wait 12": twelve minutes pass for the ticket), harness `evening-ticket`.
 - **Session recap (`packages/shared/src/recap.ts`, site `ui/recap.ts` + `ui/recap.css`, a lazy chunk):** the server's
   `StatsTracker` counts play time (`statsTick` before the room state changes; not while the room is empty), rate,
   videos, per-person messages/reactions/pins/pauses/seeks and the busiest moment (storage `stats`; people by cid,
@@ -5095,7 +5178,10 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   scene theme gets a quiet zone behind the text column (THEME1: `.hm-text::before`, a blurred block of `--hero-scrim`;
   the second section's heading and help line get the same block). The footer shows the site version (`index.html`
   `.footer-version`, bump on every release). Plain themes (gece/matinee/okyanus/gunbatimi; neon has a scene since NEON2) have one layered `--art`
-  (gradient + star dust or a pattern; THEME1 removed the corner glows and the drifting `--aura`). **Theme tokens
+  (gradient + star dust or a pattern; THEME1 removed the corner glows and the drifting `--aura`). **Solid windows (card
+  CLEAR-WIN):** six looks have a see-through `--surface`, so their scene shines through the panels; what floats over the
+  page (menus, windows, notes, tips) paints itself with `--window` / `--window-2` (the surface over `--bg`) instead; a `.card` that opens over the page (every dialog, the Shorts "Add" box) too. Checked by
+  `scripts/check-windows.mjs` (CI) and harness `solid-windows`. **Theme tokens
   (THEME1, Design's `docs/internal/design/themes-2.md`):** `--field-border` (inputs, selects, the switch's off edge;
   `--muted` 62 % into `--surface`, ≥ 3:1) and `--hero-scrim` (`--bg` at 88 % on the six scene themes, `none` on plain
   ones) are worked out in `styles.css` from each theme's own colours, so is `--rail-ink` (card THEME9: the rail's glass,
@@ -5431,8 +5517,21 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   are `.chat-line.private` with a dashed frame and "🔒 Private · to / from Alex"; toasts and Shorts bubbles prefix 🔒.
   **Card QA6 (5), 1 Dec 2026:** the bar and the box's placeholder follow the person's current name (`chat.privateMembers` from `setMembers`; a rename used to leave the old one). Test Lab `chat.private` (with a fake friend's number: write to them; without: who and what the bar / box say) and `friends.rename` (`ui/lab-friends.ts`). Harness `qa6` part (5).
   Tests: e2e `private.mjs`, harness `scripts/harness/private/run.cjs` (computer + iPhone).
+  **Card CHAT-KEEP, 1 Jan 2027:** when they leave, the bar says so (`chat.privateLeft`), the send button is off and
+  Enter does nothing until ✕ (or until they are back, also with a new member id after a reload). The words stay with that
+  person: ✕ never carries them into the box for everybody, whose own unsent words come back (`drafts`). Pictures
+  cannot be sent from a private box (they go to everyone). See "Words that did not go out".
   R16 (0.9.97.24): sender and recipient are compared by person key (`pk` = browser + name), so another name in the
   same browser is someone else and gets the message on that name's connections only.
+- **Words that did not go out (card CHAT-KEEP, 1 Jan 2027):** `packages/shared/src/chat-outbox.ts` keeps what I said until
+  the room shows it to me (a chat message has no number; answers come in the order of the questions). `ui/chat.ts` `say`
+  is the one way to send chat (the chat box, fullscreen's two quick boxes, the Shorts view's): false = the line is down,
+  the words stay. `refused(code)`: `rate_limited` gives back the oldest one, `private_gone` the private one. `opened()` +
+  `set()` (a new connection and its welcome): what the room's chat does not have was lost and comes back; a private word is
+  in nobody's history, so the line only says that nobody can tell. `giveBack` puts words into the box they were written
+  in when it is empty (several join), otherwise the line `.chat-kept` over the box quotes them; for the quick boxes a toast
+  says it. Sending and enlarging a picture is the lazy `ui/chat-picture.ts`. Tests: `chat-outbox.test.ts`, harness
+  `scripts/harness/chat-keep/run.cjs`, Test Lab `chat.kept`.
 - **Chat images and links (0.9.88, owner's feedback):** 🖼️ `#chat-attach` in the chat box, paste or drop → `fileToChatImage`
   (≤1024 px WebP, smaller until it fits `STICKER_MAX_CHARS`; GIFs as they are without metadata) → confirm with preview
   (typed text = caption) → `{t:'chat', text, image}` (text may be empty). The server keeps `chatimg:<id>` (+ order

@@ -1,5 +1,5 @@
 import type { ImageStyle, TextStyle, ViewStyle } from 'react-native';
-import { letters as families, looks, own, ownBoard, ownNames, type Beam, type Colors, type Letters, type Look } from './looks.ts';
+import { letters as families, looks, own, ownBoard, ownNames, ownStage, type Beam, type Colors, type Letters, type Look, type Stage } from './looks.ts';
 
 /**
  * What the app wears now (`looks.ts`): a dark cinema with one warm light, or another look. No screen writes a colour, a
@@ -13,6 +13,8 @@ export const beam: Beam = { ...looks.own.beam };
 export const names: string[] = [...ownNames];
 /** The ground of the games' boards; their pieces are in `games/look.ts`. */
 export const boards = { ...ownBoard };
+/** The hall of the first page (`hall.tsx`). */
+export const stage: Stage = { ...ownStage };
 export const font: Record<'title' | 'text' | 'strong' | 'bold', string> = { ...families.own };
 
 /** A ticket is the same in every look, like the mascot. */
@@ -101,6 +103,7 @@ export function wear(look: Look, letters: Letters): void {
   Object.assign(color, next.color);
   Object.assign(beam, next.beam);
   Object.assign(boards, next.board);
+  Object.assign(stage, next.stage);
   Object.assign(font, families[letters]);
   names.splice(0, names.length, ...next.names);
   torch.splice(0, torch.length, ...torchOf(next.beam, /* By day a lamp reaches less far. */ next.light ? 0.4 : 1));

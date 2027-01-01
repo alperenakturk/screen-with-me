@@ -1,7 +1,7 @@
 import type { Member, PlaybackState, QueueItem, ServerMessage } from '@swm/shared/protocol';
 import { RECAP_READY_MS, type Recap, type RecapPerson, type RecapShow } from '@swm/shared/recap';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { createBlocks } from './blocks.ts';
+import { createBlocks } from '@swm/shared/blocks';
 import { aged, gone, holding, letGo, partOf, stageOf, togetherSec, veiled } from './recap.ts';
 import { createRoomStore, type RoomStore } from './room-store.ts';
 

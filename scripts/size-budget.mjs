@@ -92,7 +92,10 @@ const assets = join(dist, 'assets');
 // Card APP31 (28 Dec 2026): "Pick together" and a held hand on the site are lazy chunks (ui/both.ts, ui/hand.ts, ui/drawer.ts);
 // the room keeps the Queue's button, two texts, the two messages and what the chunks ask it: +0.6 kB on a main that was
 // full (150.6 kB), 151.2 kB; 151 → 152.
-const BUDGET = { js: 152, css: 38, entryCss: 12 };
+// Card CHAT-KEEP (1 Jan 2027): words the room did not take come back into their box, a private box stays closed once its
+// reader has left: +0.5 kB in the chat itself. Sending and enlarging a picture became a lazy chunk (ui/chat-picture.ts,
+// −0.2 kB) on a main that was full (151.8 kB): 152.1 kB; 152 → 153.
+const BUDGET = { js: 153, css: 38, entryCss: 12 };
 
 const gz = (file) => gzipSync(readFileSync(join(assets, file))).length / 1024;
 const html = readFileSync(join(dist, 'index.html'), 'utf8');

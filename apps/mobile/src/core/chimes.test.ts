@@ -1,6 +1,6 @@
 import type { Member } from '@swm/shared/protocol';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { CHIMES, chimeOf, createRing, loudOf } from './chimes.ts';
+import { CHIMES, chimeOf, createRing, LOUDNESS, loudOf } from './chimes.ts';
 import { createRoomStore, type RoomState, type RoomStore } from './room-store.ts';
 
 const alex: Member = { id: 'a', name: 'Alex' };
@@ -47,8 +47,16 @@ describe('what is heard', () => {
 
 describe('how loud and how often', () => {
   it('is quiet beside a film', () => {
-    for (const chime of CHIMES) expect(loudOf(chime, true), chime).toBeLessThan(loudOf(chime, false));
-    expect(loudOf('message', true)).toBeGreaterThan(0);
+    for (const chime of CHIMES) expect(loudOf(chime, true, 'full'), chime).toBeLessThan(loudOf(chime, false, 'full'));
+    expect(loudOf('message', true, 'low')).toBeGreaterThan(0);
+  });
+  it('is as loud as I want it, each step louder than the one before, off is silent', () => {
+    for (const film of [true, false]) {
+      const steps = LOUDNESS.map((step) => loudOf('join', film, step));
+      expect(steps[0]).toBe(0);
+      for (const [i, one] of steps.slice(1).entries()) expect(one).toBeGreaterThan(steps[i]!);
+    }
+    expect(loudOf('join', false, 'full')).toBe(1);
   });
   it('is one sound for many people who come at once, and never a storm', () => {
     const ring = createRing();

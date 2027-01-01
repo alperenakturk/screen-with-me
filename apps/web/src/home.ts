@@ -4,7 +4,8 @@ import { sharedLink } from '@swm/shared/media';
 import { el } from './dom.ts';
 import { cleanRoomName, ROOM_NAME_MAX } from '@swm/shared/protocol';
 import { forgetSaved, isFull, MAX_SAVED, savedRooms, type SavedRoom } from './saved-rooms.ts';
-import { forgetLastRoom, lastRoom, load, save, sessionSave } from './storage.ts';
+import { forgetLastRoom, lastRoom, load, roomIdentity, save, sessionSave } from './storage.ts';
+import { loadChunk } from './ui/lazy.ts';
 import { isIOSSafari, isStandalone } from './device.ts';
 import { debugHooks } from './debug-lab.ts';
 import { applyTheme, currentTheme } from './themes.ts';
@@ -40,8 +41,12 @@ const TEXT = {
     contGo: 'Open',
     contTitle: 'Go back in',
     now: 'Now: {title}',
-    inside: '{n} inside',
-    f1: 'No app',
+    there: '{a} is there',
+    there2: '{a} and {b} are there',
+    thereMore: '{a}, {b} and {n} more are there',
+    thereOne: '1 person is there',
+    thereN: '{n} people are there',
+    f1: 'Nothing to install',
     f1s: 'A link, on a computer or a phone',
     f2: 'Voice and camera',
     f2s: 'Talk while you watch',
@@ -81,8 +86,12 @@ const TEXT = {
     contGo: 'Aç',
     contTitle: 'Odaya dön',
     now: 'Şu an: {title}',
-    inside: 'içeride {n} kişi',
-    f1: 'Uygulama yok',
+    there: '{a} orada',
+    there2: '{a} ve {b} orada',
+    thereMore: '{a}, {b} ve {n} kişi daha orada',
+    thereOne: '1 kişi orada',
+    thereN: '{n} kişi orada',
+    f1: 'Kurulum gerekmez',
     f1s: 'Tek link yeter: bilgisayarda ya da telefonda',
     f2: 'Ses ve kamera',
     f2s: 'İzlerken konuşun',
@@ -412,6 +421,7 @@ export function renderHome(app: HTMLElement): void {
         <ul id="recent-list"></ul>
         <p class="muted small" data-i18n="savedRoomsHint"></p>
       </section>
+      <section id="tickets" class="recent home-recent" hidden></section>
       <p class="hm-help"><span data-h="help"></span> <a id="hm-help" data-h="helpGo"></a></p>
     </section>
   `;
@@ -484,11 +494,13 @@ export function renderHome(app: HTMLElement): void {
 
   renderRecent(app);
   renderContinue(app);
+  renderTickets();
   iosHint(app);
   window.addEventListener('langchange', () => {
     draw();
     renderRecent(app);
     renderContinue(app);
+    renderTickets();
   });
   // The Help page's "Send feedback" (card 9) comes here as `/#feedback`: the dialog opens over the home page.
   if (location.hash === '#feedback') {
@@ -558,18 +570,23 @@ function renderContinue(app: HTMLElement): void {
   box.replaceChildren(go, forget);
   box.hidden = !fresh;
   void fetch(`/api/rooms/${last.id}/info`)
-    .then((r) => (r.ok ? (r.json() as Promise<{ saved: boolean; name: string | null; count?: number; playing?: string | null }>) : null))
+    .then((r) => (r.ok ? (r.json() as Promise<Info & { playing?: string | null }>) : null))
     .then((info) => {
       if (!info) return;
       if (!fresh && !info.saved) return;
       if (info.saved && info.name) name.textContent = info.name;
-      const parts = [info.count ? h('inside', { n: info.count }) : ago(last.at)];
+      const parts = [whoIsThere(last.id, info) || ago(last.at)];
       if (info.playing) parts.push(h('now', { title: info.playing }));
       status.textContent = parts.join(' · ');
       sync();
       box.hidden = false;
     })
     .catch(() => {});
+}
+
+/** Card TICKET1: the tickets of my evenings in rooms (ui/tickets.ts, lazy; most visitors have none). */
+function renderTickets(): void {
+  if (load('evenings')) void loadChunk(() => import('./ui/tickets.ts')).then((m) => m?.renderTickets(document.getElementById('tickets')!));
 }
 
 /**
@@ -600,7 +617,7 @@ function savedRow(app: HTMLElement, room: SavedRoom): HTMLElement {
   });
   // Oda hâlâ kayıtlı mı, adı değişti mi, içeride kimse var mı?
   void fetch(`/api/rooms/${room.id}/info`)
-    .then((r) => (r.ok ? (r.json() as Promise<{ saved: boolean; name: string | null; online: number }>) : null))
+    .then((r) => (r.ok ? (r.json() as Promise<Info>) : null))
     .then((info) => {
       if (!info) return;
       if (!info.saved) {
@@ -608,10 +625,25 @@ function savedRow(app: HTMLElement, room: SavedRoom): HTMLElement {
         link.classList.add('gone');
         return;
       }
-      if (info.online > 0) status.textContent = `🟢 ${t('onlineNow', { n: info.online })}`;
+      const there = whoIsThere(room.id, info);
+      if (there) status.textContent = `🟢 ${there}`;
     })
     .catch(() => {});
   return el('li', {}, link, remove);
+}
+
+/** What the home page reads of a room (`/api/rooms/<id>/info`). `people`: at most three names, none of a room with a door. */
+interface Info { saved: boolean; name: string | null; count?: number; people?: string[] }
+
+/** Card FROM-APP: "Sam and Alex are there", without me (my seat stays for a moment, or another tab of mine is open). '': nobody. */
+function whoIsThere(id: string, { count = 0, people = [] }: Info): string {
+  const at = people.indexOf(roomIdentity(id)?.name ?? '');
+  const others = people.filter((_, i) => i !== at);
+  const n = count - (people.length - others.length);
+  const [a, b] = others;
+  if (n <= 0) return '';
+  if (!a || (n > 1 && !b)) return n === 1 ? h('thereOne') : h('thereN', { n });
+  return n === 1 ? h('there', { a }) : n === 2 ? h('there2', { a, b: b! }) : h('thereMore', { a, b: b!, n: n - 2 });
 }
 
 /** "az önce", "5 dk önce", "3 sa önce", "2 gün önce". */

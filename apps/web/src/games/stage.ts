@@ -28,6 +28,7 @@ import { gameLive } from './live.ts';
 import { debugHooks } from '../debug-lab.ts';
 import { loadChunk, whenIdle } from '../ui/lazy.ts';
 import { frameOwner } from '../ui/frame-owner.ts';
+import { createSilent } from '@swm/shared/silent';
 import { dockedBy, dockState, dockVideo, undockVideo } from '../ui/video-dock.ts';
 import type { WindowLab } from './lab-tools.ts';
 import './stage.css';
@@ -153,11 +154,13 @@ export interface StageOptions {
   amHost: () => boolean;
   /** The room's people (who is at which table). */
   members: () => readonly Member[];
+  /** BLOCK2: somebody I blocked for me. */
+  blocked: (member: Member) => boolean;
   /** A grey line in the chat (room actions). */
   activity: (text: () => string) => void;
   /** A short bubble by 🎮. */
   hint: (text: string) => void;
-  /** What a solo game needs from the room: is the video playing, how many others are here / in voice with me. */
+  /** What a solo game needs from the room: how many others are here / in voice with me. */
   room: () => SoloRoom;
   /**
    * 0.9.97.114 (owner): pauses the room's video the way a press of ⏸ would (the sync engine sends it to everyone; the
@@ -176,6 +179,7 @@ const labIsOn = (): boolean => {
 };
 
 export function createGameStage(opts: StageOptions) {
+  const silent = createSilent();
   const { wrap, button, menu, send } = opts;
   /** The room as the side games see it (the Test Lab can make them act as if the film played). */
   let labRoom: ((room: SoloRoom) => SoloRoom) | null = null;
@@ -1704,7 +1708,7 @@ export function createGameStage(opts: StageOptions) {
     let stop: (() => void) | null = null;
     if (table.kind === 'draw') {
       const m = await import('./draw.ts');
-      if (fresh()) stop = m.mountDraw(body, table.id, name, avatar);
+      if (fresh()) stop = m.mountDraw(body, table.id, name, avatar, (who) => silent(opts.members(), opts.members().filter(opts.blocked).map((one) => one.id)).has(who));
     } else if (table.kind === 'quiz') {
       const m = await import('./quiz.ts');
       if (fresh()) stop = m.mountQuiz(body, table.id, name, avatar);

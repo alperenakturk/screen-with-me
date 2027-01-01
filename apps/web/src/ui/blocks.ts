@@ -1,61 +1,52 @@
-// SAFE1 (owner, 13 Nov 2026): "🔇 Block for me" in the person menu. Local only: that person's chat lines (pictures
-// included), private messages and reactions are hidden on this screen; nothing goes to the server and they still see
-// my messages. Kept per room in `block:<room>` (person key → the name shown when blocked) and undone from the same
-// menu. A person is matched like the rest of the room does (`personOf`: the server's per-room person key, else name +
-// avatar), so a reload or a second tab of theirs stays blocked.
-import { personOf, type Member } from '@swm/shared/protocol';
+// SAFE1 (owner, 13 Nov 2026) + BLOCK2: "🔇 Block for me". Local only: what that person writes, sends, says and shows is
+// hidden here, and they neither hear nor see me in voice; nothing goes to the server. The list is the phone app's own
+// (`shared/blocks.ts`), kept per room in `block:<room>`; the film page's layer gets it with the other settings.
+import { createBlocks as createList, fromNames, quiet, type Blocked, type RoomBlocks } from '@swm/shared/blocks';
+import type { Member } from '@swm/shared/protocol';
 import { load, save } from '../storage.ts';
-import { debugHooks } from '../debug-lab.ts';
+import { lazyLabHooks } from '../debug-lab.ts';
+import { loadChunk } from './lazy.ts';
 
-export interface Blocks {
-  has(member: Pick<Member, 'pk' | 'name' | 'avatar'>): boolean;
+export interface Blocks extends Pick<RoomBlocks, 'has' | 'add' | 'meet'> {
   /** Blocks or unblocks; true when they are blocked now. */
-  toggle(member: Pick<Member, 'pk' | 'name' | 'avatar'>): boolean;
-  /** The names of the people blocked in this room (for the Test Lab). */
-  names(): string[];
-  /** Runs after every change (the chat redraws). */
-  onChange(fn: () => void): void;
+  toggle(who: Member): boolean;
+  /** The people as voice and streams may know them. */
+  quiet(people: readonly Member[]): Member[];
+  /** Everybody blocked in this room, newest first. */
+  list(): readonly Blocked[];
+  /** From that list, also when they are not here. */
+  remove(one: Blocked): void;
   /** The last report's result (`ok`, `busy`, `off`, `failed`), for the Test Lab. */
-  reported(result: string): void;
+  lastReport: string;
 }
 
-export function createBlocks(roomId: string): Blocks {
+/** `changed` runs after every change, another tab's too. */
+export function createBlocks(roomId: string, changed: () => void): Blocks {
   const key = `block:${roomId}`;
-  let blocked: Record<string, string> = {};
-  try {
-    const raw = JSON.parse(load(key) ?? '{}') as unknown;
-    if (raw && typeof raw === 'object') for (const [k, v] of Object.entries(raw)) if (typeof v === 'string') blocked[k] = v;
-  } catch {
-    blocked = {};
-  }
-  const listeners: Array<() => void> = [];
-  let lastReport = 'none';
+  const open = () => createList({ get: () => fromNames(roomId, load(key)), set: (_, value) => save(key, value) });
+  let all = open();
+  const room = () => all.room(roomId);
   const blocks: Blocks = {
-    has: (member) => Object.hasOwn(blocked, personOf(member)),
-    toggle(member) {
-      const k = personOf(member);
-      const now = !Object.hasOwn(blocked, k);
-      if (now) blocked = { ...blocked, [k]: member.name };
-      else {
-        const { [k]: _gone, ...rest } = blocked;
-        blocked = rest;
-      }
-      save(key, JSON.stringify(blocked));
-      for (const fn of listeners) fn();
+    has: (who) => room().has(who),
+    add: (who) => (room().add(who), changed()),
+    meet: (people) => room().meet(people),
+    toggle(who) {
+      const now = !room().has(who);
+      if (now) room().add(who);
+      else room().remove(who);
+      changed();
       return now;
     },
-    names: () => Object.values(blocked),
-    onChange: (fn) => void listeners.push(fn),
-    reported: (result) => void (lastReport = result),
+    quiet: (people) => quiet(people, blocks.has),
+    list: () => all.list(),
+    remove: (one) => (all.remove(one), changed()),
+    lastReport: 'none',
   };
-  debugHooks.register('safety', () => ({
-    commands: [
-      {
-        id: 'safety.state',
-        tab: 'status',
-        run: () => JSON.stringify({ blocked: blocks.names(), lastReport }),
-      },
-    ],
-  }));
+  addEventListener('storage', (event) => {
+    if (event.key !== key) return;
+    all = open();
+    changed();
+  });
+  lazyLabHooks('safety', () => loadChunk(() => import('./blocked-list.ts')).then((m) => m && (() => m.safetyLab(blocks))));
   return blocks;
 }

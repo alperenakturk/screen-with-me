@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { knowsCam, knowsShare, knowsVoice, knowsWatch } from '../../phone.ts';
 import { t } from '../../texts/index.ts';
 import { Button } from '../../ui/button.tsx';
+import { Row } from '../../ui/row.tsx';
 import { Icon, type IconName } from '../../ui/icon.tsx';
 import { Sheet } from '../../ui/sheet.tsx';
 import { color } from '../../ui/theme.ts';
@@ -10,13 +11,13 @@ import { Words } from '../../ui/words.tsx';
 import type { SheetPart } from './types.ts';
 
 type FirstPart = Pick<SheetPart, 'place' | 'whole' | 'floating' | 'safe' | 'onClose'>;
-interface FirstProps extends FirstPart { title: string; body: string; tip: string; icon: IconName; buttons: ReactNode[] }
+interface FirstProps extends FirstPart { title: string; body: string; tip: string; icon: IconName; buttons: ReactNode[]; children?: ReactNode }
 
 /**
  * What is said once before something of mine, or of a friend, goes straight from phone to phone. Where the letters are too large
  * for all of it, the buttons stand after the words: nobody agrees to half a sentence.
  */
-function First({ title, body, tip, icon, buttons, safe, ...sheet }: FirstProps) {
+function First({ title, body, tip, icon, buttons, children, safe, ...sheet }: FirstProps) {
   const letters = Math.max(1, Math.min(2, useWindowDimensions().fontScale));
   const tight = sheet.place.h - 78 - 62 * buttons.length - safe < 150 * letters;
   const foot = <View style={styles.foot}>{buttons}</View>;
@@ -25,6 +26,7 @@ function First({ title, body, tip, icon, buttons, safe, ...sheet }: FirstProps) 
       <ScrollView contentContainerStyle={[styles.body, tight && { paddingBottom: safe + 14 }]}>
         <Words>{body}</Words>
         <View style={styles.tip}><Icon name={icon} size={20} tint={color.soft} /><Words kind="small" tone="soft" style={styles.words}>{tip}</Words></View>
+        {children}
         {tight && foot}
       </ScrollView>
     </Sheet>
@@ -39,7 +41,9 @@ export function Voice({ onTalk, ...part }: SheetPart) {
       <Button key="talk" icon="mic" label={t('voice.go')} onPress={go(true)} />,
       <Button key="listen" look="night" label={t('voice.listen')} onPress={go(false)} />,
       <Button key="not" look="bare" small label={t('voice.not')} onPress={part.onClose} />,
-    ]} />
+    ]}>
+      <Row icon="cam" title={t('try.first')} body={t('try.start')} more onPress={() => part.onOpen('tryout')} />
+    </First>
   );
 }
 

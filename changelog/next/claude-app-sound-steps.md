@@ -1,0 +1,1 @@
+- Phone app (not out yet): the room's small sounds can be quieter: off, low, medium or full.

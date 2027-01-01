@@ -9,6 +9,9 @@ import android.view.View
 import android.webkit.CookieManager
 import android.webkit.WebStorage
 import android.webkit.WebView
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.webkit.WebStorageCompat
 import androidx.webkit.WebViewFeature
@@ -37,7 +40,7 @@ private const val STREAM = "stream"
 class PhoneModule : Module() {
   /** Android's question is open: what to answer, and how large the picture may be. */
   private var asked: Pair<Promise, Float>? = null
-  private var picking: Promise? = null
+  private var picking: Pair<Promise, Pick.What>? = null
   private val context get() = appContext.reactContext ?: throw Exceptions.ReactContextLost()
 
   /** One of our views as a picture. */
@@ -84,12 +87,12 @@ class PhoneModule : Module() {
           else Screen.open(react, activity, given, scale) { id -> if (id != null) promise.resolve(id) else promise.reject(NoScreenException("not opened")) }
         }
         Pick.CODE -> {
-          val promise = picking ?: return@OnActivityResult
+          val (promise, what) = picking ?: return@OnActivityResult
           picking = null
           val file = given?.data ?: return@OnActivityResult promise.resolve(null)
           // Making it small takes a moment; the screen must not stand still for it.
           Thread {
-            try { promise.resolve(Pick.read(activity.applicationContext, file)) }
+            try { promise.resolve(Pick.read(activity.applicationContext, file, what)) }
             catch (e: Pick.TooBig) { promise.reject(NoFileException(true, "too big")) }
             // A file that is no picture, or one another app no longer lets us read.
             catch (e: Exception) { promise.reject(NoFileException(false, e.javaClass.simpleName)) }
@@ -98,11 +101,11 @@ class PhoneModule : Module() {
         }
       }
     }
-    // One picture for the chat, as an address with the picture in it; null: nobody chose one.
-    AsyncFunction("pickPicture") { promise: Promise ->
+    // One picture, as large as it is needed for, as an address with the picture in it; null: nobody chose one.
+    AsyncFunction("pickPicture") { what: String, promise: Promise ->
       val activity = appContext.throwingActivity
-      picking?.resolve(null)
-      picking = promise
+      picking?.first?.resolve(null)
+      picking = promise to Pick.What.of(what)
       try { activity.startActivityForResult(Pick.intent(activity), Pick.CODE) } catch (e: RuntimeException) { picking = null; promise.reject(NoFileException(false, e.javaClass.simpleName)) }
     }.runOnQueue(Queues.MAIN)
     AsyncFunction("showNote") { words: Map<String, String> -> Show.note(context, words) }.runOnQueue(Queues.MAIN)
@@ -115,6 +118,15 @@ class PhoneModule : Module() {
     Function("hold") { what: String -> Hand.play(context, what) }
 
     Function("chime") { name: String, loud: Double -> Chimes.play(context.applicationContext, name, loud.toFloat().coerceIn(0f, 1f)) }
+
+    // The film has the whole screen: the bar with "back" and "home" goes, and a swipe from the edge brings it for a moment.
+    AsyncFunction("alone") { on: Boolean ->
+      val window = appContext.throwingActivity.window
+      WindowCompat.getInsetsController(window, window.decorView).run {
+        systemBarsBehavior = if (on) WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE else WindowInsetsControllerCompat.BEHAVIOR_DEFAULT
+        if (on) hide(WindowInsetsCompat.Type.navigationBars()) else show(WindowInsetsCompat.Type.navigationBars())
+      }
+    }.runOnQueue(Queues.MAIN)
 
     // The held icon, "share", reminders and the widget.
     Function("showOutside") { what: String -> Outside.show(context.applicationContext, what) }

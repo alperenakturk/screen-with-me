@@ -11,7 +11,7 @@ import type { ActsAbout } from '../notice-acts.ts';
 import type { Shot } from '../recap/photo.ts';
 import type { MicPress } from '../use-press.ts';
 
-export type SheetName = 'queue' | 'find' | 'invite' | 'about' | 'people' | 'person' | 'report' | 'removed' | 'games' | 'both' | 'film' | 'picture' | 'trouble' | 'flow' | 'voice' | 'cam' | 'watch' | 'share' | 'send' | 'recap';
+export type SheetName = 'queue' | 'find' | 'invite' | 'about' | 'people' | 'person' | 'report' | 'removed' | 'games' | 'both' | 'film' | 'picture' | 'trouble' | 'flow' | 'voice' | 'tryout' | 'cam' | 'watch' | 'share' | 'send' | 'emoji' | 'recap';
 
 /** What every sheet of a room gets. */
 export interface SheetPart {
@@ -35,7 +35,7 @@ export interface SheetPart {
   who?: Member;
   /** Which picture of the chat "picture" shows. */
   picture?: string;
-  /** The picture "send" is about to send. */
+  /** The picture "send" is about to send, or "emoji" to put into the room. */
   sending?: string;
   /** The group photo of this evening, if one was taken. */
   shot: Shot | null;
@@ -45,6 +45,8 @@ export interface SheetPart {
   /** An earlier evening, only for me. */
   onPlay(recap: Recap): void;
   onClose(): void;
+  /** Back to the reactions, where the room's own stand. */
+  onEmojis(): void;
   /** From one sheet to another. `still`: the other half of the same one. */
   onOpen(name: SheetName, who?: Member, still?: boolean): void;
   /** The message field writes to this person only. */
@@ -63,6 +65,8 @@ export interface SheetPart {
   big: string | null;
   /** Makes one large, or all as large as each other again. `null`: there is no room for a large one, or no camera is on. */
   onBig: ((id: string | null) => void) | null;
+  /** Gives a friend's camera the whole screen. */
+  onWhole(id: string): void;
   /** One short sentence that goes by itself. */
   onSay(words: string): void;
 }

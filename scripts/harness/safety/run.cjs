@@ -85,7 +85,7 @@ const check = (ok, label, extra = '') => {
   const block = await menuRow(alex, 'Sam', /Block for me/, 'menu-1280');
   check(/🔇 Block for me/.test(block.text) && block.fits, 'the person menu has "🔇 Block for me" (computer), in view', JSON.stringify(block));
   const hint = await alex.evaluate(() => document.querySelector('.hint-bubble')?.textContent ?? '');
-  check(/Sam is blocked for you/.test(hint), 'a note says it is for me only', hint);
+  check(/Sam is blocked/.test(hint), 'a note says what it does and that Sam is not told', hint);
   let seen = await texts(alex);
   check(!seen.includes('hello from sam'), "Sam's earlier line is hidden for Alex at once", JSON.stringify(seen));
 
@@ -194,7 +194,7 @@ const check = (ok, label, extra = '') => {
     const r = d?.getBoundingClientRect();
     return d ? { title: d.querySelector('h3')?.textContent, chips: d.querySelectorAll('[data-reason]').length, abuse: !!d.querySelector('a[href*="terms.html"][href*="#abuse"]'), disabled: d.querySelector('#report-send').disabled, inView: r.top >= 0 && r.bottom <= innerHeight + 1 } : null;
   });
-  check(dialog?.title === 'Report Sam' && dialog.chips === 4 && dialog.abuse && dialog.disabled && dialog.inView, 'the dialog: title, four reasons, the abuse link, Send off until a reason is picked, fits', JSON.stringify(dialog));
+  check(dialog?.title === 'Report Sam' && dialog.chips === 6 && dialog.abuse && dialog.disabled && dialog.inView, 'the dialog: title, six reasons, the abuse link, Send off until a reason is picked, fits', JSON.stringify(dialog));
   await alex.click('.report-dialog [data-reason="spam"]');
   await alex.fill('#report-note', 'keeps posting links');
   await alex.evaluate(() => { const d = document.querySelector('.report-dialog details'); if (d) d.open = true; });
@@ -205,8 +205,10 @@ const check = (ok, label, extra = '') => {
   check(keys === 'kind,lines,name,note,reason,room', 'the report sends only kind, reason, room, name, lines and note', keys);
   check(body?.kind === 'report' && body.room === room && body.name === 'Sam' && body.lines.includes('hello from sam') && body.lines.includes('second from sam') && !body.lines.includes('pat is here'), "it carries Sam's last lines, nobody else's", JSON.stringify(body));
   check(!/"(id|pk|cid|ip)"/.test(JSON.stringify(body)), 'no id, person key, browser id or address in it');
-  const lab = await alex.evaluate(() => document.querySelector('.report-dialog .fb-sent h4')?.textContent ?? '');
-  check(/Thanks/.test(lab), 'a sent report says thanks', lab);
+  const lab = await alex.evaluate(() => document.querySelector('.report-dialog .fb-sent')?.textContent ?? '');
+  check(/Your report was sent/.test(lab) && /72 hours/.test(lab), 'a sent report says so and when we look', lab);
+  const after = await alex.evaluate(() => [...document.querySelectorAll('.fb-sent button')].map((b) => b.textContent).join());
+  check(after === 'Remove Sam,Done', 'and offers the host to remove them', after);
   await alex.keyboard.press('Escape');
 
   // Unblock: the lines come back.

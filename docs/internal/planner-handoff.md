@@ -4,11 +4,23 @@ The Planner's working memory, so a fresh Planner session can continue without th
 "keep contexts small, everything needed must be in the repo"). The Planner rewrites this file at every handoff;
 rules stay in `CLAUDE.md`, cards in `CARDS.md` / `cards-games.md` / `cards-proposed.md`, the owner's lists in `STATUS.md`.
 
+## State on 2 Jan 2027, early morning (local main session; the last state of that session)
+- **The owner goes on under another Claude account** and deletes the old chat ("everything needed must be saved so that I can say go on there"). First read: `inbox/2027-01-02-local-session-closes.md` and the private folder it names.
+- **The picks of 1 Jan (the board), all "first":** for the app APP50 to APP57, for the website the five of FROM-APP-2; the first page "1 Auditorium"; the drawings of the solo games "fine, begin"; the website's two games count the time in the room; one name, "Join voice" / "Sese katıl"; MobSF stays.
+- **Built since, each tried on an emulator with a friend on the website:** #1155 TALK-WORD, #1156 GAMES-TIME, #1157 the first page (APP47), #1158 the video over the whole lying phone (APP50), #1159 a friend's camera over the whole screen (APP51), #1160 the mirror before joining voice and the room's sounds in four steps (APP52, APP53), #1161 own emojis and skin tones (APP56), and #1163 the song list with the screenshot reader (APP54; its reader needs the website with `/ocr/read-picture.js` live: try one screenshot then).
+- **Waiting for the owner's yes, in this order, each with a merge commit** (`gh pr merge <n> --merge --match-head-commit <sha>`): #1147, #1148, #1149, #1150, #1151, #1152, #1153, #1154, #1155, #1156, #1157, #1158, #1159, #1160, #1161, #1163 (APP54). The only open question: do they go live?
+- **Next, in this order:** APP57 (radio, a search beyond YouTube), APP55 (name and rooms to another phone), APP23 (the three solo games), FROM-APP-2. After 3 Jan: #1139 and the other build-tool alerts of `apps/mobile`.
+- **The app and a local server:** the development build with `APP_ORIGIN=http://localhost:8787`, `adb reverse tcp:8787 tcp:8787` and `android:usesCleartextTraffic="true"` in the generated manifest (then `--no-prebuild`). Needed for APP54 until the website with `/ocr/read-picture.js` is live.
+- Never two Android builds at once in one worktree: the second breaks the first one's folder.
+- Seen, left as it is: somebody alone in a room where nothing was said yet gets one row of emojis instead of the whole tray (the invitation has the chat's place); after the first message the whole tray opens.
+- Still never on a real phone, never on an iPhone.
+
 ## State on 1 Jan 2027, night (local main session)
 - **The owner asked how the app is and what each side lacks, before going public.** The finished app (emulator) was used against the live site (0.9.97.363) with a friend on a computer and one on a phone-sized page: making a room, inviting, search, YouTube in step, Shorts, messages, emojis, voice and camera both ways, a game table, the lying phone, the ticket, settings. No crash, starts in 1.2 to 1.6 s there, 360 MB of memory. All scheduled runs since 29 Dec green.
-- **Found:** two real faults of the website's chat (CHAT-KEEP), unhelpful video notices (VIDEO-WHY), see-through windows (CLEAR-WIN), no listening without a microphone (VOICE-LISTEN), a weaker block (BLOCK2); what the app does nicer (FROM-APP); what the app lacks (APP48, APP49). Cards in `cards-proposed.md` and `cards-app.md`; nothing is built before the owner's yes. Recommended order: CHAT-KEEP, VIDEO-WHY, CLEAR-WIN, APP48, VOICE-LISTEN, BLOCK2, FROM-APP.
-- The four questions below are still open. Still never on a real phone, never on an iPhone.
-- **The owner's board could not be opened on 1 Jan** (the address answers "not found" and it is no longer in the account's list; this session did not delete it). Asked whether to make a new one; until the answer the questions live in the chat and here.
+- **Found:** two real faults of the website's chat (CHAT-KEEP), unhelpful video notices (VIDEO-WHY), see-through windows (CLEAR-WIN), no listening without a microphone (VOICE-LISTEN), a weaker block (BLOCK2); what the app does nicer (FROM-APP); what the app lacks (APP48, APP49). Cards in `cards-proposed.md` and `cards-app.md`; the owner said on 1 Jan: "do them all in order, and put what you have to ask on a board I can pick from". All built by the evening of 1 Jan, one pull request on the other, **waiting for the owner's yes to merge, in this order**: #1147 CHAT-KEEP, #1148 VIDEO-WHY, #1149 CLEAR-WIN, #1150 APP48, #1151 VOICE-LISTEN, #1152 BLOCK2, #1153 FROM-APP, #1154 TICKET1 (split from it).
+  Each with a merge commit (`gh pr merge <n> --merge --match-head-commit <sha>`).
+- **Open questions to the owner:** the four of 29 Dec (below), the picks for APP49 and FROM-APP-2 ("first / later / not needed"), and one name for one button: the app's "Talk" / "Konuş" or the website's "Join voice" / "Sese katıl" (recommended: the website's, since one can join only to listen). All on the board. Still never on a real phone, never on an iPhone.
+- **The owner's board is new since 1 Jan** (https://claude.ai/artifact/NLwkmznSKtnaKiVunruqrS; the old one answers "not found", this session did not delete it). Source on his computer only. He picks there, presses "Copy" and pastes the text into the chat.
 
 ## State on 29 Dec 2026, night (local main session)
 - **All three groups the owner started on 28 Dec are built**, APP23 and APP47 wait for the owner's word on their drawings. All in main since the night of 29 December, on the owner's word ("merge them all"): #1135, #1133, #1134, #1136, #1137, #1138, #1140, #1141, #1142 and the one that brought this line.
@@ -18,7 +30,7 @@ rules stay in `CLAUDE.md`, cards in `CARDS.md` / `cards-games.md` / `cards-propo
   Work for one message: about 0.07 s of the processor (0.65 s in the test build), for one flying emoji about 0.1 s plus drawing. **Never on a real phone, never on an iPhone.**
 - **App file for the owner's phone:** `Moviemigo-2026-12-29.apk` in the owner's own Drive (arm64, public test key: only for the owner), with everything up to APP46. The same app for the emulator was opened against the live site: first page, joining by link, a room, Shorts, themes, deleting my data. It talks to the live server; the idle minute works once #1133 is live.
 - **node-forge** (Dependabot alert, a build tool only) can be updated after 3 Jan 2027: `.npmrc` takes no package younger than 7 days, on purpose.
-- **Found, waiting for a pick or a quiet hour:** GAMES-TIME, VIMEO-NOTE, STREAM-NOTE (`cards-proposed.md`).
+- **Found, waiting for a pick or a quiet hour:** GAMES-TIME (`cards-proposed.md`).
 - A test app that talks to a local server: `node scripts/android.mjs dev` takes `APP_ORIGIN`, but only the debug kind may use an address without encryption; for one try add `android:usesCleartextTraffic="true"` by hand in the generated manifest and build with `--no-prebuild`.
 
 ## State on 28 Dec 2026, evening (local main session)

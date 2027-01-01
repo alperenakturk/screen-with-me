@@ -6,7 +6,8 @@ bit silly". This note is the economy's design and the proof that it is balanced.
 `packages/shared/src/games/snack-bar.ts` (`SNACK_VERSION = 2`), the page in `apps/web/src/games/snack-bar.ts`, the
 balance check in `scripts/snack-sim.mjs`.
 
-The old rules stay: the game moves only in a room while the film plays; text ≥ 13 px; it fits its window without
+The old rules stay: the game moves only in a room (since 1 Jan 2027, GAMES-TIME: while somebody else is there, film or
+not; "film time" in the tables below is time together); text ≥ 13 px; it fits its window without
 scrollbars.
 
 ## What was wrong with version 1

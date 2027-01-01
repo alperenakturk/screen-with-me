@@ -4,10 +4,12 @@ import { getRandomBytes } from 'expo-crypto';
 import { useSyncExternalStore } from 'react';
 import { AppState, Platform } from 'react-native';
 import { storedAppConfig, type Part, type System } from './core/app-config.ts';
-import { createBlocks } from './core/blocks.ts';
-import { createRing, loudOf, type Chime } from './core/chimes.ts';
+import { createBlocks } from '@swm/shared/blocks';
+import { createRing, LOUDNESS, loudOf, type Chime, type Loudness } from './core/chimes.ts';
+import { createChoice } from './core/choice.ts';
 import { createDeletion } from './core/deletion.ts';
-import { createEvenings } from './core/evenings.ts';
+import { createEmojis, TONES } from './core/emojis.ts';
+import { createEvenings } from '@swm/shared/evenings';
 import { forgetRooms, letGo } from './core/forget.ts';
 import { createGlow } from './core/glow.ts';
 import { createWardrobe } from './core/wardrobe.ts';
@@ -46,10 +48,13 @@ export const glow = createGlow(phoneStore);
 export const wardrobe = createWardrobe(phoneStore, wear);
 /** "Hold a hand" (card APP20): off, nobody's hand is felt here and mine goes to nobody. */
 export const hands = createGlow(phoneStore, 'hands');
-/** The sounds of the foyer (card APP21). */
-export const sounds = createGlow(phoneStore, 'sounds');
+/** The sounds of the foyer (card APP21), and how loud (APP53). */
+export const sounds = createChoice(phoneStore, 'sounds', LOUDNESS, 'full');
 /** The emojis others send; my own I always see. */
 export const flying = createGlow(phoneStore, 'flying-emojis');
+/** The emojis I made and keep, and the color of my hands among them (card APP56). */
+export const emojis = createEmojis(phoneStore);
+export const handTone = createChoice(phoneStore, 'hand-tone', TONES, '0');
 /** The film gets quieter while somebody talks. Off at first, as on the website. */
 export const quieter = createGlow(phoneStore, 'quieter-film', false);
 /** Push to talk. */
@@ -57,9 +62,11 @@ export const pushed = createGlow(phoneStore, 'push-to-talk', false);
 const ring = createRing();
 export function chime(what: Chime): void {
   const playback = visits.current()?.session.store.get().playback;
-  if (AppState.currentState !== 'active' || !sounds.get() || !ring(what, Date.now())) return;
-  playChime(what, loudOf(what, playback?.item != null && !playback.paused));
+  if (AppState.currentState !== 'active' || sounds.get() === 'off' || !ring(what, Date.now())) return;
+  playChime(what, loudOf(what, playback?.item != null && !playback.paused, sounds.get()));
 }
+/** How loud that is: the bell on the counter, as it would be without a film. */
+export const tryChime = (wanted: Loudness): void => { if (wanted !== 'off') playChime('join', loudOf('join', false, wanted)); };
 export const site = createSiteApi(ORIGIN, (address, init) => fetch(address, init));
 const identity = () => loadIdentity(phoneSecret, phoneStore, getRandomBytes);
 /** This phone's id for a room. */
@@ -104,6 +111,8 @@ export const knowsShare = flag('knows-share');
 export const unfelt = flag('unfelt');
 /** A board game takes the whole screen, the video rests meanwhile. */
 export const wholeBoard = flag('whole-board');
+/** Lying down, the film has the whole screen: no faces, no chat beside it. */
+export const wholeFilm = flag('whole-film');
 const HEARD: Partial<Record<Feel, Chime>> = { turn: 'your_turn', won: 'win', no: 'error' };
 setHand((what) => {
   if (!unfelt.get()) onHand(what);
@@ -145,7 +154,7 @@ async function forgetPhoneData(): Promise<void> {
   try {
     // The slow part first, so nobody can write something new between the rest and the end.
     await clearTraces();
-    await forgetPhone(phoneSecret, phoneStore, [rooms, blocks, evenings, glow, hands, sounds, flying, quieter, pushed, wardrobe]);
+    await forgetPhone(phoneSecret, phoneStore, [rooms, blocks, evenings, glow, hands, sounds, flying, emojis, handTone, quieter, pushed, wardrobe]);
   } finally {
     chooseLanguage(getLanguage());
   }
@@ -153,8 +162,9 @@ async function forgetPhoneData(): Promise<void> {
 export const deletion = createDeletion({ leave: () => visits.leave(), reach: letGoOfMyRooms, wipe: forgetPhoneData });
 
 export const useGlow = (): boolean => useSyncExternalStore(glow.subscribe, glow.get);
-export const useSounds = (): boolean => useSyncExternalStore(sounds.subscribe, sounds.get);
+export const useSounds = (): Loudness => useSyncExternalStore(sounds.subscribe, sounds.get);
 export const useFlying = (): boolean => useSyncExternalStore(flying.subscribe, flying.get);
+export const useHandTone = (): number => Number(useSyncExternalStore(handTone.subscribe, handTone.get));
 export const useHandsOn = (): boolean => useSyncExternalStore(hands.subscribe, hands.get);
 export const useQuieter = (): boolean => useSyncExternalStore(quieter.subscribe, quieter.get);
 export const usePushed = (): boolean => useSyncExternalStore(pushed.subscribe, pushed.get);

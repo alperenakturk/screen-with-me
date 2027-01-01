@@ -1,21 +1,22 @@
 // 🍿 Snack Bar: the solo idle game played beside the video (docs/internal/archive/cards-done.md "Snack Bar", research
 // `docs/internal/research/solo-games-accounts.md` Part A). Pure rules, no DOM and no network: the page ticks the save
-// with how long the room's video played, and keeps it in `localStorage` as one versioned JSON (`SNACK_KEY`).
+// with the time somebody else was in the room, and keeps it in `localStorage` as one versioned JSON (`SNACK_KEY`).
 //
 // Rules (owner, 2 Nov 2026):
-// - Income only while the room's video plays (`ctx.playing`); a paused or empty room earns nothing.
+// - Income only while somebody else is in the room (`ctx.others`), film or not (GAMES-TIME, owner, 1 Jan 2027: nobody
+//   is rewarded for watching); alone it earns nothing.
 // - Together bonus: +10 % per other person in the room, +5 % more for each of them who is in voice with me.
-// - Only in a room (owner, 4 Nov 2026): the game moves only while its window is open (or minimized) in a room and the
-//   room's video plays. Nothing is paid for the time away (the old "while you were away" share is gone, 0.9.97.31).
+// - Only in a room (owner, 4 Nov 2026): the game moves only while its window is open (or minimized) in a room.
+//   Nothing is paid for the time away (the old "while you were away" share is gone, 0.9.97.31).
 // - Prestige "open a new cinema": restart with stars, each star a lasting income bonus.
 // - Side games 2 (owner's picks 1, 2, 4; 4 Nov 2026): customers walk up with a line and a tap serves them for more
-//   (missing one costs nothing); at a film's end Stub hands over a receipt with a golden bucket; badges, each worth
+//   (missing one costs nothing); after every hour together Stub hands over a receipt with a golden bucket; badges, each worth
 //   +1 % income (a few silly ones give nothing).
 // - Every new cinema is a different place (owner's pick 3): the lobby, then a drive-in (soda ×2), a rooftop (+25 %
 //   between 20:00 and 04:00), an art house (candy ×3 income, ×2 price), then round again.
 // - Decorations (owner's pick 6): looks only, bought once with coins, kept over every cinema.
 // - NG2 (owner's picks 8: 1–4, 10 Nov 2026): each place has its own shop-front colours (the page), a seasonal stand
-//   that changes every week (four in turn, a badge each), a manager's report on each film's receipt (what sold, what
+//   that changes every week (four in turn, a badge each), a manager's report on each receipt (what sold, what
 //   to buy next) and a short sound per stand at its milestones (the page). Saves carry over: `season` is optional.
 
 export const SNACK_KEY = 'snackBar';
@@ -42,7 +43,7 @@ export interface StandInfo {
 /**
  * SB3 economy (`docs/internal/design/games/snack-bar-3.md`, checked by `scripts/snack-sim.mjs`): each stand costs
  * ~25× the one before and earns ~8× more, so its first level pays itself back ~3× slower (20 s for popcorn, ~17 h for
- * the arcade: the stands open one after another over hours of film, not minutes). The cheap stands' prices grow slower
+ * the arcade: the stands open one after another over hours together, not minutes). The cheap stands' prices grow slower
  * (×1.08 a level up to ×1.15 for the arcade), so they stay worth levelling long after the next stand opens; with the
  * milestones, recipes and the menu bonus the best buy moves between stands instead of always being the newest one
  * (v1: every stand grew ×1.15 and only the newest one paid).
@@ -117,14 +118,14 @@ export const VOICE_BONUS = 0.05;
 /** Others beyond this many add nothing (a big room should not break the economy). */
 export const TOGETHER_MAX = 9;
 
-/** A tap on the counter ("serve") pays this many seconds of income, at least 1 coin; only while the video plays. */
+/** A tap on the counter ("serve") pays this many seconds of income, at least 1 coin; never alone. */
 export const SERVE_SECONDS = 1;
-/** Ticks longer than this are ignored (a sleeping laptop or a frozen tab is not watching). */
+/** Ticks longer than this are ignored (a sleeping laptop or a frozen tab is not here). */
 export const MAX_TICK_S = 5;
 
 /**
  * A new cinema opens once this cinema earned this much; stars = floor(cbrt(earned / STAR_UNIT)), a soft curve: twice
- * the stars take eight times the coins (v1: a square root). SB3: the first one opens after ~2 h of film for an active
+ * the stars take eight times the coins (v1: a square root). SB3: the first one opens after ~2 h together for an active
  * player, with ~25 stars.
  */
 export const PRESTIGE_MIN = 1e11;
@@ -136,21 +137,20 @@ export const V1_STAR_RATIO = 2.5;
 /** A customer served: this many seconds of income (at least `CUSTOMER_MIN` coins). */
 export const CUSTOMER_SECONDS = 5;
 export const CUSTOMER_MIN = 3;
-/** A receipt needs this much of the film watched with the game going. */
-export const RECEIPT_MIN_S = 5 * 60;
+/** A shift: after this many seconds together with the game going Stub hands over its receipt. */
+export const SHIFT_S = 60 * 60;
 /** The golden bucket: this many seconds of base income (at least `BUCKET_MIN`). */
 export const BUCKET_SECONDS = 60;
 export const BUCKET_MIN = 25;
 /** Each badge with a bonus: +1 % income for good. */
 export const BADGE_BONUS = 0.01;
-const RECEIPTS_KEEP = 20;
 
 export type PlaceId = 'lobby' | 'drive-in' | 'rooftop' | 'art-house' | 'seaside' | 'planetarium';
 /** SB3 added the seaside and the planetarium after the art house (a v1 save past its fourth cinema moves on the round). */
 const PLACES_AFTER: readonly PlaceId[] = ['drive-in', 'rooftop', 'art-house', 'seaside', 'planetarium'];
 /** The seaside: customers pay ×2. */
 export const SEASIDE_CUSTOMERS = 2;
-/** The planetarium: +25 % income while nobody else is in the room (a quiet night under the stars). */
+/** The planetarium: +25 % income while just one other person is here (a quiet night under the stars for two). */
 export const PLANETARIUM_BONUS = 0.25;
 /** The place of this cinema: the first is the lobby, then the three places in turn. */
 export const placeOf = (save: SnackSave): PlaceId => (save.cinemas < 1 ? 'lobby' : PLACES_AFTER[(save.cinemas - 1) % PLACES_AFTER.length]!);
@@ -194,16 +194,16 @@ export interface SnackStats {
   together: number;
   /** Serves while someone else was in voice with me. */
   voiceServed: number;
-  /** Receipts collected (films watched with the game going). */
+  /** Receipts collected (one a shift; the keys keep their names from when it was one a film). */
   films: number;
-  /** Seconds of film watched with the game going (all cinemas). */
+  /** Seconds the game counted (all cinemas). */
   watched: number;
 }
 
-/** This film so far (for its receipt). */
-export interface SnackFilm {
-  item: string;
-  watched: number;
+/** This shift so far (for its receipt). */
+export interface SnackShift {
+  /** Seconds together. */
+  time: number;
   served: number;
   coins: number;
 }
@@ -216,7 +216,7 @@ export interface SnackSave {
   earned: number;
   /** Coins earned over every cinema. */
   lifetime: number;
-  /** Seconds of the room's video played while the game ticked. */
+  /** Seconds together while the game ticked. */
   watched: number;
   levels: Record<StandId, number>;
   /** Stars from earlier cinemas (not spent: each one is a lasting bonus). */
@@ -228,10 +228,8 @@ export interface SnackSave {
   stats: SnackStats;
   /** Badges earned (ids from `BADGES`), in the order they came. */
   badges: string[];
-  /** The film (room item) the game is going in now. */
-  film: SnackFilm | null;
-  /** Room items whose receipt was already given. */
-  receipts: string[];
+  /** The shift going on. */
+  shift: SnackShift;
   /** Decorations bought (looks only). */
   decor: DecorId[];
   /** Recipes bought in this cinema (SB3). */
@@ -243,15 +241,11 @@ export interface SnackSave {
 }
 
 export interface SnackContext {
-  /** The room's video is playing (not paused, not in the "3-2-1" hold, something loaded). */
-  playing: boolean;
-  /** Other people in the room (by person, not tabs; TVs not counted). */
+  /** Other people in the room (by person, not tabs; TVs not counted): the bar is open only while there is one. */
   others: number;
   /** Other people in voice while I am in voice too (0 when I am not in voice). */
   voiceOthers: number;
-  /** The room's item now (its receipt counts this film). */
-  item?: { id: string } | null;
-  /** The room's tip jar filled during this film: +10 % (pick 5). */
+  /** The room's tip jar was filled: +10 % for a while (pick 5). */
   boost?: boolean;
   /** NG2: this week (`seasonWeek`); the page passes it (the Test Lab can move it). Default: from `now`. */
   week?: number;
@@ -259,8 +253,10 @@ export interface SnackContext {
   special?: StandId | null;
 }
 
-/** The room's full tip jar: this much more income for everyone until the film ends. */
+/** The room's full tip jar: this much more income for everyone for an hour (the server counts it). */
 export const TIP_BOOST = 0.1;
+
+const freshShift = (): SnackShift => ({ time: 0, served: 0, coins: 0 });
 
 export function freshSnack(): SnackSave {
   const levels = Object.fromEntries(STAND_IDS.map((id) => [id, 0])) as Record<StandId, number>;
@@ -268,7 +264,7 @@ export function freshSnack(): SnackSave {
   return {
     v: SNACK_VERSION, coins: 0, earned: 0, lifetime: 0, watched: 0, levels, stars: 0, cinemas: 0, seen: 0,
     stats: { served: 0, customers: 0, together: 0, voiceServed: 0, films: 0, watched: 0 },
-    badges: [], film: null, receipts: [], decor: [], recipes: [], staff: [], season: null,
+    badges: [], shift: freshShift(), decor: [], recipes: [], staff: [], season: null,
   };
 }
 
@@ -310,11 +306,9 @@ export function loadSnack(raw: unknown): SnackSave {
   for (const key of Object.keys(save.stats) as (keyof SnackStats)[]) save.stats[key] = num(stats[key]);
   const ids = new Set(BADGES.map((b) => b.id));
   save.badges = Array.isArray(record.badges) ? [...new Set(record.badges.filter((id): id is string => typeof id === 'string' && ids.has(id)))] : [];
-  const film = record.film as Record<string, unknown> | null | undefined;
-  save.film =
-    film && typeof film === 'object' && typeof film.item === 'string' && film.item.length <= 64
-      ? { item: film.item, watched: num(film.watched), served: Math.floor(num(film.served)), coins: num(film.coins) }
-      : null;
+  // Before GAMES-TIME a record was kept per film (`film`, its seconds in `watched`): it goes on as this shift.
+  const shift = (record.shift ?? record.film) as Record<string, unknown> | null | undefined;
+  if (shift && typeof shift === 'object') save.shift = { time: num(shift.time ?? shift.watched), served: Math.floor(num(shift.served)), coins: num(shift.coins) };
   save.decor = Array.isArray(record.decor) ? [...new Set(record.decor.filter((id): id is DecorId => DECOR.some((d) => d.id === id)))] : [];
   save.recipes = Array.isArray(record.recipes)
     ? [...new Set(record.recipes.filter((id): id is RecipeId => typeof id === 'string' && (RECIPE_IDS as readonly string[]).includes(id)))]
@@ -325,9 +319,6 @@ export function loadSnack(raw: unknown): SnackSave {
     season && typeof season === 'object' && typeof season.week === 'number' && Number.isInteger(season.week) && season.week >= 0
       ? { week: season.week, level: int(season.level, SEASON_LEVELS) }
       : null;
-  save.receipts = Array.isArray(record.receipts)
-    ? record.receipts.filter((id): id is string => typeof id === 'string' && id.length <= 64).slice(-RECEIPTS_KEEP)
-    : [];
   return save;
 }
 
@@ -427,11 +418,14 @@ export function togetherFactor(ctx: SnackContext): number {
   return 1 + TOGETHER_BONUS * others + VOICE_BONUS * voice;
 }
 
-/** Coins per second right now (0 while the room's video is not playing). */
+/** Somebody else is in the room: the bar is open. */
+const open = (ctx: SnackContext): boolean => ctx.others >= 1;
+
+/** Coins per second right now (0 while I am alone in the room). */
 export function incomeRate(save: SnackSave, ctx: SnackContext): number {
-  if (!ctx.playing) return 0;
-  const alone = placeOf(save) === 'planetarium' && Math.floor(ctx.others) <= 0 ? 1 + PLANETARIUM_BONUS : 1;
-  return baseRate(save, undefined, ctx.special) * togetherFactor(ctx) * (ctx.boost ? 1 + TIP_BOOST : 1) * alone;
+  if (!open(ctx)) return 0;
+  const two = placeOf(save) === 'planetarium' && Math.floor(ctx.others) === 1 ? 1 + PLANETARIUM_BONUS : 1;
+  return baseRate(save, undefined, ctx.special) * togetherFactor(ctx) * (ctx.boost ? 1 + TIP_BOOST : 1) * two;
 }
 
 function earn(save: SnackSave, coins: number): void {
@@ -441,28 +435,17 @@ function earn(save: SnackSave, coins: number): void {
 }
 
 /** Moves the game on by `seconds` of wall time. Returns the coins earned. */
-/** This film's record (a new one when the room's item changed). */
-function filmOf(save: SnackSave, ctx: SnackContext): SnackFilm | null {
-  const id = ctx.item?.id;
-  if (!id) return null;
-  if (save.film?.item !== id) save.film = { item: id, watched: 0, served: 0, coins: 0 };
-  return save.film;
-}
-
 export function tick(save: SnackSave, seconds: number, ctx: SnackContext, now = Date.now()): number {
   save.seen = now;
   rollSeason(save, ctx.week ?? seasonWeek(dayNumber(now)));
-  if (!(seconds > 0) || seconds > MAX_TICK_S || !ctx.playing) return 0;
+  if (!(seconds > 0) || seconds > MAX_TICK_S || !open(ctx)) return 0;
   save.watched += seconds;
   save.stats.watched += seconds;
-  if (ctx.others > 0) save.stats.together += seconds;
+  save.stats.together += seconds;
   const coins = incomeRate(save, ctx) * seconds;
   earn(save, coins);
-  const film = filmOf(save, ctx);
-  if (film) {
-    film.watched += seconds;
-    film.coins += coins;
-  }
+  save.shift.time += seconds;
+  save.shift.coins += coins;
   return coins;
 }
 
@@ -470,24 +453,21 @@ function served(save: SnackSave, ctx: SnackContext, coins: number): void {
   earn(save, coins);
   save.stats.served += 1;
   if (ctx.voiceOthers > 0) save.stats.voiceServed += 1;
-  const film = filmOf(save, ctx);
-  if (film) {
-    film.served += 1;
-    film.coins += coins;
-  }
+  save.shift.served += 1;
+  save.shift.coins += coins;
 }
 
-/** A tap on the counter. Returns the coins earned (0 while the video is not playing). */
+/** A tap on the counter. Returns the coins earned (0 alone). */
 export function serve(save: SnackSave, ctx: SnackContext): number {
-  if (!ctx.playing) return 0;
+  if (!open(ctx)) return 0;
   const coins = Math.max(1, incomeRate(save, ctx) * (save.staff.includes('tip-box') ? TAP_SECONDS_TIPBOX : SERVE_SECONDS));
   served(save, ctx, coins);
   return coins;
 }
 
-/** A tap on a waiting customer: more than a plain tap. 0 while the video is not playing. */
+/** A tap on a waiting customer: more than a plain tap. 0 alone. */
 export function serveCustomer(save: SnackSave, ctx: SnackContext): number {
-  if (!ctx.playing) return 0;
+  if (!open(ctx)) return 0;
   const seconds = save.staff.includes('manager') ? CUSTOMER_SECONDS_MANAGER : CUSTOMER_SECONDS;
   const place = placeOf(save) === 'seaside' ? SEASIDE_CUSTOMERS : 1;
   const coins = Math.max(CUSTOMER_MIN, incomeRate(save, ctx) * seconds * place);
@@ -508,8 +488,8 @@ export function customerMood(ctx: SnackContext & { duration?: number }, random: 
 }
 
 export interface Receipt {
-  item: string;
-  watched: number;
+  /** Seconds together in this shift. */
+  time: number;
   served: number;
   coins: number;
   /** The golden bucket's coins. */
@@ -518,20 +498,20 @@ export interface Receipt {
   best: StandId;
 }
 
-/** The receipt for a film that ended (null: too little of it went with the game, or already given). */
-export function receiptFor(save: SnackSave, itemId: string): Receipt | null {
-  const film = save.film;
-  if (!film || film.item !== itemId || film.watched < RECEIPT_MIN_S || save.receipts.includes(itemId)) return null;
+/** The receipt of a shift that is over (null: it still goes on). */
+export function receiptFor(save: SnackSave): Receipt | null {
+  // (Many small ticks add up a hair short of the hour.)
+  if (save.shift.time < SHIFT_S - 1e-6) return null;
   const best = [...STAND_IDS].sort((a, b) => standIncome(save, b) - standIncome(save, a))[0]!;
-  return { item: itemId, watched: film.watched, served: film.served, coins: film.coins, bucket: Math.max(BUCKET_MIN, baseRate(save) * BUCKET_SECONDS), best };
+  return { ...save.shift, bucket: Math.max(BUCKET_MIN, baseRate(save) * BUCKET_SECONDS), best };
 }
 
-/** Takes the golden bucket of a film's receipt. Returns the coins (0 when there is none). */
-export function collectReceipt(save: SnackSave, itemId: string): number {
-  const receipt = receiptFor(save, itemId);
+/** Takes the golden bucket of the receipt; the next shift starts. Returns the coins (0 when there is none). */
+export function collectReceipt(save: SnackSave): number {
+  const receipt = receiptFor(save);
   if (!receipt) return 0;
   earn(save, receipt.bucket);
-  save.receipts = [...save.receipts, itemId].slice(-RECEIPTS_KEEP);
+  save.shift = freshShift();
   save.stats.films += 1;
   return receipt.bucket;
 }
@@ -551,7 +531,7 @@ export interface ManagerReport {
   next: Suggestion | null;
 }
 
-/** NG2: the manager's report on a film's receipt. `week`: this week (`seasonWeek`). */
+/** NG2: the manager's report on a receipt. `week`: this week (`seasonWeek`). */
 export function managerReport(save: SnackSave, week: number, hour = new Date().getHours()): ManagerReport {
   const incomes = STAND_IDS.map((id) => ({ id, income: standIncome(save, id) })).filter((x) => x.income > 0);
   const total = incomes.reduce((sum, x) => sum + x.income, 0);

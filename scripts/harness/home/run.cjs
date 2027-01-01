@@ -314,7 +314,7 @@ const ours = () => location.hostname === 'localhost' || location.hostname === '1
       const t = document.querySelector('.hm-text').getBoundingClientRect();
       return { h: Math.round(r.height), inText: r.left >= t.left - 1 && r.right <= t.right + 1, text: b.textContent, featOk: document.querySelector('.hm-feat').getBoundingClientRect().bottom <= innerHeight };
     });
-    check(!!c && c.h <= 32 && c.inText && /Velvet Otter/.test(c.text) && /3 inside/.test(c.text) && c.featOk, 'a last room shows "↺ Continue: Velvet Otter · 3 inside · Open" in one line, the first screen still fits', c);
+    check(!!c && c.h <= 32 && c.inText && /Velvet Otter/.test(c.text) && /3 people are there/.test(c.text) && c.featOk, 'a last room shows "↺ Continue: Velvet Otter · 3 people are there · Open" in one line, the first screen still fits', c);
     await ctx.close();
   }
 

@@ -47,7 +47,8 @@ async function qrPng(img: HTMLImageElement, size = 512): Promise<Blob | null> {
  * alone in a room". Opens by itself when someone enters a room where nobody else is (room.ts, once per page) and from
  * 🔗 Invite. Esc, ✕ or a click outside closes it.
  */
-export function openInviteDialog(url: string, door?: { on: boolean; set: (on: boolean) => void }): void {
+/** `sent`: the link goes to somebody (copied, shared, WhatsApp): the next video can wait for them (card FROM-APP). */
+export function openInviteDialog(url: string, door?: { on: boolean; set: (on: boolean) => void }, sent: () => void = () => {}): void {
   if (document.querySelector('.invite-dialog')) return;
   // NIGHT1 (H1): the first-time tips skip "Invite your friends" once this window was shown in this visit.
   document.documentElement.dataset.invited = '1';
@@ -65,6 +66,7 @@ export function openInviteDialog(url: string, door?: { on: boolean; set: (on: bo
       field.select();
       return;
     }
+    sent();
     copyText.textContent = t('copied');
     copy.classList.add('done');
     setTimeout(() => {
@@ -77,12 +79,13 @@ export function openInviteDialog(url: string, door?: { on: boolean; set: (on: bo
   const actions = el('div', { class: 'invite-actions' });
   if (canShareSheet()) {
     const share = el('button', { type: 'button', class: 'btn' }, `📤 ${t('share')}`);
+    share.addEventListener('click', sent);
     share.addEventListener('click', () => void navigator.share({ title: 'Moviemigo', text: t('invite.shareText'), url }).catch(() => {}));
     actions.append(share);
   }
-  actions.append(
-    el('a', { class: 'btn invite-wa', href: `https://wa.me/?text=${encodeURIComponent(message)}`, target: '_blank', rel: 'noopener noreferrer' }, whatsappGlyph(), el('span', {}, 'WhatsApp')),
-  );
+  const whatsapp = el('a', { class: 'btn invite-wa', href: `https://wa.me/?text=${encodeURIComponent(message)}`, target: '_blank', rel: 'noopener noreferrer' }, whatsappGlyph(), el('span', {}, 'WhatsApp'));
+  whatsapp.addEventListener('click', sent);
+  actions.append(whatsapp);
 
   const qr = el('img', { class: 'invite-qr', alt: t('invite.qrAlt'), width: '240', height: '240' });
   qr.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(qrSvg(url))}`;
@@ -91,6 +94,7 @@ export function openInviteDialog(url: string, door?: { on: boolean; set: (on: bo
   copyImage.addEventListener('click', async () => {
     const png = await qrPng(qr);
     if (!png) return;
+    sent();
     try {
       await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
       copyImageText.textContent = t('copied');

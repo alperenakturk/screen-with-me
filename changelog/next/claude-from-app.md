@@ -1,0 +1,4 @@
+- After you pause, one press tells the others why: tea, the door or one minute.
+- Somebody jumped by mistake? "Undo" takes everyone back to where the video was, for a few seconds after the jump (one press of an arrow key does not count).
+- After you send the invitation link, the next video waits for your friend and starts when they are in ("Start now" is there too).
+- Your saved rooms on the home page say who is there, by name.

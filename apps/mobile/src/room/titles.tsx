@@ -15,7 +15,7 @@ import { ChatPicture } from './chat-picture.tsx';
 import type { ChatProps } from './chat.tsx';
 import { isMine, tintOf } from './people.ts';
 import { at } from './place.ts';
-import { reactWords, Reacts, seenOf } from './reacts.tsx';
+import { nameOfReact, Reacts, seenOf, SmallReacts } from './reacts.tsx';
 import { peopleOf, SaidText } from './said-text.tsx';
 import { BAR, lastWords, pictureHigh, wordsAt, type Said } from './titles.ts';
 import { pictureWords } from './words.ts';
@@ -75,7 +75,7 @@ export interface TitlesProps extends Omit<ChatProps, 'onOlder' | 'onJump' | 'gro
 
 /** The last words large, like the line under a film; what was said before them smaller above, as in every chat. A tap, a pull or the button opens all messages. */
 export function Titles({ state, dim, sheer, low, width, height, scale, chosen, onAll, onPerson, onChoose, onReact, onLink, onPicture }: TitlesProps) {
-  const { lines, me, members, reacts, older, pictures } = state;
+  const { lines, me, members, reacts, older, pictures, stickers } = state;
   const people = useMemo(() => peopleOf(members, me), [members, me]);
   const { now, before } = useMemo(() => lastWords(lines), [lines]);
   /** How high all lines are together, also those that find no room. */
@@ -95,7 +95,7 @@ export function Titles({ state, dim, sheer, low, width, height, scale, chosen, o
     label: `${nameOf(line)}${secretOf(line)}: ${textOf(line)}${rest}`,
   });
 
-  const under = now ? seenOf(reacts.get(now.id) ?? []) : [];
+  const under = now ? seenOf(reacts.get(now.id) ?? [], stickers) : [];
   const emoji = now !== null && !now.picture && onlyEmoji(now.text);
   // Also where nobody has written yet: who came and what was opened stand there.
   const more = !low && (lines.length > (now ? 1 : 0) || older !== null);
@@ -122,10 +122,11 @@ export function Titles({ state, dim, sheer, low, width, height, scale, chosen, o
             <View onLayout={({ nativeEvent: { layout } }) => setTall(layout.height)} style={{ minHeight: room }}>
               {before.map((line, i) => {
                 const kind = i === before.length - 1 ? 'text' : 'small';
-                const extra = seenOf(reacts.get(line.id) ?? []).map((r) => `  ${reactWords(r)}`).join('');
+                const more = seenOf(reacts.get(line.id) ?? [], stickers);
+                const extra = more.map((r) => `  ${nameOfReact(r)}${r.n > 1 ? ` ${r.n}` : ''}`).join('');
                 return (
                   <Row key={line.id} over={tall - room} {...rowOf(line, extra)}>
-                    <Words kind={kind} tone="soft" center lines={2}><Words kind={kind} style={[styles.who, inkOf(line)]}>{nameOf(line)}</Words>{`${secretOf(line)}  ${textOf(line)}${extra}`}</Words>
+                    <Words kind={kind} tone="soft" center lines={2}><Words kind={kind} style={[styles.who, inkOf(line)]}>{nameOf(line)}</Words>{`${secretOf(line)}  ${textOf(line)}`}<SmallReacts of={more} /></Words>
                   </Row>
                 );
               })}

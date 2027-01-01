@@ -219,6 +219,7 @@ for (const kind of KINDS) {
     width,
     height,
     out: `${OUT}-${kind}`,
+    lang: 'en',
     args: ['--autoplay-policy=no-user-gesture-required', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'],
   });
   check(!b.loaded.error, 'the extension loads', JSON.stringify(b.loaded.error));
@@ -343,6 +344,23 @@ for (const kind of KINDS) {
   sam.send({ t: 'pause', position: 50 });
   const paused = await until(() => film.evaluate(`(() => { const v = document.querySelector('video'); return !!v && v.paused && Math.abs(v.currentTime - 50) < 1.5; })()`));
   check(!!paused, 'room → film: pause at 50 s pauses the film there', String(await film.evaluate(`document.querySelector('video')?.currentTime`)));
+  // FROM-APP: no card of ours stands in the film's place, so a line over the film says why it stands still and who moved
+  // it, with "Go on" / "Undo" that a mouse reaches (the overlay lets clicks through everywhere else).
+  const line = `(() => { const a = document.getElementById('after-act'), b = a?.querySelector('button'); if (!b) return null; const r = b.getBoundingClientRect(); return { text: a.innerText.replace(/\\s+/g, ' ').trim(), x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`;
+  const says = (words) => until(async () => { const l = await oe(line); return l?.text === words && l; });
+  const reached = (at) => film.evaluate(`document.elementFromPoint(${at.x}, ${at.y})?.matches('iframe[data-swm-shell]') === true`);
+  sam.send({ t: 'hold', why: 'tea' });
+  const tea = await says('Sam is making tea. ▶ Go on');
+  check(!!tea && !!(await until(() => reached(tea), 3000)), 'FROM-APP: the film page says why the film stands still, and "Go on" can be pressed', JSON.stringify(await oe(line)));
+  await oe(`document.querySelector('#after-act button').click(); 1`);
+  check(!!(await until(() => sam.state?.paused === false)) && !!(await until(async () => !(await oe(line)))), 'FROM-APP: "Go on" plays the film for everyone', JSON.stringify(sam.state));
+  sam.send({ t: 'seek', position: 200 });
+  const moved = await says('Sam jumped to 3:20 ↩ Undo');
+  check(!!moved && !!(await until(() => reached(moved), 3000)), "FROM-APP: a friend's jump can be taken back on the film page", JSON.stringify(await oe(line)));
+  await oe(`document.querySelector('#after-act button').click(); 1`);
+  check(!!(await until(() => sam.position() < 90)), 'FROM-APP: Undo brings everyone back', String(sam.position()));
+  sam.send({ t: 'pause', position: 50 });
+  await until(() => film.evaluate(`document.querySelector('video')?.paused === true`));
   // ALT2 voice: ONE voice connection, in the room tab; the overlay's voice card drives it and follows it.
   const rv = {
     inVoice: () => b.evaluate(`!document.getElementById('voice-on').hidden`),

@@ -1,6 +1,6 @@
 import { STICKER_MAX_CHARS } from '@swm/shared/protocol';
 import { expect, it } from 'vitest';
-import { pickPicture } from './pick.ts';
+import { pickPicture, pickShot } from './pick.ts';
 
 const webp = 'data:image/webp;base64,UklGRg==';
 /** A GIF of one dot, with a comment in it ("Hi"). */
@@ -24,4 +24,12 @@ it('says why it did not work; what the room would refuse is never offered', asyn
   expect(await fails('ERR_PICK')).toEqual({ problem: 'broken' });
   expect(await pickPicture(async () => `data:image/webp;base64,${'A'.repeat(STICKER_MAX_CHARS)}`)).toEqual({ problem: 'too_big' });
   expect(await pickPicture(async () => 'data:image/svg+xml;base64,PHN2Zz4=')).toEqual({ problem: 'broken' });
+});
+
+it('a screenshot to read may be larger than a picture for the chat, but it is a picture', async () => {
+  const large = `data:image/webp;base64,${'A'.repeat(900_000)}`;
+  expect(await pickShot(async () => large)).toEqual({ data: large });
+  expect(await pickShot(async () => null)).toBeNull();
+  expect(await pickShot(async () => 'data:image/svg+xml;base64,AAAA')).toEqual({ problem: 'broken' });
+  expect(await pickShot(async () => { throw new Error('gone'); })).toEqual({ problem: 'broken' });
 });

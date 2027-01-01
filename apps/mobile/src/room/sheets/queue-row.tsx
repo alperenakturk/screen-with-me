@@ -11,6 +11,7 @@ import { Icon } from '../../ui/icon.tsx';
 import { color, sheet } from '../../ui/theme.ts';
 import { Words } from '../../ui/words.tsx';
 import { placeOf, shiftOf } from '../order.ts';
+import { mayAsk, songState, titleOf } from '../songs.ts';
 import { Still } from '../still.tsx';
 
 export const ROW_GAP = 8;
@@ -30,7 +31,7 @@ export const frameOf = (from: SharedValue<number>) => function Frame({ index, st
 };
 
 /** One video that waits: a tap plays it, the thumb votes, the handle moves it or opens what else can be done with it. */
-export function QueueRow({ item, index, last, mine, by, open, haul, onPlay, onVote, onTools, onMove, onRemove, onHeight }: {
+export function QueueRow({ item, index, last, mine, by, open, haul, onPlay, onVote, onTools, onMove, onRemove, onAsk, onHeight }: {
   item: QueueItem;
   index: number;
   /** It is the lowest one. */
@@ -48,10 +49,15 @@ export function QueueRow({ item, index, last, mine, by, open, haul, onPlay, onVo
   /** `hauled`: a finger took it there. */
   onMove(from: number, to: number, hauled: boolean): void;
   onRemove(): void;
+  /** Of a song out of a list: look for it again, or take another video of it. */
+  onAsk(op: 'find' | 'other'): void;
   onHeight(high: number): void;
 }) {
   const calm = useReducedMotion();
-  const title = item.title ?? t('queue.untitled');
+  const title = titleOf(item) ?? t('queue.untitled');
+  const song = songState(item);
+  const waits = song !== null && song !== 'found';
+  const askFor = onTools ? mayAsk(item) : null;
   const votes = item.votes ?? 0;
   const { from, dy, to, heights } = haul;
 
@@ -88,10 +94,10 @@ export function QueueRow({ item, index, last, mine, by, open, haul, onPlay, onVo
           onPress={() => onPlay?.()}
           style={({ pressed }) => [styles.video, pressed && styles.pressed]}
         >
-          <Still media={item.media} style={styles.picture} />
+          <Still media={item.media} style={styles.picture} turning={song === 'finding'} />
           <View style={styles.words}>
             <Words kind="smallStrong" lines={2} max={1.4}>{title}</Words>
-            <Words kind="smallest" tone="soft" lines={1} max={1.4}>{by}</Words>
+            <Words kind="smallest" tone="soft" lines={waits ? 2 : 1} max={1.4}>{waits ? t(`songs.is.${song}`) : by}</Words>
           </View>
         </Pressable>
         <Pressable
@@ -112,10 +118,12 @@ export function QueueRow({ item, index, last, mine, by, open, haul, onPlay, onVo
           </GestureDetector>
         )}
       </View>
+      {!open && askFor === 'find' && <Button small look="outline" icon="search" label={t('songs.again')} say={t('songs.again.say', { song: title })} onPress={() => onAsk('find')} style={styles.again} />}
       {open && onTools && (
         <Animated.View entering={calm ? undefined : FadeIn.duration(140)} style={styles.tools}>
           {index > 0 && <Button small look="outline" icon="next" label={t('queue.first')} say={t('queue.first.say', { title })} onPress={() => onMove(index, 0, false)} style={styles.grow} />}
           {index > 0 && <Round icon="up" look="night" label={t('queue.up', { title })} onPress={() => onMove(index, index - 1, false)} />}
+          {askFor === 'other' && <Button small look="outline" label={t('songs.other')} say={t('songs.other.say')} onPress={() => onAsk('other')} style={styles.grow} />}
           {!last && <Round icon="down" look="night" label={t('queue.down', { title })} onPress={() => onMove(index, index + 1, false)} />}
           <Round icon="trash" look="night" label={t('queue.remove', { title })} onPress={onRemove} />
         </Animated.View>
@@ -136,5 +144,6 @@ const styles = sheet(() => ({
   handle: { width: 44, height: 56, alignItems: 'center', justifyContent: 'center' },
   tools: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 8, paddingTop: 6, paddingBottom: 4, paddingRight: 6 },
   grow: { flex: 1 },
+  again: { alignSelf: 'flex-start', marginLeft: 104 },
   pressed: { opacity: 0.7 },
 }));

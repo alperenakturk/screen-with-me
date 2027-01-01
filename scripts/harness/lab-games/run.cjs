@@ -1,6 +1,6 @@
 // 🐞 Test Lab, games part (card DL3a, Game Studio): with the lab off nothing of the game tools loads; with it on, the
 // hall's commands open any game, the side games' cheats work on a sandbox copy of their save, "time ×10" and "pretend
-// the film plays" move them, and "Restore my real saves" puts every real save back exactly. A command of a closed game
+// a friend is here" move them, and "Restore my real saves" puts every real save back exactly. A command of a closed game
 // is gone (never a broken room).
 //
 //   npm run dev, then: node scripts/harness/lab-games/run.cjs [site]
@@ -72,20 +72,20 @@ const until = async (fn, ms = 6000) => {
   const realCopy = await page.evaluate(() => localStorage.getItem('lab:real:snackBar'));
   check(coins.dir === 'lab' && after?.coins >= 51234 && JSON.parse(realCopy || '{}').coins === 1234, 'Snack Bar +50K coins: the save has them, the real save is kept aside', `${coins.text} ${after?.coins} ${realCopy?.slice(0, 40)}`);
 
-  // Time ×10 + pretend the film plays: the stands earn.
-  await run('games.playing');
+  // Time ×10 + pretend a friend is here: the stands earn.
+  await run('games.together');
   await run('games.speed');
   const before = (await snack()).coins;
   await page.evaluate(() => window.__swmLab.run('snackBar.coins', '1'));
   await wait(6500);
   const moved = (await snack()).coins;
-  check(moved > before + 1, '"pretend the film plays" + time ×10: Snack Bar earns without a film', `${before} → ${moved}`);
-  check(await page.evaluate(() => { const r = document.querySelector('#game-stage .sb-rest'); return !r || r.hidden || getComputedStyle(r).display === 'none'; }), 'the "closed until the film plays" sign is gone while pretending');
+  check(moved > before + 1, '"pretend a friend is here" + time ×10: Snack Bar earns alone', `${before} → ${moved}`);
+  check(await page.evaluate(() => { const r = document.querySelector('#game-stage .sb-rest'); return !r || r.hidden || getComputedStyle(r).display === 'none'; }), 'the "closed until a friend is here" sign is gone while pretending');
 
   const customer = await run('snackBar.customer');
   check(customer.dir === 'lab' && !!(await until(() => page.evaluate(() => !!document.querySelector('#game-stage .sb-guest')), 3000)), 'a customer walks up at once', customer.text);
   const receipt = await run('snackBar.receipt');
-  check(receipt.dir === 'lab' && !!(await until(() => page.evaluate(() => { const p = document.querySelector('#game-stage .sb-panel-receipt'); return p && !p.hidden; }), 3000)), "the film's receipt shows at once", receipt.text);
+  check(receipt.dir === 'lab' && !!(await until(() => page.evaluate(() => { const p = document.querySelector('#game-stage .sb-panel-receipt'); return p && !p.hidden; }), 3000)), "the hour's receipt shows at once", receipt.text);
   const cinemas = (await snack()).cinemas;
   const place = await run('snackBar.place');
   check(place.dir === 'lab' && (await snack()).cinemas === cinemas + 1 && /drive|roof|art|lobby/.test(place.text), 'the next cinema place', place.text);
@@ -169,7 +169,7 @@ const until = async (fn, ms = 6000) => {
   const again = await run('games.restore');
   check(again.dir === 'error' && /no lab cheat|Test Panosu hilesi/.test(again.text), 'nothing to restore any more: the command says why', again.text);
   await run('games.speed', '1');
-  await run('games.playing');
+  await run('games.together');
 
   await browser.close();
   console.log(fails ? `\n✗ ${fails} check(s) failed` : '\n✓ Lab games harness passed');

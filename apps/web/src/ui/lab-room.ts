@@ -18,6 +18,7 @@
  */
 import { fitRate, HOLD_WHYS, type HoldWhy, PRESET_RATES, stepRateFor } from '@swm/shared/protocol';
 import { debugRoom, labFail } from '../debug-lab.ts';
+import { loadChunk } from './lazy.ts';
 
 export function railSpeed(): string {
   const state = debugRoom()?.lab?.state() ?? null;
@@ -99,6 +100,35 @@ export async function roomHold(arg?: string): Promise<string> {
     says: card && card.getClientRects().length > 0 ? card.innerText.replace(/\s+/g, ' ').trim() : null,
     counting: document.querySelector('.countdown-n')?.textContent ?? null,
   });
+}
+
+/** TICKET1: what is written down of this evening; "wait 12": twelve minutes pass for it, as if everything stayed as it is. */
+export async function eveningNow(arg?: string): Promise<string> {
+  const minutes = Number(/^(?:wait\s+)?(\d{1,3})$/.exec(arg?.trim() || '0')?.[1] ?? NaN);
+  if (Number.isNaN(minutes)) throw labFail({ en: 'nothing, or "wait 12"', tr: 'boş ya da "wait 12"' });
+  const room = /^\/r\/([\w-]+)/.exec(location.pathname)?.[1];
+  if (!room) throw labFail({ en: 'not in a room', tr: 'odada değilsin' });
+  return JSON.stringify((await loadChunk(() => import('./evening.ts')))?.eveningLab(room, minutes) ?? 'no chunk');
+}
+
+/** FROM-APP: the line after a pause or a jump; a word presses one of its buttons ("tea", "door", "minute", "undo", "go"). */
+export async function roomActs(arg?: string): Promise<string> {
+  const line = () => document.getElementById('after-act');
+  const read = () => {
+    const box = line();
+    return box && { kind: box.dataset.act, says: box.querySelector('span')?.textContent ?? '', buttons: [...box.querySelectorAll('button')].map((b) => b.textContent?.trim()), where: box.parentElement?.className || box.parentElement?.id, shown: box.getClientRects().length > 0 };
+  };
+  const before = read();
+  const word = arg?.trim();
+  if (!word) return JSON.stringify(before ?? 'no line: pause or jump (more than 5 s) with somebody else in the room');
+  const at = ['tea', 'door', 'minute', 'undo', 'go'].indexOf(word);
+  if (at < 0) throw labFail({ en: 'one of: tea, door, minute, undo, go', tr: 'şunlardan biri: tea, door, minute, undo, go' });
+  const button = before && (at < 3 ? before.kind === 'why' : before.kind === (at === 3 ? 'jump' : 'hold')) ? line()!.querySelectorAll('button')[at < 3 ? at : 0] : null;
+  if (!button) throw labFail({ en: `no such button now: ${JSON.stringify(before)}`, tr: `şu an böyle bir düğme yok: ${JSON.stringify(before)}` });
+  button.click();
+  for (let i = 0; i < 30 && line() && read()?.says === before!.says; i++) await sleep(100);
+  const state = debugRoom()?.lab?.state();
+  return JSON.stringify({ before, after: read(), paused: state?.paused ?? null, why: state?.hold?.why ?? null, position: state ? Math.round(state.position) : null });
 }
 
 export async function partyLights(arg?: string): Promise<string> {

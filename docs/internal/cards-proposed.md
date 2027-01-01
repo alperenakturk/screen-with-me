@@ -262,44 +262,22 @@ fix for tonight.
 - Done when: no `new Response(JSON.stringify(` left in `apps/server/src`; Test Lab: none (server headers only).
 - Tests: e2e `links`, `search`, `feedback`, `quota`; an e2e header check on one `/api/*` answer.
 
-### GAMES-TIME. Snack Bar and Window Garden count the time together, not the film (found 28 Dec 2026 while drawing APP23; 🎮 Game Studio)
-- Why: on the website both earn only while the room's video plays. YouTube's rules for its player do not want people rewarded for watching, and its people look at the site when we ask for more searches a day (YTQ1). In the app they count the time in a room with friends.
-- Do: the same rule on the website: they count while somebody else is in the room, film or not. New texts in both languages, the same speed of growth.
-- Done when: a paused room with two people earns, the help texts no longer speak of the film, Test Lab `games` scenarios follow.
-- Owner's pick: needed (it changes how the two games feel).
+### WIN-CHECKS. Ten check scripts do nothing on Windows and still say "fine" (found 1 Jan 2027 with GAMES-TIME; 🔨 lane B)
+- Why: they ask "am I the main file?" with `import.meta.url === \`file://${process.argv[1]}\``, which never matches a Windows path, so a local run exits 0 without checking (CI on Linux does check). `snack-sim.mjs` is fixed.
+- Do: `pathToFileURL(process.argv[1]).href` in changelog, check-game-text, check-version-edits, check-voice-privacy, ci-changes, ci-settle, keep-assets, png-squeeze, release-version, tag-live.
+- Done when: each prints its result on Windows, and a unit test finds no script with the old comparison.
 
-### VIMEO-NOTE. A protected Vimeo video says it cannot be played, and plays (found 28 Dec 2026 while building APP44; lane B, low)
-- Why: on the website the notice "This video can't be played here" stands over some Vimeo videos that go on playing. Done when: the notice waits for the player's own error, or goes when time passes.
+### SMALL-UI-1. Small things the first look of FROM-APP found, older than it (1 Jan 2027; lane A)
+- On a 320 px phone the message box cuts its words ("Say sometl"); the empty chat says "Chat here when your friends arrive" although a friend is there; the first activity line touches "Hide room activity"; on the home page the small print stands close to the last saved room and over the drawn cars.
+- Done when: each is right at 320, 390, tablet and 1366; the home and phone harnesses stay green.
 
-### STREAM-NOTE. "This file can't be played" stands over a friend's stream (found 29 Dec 2026 while trying the app; lane B, low)
-- Why: somebody watches a friend's screen in the frame while the room's own video cannot be played: the notice about the video stands in the middle of the friend's screen. Done when: no notice about the room's video shows while a stream is in the frame, and it is back when the stream is left; a check in the stream harness.
+### SIDE-LOOK-1. What the first look of GAMES-TIME found in the side games' drawings, older than it (1 Jan 2027; 🎮 Game Studio)
+- Covered or cut: on a 320 px phone the hall's "0/4 tables" lies on the "On the side" tab; on a laptop the receipt's ✕ is behind Stub; the lamp's Stub is cut by the scene's upper edge and covers the note of a new seed; in a small laptop window the counter scene is cut at the bottom (English) or a stand is missing (Turkish); the manager's report ends in "…"; "+10%" covers the popcorn machine's roof at 320 px; the how-to buttons run into the window's corner.
+- Hard to read or odd: "Manager's report" pale on cream on phones; "+10%" in the how-to drawings about 10 px on a laptop; the golden bucket is blue; the planted pots float above the sill; eight album plants without gaps at 320 px; "73 %" beside "+10%"; Five Frames' cover shows English words in Turkish.
+- Unclear: "↺" and "▶" say what they are only under the mouse; "Stub's lamp" does not say what it does; nothing says that the game's window has to stay open (it may be small).
+- Done when: each is right at 320, 390, tablet and 1366 in both languages.
 
-**App and website side by side (owner, 1 Jan 2027: "what does the site lack, what does the app lack"; both used on the live site on 1 Jan: the finished app on an emulator, friends on a computer and a phone-sized page).** The website's side is here, the app's in `cards-app.md` (APP48, APP49). Most useful first; each waits for the owner's yes.
-
-### CHAT-KEEP. The website never loses or misdirects a chat message (found 1 Jan 2027; lane A, a real fault, first)
-- Why: seen on the live site: (1) a message sent while the line to the room is down disappears, the box is empty and nothing says so (`ui/chat.ts` empties the box without looking at what `send` answers); the same when it was sent too fast; (2) somebody writes a private message, the friend leaves: the words are gone and the same box writes to everybody, so the next try is read by the whole room.
-- Do: as in the app: the words stay (or come back) until the room has them; the private box stays private and cannot send until the person presses ✕, which does not carry the words into the public box.
-- Done when: a harness cuts the line, sends too fast and lets the friend leave; no word is lost or public; Test Lab `chat` scenarios.
-
-### VIDEO-WHY. The website says why a video does not play, and what to do (found 1 Jan 2027; lane A)
-- Why: every fault of a player gives one sentence ("its owner may have turned off playback on other sites"), also when that is not the reason, and without a button. A video that does not start asks for a reload of the page. The app tells "not allowed here", "gone" and "does not start" apart and offers "Try again", "Next" and "Open on YouTube".
-- Do: the same three, with the same buttons; a pasted link is asked about before it goes to everybody (`core/link-check.ts` in the app). VIMEO-NOTE and STREAM-NOTE are about the same notice and go with it.
-- Done when: a harness per reason; the rule of no own drawing over a playing player holds.
-
-### CLEAR-WIN. Small windows one can read through (found 1 Jan 2027; 🎨 Design + lane A, small)
-- Why: in the default look and four more the window of my profile and the "…" window let the page behind shine through the words (`.profile-pop`, `.room-more-pop` on `--surface`, 84 to 86 % opaque). The first tip covers the line that says no microphone was found. The home page's card "No app" stands on a phone under a line that says an app is on its way.
-- Done when: both windows are solid in every look; the tip gives way to a fault; the card says something that stays true ("Nothing to install"); first look by a fresh reviewer.
-
-### VOICE-LISTEN. Listen in voice without a microphone, on the website (found 1 Jan 2027; lane A)
-- Why: a computer without a microphone (or with the permission refused) cannot join voice at all, also with "Join with my microphone off" ticked. The app has "Just listen"; the engine both share can do it already (`voice-p2p.ts`, `listen`).
-- Done when: "Just listen" in the window before voice, offered by itself when no microphone is found; voice harness with no microphone.
-
-### BLOCK2. Blocking and reporting on the website as complete as in the app (found 1 Jan 2027; 🛡️ Security + lane A; before the store)
-- Why: the website's block covers chat and emojis, the app's voice too; the app lists the people I blocked and reaches somebody who has just left. Its report has more reasons, offers the e-mail address when sending fails and the block in the same step.
-- Done when: both do the same; texts in both languages; help and privacy page checked.
-
-### FROM-APP. What is nicer in the app, brought to the website (found 1 Jan 2027; lane A; the owner picks which)
-- Recommended: "Say why" after my own pause (the site shows a reason already, nobody there can give one); "Undo" after a jump; the video waits for the friend I have just invited ("Start now" is there); the names of who is in my saved rooms; the ticket after an evening.
+### FROM-APP-2. The smaller things the app has and the website does not (found 1 Jan 2027; lane A)
 - Smaller: first ideas and "Show more" in the search; "Is something wrong?" in the room; who is still loading, on the faces; "Play next" in the queue; the room is full as a page of its own.
 - Left as it is on purpose: no notice about the internet address (owner, SIMP1), the recap after two hours together (owner, RC2).
-- Owner's pick: needed.
+- Owner's pick, 1 Jan 2027 (the board): all five, "first".

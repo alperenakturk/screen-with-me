@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TINTS } from '@swm/shared/tint';
 import { LETTERS, looks, LOOKS } from './looks.ts';
-import { beam, beamPairs, color, dim, font, house, names, pairs, paper, paperPairs, party, plain, sheet, wear, worn, onWear } from './theme.ts';
+import { beam, beamPairs, color, dim, font, house, names, pairs, paper, paperPairs, party, plain, sheet, stage, wear, worn, onWear } from './theme.ts';
 import { board, boardPairs } from '../games/look.ts';
 
 const light = (hex: string) => {
@@ -48,6 +48,15 @@ describe.each(LOOKS)('the look "%s"', (look) => {
   it('keeps the words on its light and on a ticket readable', () => {
     for (const ground of beamPairs) expect(contrast(paper.ink, beam[ground]), `on the light: ${ground}`).toBeGreaterThanOrEqual(4.5);
     for (const ground of paperPairs) expect(contrast(paper.ink, paper[ground]), `on paper: ${ground}`).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('keeps the words in the hall of the first page readable: the title on the screen, "You" on my seat', () => {
+    for (const ground of ['high', 'middle'] as const) expect(contrast(stage.words, stage[ground]), `on the screen: ${ground}`).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(color.cream, stage.mine)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('a room with somebody in it is a lit screen, an empty one a dark one', () => {
+    for (const [lit, off] of [['on', 'off'], ['onLow', 'offLow']] as const) expect(contrast(stage[lit], stage[off]), lit).toBeGreaterThanOrEqual(look === 'matinee' ? 1.1 : 1.5);
   });
 
   it('draws the boards of the games so that every piece is seen (3:1)', () => {

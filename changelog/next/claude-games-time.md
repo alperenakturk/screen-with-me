@@ -1,0 +1,4 @@
+- Snack Bar and Window Garden now count the time you spend together: they are open while somebody else is in the room, with a film or without.
+- Snack Bar hands you a receipt with a golden bucket after every hour together. A full tip jar gives everyone +10% for an hour.
+- Window Garden gives a seed every 30 minutes together and a better one every hour. Stub's lamp shines on a plant for an hour, then you can move it.
+- Your saves of both games go on where you left them.

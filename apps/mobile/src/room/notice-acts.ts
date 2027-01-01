@@ -75,7 +75,10 @@ export function actsOf(notice: Notice, { session, me, asks, onAdd, onSay, onBoth
     case 'film': return notice.mine ? [{ icon: 'play', label: t('say.film.now'), say: t('say.play'), quiet: true, onPress: session.play }] : [];
     case 'over':
       if (notice.next) return notice.mine ? [{ icon: 'next', label: t('say.over.next'), onPress: session.next }] : [];
-      return onAdd ? [{ icon: 'plus', label: t('say.over.add'), onPress: onAdd }] : [];
+      return [
+        ...(notice.mine ? [{ icon: 'again' as const, label: t('say.over.again'), say: t('say.over.again.say'), quiet: true, onPress: session.play }] : []),
+        ...(onAdd ? [{ icon: 'plus' as const, label: t('say.over.add'), onPress: onAdd }] : []),
+      ];
     case 'sound':
     case 'count': return [];
   }

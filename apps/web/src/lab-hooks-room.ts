@@ -283,6 +283,22 @@ export const ROOM_HOOKS: Record<string, (rc: R) => LabHooks> = {
       },
     ],
   }),
+  'video-fault': (rc: R): LabHooks => ({
+    commands: [
+      {
+        // Card VIDEO-WHY: shows a reason as if the player had reported it ("off" takes it away); alone it writes what shows.
+        id: 'player.fault',
+        tab: 'video',
+        available: () => (rc.roomState?.item ? true : { en: 'no video is open here', tr: 'burada açık video yok' }),
+        run: (arg?: string) => {
+          const want = arg?.trim();
+          if (want) rc.showFault(['refused', 'gone', 'stuck', 'file', 'here'].includes(want) ? want : null);
+          const line = rc.$('#player-error');
+          return JSON.stringify({ shows: !line.hidden && line.classList.contains('on-player'), text: line.textContent, player: rc.current ? getComputedStyle(rc.current.slot).visibility : null });
+        },
+      },
+    ],
+  }),
   'reaction-place': (rc: R): LabHooks => ({
     commands: [
       {

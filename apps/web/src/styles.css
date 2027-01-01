@@ -14,6 +14,10 @@
   --warn: #f5b94a;
   /* Vurgu renginin üstündeki yazı rengi (açık vurgulu temalarda koyu olur). */
   --on-accent: #ffffff;
+  /* What opens over the page (a menu, a window, a note) paints itself with these: a theme's panels may be see-through,
+     so its scene shows, but words must not show through words (card CLEAR-WIN, scripts/check-windows.mjs). */
+  --window: linear-gradient(var(--surface), var(--surface)), var(--bg);
+  --window-2: linear-gradient(var(--surface-2), var(--surface-2)), var(--bg);
   --glow: none;
   --radius: 12px;
   /* Gece yarısı: üstte mor bir hale, yanlarda lacivert ve gül rengi ışık, seyrek yıldız tozu */
@@ -859,7 +863,7 @@ button.nav-link {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  background: var(--surface);
+  background: var(--window);
   border: 1px solid var(--border);
   border-radius: 12px;
   box-shadow: 0 10px 30px rgb(0 0 0 / 0.5);
@@ -875,6 +879,11 @@ button.nav-link {
 /* QA2-A: a phone (also held sideways) never offers the extension: it only works in a computer's browser. */
 html.phone .topbar .nav-link[href='/extension.html'] {
   display: none;
+}
+
+/* Card CLEAR-WIN: a dialog is a window, never a see-through panel. */
+.dialog-backdrop > .card {
+  background: var(--window);
 }
 
 .dialog-backdrop {
@@ -1379,7 +1388,7 @@ html.phone .topbar .nav-link[href='/extension.html'] {
   z-index: 100;
   padding: 10px 16px;
   border-radius: 10px;
-  background: var(--surface);
+  background: var(--window);
   color: var(--text);
   font-weight: 700;
   text-decoration: none;

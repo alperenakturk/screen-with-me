@@ -16,7 +16,7 @@ from the code and checked by the help harness where noted.
 | CPU time | 10 ms per request | short handlers; Durable Objects do the work | a request over it fails (we have not seen this) |
 | Subrequests | 50 per request | YouTube / podcast / oEmbed calls (2–3 each) | that request fails |
 | Static assets | free, not counted | the website (HTML, JS, CSS, images) | — |
-| Rate-limit bindings | included | `CONNECT_LIMIT` 60 / min, `SEARCH_LIMIT` 10 / min, `ROOM_INFO_LIMIT` 60 / min, `FEEDBACK_LIMIT` 3 / min, `FALLBACK_LIMIT` 1200 / min (per IP hash, `wrangler.jsonc`) | per address only: that address gets 429 |
+| Rate-limit bindings | included | `CONNECT_LIMIT` 60 / min, `SEARCH_LIMIT` 10 / min, `LINK_LIMIT` 30 / min, `ROOM_INFO_LIMIT` 60 / min, `FEEDBACK_LIMIT` 3 / min, `FALLBACK_LIMIT` 1200 / min (per IP hash, `wrangler.jsonc`) | per address only: that address gets 429 |
 | Workers Logs (`observability`) | about 200 000 events a day, kept a few days on Free (the privacy policy says ≤ 7 days) | one line per request | logging stops for the day; the site keeps working |
 
 Docs: https://developers.cloudflare.com/workers/platform/limits/ · https://developers.cloudflare.com/workers/platform/pricing/

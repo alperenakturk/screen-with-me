@@ -2,9 +2,9 @@ import { afterAll, describe, expect, it as test } from 'vitest';
 import { RoomConnection } from '@swm/shared/connection';
 import { ServerClock } from '@swm/shared/clock';
 import { expectedPosition, type ClientMessage, type ServerMessage } from '@swm/shared/protocol';
-import { createBlocks } from '../src/core/blocks.ts';
+import { createBlocks } from '@swm/shared/blocks';
 import { letGo } from '../src/core/forget.ts';
-import { momentsOf } from '../src/core/moments.ts';
+import { momentsOf } from '@swm/shared/moments';
 import { partOf, stageOf } from '../src/core/recap.ts';
 import { createRoomSession, type RoomSession, type RoomSessionOptions } from '../src/core/room-session.ts';
 import { pinsNow, type RoomState } from '../src/core/room-store.ts';
@@ -135,7 +135,9 @@ describe('phones in a room', () => {
     await until('the host hears it, nobody else', () => alex.room.asked?.name === 'Kim');
     expect(kim.room.asked).toBeNull();
     alex.session.send({ t: 'recap-show' });
-    await until('too early', () => alex.lines().length > 0 && alex.room.recap === null);
+    // The answer itself: two people's messages may arrive in the other order, and then the recap starts at once.
+    await until('too early', () => alex.room.notice?.code === 'recap_not_ready');
+    expect(alex.room.recap).toBeNull();
     sam.send({ t: 'lab', op: 'recap-together' } as ClientMessage);
     await until('two hours together', () => stageOf(kim.room, Date.now()).is === 'ready');
     alex.session.send({ t: 'recap-show' });
@@ -190,7 +192,7 @@ describe('phones in a room', () => {
   it('a private word reaches one person, a block hides everything, whoever is removed stays out', async () => {
     const id = `app${random()}`;
     const kept = new Map<string, string>();
-    const blocks = createBlocks({ get: (k) => kept.get(k) ?? null, set: (k, v) => void kept.set(k, v), clear: () => kept.clear() }).room(id);
+    const blocks = createBlocks({ get: (k) => kept.get(k) ?? null, set: (k, v) => void kept.set(k, v) }).room(id);
     const alex = phone(id, 'Alex', { blocks });
     await inside(alex);
     const kim = phone(id, 'Kim');

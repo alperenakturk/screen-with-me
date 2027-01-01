@@ -1,5 +1,5 @@
 import { View } from 'react-native';
-import type { Moment } from '../core/moments.ts';
+import type { Moment } from '@swm/shared/moments';
 import { momentSign } from '../room/recap/words.ts';
 import { t } from '../texts/index.ts';
 import { Face } from './face.tsx';

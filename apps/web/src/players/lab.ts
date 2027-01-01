@@ -1,13 +1,14 @@
 import type { PlayerAdapter } from '@swm/shared/player';
 import type { Media } from '@swm/shared/protocol';
 import { isKickPage, parseMediaInput } from '@swm/shared/media';
-import { debugHooks } from '../debug-lab.ts';
+import type { LabHooks } from '../debug-lab.ts';
 
 /**
  * Card SRC3: the Test Lab's `player.<kind>` commands for the sources that play without the extension. Each one reads a
  * link (the command's argument, else a fixture link of that kind), writes what the site makes of it (the kind it would
  * play as) and what plays here now (kind, position, paused) into the log. Nothing is loaded for the room, so the lab's
- * sweep can run them safely. Titles and help lines live in `ui/lab-texts.ts` (the room's JS budget).
+ * sweep can run them safely. Titles and help lines live in `ui/lab-texts.ts`, and this file is a lazy chunk (the
+ * room's JS budget).
  */
 const FIXTURES: Record<string, string> = {
   'player.audio': 'https://cdn.example.com/music/track.mp3',
@@ -19,8 +20,8 @@ const FIXTURES: Record<string, string> = {
   'player.radio': '',
 };
 
-export function registerPlayerLab(now: () => { media: Media | null; player: PlayerAdapter | null }): void {
-  debugHooks.register('players', () => ({
+export function playerLab(now: () => { media: Media | null; player: PlayerAdapter | null }): LabHooks {
+  return {
     commands: Object.entries(FIXTURES).map(([id, fixture]) => ({
       id,
       tab: 'status' as const,
@@ -37,7 +38,7 @@ export function registerPlayerLab(now: () => { media: Media | null; player: Play
         });
       },
     })),
-  }));
+  };
 }
 
 /**

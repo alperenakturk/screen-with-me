@@ -1,4 +1,4 @@
-import { cleanChatText, type ClientMessage } from '@swm/shared/protocol';
+import { cleanChatText } from '@swm/shared/protocol';
 import type { PlayerAdapter } from '@swm/shared/player';
 import { formatTime } from '../media-info.ts';
 import { canElementFullscreen, hasMouse, isPhoneLayout, isTouch, lockLandscape, onTurn, unlockOrientation } from '../device.ts';
@@ -42,7 +42,8 @@ interface FullscreenOptions {
   getPlayer: () => PlayerAdapter | null;
   /** Card SYNC4: play / pause pressed on our own controls (button, picture, K / Space). */
   press: (play: boolean) => void;
-  send: (message: ClientMessage) => void;
+  /** Card CHAT-KEEP: false when nothing went out; the words then stay in their box. */
+  say: (text: string, box: HTMLInputElement) => boolean;
   onSkip: () => void;
   onRate: (rate: number) => void;
 }
@@ -56,7 +57,7 @@ interface FullscreenOptions {
  * videonun üstüne görünmez bir katman (catcher) konur: hareketi o yakalar,
  * tek tık oynat/durdur, çift tık tam ekrandan çıkış yapar.
  */
-export function createFullscreen({ shell = false, ownControls = () => true, onActive, landscape = () => true, theater, getPlayer, press, send, onSkip, onRate }: FullscreenOptions) {
+export function createFullscreen({ shell = false, ownControls = () => true, onActive, landscape = () => true, theater, getPlayer, press, say, onSkip, onRate }: FullscreenOptions) {
   const q = <T extends HTMLElement>(selector: string) => theater.querySelector<T>(selector)!;
   const catcher = q('#fs-catcher');
   const controls = q('#fs-controls');
@@ -268,7 +269,7 @@ export function createFullscreen({ shell = false, ownControls = () => true, onAc
   dockChatForm.addEventListener('submit', (event) => {
     event.preventDefault();
     const text = cleanChatText(dockChatInput.value.slice(0, QUICK_CHAT_MAX));
-    if (text !== null) send({ t: 'chat', text });
+    if (text !== null && !say(text, dockChatInput)) return;
     dockChatInput.value = '';
     openPop(null);
     wake();
@@ -924,7 +925,7 @@ export function createFullscreen({ shell = false, ownControls = () => true, onAc
   chatForm.addEventListener('submit', (event) => {
     event.preventDefault();
     const text = cleanChatText(chatInput.value.slice(0, QUICK_CHAT_MAX));
-    if (text !== null) send({ t: 'chat', text });
+    if (text !== null && !say(text, chatInput)) return;
     chatInput.value = '';
     chatInput.blur();
     wake();

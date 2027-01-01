@@ -1,6 +1,6 @@
 import { STICKER_MARK, type Fact, type Recap, type RecapPerson } from '@swm/shared/recap';
 import type { PhotoWords } from '@swm/shared/recap-photo-art';
-import { momentOf, type Moment } from '../../core/moments.ts';
+import { momentOf, type Moment } from '@swm/shared/moments';
 import { getLanguage, t, type TextKey } from '../../texts/index.ts';
 import type { IconName } from '../../ui/icon.tsx';
 

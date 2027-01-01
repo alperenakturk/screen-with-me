@@ -13,7 +13,7 @@ type Said = NonNullable<RoomState['notice']>['code'];
 const NO: Partial<Record<Said, TextKey | null>> = {
   // The session asks again by itself.
   join_busy: null, not_joined: null,
-  not_host: 'no.host', rate_limited: 'no.fast', flood: 'no.fast', queue_full: 'no.queue', bad_message: 'no.link', private_gone: 'no.gone', others_watching: 'no.film', private_unsure: 'no.unsure', picture_unsent: 'no.picture', first: 'no.first',
+  not_host: 'no.host', rate_limited: 'no.fast', flood: 'no.fast', queue_full: 'no.queue', bad_message: 'no.link', private_gone: 'no.gone', others_watching: 'no.film', private_unsure: 'no.unsure', picture_unsent: 'no.picture', first: 'no.first', song_last: 'songs.last',
   recap_shown: 'recap.no.shown', recap_not_ready: 'recap.no.ready', recap_empty: 'recap.no.ready',
   feed_host: 'no.host', feed_end: 'no.row.end', feed_quota: 'no.row.quota', feed_off: 'no.row.off',
 };
@@ -76,6 +76,7 @@ export function lineWords(line: Exclude<ChatLine, { kind: 'said' }>, me: string 
   if (line.kind === 'pin') return t(`chat.pin${line.note ? '.note' : ''}${line.who.id === me ? '.you' : ''}`, { name: line.who.name, time: timeWords(line.second), note: line.note ?? '' });
   if (line.kind === 'film') return line.start !== null ? t('say.film', { when: whenWords(line.start, Date.now()) }) : t(line.begun ? 'chat.film.now' : 'chat.film.off');
   if (line.kind === 'party') return t(`chat.party.${line.on ? 'on' : 'off'}${line.who.id === me ? '.you' : ''}`, { name: line.who.name });
+  if (line.kind === 'voice') return t(line.on ? 'chat.voice.on' : 'chat.voice.off', { name: line.who.name });
   if (line.kind === 'host' && line.who.id === me) return t('chat.host.you');
   if (line.kind === 'came' && line.who.first) return t('chat.came.first', { name: line.who.name });
   return t(`chat.${line.kind}`, { name: line.who.name });

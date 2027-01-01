@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Member, PlaybackState, QueueItem, ServerMessage } from '@swm/shared/protocol';
-import { createBlocks } from './blocks.ts';
+import { createBlocks } from '@swm/shared/blocks';
 import { createRoomStore, pinsNow, type RoomStore } from './room-store.ts';
 
 const alex: Member = { id: 'a', name: 'Alex', avatar: 'chef' };
@@ -76,6 +76,20 @@ describe('people', () => {
     store.receive({ t: 'members', members: [{ ...alex, away: true, owner: true }, sam], hostId: 's' });
     store.receive({ t: 'members', members: [sam], hostId: 's' });
     expect(kinds()).toEqual(['left:Alex', 'host:Sam']);
+  });
+
+  it('tells who came into voice and who left it, but not of me, nor what the first list says', () => {
+    const voice = { mic: true };
+    store.receive(welcome({ members: [alex, { ...sam, voice }] }));
+    const now = (...members: Member[]) => store.receive({ t: 'members', members, hostId: 'a' });
+    now(alex, sam);
+    now({ ...alex, voice }, sam);
+    now({ ...alex, voice }, { ...sam, voice: { mic: false } });
+    now({ ...alex, voice }, { ...sam, voice });
+    now(alex, { ...sam, voice }, { ...kim, voice });
+    now(alex, { ...sam, voice });
+    expect(kinds()).toEqual(['voice:Sam', 'voice:Sam', 'came:Kim', 'left:Kim']);
+    expect(store.get().lines.flatMap((l) => (l.kind === 'voice' ? [l.on] : []))).toEqual([false, true]);
   });
 
   it('says at once that the owner is back while the stand-in is away', () => {
@@ -266,11 +280,27 @@ describe('the rest', () => {
     expect(store.get().touch).toBeNull();
   });
 
-  it('shows reactions with the person they come from, a stand-in for the room\'s own pictures', () => {
+  it('knows the room\'s own emojis and which are mine; only a picture becomes one, and they come anew with every welcome', () => {
+    const data = 'data:image/webp;base64,AAAA';
     store.receive(welcome());
+    store.receive({ t: 'sticker', sticker: { id: '0123456789ab', data }, mine: true });
+    store.receive({ t: 'sticker', sticker: { id: '0123456789ac', data: 'data:image/gif;base64,AAAA' } });
+    store.receive({ t: 'sticker', sticker: { id: '0123456789ad', data: 'https://example.com/a.png' } });
+    store.receive({ t: 'sticker', sticker: { id: 'nonsense', data } });
+    expect([...store.get().stickers]).toEqual([['0123456789ab', { data, mine: true }], ['0123456789ac', { data: 'data:image/gif;base64,AAAA', mine: false }]]);
+    store.receive({ t: 'sticker-removed', id: '0123456789ab' });
+    expect([...store.get().stickers.keys()]).toEqual(['0123456789ac']);
+    store.receive(welcome());
+    expect(store.get().stickers.size).toBe(0);
+  });
+
+  it('shows reactions with the person they come from; one of the room\'s own with its picture, a stand-in where it is not known', () => {
+    store.receive(welcome());
+    store.receive({ t: 'sticker', sticker: { id: '0123456789ab', data: 'data:image/webp;base64,AAAA' } });
     store.receive({ t: 'reaction', emoji: '😂', by: sam });
     store.receive({ t: 'reaction', sticker: 'abc', by: kim });
-    expect(store.get().reactions.map((r) => [r.by, r.emoji])).toEqual([['s', '😂'], ['k', '🖼️']]);
+    store.receive({ t: 'reaction', sticker: '0123456789ab', by: kim });
+    expect(store.get().reactions.map((r) => [r.by, r.emoji, r.picture])).toEqual([['s', '😂', null], ['k', '🖼️', null], ['k', '🖼️', 'data:image/webp;base64,AAAA']]);
     for (let i = 0; i < 50; i++) store.receive({ t: 'reaction', emoji: '😂', by: sam });
     expect(store.get().reactions.length).toBeLessThanOrEqual(12);
     expect(new Set(store.get().reactions.map((r) => r.key)).size).toBe(store.get().reactions.length);

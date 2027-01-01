@@ -142,6 +142,14 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
     title: { en: 'Room: pause with a reason, 3-2-1, wait for a friend', tr: 'Oda: nedenini söyleyerek durdur, 3-2-1, arkadaşı bekle' },
     help: { en: 'Sends what the phone app sends and writes what the frame says about it. "tea" (without a word too), "door", "minute": the room pauses and everybody reads why. "go": it goes on, with 3-2-1 when two or more are watching. "expect": alone in the room, the next video I choose stands at its start until a friend is in.', tr: 'Telefon uygulamasının yolladığını yollar ve çerçevede ne yazdığını söyler. "tea" (sözsüz de bu), "door", "minute": oda durur, herkes nedenini okur. "go": devam eder; iki ya da daha çok kişi izliyorsa 3-2-1 ile. "expect": odada yalnızken seçtiğim sıradaki video, bir arkadaş gelene kadar başında bekler.' },
   },
+  'evening.now': {
+    title: { en: 'Evening: what the ticket will say', tr: 'Akşam: bilette ne yazacak' },
+    help: { en: 'Writes what this browser has noted for the ticket of this evening (minutes, people, videos); "writing: false" in a second tab of the same room. "wait 12": twelve minutes pass for the ticket at once, as if everything stayed as it is now; then open the home page to see it. Somebody else must be in the room.', tr: 'Bu tarayıcının bu akşamın bileti için not ettiğini yazar (dakika, kişiler, videolar); aynı odanın ikinci sekmesinde "writing: false". "wait 12": bilet için bir anda on iki dakika geçer, her şey şu anki gibi kalmış sayılır; sonra bileti görmek için ana sayfayı aç. Odada başka biri olmalı.' },
+  },
+  'room.acts': {
+    title: { en: 'Room: the line after a pause or a jump', tr: 'Oda: duraklatma ya da sarmadan sonraki satır' },
+    help: { en: 'Writes what the line says now ("Tell the others why" after my own pause with somebody here, "… jumped to …" with Undo for 7 seconds, on a film page the reason somebody gave) and where it stands. "tea", "door", "minute", "undo", "go": presses that button and writes what came of it; everybody in the room sees it.', tr: 'Satırda şu an ne yazdığını (biri yanımdayken durdurunca "Nedenini söyle", 7 saniye boyunca Geri al ile "… anına sardı", film sayfasında verilen neden) ve nerede durduğunu yazar. "tea", "door", "minute", "undo", "go": o düğmeye basar ve sonucunu yazar; odadaki herkes görür.' },
+  },
   'party.lights': {
     title: { en: 'Party lights: what they do here', tr: 'Parti ışıkları: burada ne yapıyorlar' },
     help: { en: 'Writes whether the room\'s party lights shine on this screen, whether their layer lies behind everything, how many of its parts move and how slow the fastest is, and whether they are switched off for me. "on" / "off": presses the room\'s switch first (⋯ More, on a phone the 😀 sheet); everybody in the room sees it.', tr: 'Odanın parti ışıklarının bu ekranda yanıp yanmadığını, katmanın her şeyin arkasında durup durmadığını, kaç parçasının hareket ettiğini ve en hızlısının ne kadar yavaş olduğunu, bende kapalı olup olmadığını yazar. "on" / "off": önce odanın düğmesine basar (⋯ Diğer, telefonda 😀 penceresi); odadaki herkes görür.' },
@@ -201,6 +209,10 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
   'player.autoplay': {
     title: { en: 'Player: the "Start watching" prompt', tr: 'Oynatıcı: "İzlemeye başla" istemi' },
     help: { en: 'Writes whether the prompt shows, whether the "Loading the video" note shows and whether the video plays, the player’s frame (host, color scheme: "light" means its side bars are never white), the picture’s own width ÷ height and the ratio the video box took on a computer (null: 16:9). "block" acts as if the browser refused to play: the prompt must show without the loading note, and one click on it must play the video for good (also after a seek).', tr: 'İstemin ve "Video yükleniyor" notunun görünüp görünmediğini, videonun oynayıp oynamadığını oynatıcı çerçevesini (adres, renk şeması: "light" yan boşlukları asla beyaz olmaz demek), görüntünün kendi genişlik ÷ yükseklik oranını ve video kutusunun bilgisayarda aldığı oranı (null: 16:9) kayda yazar. "block" tarayıcı oynatmayı reddetmiş gibi davranır: istem yükleniyor notu olmadan çıkmalı, ona bir tıklama videoyu kalıcı olarak oynatmalı (sarmadan sonra da).' },
+  },
+  'player.fault': {
+    title: { en: 'Player: why the video does not play', tr: 'Oynatıcı: video neden oynamıyor' },
+    help: { en: 'Shows one of the reasons in the video’s place, only for you: "refused", "gone", "stuck", "file" or "here"; "off" takes it away. Alone it writes what shows. While a reason shows, the player behind it is hidden; if the video is playing, the reason goes by itself.', tr: 'Sebeplerden birini videonun yerinde, yalnızca sende gösterir: "refused" (izin yok), "gone" (kaldırılmış), "stuck" (başlamıyor), "file" (dosya) ya da "here"; "off" kaldırır. Boş bırakırsan şu an ne göründüğünü kayda yazar. Sebep dururken arkadaki oynatıcı gizlidir; video oynuyorsa sebep kendiliğinden gider.' },
   },
   'player.audio': {
     title: { en: 'Player: an audio file link (.mp3, .flac …)', tr: 'Oynatıcı: bir ses dosyası linki (.mp3, .flac …)' },

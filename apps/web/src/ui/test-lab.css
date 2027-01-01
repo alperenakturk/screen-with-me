@@ -24,7 +24,7 @@
   height: 40px;
   border-radius: 50%;
   border: 1px solid var(--border);
-  background: var(--surface-2, #22202f);
+  background: var(--window-2, #22202f);
   color: var(--text);
   font-size: 20px;
   cursor: pointer;
@@ -53,7 +53,7 @@
   display: flex;
   flex-direction: column;
   border-left: 1px solid var(--border);
-  background: var(--surface, #15151c);
+  background: var(--window, #15151c);
   box-shadow: -8px 0 30px rgb(0 0 0 / 40%);
 }
 
@@ -405,7 +405,7 @@ html.phone .lab-drawer {
   flex-direction: column;
   border: 1px solid var(--border);
   border-radius: 14px;
-  background: var(--surface, #15151c);
+  background: var(--window, #15151c);
   box-shadow: 0 20px 60px rgb(0 0 0 / 55%);
   overflow: hidden;
 }

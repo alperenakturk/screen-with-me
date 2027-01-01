@@ -50,7 +50,7 @@ export function VideoPlace({ session, state, place, docked, onAdd, onSite }: Vid
   const asks = useAsks(item?.media);
   useSecond(elsewhere && !playback!.paused);
   const may = mayOf(state);
-  if (video && !player.problem && !asks) return <Player key={`${player.page} ${video.page}`} session={session} />;
+  if (video && !player.problem && !asks && !player.left) return <Player key={`${player.page} ${video.page}`} session={session} />;
 
   const roomy = place.w >= 330;
   const tall = place.h > place.w;
@@ -97,11 +97,12 @@ export function VideoPlace({ session, state, place, docked, onAdd, onSite }: Vid
       </>
     ));
   }
-  if (asks) {
+  if (asks && !player.left) {
     return card('waiting', t('video.file', { site: asks }), t('video.file.body'), (
       <Button small icon="play" label={t('video.file.yes')} onPress={() => films.yes(item.media)} />
     ), 4);
   }
+  if (player.left) return card('waiting', item.title ?? t('video.left'), item.title ? `${t('video.left')}. ${t('video.left.body')}` : t('video.left.body'), <Button small icon="play" label={t('video.join')} onPress={session.joinVideo} />);
   const site = whereFrom(item.media);
   if (player.problem === 'refused') {
     return card('sorry', t('video.refused', { site }), item.title, (

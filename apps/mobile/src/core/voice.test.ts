@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ClientMessage, Member, ServerMessage, Signal } from '@swm/shared/protocol';
 import { createRoomStore, type RoomStore } from './room-store.ts';
-import type { RoomBlocks } from './blocks.ts';
+import type { RoomBlocks } from '@swm/shared/blocks';
 import { createRoomVoice, type RoomVoice, type VoiceEngine, type VoicePhone, type Wires } from './voice.ts';
 
 const alex: Member = { id: 'a', name: 'Alex' };
@@ -33,6 +33,11 @@ class FakeEngine implements VoiceEngine {
     this.micEnabled = mic && !listen;
     this.did.push(`join:${mic}:${listen}`);
     this.wires.announce(true, this.micEnabled);
+  }
+  async speak() {
+    await Promise.resolve();
+    if (this.refuses) throw this.refuses;
+    this.did.push('speak');
   }
   setMic(on: boolean) { this.micEnabled = on; this.did.push(`mic:${on}`); this.wires.announce(true, on); }
   async setCam(on: boolean) {
@@ -124,8 +129,30 @@ describe('going in', () => {
     expect(voice.get()).toMatchObject({ on: 'yes', mic: 'none' });
     await voice.mic(true);
     expect(phone.asked).toBe(1);
-    expect(engine.did.slice(1)).toEqual(['leave', 'join:true:false']);
+    expect(engine.did.slice(1)).toEqual(['speak', 'mic:true']);
     expect(voice.get().mic).toBe('on');
+    // Nobody in the room sees me leave voice for it.
+    expect(sent).toEqual([{ t: 'voice', on: true, mic: false }, { t: 'voice', on: true, mic: true }]);
+    expect(phone.did).toEqual(['begin:false', 'begin:true']);
+  });
+
+  it('whoever only listens goes on listening when the microphone does not start', async () => {
+    says(welcome([alex, inVoice(sam)]));
+    await voice.join(false);
+    engine.refuses = Object.assign(new Error('busy'), { name: 'NotReadableError' });
+    await voice.mic(true);
+    expect(voice.get()).toMatchObject({ on: 'yes', mic: 'none', problem: { code: 'failed' } });
+    expect(phone.did).toEqual(['begin:false', 'begin:true', 'begin:false']);
+  });
+
+  it('whoever leaves while the microphone starts stays outside', async () => {
+    says(welcome([alex, inVoice(sam)]));
+    await voice.join(false);
+    const going = voice.mic(true);
+    voice.leave();
+    await going;
+    expect(voice.get()).toMatchObject({ on: 'no', mic: 'none' });
+    expect(sent.at(-1)).toEqual({ t: 'voice', on: false });
   });
 
   it('says it when the microphone does not start or the room refuses', async () => {

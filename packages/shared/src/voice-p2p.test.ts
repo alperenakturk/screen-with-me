@@ -35,9 +35,17 @@ class FakePc {
   getTransceivers() {
     return this.transceivers;
   }
-  addTransceiver(kind: string | { kind: string }) {
+  addTransceiver(kind: string | { kind: string }, init?: { direction?: string }) {
     const k = typeof kind === 'string' ? kind : kind.kind;
-    const t = { receiver: { track: { kind: k } }, sender: { replaceTrack: async () => {}, getParameters: () => ({ encodings: [{}] }), setParameters: async () => {} }, direction: 'sendrecv' };
+    const sender = {
+      track: typeof kind === 'string' ? null : kind,
+      async replaceTrack(next: { kind: string } | null) {
+        this.track = next;
+      },
+      getParameters: () => ({ encodings: [{}] }),
+      setParameters: async () => {},
+    };
+    const t = { receiver: { track: { kind: k } }, sender, direction: init?.direction ?? 'sendrecv' };
     this.transceivers.push(t);
     return t;
   }
@@ -317,6 +325,79 @@ describe('P2pVoice: leave and rejoin (card VC2)', () => {
   });
 });
 
+
+describe('P2pVoice: in voice without a microphone (card VOICE-LISTEN)', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.stubGlobal('RTCPeerConnection', FakePc);
+    vi.stubGlobal('MediaStream', class {
+      constructor(readonly tracks: unknown[]) {}
+    });
+    pcs.clear();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  /** "a" calls, "b" answers: the one who only listens is `who`, the other one talks. */
+  async function listening(who: 'a' | 'b'): Promise<{ room: Room; kim: P2pVoice }> {
+    const room = new Room();
+    const both = { a: room.add('a'), b: room.add('b') };
+    room.list();
+    for (const id of ['a', 'b'] as const) await both[id].join(true, id === who);
+    await settle(100);
+    expect(room.linked()).toBe(true);
+    return { room, kim: both[who] };
+  }
+  type Line = { receiver: { track: { kind: string } }; sender: { track: { enabled: boolean } | null }; direction: string };
+  /** My sound line to the other one. */
+  const line = (voice: P2pVoice) => {
+    const [peer] = (voice as unknown as { peers: Map<string, { pc: FakePc }> }).peers.values();
+    return (peer!.pc.transceivers as Line[]).find((t) => t.receiver.track.kind === 'audio')!;
+  };
+
+  it.each(['a', 'b'] as const)('%s listens, then talks: on the same connection, without leaving voice', async (who) => {
+    const { room, kim } = await listening(who);
+    expect(kim).toMatchObject({ listening: true, micEnabled: false, microphone: null });
+    const sent = room.sent.length;
+    const leave = vi.spyOn(room.voice, 'delete');
+    await kim.speak();
+    expect(kim).toMatchObject({ listening: false, micEnabled: false });
+    expect(line(kim)).toMatchObject({ direction: 'sendrecv', sender: { track: { enabled: false } } });
+    kim.setMic(true);
+    expect(line(kim).sender.track!.enabled).toBe(true);
+    await settle(100);
+    expect(leave).not.toHaveBeenCalled();
+    expect(room.sent.length).toBe(sent);
+  });
+
+  it('without a microphone nothing can be turned on', async () => {
+    const { kim } = await listening('b');
+    kim.setMic(true);
+    expect(kim.micEnabled).toBe(false);
+  });
+
+  it('no microphone there: it says so, and I go on listening', async () => {
+    const { room, kim } = await listening('a');
+    (kim as unknown as { options: { getMic: () => Promise<MediaStream> } }).options.getMic = () => Promise.reject(new DOMException('none', 'NotFoundError'));
+    await expect(kim.speak()).rejects.toThrow('none');
+    expect(kim).toMatchObject({ active: true, listening: true });
+    expect(room.linked()).toBe(true);
+  });
+
+  it('I left while the microphone opened: it is closed again', async () => {
+    const { kim } = await listening('a');
+    const stream = micStream();
+    const stop = vi.spyOn(stream.getTracks()[0]!, 'stop');
+    (kim as unknown as { options: { getMic: () => Promise<MediaStream> } }).options.getMic = async () => stream;
+    const going = kim.speak();
+    kim.leave();
+    await going;
+    expect(stop).toHaveBeenCalled();
+    expect(kim).toMatchObject({ active: false, microphone: null });
+  });
+});
 
 describe('P2pVoice: never links two connections of one person (card VC5)', () => {
   beforeEach(() => {

@@ -79,7 +79,7 @@ export function Trouble({ session, state, place, whole, floating, safe, onClose,
         })}
         {done && (
           <Animated.View {...(calm ? {} : { entering: FadeInDown.duration(260) })} style={styles.end}>
-            {fix && <Button label={t(fix === 'retry' ? 'trouble.retry' : 'trouble.again')} onPress={() => (fix === 'retry' ? session.retry() : session.again())} />}
+            {fix && <Button label={t(fix === 'retry' ? 'trouble.retry' : fix === 'join' ? 'video.join' : 'trouble.again')} onPress={() => (fix === 'retry' ? session.retry() : fix === 'join' ? session.joinVideo() : session.again())} />}
             {good && <Words live>{t('trouble.fine')}</Words>}
             <Words kind="small" tone="soft">{t('trouble.write', { page: t('help.title') })}</Words>
           </Animated.View>

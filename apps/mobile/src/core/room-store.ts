@@ -1,5 +1,5 @@
 import {
-  expectedPosition, isChatImageData, isShortMedia, isStickerId, MAX_CHAT_IMAGES, personOf, SYSTEM_MEMBER_ID,
+  expectedPosition, isChatImageData, isShortMedia, isStickerData, isStickerId, MAX_CHAT_IMAGES, personOf, SYSTEM_MEMBER_ID,
   type BanEntry, type ChatMessage, type ChatReact, type ErrorCode, type KnockEntry, type Member, type Pin, type PinList, type PlaybackAction, type PlaybackState, type QueueChange, type QueueItem,
   type RoomGame, type RoomSettings, type ServerMessage,
 } from '@swm/shared/protocol';
@@ -8,7 +8,7 @@ import { answered, type MyBoth } from '@swm/shared/both-view';
 import type { FeedInfo } from '@swm/shared/feed';
 import type { Recap, RecapShow, RecapStatus } from '@swm/shared/recap';
 import type { RecapPhoto } from '@swm/shared/recap-photo';
-import type { RoomBlocks } from './blocks.ts';
+import type { RoomBlocks } from '@swm/shared/blocks';
 
 /**
  * One room as the screens see it. The server's messages go in, one readable state comes out; nothing here knows a phone
@@ -29,6 +29,8 @@ export interface PlayerState {
   over: boolean;
   /** Which page of YouTube's this is: a new number takes the old one away and makes another. */
   page: number;
+  /** I left the video, only on this phone: the room goes on without me (card APP48). */
+  left: boolean;
   /** I moved the room on or back, and it has not answered yet. */
   moving: Way | null;
   /** The YouTube video to be seen in the player now; after a change that is the one before for a moment. `null`: a new page, black. */
@@ -43,7 +45,7 @@ export type ChatLine =
   | { kind: 'said'; id: string; at: number; who: Member; text: string; picture: string | null; deleted: false | 'self' | 'host'; to: Member | null }
   /** Small lines between the messages. `opened`: who started a video (`null` = it was next in the queue). */
   | { kind: 'came' | 'left' | 'host' | 'removed'; id: string; at: number; who: Member }
-  | { kind: 'party'; id: string; at: number; who: Member; on: boolean }
+  | { kind: 'party' | 'voice'; id: string; at: number; who: Member; on: boolean }
   /** `second` of the video `item`; a tap goes there. */
   | { kind: 'pin'; id: string; at: number; who: Member; item: string; second: number; note: string | null }
   /** When the room will start by itself, on this phone's clock; `null`: not any more. `begun`: it is that time now. */
@@ -104,7 +106,9 @@ export interface RoomState {
   /** The recaps of earlier evenings the room still has, the newest first. */
   earlier: readonly Recap[];
   /** The newest reactions; `key` tells two of the same kind apart. */
-  reactions: readonly { key: number; by: string; emoji: string }[];
+  reactions: readonly { key: number; by: string; emoji: string; /** One of the room's own. */ picture: string | null }[];
+  /** The room's own emojis, by their id. `mine`: I put it there. */
+  stickers: ReadonlyMap<string, { data: string; mine: boolean }>;
   /** Who holds my hand (card APP20); `key` is new with every word of theirs. */
   touch: { key: number; by: string } | null;
   player: PlayerState;
@@ -139,8 +143,8 @@ const ENDINGS: Partial<Record<ErrorCode, Ended>> = { kicked: 'removed', room_ful
 
 const START: RoomState = {
   link: 'connecting', place: 'joining', ended: null, hostHere: false, me: null, owner: false, hostId: null, members: [], blocked: [], playback: null, last: null,
-  finished: false, queue: [], feed: null, pins: null, settings: { waitForAll: true }, waiting: [], lines: [], pictures: new Map(), older: null, reacts: new Map(), both: null, agreed: null, knocks: [], bans: [], tables: [], recap: null, together: null, asked: null, earlier: [], reactions: [], touch: null, notice: null, unsent: null,
-  player: { blocked: false, problem: null, over: false, page: 0, moving: null, shows: null },
+  finished: false, queue: [], feed: null, pins: null, settings: { waitForAll: true }, waiting: [], lines: [], pictures: new Map(), stickers: new Map(), older: null, reacts: new Map(), both: null, agreed: null, knocks: [], bans: [], tables: [], recap: null, together: null, asked: null, earlier: [], reactions: [], touch: null, notice: null, unsent: null,
+  player: { blocked: false, problem: null, over: false, left: false, page: 0, moving: null, shows: null },
 };
 
 const said = (m: ChatMessage): ChatLine => ({
@@ -212,11 +216,16 @@ export function createRoomStore(now: () => number, blocks?: RoomBlocks, flying: 
     members.find((m) => m.away && (m.owner || (ownerAway && m.id === hostTold)))?.id ?? hostId;
 
   function people(members: Member[], hostId: string | null, ownerAway: boolean): Partial<RoomState> {
-    const before = new Set(state.members.map((m) => m.id));
+    const before = new Map(state.members.map((m) => [m.id, m]));
     const after = new Set(members.map((m) => m.id));
     const lines: ChatLine[] = [];
     for (const m of members) if (!before.has(m.id) && m.id !== state.me) lines.push(line('came', m));
     for (const m of state.members) if (!after.has(m.id) && !removed.delete(m.id)) lines.push(line('left', m));
+    for (const m of members) {
+      const was = before.get(m.id);
+      const on = m.voice !== undefined;
+      if (was && m.id !== state.me && on !== (was.voice !== undefined) && !hides(m)) lines.push({ kind: 'voice', id: `line-${++count}`, at: now(), who: m, on });
+    }
     const host = hostOf(members, hostId, ownerAway);
     const who = members.find((m) => m.id === host);
     if (host !== hostTold && hostTold !== null && who) lines.push(line('host', who));
@@ -279,6 +288,8 @@ export function createRoomStore(now: () => number, blocks?: RoomBlocks, flying: 
           place: 'in', me: m.you, owner: m.owner === true, hostId: m.hostId, members: m.members, playback: m.state, last: null, finished: false, queue: m.queue, feed: m.feed ?? null,
           settings: m.settings ?? START.settings, waiting: m.waiting ?? [], lines, pins: m.pins ?? null, older: m.chatMore ?? null, both: null, knocks: [], bans: [], tables: m.tables ?? (m.game ? [m.game] : []),
           recap: m.recapShow ?? null, together: m.recapStatus ?? null, asked: null,
+          // They follow the welcome one by one.
+          stickers: new Map(),
         };
       }
       case 'knock-wait': return { place: 'door', hostHere: m.hostHere };
@@ -323,6 +334,14 @@ export function createRoomStore(now: () => number, blocks?: RoomBlocks, flying: 
         if (!isStickerId(m.id) || !isChatImageData(m.data)) return null;
         return { pictures: new Map([...state.pictures, [m.id, m.data] as const].slice(-MAX_CHAT_IMAGES)) };
       }
+      case 'sticker': {
+        const { id, data } = m.sticker;
+        return isStickerId(id) && isStickerData(data) ? { stickers: new Map([...state.stickers, [id, { data, mine: m.mine === true }]]) } : null;
+      }
+      case 'sticker-removed': {
+        const stickers = new Map(state.stickers);
+        return stickers.delete(m.id) ? { stickers } : null;
+      }
       case 'chat-deleted': {
         const old = state.lines.find((l) => l.id === m.message.id);
         if (old?.kind !== 'said') return null;
@@ -345,7 +364,7 @@ export function createRoomStore(now: () => number, blocks?: RoomBlocks, flying: 
         if (m.on) return who && !hides(who) ? { touch: { key: ++count, by: m.by } } : null;
         return state.touch?.by === m.by ? { touch: null } : null;
       }
-      case 'reaction': return hides(m.by) || (m.by.id !== state.me && !flying()) ? null : { reactions: [...state.reactions, { key: ++count, by: m.by.id, emoji: m.emoji ?? PICTURE }].slice(-REACTIONS_MAX) };
+      case 'reaction': return hides(m.by) || (m.by.id !== state.me && !flying()) ? null : { reactions: [...state.reactions, { key: ++count, by: m.by.id, emoji: m.emoji ?? PICTURE, picture: (m.sticker !== undefined && state.stickers.get(m.sticker)?.data) || null }].slice(-REACTIONS_MAX) };
       case 'error': {
         const ended = ENDINGS[m.code];
         return ended ? { place: 'ended', ended } : { notice: { key: ++count, code: m.code } };

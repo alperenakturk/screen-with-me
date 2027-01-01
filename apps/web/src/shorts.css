@@ -14,9 +14,9 @@
   white-space: nowrap;
 }
 
-/* The player's "can't be played here" note in the Shorts view (0.9.93.1): a small card in the empty bottom left corner
+/* A notice of the room in the Shorts view (0.9.93.1; why a Short does not play stands in its place, video-fault.css): a small card in the empty bottom left corner
    (clear of the video and the rail) instead of a red line lost at the top. */
-html.shorts-view .room #player-error:not([hidden]) {
+html.shorts-view .room #player-error:not([hidden], .on-player) {
   position: fixed;
   left: 16px;
   bottom: calc(16px + env(safe-area-inset-bottom));
@@ -28,12 +28,12 @@ html.shorts-view .room #player-error:not([hidden]) {
   padding: 10px 14px;
   border: 1px solid color-mix(in srgb, var(--danger) 45%, var(--border));
   border-radius: 12px;
-  background: var(--surface);
+  background: var(--window);
   box-shadow: 0 12px 30px rgb(0 0 0 / 0.4);
   text-align: center;
 }
 
-html.ph-shorts .room #player-error:not([hidden]) {
+html.ph-shorts .room #player-error:not([hidden], .on-player) {
   left: 50%;
   bottom: calc(76px + env(safe-area-inset-bottom));
   max-width: min(440px, calc(100vw - 32px));
@@ -236,8 +236,9 @@ html.ph-shorts .room.shorts .shorts-bar :is(.react-tray, .shorts-feed-pop, .game
   flex: 0 0 auto;
 }
 
+/* Before the circles' own width further down, or half of the face stood outside the bar (card CLEAR-WIN first look). */
 .ph-faces .seat-who {
-  width: auto;
+  width: auto !important;
 }
 
 /* Card ROOM2 (2): the phone bar's faces follow the circles' size too (37 / 43 / 52 px). */
@@ -267,7 +268,7 @@ html.ph-shorts .room.shorts .shorts-bar :is(.react-tray, .shorts-feed-pop, .game
   align-items: center;
   padding: 0 12px;
   border-radius: 12px;
-  background: color-mix(in srgb, var(--accent) 22%, var(--surface));
+  background: color-mix(in srgb, var(--accent) 22%, var(--bg));
   color: var(--text);
   font-size: 14px;
   font-weight: 600;
@@ -316,7 +317,7 @@ html.ph-shorts .room.shorts .shorts-bar :is(.react-tray, .shorts-feed-pop, .game
 .ph-shorts-bar > .yt-notices-shorts:has(> :not([hidden])) {
   justify-content: center;
   border-radius: 12px;
-  background: var(--surface);
+  background: var(--window);
 }
 
 html.sideways.ph-shorts .ph-shorts-bar > .yt-notices-shorts {

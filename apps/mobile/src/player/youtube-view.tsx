@@ -41,6 +41,8 @@ export interface LockedPageProps {
   ref?: Ref<WebView<object>>;
 }
 
+export type LockedView = WebView<object>;
+
 /** A web view with everything shut that a player does not need. The Android walls are in plugins/safe-webview.js. */
 export function LockedPage({ html, onData, onFailed, cookies = true, ref }: LockedPageProps) {
   const source = useMemo(() => ({ html, baseUrl: ORIGIN }), [html]);

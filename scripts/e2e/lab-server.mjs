@@ -93,13 +93,14 @@ console.log(lab ? 'local lab server: the lab messages must work' : 'not a lab se
 {
   const alex = client(`/api/rooms/labr${tag}/ws`, { t: 'hello', v: 3, name: 'Alex', avatar: 'wizard', cid: 'labRoomAlex' + tag });
   await alex.wait((m) => m.t === 'welcome', 'room welcome');
-  alex.send({ t: 'load', media: { kind: 'test' } });
-  const st = await alex.wait((m) => m.t === 'state' && m.state.item, 'room state');
+  await sleep(300);
   alex.inbox.length = 0;
+  const asked = Date.now();
   alex.send({ t: 'lab', op: 'tipjar' });
   if (lab) {
     const jar = await alex.wait((m) => m.t === 'tipjar', 'tip jar');
-    ok(jar.boost === st.state.item.id && jar.fill === 0, 'Room: the lab fills the tip jar for the film playing');
+    // (A minute of slack: the live server's clock is not this computer's.)
+    ok(jar.fill === 0 && Math.abs(jar.until - asked - 3600_000) < 60_000, 'Room: the lab fills the tip jar, for an hour, with no film');
   } else {
     await alex.wait(isError('bad_message'), 'bad_message from the room');
     await sleep(300);

@@ -101,6 +101,18 @@ without waiting for a phone on the cable; what only a real phone can prove is sa
 
 ## Ready
 
+**The owner's picks of 1 Jan 2027 (the board: everything marked "first").** Order: APP47 (built), APP50 (built), APP51 (built), APP52 (built), APP53 (built), APP56 (built), APP54 (built), APP57, APP55, APP23; the website's five are in `cards-proposed.md` (FROM-APP-2). The rules of 27 Dec below hold for them too. All 🎨 Design + 🔨 Developer, main session.
+
+### APP55. My name and my rooms on another phone
+- Why: the website moves name, saved rooms and keys with a QR code or a code.
+- Where to begin (2 Jan 2027): the server and the rules are there. `apps/server/src/move-link.ts` (`/api/move/<6 digits>/ws?role=send|get`, nothing stored, the sender says yes, ten minutes) and `packages/shared/src/move.ts` (`MOVE_KEYS`, `packMove`, merging, unit-tested); the website's page is `apps/web/src/ui/move-device.ts`. The app's part: read and write its own stores in the shape of those keys (`savedRooms`, `name`, `avatar`, `stickerCollection` from `core/emojis.ts`; the solo games' keys pass untouched until APP23), a page in the settings (send: the code; get: the six digits), the line through the app's own socket.
+- Done when: app to app and website to app and back; the same protection as the website's (the code is short-lived and works once); what is moved is said before; what it must never carry is tested; security section and privacy page in both languages.
+
+### APP57. Radio, and a search beyond YouTube
+- Why: the website finds radio stations and Vimeo videos; the app searches YouTube alone.
+- Where to begin (2 Jan 2027): the rules are read and written down (`research/mobile-app/outside-films.md`, last table). `POST /api/radio/search` and `POST /api/vimeo/search` (`{error: 'off'}` without `VIMEO_TOKEN`; `GET /api/vimeo/status`) are there, the answers' parsers in `packages/shared/src/radio.ts` and `vimeo-search.ts`, the website's lists in `ui/radio.ts` and `ui/vimeo-results.ts`. In the app: both searches into `core/site-api.ts`, a switch of the source above the results in `sheets/find.tsx`; `player/film-page.ts` already plays Vimeo and files, a station (`{kind: 'radio', url}`) is a file without an end: no seeking, no length, the record (`ui/record.tsx`) in the picture's place.
+- Done when: both are found and played in the app as on the website, each service named only where it really plays; the rules for apps of each service are read first and written down (`research/mobile-app/outside-films.md`).
+
 **The owner's picks of 27 Dec 2026 (APP11 to APP23).** Built in this order, each card its own pull request; what waits for something says so. For all of them:
 - What it must feel like is the demo named in the card (`design/mobile-app/choices/demos/`), the picks are `design/mobile-app.md` §9, what to watch out for `research/mobile-app/app-ideas.md`.
 - Nothing of ours over a video, no new button in the room's row, both languages, "Reduce motion", screen readers, small phone and tablet; unit tests, the emulator with friends on a local server, pictures
@@ -113,11 +125,8 @@ without waiting for a phone on the cable; what only a real phone can prove is sa
 
 ### APP23. Snack Bar, Window Garden and Five Frames (alone) for a phone (🎮 Game Studio; after APP44; the owner sees a drawing before it is built)
 - What: both drawn anew for one thumb and a small screen, not the site's page in a frame; a design page with pictures first, the owner sees it before it is built. Last Heart stays out of the app (the stores' age limits for simulated gambling).
-- 28 Dec 2026: drawings of all three sent to the owner in the chat; not built before the owner has answered. In the app they grow with the time spent in a room with friends, never with a video playing (YouTube allows no reward for watching).
-
-### APP47. A first page that does not look made by a machine (owner, 28 Dec 2026, 22:03; 🎨 Design, then 🔨 Developer; next after APP43)
-- What: the owner about the first page: a triangle, a light that looks artificial and does not come out of anything, shapes pushed into each other. New drawings first (still pictures, several directions), the owner picks, then it is built. Done when: the owner has picked, the page works from the smallest phone to a tablet, with the largest letters (today "New room" is cut there), with no room, one, several, a shared link and tickets.
-- 28 Dec 2026: four drawings sent to the owner in the chat: 1 Auditorium (recommended), 2 Door, 3 Sign, 4 Projector. Not built before the owner's pick.
+- **Owner's pick, 1 Jan 2027 (the board): "fine, begin"**, all three as drawn on 28 Dec 2026: the train passes over the moon at the top of each; Window Garden is a window sill with pots and a watering can, its seeds on cards below; Snack Bar a counter with the guests in front of their wishes, trays below; Five Frames a strip of film per try. In the app they grow with the time spent in a room with friends, never with a video playing (YouTube allows no reward for watching).
+- Where to begin (2 Jan 2027): rules, saves and prices are pure and shared (`packages/shared/src/games/snack-bar.ts`, `garden.ts`, `five-frames.ts`), the time together is the website's since GAMES-TIME (`SoloRoom`, `reference.md`). First a design page in English with the three drawings (`design/mobile-app.md`), then one game at a time in the order Five Frames, Window Garden, Snack Bar; saves under the website's keys so that APP55 can move them.
 
 ## Proposed (found while building, 28 Dec 2026; each waits for the owner's yes)
 
@@ -128,14 +137,9 @@ without waiting for a phone on the cable; what only a real phone can prove is sa
 - **Has cards already:** Snack Bar and Window Garden (APP23), whispering and the good-night light (APP22).
 - **Not planned for a phone:** films on any site (the stores do not allow it), Last Heart (age limits), TV as a second screen, keyboard shortcuts, floating windows.
 - **Picked by the owner on 28 Dec 2026, evening:** the small ones (APP40), voice and cameras (APP41, APP42), pictures (APP43), the first page (APP47, asked for later that evening), other videos (APP44), the games alone (APP23), the recap (APP45), themes (APP46), in this order.
-- Still waiting for a pick: in APP48 and APP49 (1 Jan 2027).
+- What was left went into APP49 and was picked on 1 Jan 2027 (APP50 to APP57).
 
-### APP48. Small things the website does better (found 1 Jan 2027, app and website side by side; 🔨 Developer; recommended)
-- "Next" while a normal video plays and others wait in the queue (today only in Shorts, at the end, or through the queue); "Sync everyone to me"; the host's switch "only the host may share a screen" (the app obeys it and cannot set it); "leave the video" only for me, with a way back in;
-  a friend whose player failed is not shown as "Video loading"; a line when somebody joins or leaves voice; "Watch again" at the end; the host may close somebody's game table.
-- Done when: each works with a website friend in one room on the emulator; unit tests; small phone and tablet; `architecture/mobile.md`.
-
-### APP49. Bigger things the website has (found 1 Jan 2027; 🎨 Design, then 🔨 Developer; the owner picks)
-- Recommended first: the video over the whole screen of a lying phone; a look at my microphone and camera before joining voice; a friend's camera over the whole screen.
-- Then: choosing the microphone and speaker (headphones, loudspeaker); the volume of the room's sounds and of a shared screen; moving to another phone; a list of songs; own emojis and hand colours; the two other group photos; the styles of Sea Battle's ships; radio and search beyond YouTube; rating a film (never for YouTube). TikTok and SoundCloud stay out (their rules for apps).
+### APP49. Bigger things the website has (found 1 Jan 2027; what the board did not ask about)
+- Picked on 1 Jan 2027 and split into cards of their own: APP50 to APP57 ("Ready").
+- Still waiting for a word of the owner: choosing the microphone and speaker (headphones, loudspeaker); the volume of a shared screen; the two other group photos; the styles of Sea Battle's ships; rating a film (never for YouTube). TikTok and SoundCloud stay out (their rules for apps).
 - **iPhone:** the code is there, without voice, cameras, sharing, pictures and sounds, and it was never built: it needs a Mac or a paid Apple account (owner).

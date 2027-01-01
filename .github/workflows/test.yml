@@ -167,11 +167,15 @@ jobs:
       - name: Test Lab coverage
         run: node scripts/check-lab-coverage.mjs
 
+      # Card CLEAR-WIN: what opens over the page never lets the words behind it shine through.
+      - name: Floating windows are solid
+        run: node scripts/check-windows.mjs
+
       # Card GT: every game's own text table has the same keys in English and Turkish.
       - name: Game texts (EN = TR keys)
         run: |
           node --test scripts/check-game-text.test.mjs
-          node scripts/check-game-text.mjs apps/web/src/games apps/web/src/ui/report.ts apps/web/src/ui/vimeo-results.ts apps/web/src/ui/radio.ts apps/web/src/ui/song-list.ts apps/web/src/ui/feed-window.ts apps/web/src/ui/sources-pop.ts apps/web/src/ui/recap.ts apps/web/src/ui/recap-photo.ts apps/web/src/ui/film-rate.ts apps/web/src/ui/browser-reset.ts apps/web/src/ui/confirm-more.ts apps/web/src/ui/end-card-css.ts apps/web/src/ui/shot-list.ts apps/web/src/ui/music-link.ts apps/web/src/ui/party.ts
+          node scripts/check-game-text.mjs apps/web/src/games apps/web/src/ui/report.ts apps/web/src/ui/vimeo-results.ts apps/web/src/ui/radio.ts apps/web/src/ui/song-list.ts apps/web/src/ui/feed-window.ts apps/web/src/ui/sources-pop.ts apps/web/src/ui/recap.ts apps/web/src/ui/recap-photo.ts apps/web/src/ui/film-rate.ts apps/web/src/ui/browser-reset.ts apps/web/src/ui/confirm-more.ts apps/web/src/ui/end-card-css.ts apps/web/src/ui/shot-list.ts apps/web/src/ui/music-link.ts apps/web/src/ui/party.ts apps/web/src/ui/video-fault.ts apps/web/src/ui/link-ask.ts
 
       # Card GW3: only videos go fullscreen; no game asks for the browser's full screen.
       - name: No game in full screen
@@ -640,6 +644,21 @@ jobs:
       - name: Chat mentions and reactions
         run: node scripts/harness/chat-react/run.cjs http://localhost:8787
 
+      # Card CHAT-KEEP: no chat word is lost (line down, line broken with a message on its way, too fast), and a private
+      # word whose reader has left never reaches the room; computer EN, phone TR; Test Lab chat.kept.
+      - name: Chat keeps words that did not go out
+        run: node scripts/harness/chat-keep/run.cjs http://localhost:8787
+
+      # Card VIDEO-WHY: a video that does not play says why, with buttons (refused, gone, stuck, a broken file, a Vimeo
+      # error that plays on, another thing in the frame, Shorts); a pasted link is asked about first.
+      - name: Why a video does not play
+        run: node scripts/harness/video-why/run.cjs http://localhost:8787
+
+      # Card CLEAR-WIN: the profile window and the "…" menu in every look, the first tip beside "No microphone found", the
+      # home page's first card.
+      - name: Solid windows
+        run: node scripts/harness/solid-windows/run.cjs http://localhost:8787
+
       # Card EMO1: the emoji picker's Hands page with a skin tone (phone EN / TR, a toned hand received, the rail's ▼).
       - name: Hands emoji page
         run: node scripts/harness/hands/run.cjs http://localhost:8787
@@ -674,6 +693,26 @@ jobs:
       # link never shows it.
       - name: Voice that can't connect says so
         run: node scripts/harness/voice-blocked/run.cjs http://localhost:8787
+
+      # Card VOICE-LISTEN: a computer without a microphone is offered to just listen, hears the others, comes back the same
+      # way after a reload and can talk later; "Just listen" never opens a microphone that is there.
+      - name: Voice without a microphone
+        run: node scripts/harness/voice-listen/run.cjs http://localhost:8787
+
+      # Card BLOCK2: "Block for me" counts in voice, cameras, streams and at the drawing table; the list of blocked people;
+      # somebody who has left; the report with the block in the same step.
+      - name: A block counts everywhere
+        run: node scripts/harness/block-everywhere/run.cjs http://localhost:8787
+
+      # Card FROM-APP: "Tell the others why" after my own pause, "Undo" after a jump, the next video waits for the friend
+      # I have invited, and who is in my saved rooms by name. Computer and upright phone.
+      - name: After a pause, a jump and an invitation
+        run: node scripts/harness/after-acts/run.cjs http://localhost:8787
+
+      # Card TICKET1: the ticket after an evening on the home page (who, how long, what was on; once by itself; shared
+      # without the room's address; thrown away; not alone, not with my own second tab, without whom I blocked).
+      - name: The ticket after an evening
+        run: node scripts/harness/evening-ticket/run.cjs http://localhost:8787
 
       # Card VC1: 🎧 deafen in voice (two Chromes with a fake microphone: voices silent, mic off, the crossed 🎧 for the
       # other person, 🎙 undeafens, kept over a reload) and the focus after a click in the YouTube player (back to the

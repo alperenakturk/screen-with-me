@@ -184,11 +184,9 @@ const mode = (page, m) => page.evaluate((x) => document.querySelector(`#game-sta
   check((await saved(page)).staff.includes('usher'), 'the usher is hired');
   await page.evaluate(() => document.querySelector('.sb-panel-close')?.click());
 
-  // The film plays: a customer comes (test guests) and the usher serves them within a few seconds.
-  // The sync test only plays with someone else in the room: Sam joins from a second browser.
+  // Sam joins from a second browser: a customer comes (test guests) and the usher serves them within a few seconds.
   const samCtx = await browser.newContext({ viewport: { width: 1366, height: 768 } });
   await person(samCtx, room);
-  await page.evaluate(() => document.getElementById('sync-test')?.click());
   await until(() => page.evaluate(() => document.querySelector('#game-stage .sb-state')?.classList.contains('on')), 10000);
   const served0 = (await saved(page)).stats.customers;
   const ushered = await until(async () => (await saved(page)).stats.customers > served0, 20000);
