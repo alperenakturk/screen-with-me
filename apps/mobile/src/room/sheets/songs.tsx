@@ -12,7 +12,7 @@ import { Field } from '../../ui/field.tsx';
 import { Icon } from '../../ui/icon.tsx';
 import { useKeyboard } from '../../ui/keyboard.ts';
 import { Record } from '../../ui/record.tsx';
-import { Sheet } from '../../ui/sheet.tsx';
+import { FADE, lowerEdge, Sheet } from '../../ui/sheet.tsx';
 import { color, sheet } from '../../ui/theme.ts';
 import { Words } from '../../ui/words.tsx';
 import { mayOf } from '../words.ts';
@@ -142,8 +142,7 @@ export function Songs({ session, state, place, whole, floating, safe, still, sta
           renderItem={renderRow}
           extraData={editing}
           keyboardShouldPersistTaps="handled"
-          // The row at the lower edge fades instead of being cut through its letters (Android).
-          fadingEdgeLength={{ start: 24, end: 36 }}
+          fadingEdgeLength={lowerEdge}
           contentContainerStyle={styles.list}
           ListHeaderComponent={(
             <View style={styles.head}>
@@ -162,7 +161,7 @@ const styles = sheet(() => ({
   most: { maxWidth: 460 },
   ways: { alignSelf: 'stretch', alignItems: 'center', gap: 10 },
   way: { alignSelf: 'stretch', maxWidth: 420, width: '100%' },
-  list: { alignSelf: 'center', width: '100%', maxWidth: 620, paddingLeft: 22, paddingRight: 10, paddingBottom: 14 },
+  list: { alignSelf: 'center', width: '100%', maxWidth: 620, paddingLeft: 22, paddingRight: 10, paddingBottom: FADE },
   head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10, paddingRight: 12, paddingBottom: 6 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 56 },
   editing: { paddingRight: 12 },

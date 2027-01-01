@@ -4,7 +4,7 @@ import { FlatList, StyleSheet, View } from 'react-native';
 import { isOff } from '../../phone.ts';
 import { t } from '../../texts/index.ts';
 import { Button } from '../../ui/button.tsx';
-import { Sheet } from '../../ui/sheet.tsx';
+import { FADE, lowerEdge, Sheet } from '../../ui/sheet.tsx';
 import { Stub } from '../../ui/stub.tsx';
 import { Words } from '../../ui/words.tsx';
 import { moved } from '../order.ts';
@@ -88,8 +88,7 @@ export function Queue({ session, state, place, whole, floating, safe, onClose, o
     >
       <FlatList
         ref={rows}
-        // A row at the edge fades instead of being cut through its letters (Android).
-        fadingEdgeLength={{ start: 24, end: 36 }}
+        fadingEdgeLength={lowerEdge}
         onScrollToIndexFailed={() => undefined}
         data={queue}
         CellRendererComponent={Frame}
@@ -97,7 +96,7 @@ export function Queue({ session, state, place, whole, floating, safe, onClose, o
         renderItem={row}
         extraData={[voted, tools]}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={[styles.list, queue.length === 0 && styles.alone, !may.queue && { paddingBottom: safe + 16 }]}
+        contentContainerStyle={[styles.list, queue.length === 0 && styles.alone, !may.queue && { paddingBottom: safe + FADE }]}
         ListHeaderComponent={
           <>
             <OnNow session={session} state={state} onClose={onClose} onSay={onSay} />
@@ -125,7 +124,7 @@ export function Queue({ session, state, place, whole, floating, safe, onClose, o
 
 const styles = StyleSheet.create({
   // The small X stands under the sheet's own.
-  list: { paddingLeft: 22, paddingRight: 12, gap: ROW_GAP },
+  list: { paddingLeft: 22, paddingRight: 12, paddingBottom: FADE, gap: ROW_GAP },
   note: { marginBottom: 4 },
   header: { marginRight: 10, marginBottom: 10 },
   start: { alignSelf: 'flex-start' },

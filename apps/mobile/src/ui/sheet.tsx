@@ -55,6 +55,10 @@ function Edge({ width }: { width: number }) {
   );
 }
 
+/** A list in a sheet: the row at the lower edge fades instead of being cut through its letters (Android). It always fades there, so the list ends with that much room. */
+export const FADE = 28;
+export const lowerEdge = { start: 0, end: FADE };
+
 /** Opens under the video (on a tablet beside it), so the film can still be seen. A swipe on its head or the X closes it. */
 export function Sheet({ title, note, lead, action, place, whole, floating, still = false, held = false, safe, onClose, foot, children }: SheetProps) {
   const calm = useReducedMotion();

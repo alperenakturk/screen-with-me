@@ -12,6 +12,7 @@ rules stay in `CLAUDE.md`, cards in `CARDS.md` / `cards-games.md` / `cards-propo
 - **Next, in this order:** APP57 (radio, a search beyond YouTube), APP55 (name and rooms to another phone), APP23 (the three solo games), FROM-APP-2. After 3 Jan: #1139 and the other build-tool alerts of `apps/mobile`.
 - **The app and a local server:** the development build with `APP_ORIGIN=http://localhost:8787`, `adb reverse tcp:8787 tcp:8787` and `android:usesCleartextTraffic="true"` in the generated manifest (then `--no-prebuild`). Needed for APP54 until the website with `/ocr/read-picture.js` is live.
 - Never two Android builds at once in one worktree: the second breaks the first one's folder.
+- Seen, left as it is: somebody alone in a room where nothing was said yet gets one row of emojis instead of the whole tray (the invitation has the chat's place); after the first message the whole tray opens.
 - Still never on a real phone, never on an iPhone.
 
 ## State on 1 Jan 2027, night (local main session)
