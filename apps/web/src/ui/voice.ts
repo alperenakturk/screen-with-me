@@ -16,7 +16,7 @@ import type { CallPerson } from './cam-pip.ts';
 import { camFrame } from './cam-frame.ts';
 import { flashHint } from './hint.ts';
 import { applyVolume, releaseVolume } from './voice-gain.ts';
-import { CAM_KEY, CAM_NAME, applySpeaker, camErrorKey, micErrorKey, openCam, openMic, rememberDeviceNames } from './voice-devices.ts';
+import { CAM_KEY, CAM_NAME, applySpeaker, camErrorKey, micErrorKey, openCam, openMic, permission, rememberDeviceNames } from './voice-devices.ts';
 import { camStates, markRepairing, markSwitching, switchNote, watchCamVideo } from './cam-watch.ts';
 import { setIcon } from './icons.ts';
 import { isPhoneLayout } from '../device.ts';
@@ -564,8 +564,8 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
   };
   let client: Voice = makeClient();
   clientReady = true;
-  /** Join with the microphone on or off (`_quiet`: a silent rejoin, which never asks for anything here either). */
-  const joinVoice = (mic: boolean, _quiet = false) => client.join(mic);
+  /** Join with the microphone on or off, or without one (`listen`, card VOICE-LISTEN). */
+  const joinVoice = (mic: boolean, listen = false) => client.join(mic, listen);
   const wantKey = `voice:${roomId}`;
   const remember = (on: boolean) => save(wantKey, on ? '1' : '0');
   const micKey = `voiceMic:${roomId}`;
@@ -577,7 +577,9 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
   const camKey = `voiceCam:${roomId}`;
   const rememberCam = (on: boolean) => save(camKey, on ? '1' : '0');
   /** Was my microphone on the last time I chose (default on)? With push-to-talk it always starts off (render). */
-  const micWanted = () => load(micKey) !== '0' && !deaf;
+  const micWanted = () => !/0|none/.test(load(micKey) ?? '') && !deaf;
+  /** Did I come in only to listen (peer-to-peer voice)? */
+  const listens = () => load(micKey) === 'none' && !!client.speak;
 
   let wasActive = false;
   function render(): void {
@@ -1092,7 +1094,7 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
     if ((load('opt:speakerDevice') ?? '') !== before.speaker) for (const audio of audios.values()) applySpeaker(audio, load('opt:speakerDevice') ?? '');
     if (!client.active) return;
     try {
-      if ((load('opt:micDevice') ?? '') !== before.mic) {
+      if ((load('opt:micDevice') ?? '') !== before.mic && !client.listening) {
         if (client.switchMic) await client.switchMic(await openMic());
         else {
           // No in-place switch on this path: rejoin with the same microphone state.
@@ -1126,10 +1128,12 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
     return mode === 'sfu' ? VOICE_MAX : VOICE_MAX_P2P;
   }
 
-  joinButton.addEventListener('click', async () => {
+  joinButton.addEventListener('click', () => {
     if (mirrored) return remoteCmd('join');
-    const wantCam = joinWithCam;
+    void join(joinWithCam);
     joinWithCam = false;
+  });
+  async function join(wantCam: boolean, ask = false): Promise<void> {
     const inVoice = members.filter((m) => m.voice).length;
     if (inVoice >= voiceMax()) {
       flashHint(joinButton, t('voice.fullHint', { n: inVoice, max: voiceMax() }), 7000);
@@ -1141,15 +1145,15 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
     const canCam = !isShell && !!client.setCam;
     const check = isShell ? null : await checkWindow().catch(() => null);
     if (!isShell && !check) return flashHint(joinButton, t('voice.failed'), 6000);
-    const choice = check ? await check.voiceCheck({ mode: 'join', canCam, ...(wantCam ? { cam: true } : {}) }) : { mic: true, cam: wantCam };
+    const choice = check ? await check.voiceCheck({ mode: 'join', canCam, canListen: !!client.speak, ask, ...(wantCam ? { cam: true } : {}) }) : { mic: true, listen: false, cam: wantCam };
     if (!choice) return;
     joinButton.disabled = true;
     try {
       client.sync(members, myId());
-      await joinVoice(choice.mic && !deaf);
+      await joinVoice(choice.mic && !deaf, choice.listen);
       remember(true);
       playSound('meJoin');
-      save(micKey, choice.mic ? '1' : '0');
+      save(micKey, choice.listen ? 'none' : choice.mic ? '1' : '0');
       if (choice.cam && client.setCam) {
         if (members.filter((m) => m.voice?.cam).length >= CAM_MAX) flashHint(camButton, t('voice.camFullHint', { n: CAM_MAX, max: CAM_MAX }), 7000);
         else
@@ -1163,12 +1167,33 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
       setTimeout(() => (hint.hidden = true), 9000);
       client.sync(members, myId());
     } catch (error) {
-      flashHint(joinButton, t(micErrorKey(error)), 9000);
+      const why = micErrorKey(error);
+      // No microphone, and the window did not say so ("don't ask again", or a quick click): it does now and offers to listen.
+      if (check && client.speak && why !== 'voice.failed') return join(wantCam, true);
+      flashHint(joinButton, t(why), 9000);
     } finally {
       joinButton.disabled = false;
       render();
     }
-  });
+  }
+  /** Card VOICE-LISTEN: I only listened and want to talk: my microphone opens now, nobody sees me leave. */
+  let asking = false;
+  async function speak(on = !ptt): Promise<void> {
+    if (asking) return;
+    asking = true;
+    try {
+      await client.speak?.();
+      save(micKey, '1');
+      if (on && client.active) {
+        client.setMic(true);
+        playSound('micOn');
+      }
+    } catch (error) {
+      flashHint(micButton, t(micErrorKey(error)), 9000);
+    }
+    asking = false;
+    render();
+  }
   /** Card VC1: deafen on / off. Off brings the mic back as I last chose it (unless push-to-talk keeps it off). */
   function setDeaf(on: boolean): void {
     if (on === deaf) return;
@@ -1177,7 +1202,7 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
     talking = false;
     applyVolumes();
     if (client.active) {
-      client.setMic(on || ptt ? false : load(micKey) !== '0');
+      client.setMic(!ptt && micWanted());
       // setMic may say nothing when the mic was already off: the room learns the 🎧 state here.
       announce(true, client.micEnabled);
     }
@@ -1188,6 +1213,10 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
   micButton.addEventListener('click', () => {
     if (mirrored && !ptt) return remoteCmd('mic');
     if (ptt) return;
+    if (client.listening) {
+      setDeaf(false);
+      return void speak();
+    }
     // Discord-like: unmuting while deafened undeafens.
     if (deaf) {
       save(micKey, '1');
@@ -1204,6 +1233,7 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
   function talk(on: boolean): void {
     if (!ptt || !client.active || talking === on || (on && deaf)) return;
     if (mirrored) return remoteCmd(on ? 'talk-on' : 'talk-off');
+    if (client.listening) return void (on && speak());
     talking = on;
     client.setMic(on);
     playSound(on ? 'pttDown' : 'pttUp');
@@ -1286,9 +1316,9 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
     // Another tab of mine (e.g. the film tab while this room tab was opened from the popup) is already in voice:
     // don't join a second time (I would hear myself and appear twice). The "Join voice" button still works.
     if (myOtherTabInVoice()) return;
-    const state = await navigator.permissions?.query({ name: 'microphone' as PermissionName }).then((s) => s.state, () => 'prompt');
-    if (state !== 'granted') return;
-    await client.join(micWanted()).catch(() => {});
+    const listen = listens();
+    if (!listen && (await permission('microphone')) !== 'granted') return;
+    await joinVoice(micWanted(), listen).catch(() => {});
     client.sync(members, myId());
     await reopenCam();
     render();
@@ -1296,8 +1326,7 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
   /** CAM5 bug d: my camera was on when I left the other page: on again here, if the browser allows it without asking. */
   async function reopenCam(): Promise<void> {
     if (!client.active || client.camEnabled || !client.setCam || load(camKey) !== '1') return;
-    const state = await navigator.permissions?.query({ name: 'camera' as PermissionName }).then((s) => s.state, () => 'prompt');
-    if (state !== 'granted') return;
+    if ((await permission('camera')) !== 'granted') return;
     if (members.filter((m) => m.voice?.cam).length >= CAM_MAX) return;
     await client.setCam(true).then(camOpened, () => {});
   }
@@ -1436,6 +1465,7 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
       lastId = myId();
       const micWas = client.micEnabled;
       const camWas = client.camEnabled === true;
+      const listenWas = client.listening;
       client.leave();
       if (nextMode !== mode) {
         mode = nextMode;
@@ -1444,7 +1474,7 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
       // Yeniden bağlandık (yeni üye kimliği): seste idiysek sessizce yeniden katıl (izin zaten verilmiş).
       // The camera comes back too (it used to stay off after a reconnect: "cameras come and go").
       if (wasActive && available)
-        void joinVoice(micWas, true).then(
+        void joinVoice(micWas, listenWas).then(
           async () => {
             client.sync(members, myId());
             if (camWas) await client.setCam?.(true).catch(() => {});
@@ -1575,12 +1605,10 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
       if (cmd === 'join') {
         if (client.active) return true;
         if (!available || members.filter((m) => m.voice).length >= voiceMax()) return false;
-        const granted = await navigator.permissions
-          ?.query({ name: 'microphone' as PermissionName })
-          .then((status) => status.state === 'granted', () => false);
-        if (!granted) return false;
+        const listen = listens();
+        if (!listen && (await permission('microphone')) !== 'granted') return false;
         client.sync(members, myId());
-        const ok = await joinVoice(micWanted()).then(() => true, () => false);
+        const ok = await joinVoice(micWanted(), listen).then(() => true, () => false);
         if (ok) {
           remember(true);
           playSound('meJoin');
@@ -1601,6 +1629,8 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
     /** Push-to-talk from the phone remote's big button. */
     talk(on: boolean): void {
       if (!client.active || client.micEnabled === on) return;
+      // The button may be let go before the microphone is open: it stays closed until the next press.
+      if (client.listening) return void (on && speak(false));
       client.setMic(on);
       playSound(on ? 'pttDown' : 'pttUp');
       render();
