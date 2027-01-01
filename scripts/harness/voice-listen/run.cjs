@@ -62,7 +62,7 @@ const asks = (page) => page.evaluate(() => {
   if (!c) return null;
   const seen = (e) => !!e && e.offsetParent !== null;
   return {
-    note: [...c.querySelectorAll('p')].filter(seen).map((p) => p.textContent).join(' '),
+    note: [...c.querySelectorAll('p:not(.voice-check-intro)')].filter(seen).map((p) => p.textContent).join(' '),
     yes: document.querySelector('.confirm-dialog [data-confirm=yes]').textContent,
     rows: [...c.querySelectorAll('.voice-check-toggle')].filter(seen).map((l) => `${l.textContent}:${l.querySelector('input').checked}`),
     mics: seen(c.querySelector('.voice-check-row')),
@@ -130,13 +130,19 @@ const micLabel = (page) => page.evaluate(() => ({ off: document.getElementById('
   await sam.evaluate(() => [...document.querySelectorAll('.voice-check-toggle')].find((l) => l.textContent.startsWith('Just listen')).querySelector('input').click());
   const chosen = await until(async () => { const a = await asks(sam); return a.yes === 'Just listen' && a; }, 3000);
   check(!!chosen && !chosen.mics && (await live(sam)) === 0, '"Just listen" ticked: the microphone is let go at once', chosen ?? (await asks(sam)));
+  const intro = (page) => page.evaluate(() => document.querySelector('.confirm-dialog')?.innerText ?? '');
+  check(!/your voice comes through/.test(await intro(sam)), 'and nothing asks about my voice any more', await intro(sam));
   if (OUT) await sam.screenshot({ path: `${OUT}/listen-chosen.png` });
   await answer(sam);
   check(!!(await inVoice(sam)) && !!(await loud(sam)) && (await live(sam)) === 0, 'Sam hears the others, no microphone is open');
+  check(await sam.evaluate(() => document.getElementById('voice-hint').hidden), 'no word about headphones to somebody without a microphone');
 
   await click(robin, 'voice-join');
   const shown = await until(async () => { const a = await asks(robin); return a?.note && a; });
   check(!!shown && shown.yes === 'Sadece dinle', '"don’t ask again" and no microphone: it asks after all (Turkish)', shown ?? (await asks(robin)));
+  await robin.evaluate(() => { window.__mic = true; navigator.mediaDevices.dispatchEvent(new Event('devicechange')); });
+  const plugged = await until(async () => { const a = await asks(robin); return a?.yes === 'Sese katıl' && a; }, 5000);
+  check(!!plugged?.mics && !plugged.note, 'a microphone plugged in while it asks: the usual window', plugged ?? (await asks(robin)));
   await answer(robin);
   check(!!(await inVoice(robin)) && !!(await loud(robin)), 'Robin hears the others');
 

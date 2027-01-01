@@ -1164,7 +1164,7 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
           }, camFailed);
       } else rememberCam(false);
       // İlk katılışta kulaklık ipucu (film sesi hoparlörden karşıya gitmesin).
-      hint.hidden = false;
+      hint.hidden = choice.listen;
       setTimeout(() => (hint.hidden = true), 9000);
       client.sync(members, myId());
     } catch (error) {

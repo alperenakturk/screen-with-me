@@ -81,9 +81,11 @@ export async function voiceCheck(opts: { mode: 'join' | 'settings'; canCam: bool
   const ask = box(t('voiceCheck.ask'), load('opt:voiceCheck') !== 'skip');
   const shown = el('div', { class: 'voice-check-preview' }, preview, camOff, meter);
   const yes = el('span', {});
+  const intro = el('p', { class: 'muted voice-check-intro' }, t(join ? 'voiceCheck.text' : 'voiceCheck.settingsText'));
   const extra = el(
     'div',
     { class: 'voice-check' },
+    intro,
     shown,
     note,
     hears,
@@ -111,7 +113,7 @@ export async function voiceCheck(opts: { mode: 'join' | 'settings'; canCam: bool
     note.textContent = why;
     hears.textContent = on ? `${why ? `${t('voiceCheck.stillListen')} ` : ''}${t('voiceCheck.listenNote')}` : '';
     hears.hidden = !on;
-    muted.row.hidden = meter.hidden = on;
+    intro.hidden = muted.row.hidden = meter.hidden = on;
     shown.hidden = on && !withCam.input.checked;
     micSel.row.hidden = on && !(forced && micSel.s.options.length > 1);
     yes.textContent = t(!join ? 'voiceCheck.save' : on ? 'voiceCheck.justListen' : 'voiceCheck.join');
@@ -212,6 +214,9 @@ export async function voiceCheck(opts: { mode: 'join' | 'settings'; canCam: bool
     void preview.play().catch(() => {});
   }
   micSel.s.addEventListener('change', () => void startMic());
+  /** Plugged in now: no second press is needed. */
+  const again = () => void (forced && startMic().then(fillDevices));
+  navigator.mediaDevices.addEventListener('devicechange', again);
   listen.input.addEventListener('change', () => {
     forced = false;
     void startMic().then(fillDevices);
@@ -249,11 +254,12 @@ export async function voiceCheck(opts: { mode: 'join' | 'settings'; canCam: bool
   const ok = await confirmDialog({
     icon: '🎙',
     title: t(join ? 'voiceCheck.title' : 'voiceCheck.settingsTitle'),
-    text: t(join ? 'voiceCheck.text' : 'voiceCheck.settingsText'),
+    text: '',
     yes,
     extra,
   });
   closed = true;
+  navigator.mediaDevices.removeEventListener('devicechange', again);
   cancelAnimationFrame(frame);
   if (mic !== liveMic) stop(mic);
   stop(cam);
