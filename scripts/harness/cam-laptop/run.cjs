@@ -171,7 +171,8 @@ const join = async (page) => {
     await alex.page.evaluate(() => document.getElementById('voice-leave').click());
     await until(() => alex.page.evaluate(() => document.getElementById('voice-on').hidden));
     // Night 17 Dec 2026: a refused microphone says why and how too (a phone's Chrome without the system permission, or
-    // a mic another app holds, said "try again in a moment").
+    // a mic another app holds, said "try again in a moment"). Since VOICE-LISTEN the window before voice says it, with
+    // "Just listen" as the way in.
     const micReasons = [
       ['NotAllowedError', 'Permission denied by system', /Privacy/],
       ['NotReadableError', 'Could not start audio source', /Another app/],
@@ -180,10 +181,13 @@ const join = async (page) => {
     for (const [name, message, want] of micReasons) {
       await alex.page.evaluate((f) => (window.__micFail = f), [name, message]);
       await alex.page.evaluate(() => document.getElementById('voice-join').click());
-      const n = await until(() => note(alex.page, '#voice-join'), 4000);
-      check(!!n && want.test(n.text) && n.inside, `${w}: mic refused (${message}): the message says why and how`, n);
-      await alex.page.waitForTimeout(300);
-      await alex.page.mouse.click(5, h - 5);
+      const n = await until(() => alex.page.evaluate(() => {
+        const box = document.querySelector('.confirm-dialog'), text = box?.querySelector('.voice-check-note')?.textContent, r = box?.getBoundingClientRect();
+        return text && { text, yes: box.querySelector('[data-confirm=yes]').textContent, inside: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight };
+      }), 4000);
+      check(!!n && want.test(n.text) && n.yes === 'Just listen' && n.inside, `${w}: mic refused (${message}): the message says why and how`, n);
+      await alex.page.keyboard.press('Escape');
+      await until(() => alex.page.evaluate(() => !document.querySelector('.confirm-dialog')));
     }
     await alex.page.evaluate(() => (window.__micFail = null));
     await alex.page.evaluate(() => (window.__camFail = ['NotAllowedError', 'Permission denied']));

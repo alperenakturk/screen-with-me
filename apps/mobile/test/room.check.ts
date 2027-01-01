@@ -135,7 +135,9 @@ describe('phones in a room', () => {
     await until('the host hears it, nobody else', () => alex.room.asked?.name === 'Kim');
     expect(kim.room.asked).toBeNull();
     alex.session.send({ t: 'recap-show' });
-    await until('too early', () => alex.lines().length > 0 && alex.room.recap === null);
+    // The answer itself: two people's messages may arrive in the other order, and then the recap starts at once.
+    await until('too early', () => alex.room.notice?.code === 'recap_not_ready');
+    expect(alex.room.recap).toBeNull();
     sam.send({ t: 'lab', op: 'recap-together' } as ClientMessage);
     await until('two hours together', () => stageOf(kim.room, Date.now()).is === 'ready');
     alex.session.send({ t: 'recap-show' });
