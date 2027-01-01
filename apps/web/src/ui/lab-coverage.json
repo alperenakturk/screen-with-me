@@ -18,7 +18,7 @@
     },
     "chat": {
       "title": { "en": "Chat, private messages and pins", "tr": "Sohbet, özel mesajlar ve pinler" },
-      "files": ["apps/web/src/ui/chat.ts", "apps/web/src/ui/chat-extras.ts", "apps/web/src/ui/typing.ts", "apps/web/src/ui/pins.ts", "apps/web/src/ui/links.ts"],
+      "files": ["apps/web/src/ui/chat.ts", "apps/web/src/ui/chat-picture.ts", "apps/web/src/ui/chat-extras.ts", "apps/web/src/ui/typing.ts", "apps/web/src/ui/pins.ts", "apps/web/src/ui/links.ts"],
       "hooks": ["chat-history", "chat-extras", "scenarios"]
     },
     "queue": {

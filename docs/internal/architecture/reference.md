@@ -5431,8 +5431,21 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   are `.chat-line.private` with a dashed frame and "🔒 Private · to / from Alex"; toasts and Shorts bubbles prefix 🔒.
   **Card QA6 (5), 1 Dec 2026:** the bar and the box's placeholder follow the person's current name (`chat.privateMembers` from `setMembers`; a rename used to leave the old one). Test Lab `chat.private` (with a fake friend's number: write to them; without: who and what the bar / box say) and `friends.rename` (`ui/lab-friends.ts`). Harness `qa6` part (5).
   Tests: e2e `private.mjs`, harness `scripts/harness/private/run.cjs` (computer + iPhone).
+  **Card CHAT-KEEP, 1 Jan 2027:** when they leave, the bar says so (`chat.privateLeft`), the send button is off and
+  Enter does nothing until ✕ (or until they are back, also with a new member id after a reload). The words stay with that
+  person: ✕ never carries them into the box for everybody, whose own unsent words come back (`drafts`). Pictures
+  cannot be sent from a private box (they go to everyone). See "Words that did not go out".
   R16 (0.9.97.24): sender and recipient are compared by person key (`pk` = browser + name), so another name in the
   same browser is someone else and gets the message on that name's connections only.
+- **Words that did not go out (card CHAT-KEEP, 1 Jan 2027):** `packages/shared/src/chat-outbox.ts` keeps what I said until
+  the room shows it to me (a chat message has no number; answers come in the order of the questions). `ui/chat.ts` `say`
+  is the one way to send chat (the chat box, fullscreen's two quick boxes, the Shorts view's): false = the line is down,
+  the words stay. `refused(code)`: `rate_limited` gives back the oldest one, `private_gone` the private one. `opened()` +
+  `set()` (a new connection and its welcome): what the room's chat does not have was lost and comes back; a private word is
+  in nobody's history, so the line only says that nobody can tell. `giveBack` puts words into the box they were written
+  in when it is empty (several join), otherwise the line `.chat-kept` over the box quotes them; for the quick boxes a toast
+  says it. Sending and enlarging a picture is the lazy `ui/chat-picture.ts`. Tests: `chat-outbox.test.ts`, harness
+  `scripts/harness/chat-keep/run.cjs`, Test Lab `chat.kept`.
 - **Chat images and links (0.9.88, owner's feedback):** 🖼️ `#chat-attach` in the chat box, paste or drop → `fileToChatImage`
   (≤1024 px WebP, smaller until it fits `STICKER_MAX_CHARS`; GIFs as they are without metadata) → confirm with preview
   (typed text = caption) → `{t:'chat', text, image}` (text may be empty). The server keeps `chatimg:<id>` (+ order

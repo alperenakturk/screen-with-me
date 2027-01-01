@@ -38,7 +38,7 @@ direct video files) + **browser extension** (any HTML5 video on any site, iframe
 | Optimization plan, docs analysis | `docs/internal/OPTIMIZATION.md`, `docs/internal/docs-sprawl.md` |
 | Skills, tools; guides for new projects | `docs/internal/tools.md`; `docs/internal/playbooks/` |
 | Costs and free limits, custom domain, breach plan, store texts | `docs/internal/costs.md`, `custom-domain.md`, `breach-plan.md`, `web-store.md` |
-| The owner's board (his test ticks) | https://claude.ai/artifact/NWZG7GLH4JzAnZt1rNgrJo (one Artifact, kept by the Planner) |
+| The owner's board (his test ticks) | https://claude.ai/artifact/NLwkmznSKtnaKiVunruqrS (one Artifact, kept by the Planner) |
 
 ## 3. Language (owner, 28 Oct 2026; "this is important", 31 Oct 2026)
 - **Chat with the owner: Turkish. Everything else: English**, even when the request came in Turkish: code, comments,

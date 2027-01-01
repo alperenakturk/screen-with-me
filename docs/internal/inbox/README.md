@@ -28,7 +28,7 @@ without further prompting:
 1. Read `CLAUDE.md` (§10 "Local sessions") and this file. Find the last round's number from the git history of this
    folder (`git log --oneline -- docs/internal/inbox/`) and read that report (`git show <commit>:<path>`) so passed
    items are not repeated.
-2. Open the owner's board (https://claude.ai/artifact/NWZG7GLH4JzAnZt1rNgrJo) on the live site. Test in this order:
+2. Open the owner's board (https://claude.ai/artifact/NLwkmznSKtnaKiVunruqrS) on the live site. Test in this order:
    items with the newest version first, then the 🆕 group, then 🌙, then 📦, then the PARTIAL items' remaining steps.
 3. Tools: Claude in Chrome for the owner's Chrome (A); the Claude app's built-in browser with viewport emulation as a
    second person and for other sizes (B). Phone / tablet sizes use a touch device profile and are marked "APPROX

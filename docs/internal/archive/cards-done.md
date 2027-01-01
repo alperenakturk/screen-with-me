@@ -5033,3 +5033,9 @@ leaves room; check at 1366, 1920 and a phone. Each card: Test Lab hook, harness 
 ### APP46. Themes and letters (owner, 28 Dec 2026, same words; 🎨 Design + 🔨 Developer; after APP45)
 - What: the website's ten looks and its letters in the app's own drawing; the room's theme and mine as on the website. Done when: every screen is readable in every look (4.5 : 1, checked by a test).
 - Built 29 Dec 2026 ([#1142](https://github.com/alperenakturk/screen-with-me/pull/1142), in main since 29 Dec 2026): the ten themes beside the app's own look ("Default"), six fonts and the phone's own, chosen in Settings → Look, on at once. A theme belongs to one phone only, as on the website, where it belongs to one browser. Tickets, the mascot and the boards keep their colours in every look.
+
+### CHAT-KEEP. The website never loses or misdirects a chat message (found 1 Jan 2027; lane A, a real fault, first)
+- Why: seen on the live site: (1) a message sent while the line to the room is down disappears, the box is empty and nothing says so (`ui/chat.ts` empties the box without looking at what `send` answers); the same when it was sent too fast; (2) somebody writes a private message, the friend leaves: the words are gone and the same box writes to everybody, so the next try is read by the whole room.
+- Do: as in the app: the words stay (or come back) until the room has them; the private box stays private and cannot send until the person presses ✕, which does not carry the words into the public box.
+- Done when: a harness cuts the line, sends too fast and lets the friend leave; no word is lost or public; Test Lab `chat` scenarios.
+- Built 1 Jan 2027 (owner: "do them all in order"; branch `claude/chat-keeps-words`): reference "Words that did not go out".

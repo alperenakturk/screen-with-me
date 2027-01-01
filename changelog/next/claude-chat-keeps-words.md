@@ -1,0 +1,2 @@
+- A chat message the room could not take is no longer lost: when your connection drops, or you write very fast, the words stay in the box (or come back to it) and a line says so.
+- Writing privately to someone who has just left: your words stay private. Nothing can be sent until you close the private message, and they never end up in the room chat.
