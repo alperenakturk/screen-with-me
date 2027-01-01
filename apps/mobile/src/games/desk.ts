@@ -51,6 +51,8 @@ export interface Desk {
   front(): void;
   /** Gets up. A table I opened and nobody else is at is cleared away. */
   leave(): void;
+  /** Closes a table for everybody who is at it (`mayShut`). */
+  shut(id: string): void;
   /** The phone is locked, or back. */
   away(on: boolean): void;
   /** The room itself was left. */
@@ -75,6 +77,8 @@ export const canSit = (table: RoomGame): boolean => PLAYED.includes(table.kind);
 const SEATS: Partial<Record<RoomGameKind, number>> = { draw: DRAW_MAX_PLAYERS, quiz: QUIZ_MAX_PLAYERS, duel: DUEL_MAX_SEATS, sea: SEA_MAX_SEATS };
 /** Everybody who can play there is there already: whoever comes now watches. */
 export const isFull = (table: RoomGame, people: readonly Member[]): boolean => people.length >= (SEATS[table.kind] ?? 2);
+/** The server asks the same: the host, or whoever opened it. */
+export const mayShut = (table: RoomGame, { me, hostId }: { me: string | null; hostId: string | null }): boolean => me !== null && (me === hostId || me === table.by.id);
 export const tableKind = (game: Pick): RoomGameKind => (isBoard(game) ? 'classics' : game);
 export const peopleAt = (members: readonly Member[], table: string): Member[] => members.filter((m) => m.table === table);
 
@@ -112,15 +116,15 @@ export function createDesk({ room, sit }: DeskOptions): Desk {
     change({ table: next, front: true, opening: false, news: null });
     say(table.id);
   }
-  /** Leaves the chair without a word to the screens. */
-  function getUp() {
+  /** Leaves the chair without a word to the screens. `shut`: the table goes, whoever is still at it. */
+  function getUp(shut = false) {
     const { table } = state;
     if (!table) return;
     table.session.leave();
     const { me, members, tables } = room.store.get();
     const mine = tables.find((t) => t.id === table.id)?.by.id === me;
     const alone = !members.some((m) => m.id !== me && m.table === table.id);
-    if (mine && alone) room.send({ t: 'table', close: table.id });
+    if (shut || (mine && alone)) room.send({ t: 'table', close: table.id });
     say(null);
     state = { ...state, table: null, front: false };
   }
@@ -182,6 +186,11 @@ export function createDesk({ room, sit }: DeskOptions): Desk {
     back: () => change({ front: false }),
     front: () => { if (state.table) change({ front: true }); },
     leave() { getUp(); change({}); },
+    shut(id) {
+      if (state.table?.id !== id) return void room.send({ t: 'table', close: id });
+      getUp(true);
+      change({});
+    },
     away: (on) => state.table?.session.away(on),
     close,
   };

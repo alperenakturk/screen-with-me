@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bigIn, gridOf, gridUpTo } from './cam-grid.ts';
-import { DOCK_GAP, questionWidth, roomLayout, SEAT, toastPlace, type LayoutInput, type Rect, type RoomLayout, underFilm } from './room-layout.ts';
+import { besideTwo, besideWords, DOCK_GAP, questionWidth, roomLayout, SEAT, toastPlace, type LayoutInput, type Rect, type RoomLayout, underFilm } from './room-layout.ts';
 
 const NONE = { top: 0, right: 0, bottom: 0, left: 0 };
 /** The phone the pictures are drawn on. */
@@ -392,6 +392,11 @@ describe('the light of the film', () => {
 });
 
 describe('little room', () => {
+  it('words have room beside two buttons on a common phone, not on a small one or with large letters', () => {
+    expect([379, 328].map((w) => [besideWords(w, 1), besideTwo(w, 1)])).toEqual([[true, true], [true, false]]);
+    expect([besideWords(379, 1.25), besideTwo(379, 1.25)]).toEqual([true, false]);
+  });
+
   const typing = (width: number, height: number, top: number, keyboard: number, over: Partial<LayoutInput> = {}) => roomLayout(drawn({ width, height, insets: { ...NONE, top }, keyboard, people: 4, ...over }));
 
   it('typing: faces and buttons go before the video or the message field would be covered', () => {

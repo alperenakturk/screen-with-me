@@ -1,11 +1,11 @@
 import type { LinkState, PlayerState } from '../core/room-store.ts';
 
 export type Part = 'line' | 'video' | 'step' | 'sound';
-/** What can be done about it here: the line anew, or the video opened anew. */
-export type Fix = 'retry' | 'again';
+/** What can be done about it here: the line anew, the video opened anew, or back to the video I left. */
+export type Fix = 'retry' | 'again' | 'join';
 export interface Finding {
   part: Part;
-  state: 'good' | 'off' | 'slow' | 'none' | 'refused' | 'stuck' | 'tap' | 'over' | 'silent' | 'loading' | 'behind' | 'ahead';
+  state: 'good' | 'off' | 'slow' | 'none' | 'refused' | 'stuck' | 'tap' | 'over' | 'left' | 'silent' | 'loading' | 'behind' | 'ahead';
   fix?: Fix;
   /** So far behind or ahead. */
   seconds?: number;
@@ -18,7 +18,7 @@ export interface Facts {
   /** Something is on that this phone can show. */
   playable: boolean;
   paused: boolean;
-  video: Pick<PlayerState, 'blocked' | 'problem' | 'over'>;
+  video: Pick<PlayerState, 'blocked' | 'problem' | 'over'> & Partial<Pick<PlayerState, 'left'>>;
   /** The second the room is at, and the one this phone's player is at (`null`: there is no page). */
   room: number;
   here: number | null;
@@ -41,6 +41,7 @@ export function healthOf({ link, rtt, playable, paused, video, room, here, loadi
   const line: Finding = { part: 'line', state: rtt !== null && rtt > SLOW_MS ? 'slow' : 'good' };
   const no = (state: Finding['state'], fix?: Fix): Finding[] => [line, { part: 'video', state, ...(fix ? { fix } : {}) }];
   if (!playable) return no('none');
+  if (video.left) return no('left', 'join');
   if (video.problem === 'refused') return no('refused');
   if (video.problem === 'stuck') return no('stuck', 'again');
   if (video.blocked) return no('tap');

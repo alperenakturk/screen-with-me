@@ -56,6 +56,17 @@ describe('what can be done about a notice', () => {
     expect(actsOf({ kind: 'over', mine: false, next: false } as Notice, about)).toEqual([]);
   });
 
+  it('the last video is over: whoever may steer starts it again, adding one comes first', () => {
+    const over = { kind: 'over', mine: true, next: false } as Notice;
+    const onAdd = vi.fn();
+    expect(actsOf(over, { ...about, onAdd }).map((a) => [a.icon, a.quiet === true])).toEqual([['again', true], ['plus', false]]);
+    expect(actsOf(over, about).map((a) => a.icon)).toEqual(['again']);
+    expect(actsOf({ ...over, mine: false } as Notice, { ...about, onAdd }).map((a) => a.icon)).toEqual(['plus']);
+    session.play.mockClear();
+    press(over, 0, { onAdd });
+    expect(session.play).toHaveBeenCalledTimes(1);
+  });
+
   it('a lost line can be tried again by anybody, words and 3-2-1 have no button', () => {
     press({ kind: 'lost' });
     expect(session.retry).toHaveBeenCalledTimes(1);

@@ -128,12 +128,7 @@ without waiting for a phone on the cable; what only a real phone can prove is sa
 - **Has cards already:** Snack Bar and Window Garden (APP23), whispering and the good-night light (APP22).
 - **Not planned for a phone:** films on any site (the stores do not allow it), Last Heart (age limits), TV as a second screen, keyboard shortcuts, floating windows.
 - **Picked by the owner on 28 Dec 2026, evening:** the small ones (APP40), voice and cameras (APP41, APP42), pictures (APP43), the first page (APP47, asked for later that evening), other videos (APP44), the games alone (APP23), the recap (APP45), themes (APP46), in this order.
-- Still waiting for a pick: in APP48 and APP49 (1 Jan 2027).
-
-### APP48. Small things the website does better (found 1 Jan 2027, app and website side by side; 🔨 Developer; recommended)
-- "Next" while a normal video plays and others wait in the queue (today only in Shorts, at the end, or through the queue); "Sync everyone to me"; the host's switch "only the host may share a screen" (the app obeys it and cannot set it); "leave the video" only for me, with a way back in;
-  a friend whose player failed is not shown as "Video loading"; a line when somebody joins or leaves voice; "Watch again" at the end; the host may close somebody's game table.
-- Done when: each works with a website friend in one room on the emulator; unit tests; small phone and tablet; `architecture/mobile.md`.
+- Still waiting for a pick: in APP49 (1 Jan 2027).
 
 ### APP49. Bigger things the website has (found 1 Jan 2027; 🎨 Design, then 🔨 Developer; the owner picks)
 - Recommended first: the video over the whole screen of a lying phone; a look at my microphone and camera before joining voice; a friend's camera over the whole screen.

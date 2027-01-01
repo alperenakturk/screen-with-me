@@ -78,6 +78,20 @@ describe('people', () => {
     expect(kinds()).toEqual(['left:Alex', 'host:Sam']);
   });
 
+  it('tells who came into voice and who left it, but not of me, nor what the first list says', () => {
+    const voice = { mic: true };
+    store.receive(welcome({ members: [alex, { ...sam, voice }] }));
+    const now = (...members: Member[]) => store.receive({ t: 'members', members, hostId: 'a' });
+    now(alex, sam);
+    now({ ...alex, voice }, sam);
+    now({ ...alex, voice }, { ...sam, voice: { mic: false } });
+    now({ ...alex, voice }, { ...sam, voice });
+    now(alex, { ...sam, voice }, { ...kim, voice });
+    now(alex, { ...sam, voice });
+    expect(kinds()).toEqual(['voice:Sam', 'voice:Sam', 'came:Kim', 'left:Kim']);
+    expect(store.get().lines.flatMap((l) => (l.kind === 'voice' ? [l.on] : []))).toEqual([false, true]);
+  });
+
   it('says at once that the owner is back while the stand-in is away', () => {
     store.receive(welcome({ you: 'k', members: [alex, sam, kim] }));
     store.receive({ t: 'members', members: [sam, kim], hostId: 's', ownerAway: true });

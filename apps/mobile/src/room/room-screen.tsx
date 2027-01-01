@@ -21,7 +21,7 @@ import { TablePlace, useCalled } from '../games/table-place.tsx';
 import { hasRow, TableRow, useRowWords } from '../games/table-row.tsx';
 import { say as sayGame } from '../games/texts/common.ts';
 import { goHome, shared } from '../go.ts';
-import { besideWords, LINE, questionWidth, roomLayout, toastPlace, type LayoutInput, type Rect, type RoomLayout } from '../layout/room-layout.ts';
+import { besideTwo, besideWords, LINE, questionWidth, roomLayout, toastPlace, type LayoutInput, type Rect, type RoomLayout } from '../layout/room-layout.ts';
 import { bigIn, gridIn } from '../layout/cam-grid.ts';
 import { namesPlace, trayPlace } from '../layout/tray.ts';
 import { pickPicture } from '../core/pick.ts';
@@ -229,7 +229,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   const filling = filled && live?.on === 'yes' && onTop && !run;
   if (filled && (!watching || run)) setFilled(false);
   useBack(filling, () => setFilled(false));
-  useAwake(here && (watching || run !== null || (state.playback?.item != null && !state.playback.paused && !state.player.over)));
+  useAwake(here && (watching || run !== null || (state.playback?.item != null && !state.playback.paused && !state.player.over && !state.player.left)));
   const [stage] = useState(createStage);
   /** Whose camera I made large; it is small again when it goes off. */
   const [grown, setGrown] = useState<string | null>(null);
@@ -498,7 +498,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   );
   const door = notice?.kind === 'door' ? notice : null;
   const noticeIn = (r: Rect, what: NonNullable<typeof notice>) => (
-    <View style={at(r)}><NoticeBar notice={what} me={me} asks={asks} session={session} wide={besideWords(r.w, fontScale)} onAdd={mayAdd ? add : null} onSay={say} onBoth={() => show('both')} onLater={setLater} onShow={onShow} onRecap={recaps.onRecap} /></View>
+    <View style={at(r)}><NoticeBar notice={what} me={me} asks={asks} session={session} wide={besideWords(r.w, fontScale)} roomy={besideTwo(r.w, fontScale)} onAdd={mayAdd ? add : null} onSay={say} onBoth={() => show('both')} onLater={setLater} onShow={onShow} onRecap={recaps.onRecap} /></View>
   );
   /** The chat as a table shows it: whoever stands at the door can be answered there too. */
   const chatAtTable = (r: Rect) => {

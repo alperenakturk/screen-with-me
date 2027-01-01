@@ -2526,7 +2526,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `<audio>`), `here` (the other services only say that something is wrong). `playerFails` / `showFault` in `room.ts` show a
   plain line at once, the lazy `ui/video-fault.ts` gives it the reason's words and its buttons: "Try again"
   (`reopen()`: a new player), "Next video" (something waits and I may skip), "Open on YouTube" (no link for `gone`).
-  While it shows, `video-fault.css` hides the player's slot, so nothing of ours lies over a player. What is not `sure`
+  While it shows, `video-fault.css` hides the player's slot, so nothing of ours lies over a player, and
+  `engine.cannotPlay(true)` (card APP48) says "ready" to the room and keeps it there: before, a player that stood still
+  for good counted as loading, the room waited up to 12 s for it and the app showed the person as "Video loading". What is not `sure`
   waits `FAULT_WAIT_MS` (1.5 s), and a player whose time goes on (`movesOn`: two small steps, a seek is none) takes the
   notice away: some Vimeo videos report an error and play on (VIMEO-NOTE). Nothing shows, and late errors are not heard,
   while something else has my frame (`away`, STREAM-NOTE). In the Shorts view it stands in the Short's place too.
