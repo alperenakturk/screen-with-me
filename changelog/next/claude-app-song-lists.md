@@ -1,0 +1,2 @@
+- Phone app (not out yet): put a whole song list into the queue: paste it as text or choose a screenshot of a playlist. You see every song first, leave out or correct what you like, and the room finds the videos.
+- Phone app (not out yet): a song the room found wrongly gets another video with "Wrong song?".

@@ -8,7 +8,10 @@ it('the page loads the reader from our address and may reach nothing else', () =
   expect(html).toContain(`src="${ORIGIN}/ocr/read-picture.js"`);
   const may = /content="([^"]+)"/.exec(html)![1]!;
   expect(may).toContain("default-src 'none'");
-  expect(may).not.toMatch(/\*|unsafe|data:|blob:/);
+  // The app's page stands at the app's own address: a worker of another one may only begin as a `blob:` that loads it.
+  expect(may).toContain('worker-src blob:;');
+  expect(may).toContain("'wasm-unsafe-eval'");
+  expect(may.replace('worker-src blob:', '').replace("'wasm-unsafe-eval'", '')).not.toMatch(/\*|unsafe|data:|blob:/);
   for (const address of may.match(/https?:\/\/[^\s;]+/g)!) expect(address.startsWith(`${ORIGIN}/`)).toBe(true);
 });
 

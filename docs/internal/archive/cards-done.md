@@ -5129,3 +5129,8 @@ leaves room; check at 1366, 1920 and a phone. Each card: Test Lab hook, harness 
 - Why: both are on the website; the app shows a friend's own emojis and cannot make or choose any.
 - Done when: making one from a picture of the phone with the website's limits, sending it, removing it; the hands' colour chosen once and used everywhere a hand is sent.
 - Built 1 Jan 2027: the tray has three ways (faces, hands, the room's own); an emoji out of a picture, seen on my face first; the skin tone for every hand.
+
+### APP54. A list of songs, or a screenshot of one, into the queue
+- Why: the website turns a pasted list (MUS3) and a screenshot (MUS5) into videos of the queue.
+- Done when: the same shared rules (one place for both), pasted text and a picture from the phone's picker, each song seen and chosen before it goes in, the room's limit on adding said in words; the picture never leaves the phone; emulator.
+- Built: 2 Jan 2027, pull request of `claude/app-song-lists` (one reader for both: the website's, in an unseen page; picture stays on the phone).

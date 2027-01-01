@@ -16,6 +16,7 @@ const SITE = process.argv[2] || 'http://localhost:8787';
 const OUT = process.argv[3] || require('os').tmpdir();
 const SAMPLES = path.join(__dirname, 'samples');
 const expected = JSON.parse(fs.readFileSync(path.join(SAMPLES, 'expected.json'), 'utf8'));
+const APP_PAGE = 'https://com.moviemigo.app/';
 let fails = 0;
 /** Songs right: the same text, ignoring a first letter's case (a search finds "sam Holloway" as well). */
 const rightOf = (want, lines) => want.filter((line) => lines.some((l) => l.toLowerCase() === line.toLowerCase())).length;
@@ -170,10 +171,13 @@ const closeBox = (page) => page.evaluate(() => document.querySelector('.shot-clo
   }
 
   // Card APP54: the phone app's unseen page (apps/mobile/src/core/shot-reader.ts) with the same reader: handed a picture, it
-  // answers with the songs; nothing is asked for outside /ocr/ and /assets/, and nothing is sent.
+  // answers with the songs; nothing is asked for outside /ocr/ and /assets/, and nothing is sent. As in the app, the page
+  // stands at the app's own address, not at the site's: what it loads is somebody else's to the browser.
   {
     const { readerPage, readScript, readerAnswer } = await import('../../../apps/mobile/src/core/shot-reader.ts');
     const ctx = await browser.newContext(devices['Pixel 7']);
+    // Newer browsers ask before a page of another address may reach this computer; the live site is no such address.
+    await ctx.grantPermissions(['local-network-access']).catch(() => {});
     const page = await ctx.newPage();
     const problems = [];
     const said = [];
@@ -181,9 +185,9 @@ const closeBox = (page) => page.evaluate(() => document.querySelector('.shot-clo
     page.on('pageerror', (e) => problems.push(`error: ${e.message}`));
     ctx.on('request', (r) => {
       const at = new URL(r.url());
-      if (r.method() !== 'GET' || (at.pathname !== '/app-reader' && !(at.origin === new URL(SITE).origin && /^\/(ocr|assets)\//.test(at.pathname)))) problems.push(`asked: ${r.method()} ${r.url().slice(0, 100)}`);
+      if (r.method() !== 'GET' || (r.url() !== APP_PAGE && !r.url().startsWith('blob:') && !(at.origin === new URL(SITE).origin && /^\/(ocr|assets)\//.test(at.pathname)))) problems.push(`asked: ${r.method()} ${r.url().slice(0, 100)}`);
     });
-    await ctx.route('**/app-reader', (route) => route.fulfill({ contentType: 'text/html', body: readerPage(new URL(SITE).origin) }));
+    await ctx.route(APP_PAGE, (route) => route.fulfill({ contentType: 'text/html', body: readerPage(new URL(SITE).origin) }));
     await page.exposeFunction('sayToApp', (raw) => said.push(readerAnswer(raw)));
     await page.addInitScript(() => { window.ReactNativeWebView = { postMessage: (raw) => window.sayToApp(raw) }; });
     const heard = async (kinds, from = 0) => {
@@ -200,7 +204,7 @@ const closeBox = (page) => page.evaluate(() => document.querySelector('.shot-clo
       await page.evaluate(readScript(`data:image/png;base64,${bytes}`, ['eng', 'tur']));
       return heard(['lines', 'problem'], from);
     };
-    await page.goto(`${SITE}/app-reader`);
+    await page.goto(APP_PAGE);
     check((await heard(['ready']))?.t === 'ready', 'the app\'s unseen page says when it is ready');
     const sample = (name) => fs.readFileSync(path.join(SAMPLES, `${name}.png`)).toString('base64');
     const got = await ask(sample('phoneDark-tr'));

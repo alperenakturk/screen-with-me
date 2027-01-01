@@ -22,17 +22,18 @@ export function canRead(): boolean {
   return typeof WebAssembly === 'object' && typeof Worker === 'function' && !!document.createElement('canvas').getContext;
 }
 
-function getWorker(langs: string[], progress: (share: number) => void): Promise<Tesseract.Worker> {
+function getWorker(langs: string[], progress: (share: number) => void, site: string): Promise<Tesseract.Worker> {
   const key = langs.join('+');
   if (worker && workerLangs === key) return worker;
   void worker?.then((w) => w.terminate()).catch(() => {});
   workerLangs = key;
-  const base = `${location.origin}/ocr`;
+  const base = `${site}/ocr`;
   worker = Tesseract_.createWorker(langs, 1, {
     workerPath: `${base}/worker.min.js`,
     corePath: base,
     langPath: base,
-    workerBlobURL: false,
+    // A page of another address (the phone app's) may not begin our worker, only one of its own that loads ours.
+    workerBlobURL: site !== location.origin,
     cacheMethod: 'none',
     logger: (m: Tesseract.LoggerMessage) => {
       // Loading is the first half of the bar, reading the second (see `read`).
@@ -71,11 +72,11 @@ async function prepare(image: Blob): Promise<HTMLCanvasElement> {
 
 /**
  * The text pieces in a picture: each line the reader found, split where its words are far apart (a table's columns
- * are separate pieces). `progress` gets 0…1.
+ * are separate pieces). `progress` gets 0…1. `site`: where the reader's files are.
  */
-export async function read(image: Blob, langs: string[], progress: (share: number) => void = () => {}): Promise<ShotPiece[]> {
+export async function read(image: Blob, langs: string[], progress: (share: number) => void = () => {}, site = location.origin): Promise<ShotPiece[]> {
   const canvas = await prepare(image);
-  const w = await getWorker(langs, progress);
+  const w = await getWorker(langs, progress, site);
   progress(0.5);
   // Reading has no progress of its own worth showing per word; a slow tick keeps the bar moving.
   let share = 0.5;

@@ -12,6 +12,8 @@
 #   is an ancestor there). The site refuses to run in any other frame instead (src/main.ts, frame guard). The static
 #   pages below never show in the overlay (their links open a new tab), so no site may frame them (SEC8-10, R8-17); a
 #   second policy only adds that rule. offline.html is left out: the service worker can show it inside the overlay.
+# - Card APP54: the phone app's own page loads the reader (/ocr/read-picture.js and its parts under /assets/), so other
+#   pages may load these two folders. They hold nothing but the site's public files, the same for everybody.
 # - Card MUS5 (screenshot → song names): only /ocr/* has 'wasm-unsafe-eval' (WebAssembly only, never JS eval; it can't
 #   run a string as script): the reader's worker (/ocr/worker.min.js) runs under its own response's policy and compiles
 #   the self-hosted Tesseract engine there, so the room page needs none (review 9, W9-3). No new host: all under 'self'.
@@ -28,6 +30,10 @@
 /ocr/*
   ! Content-Security-Policy
   Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; object-src 'none'; base-uri 'none'
+  Access-Control-Allow-Origin: *
+
+/assets/*
+  Access-Control-Allow-Origin: *
 
 /help
   Content-Security-Policy: frame-ancestors 'none'

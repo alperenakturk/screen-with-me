@@ -101,11 +101,7 @@ without waiting for a phone on the cable; what only a real phone can prove is sa
 
 ## Ready
 
-**The owner's picks of 1 Jan 2027 (the board: everything marked "first").** Order: APP47 (built), APP50 (built), APP51 (built), APP52 (built), APP53 (built), APP56 (built), APP54, APP57, APP55, APP23; the website's five are in `cards-proposed.md` (FROM-APP-2). The rules of 27 Dec below hold for them too. All 🎨 Design + 🔨 Developer, main session.
-
-### APP54. A list of songs, or a screenshot of one, into the queue
-- Why: the website turns a pasted list (MUS3) and a screenshot (MUS5) into videos of the queue.
-- Done when: the same shared rules (one place for both), pasted text and a picture from the phone's picker, each song seen and chosen before it goes in, the room's limit on adding said in words; the picture never leaves the phone; emulator.
+**The owner's picks of 1 Jan 2027 (the board: everything marked "first").** Order: APP47 (built), APP50 (built), APP51 (built), APP52 (built), APP53 (built), APP56 (built), APP54 (built), APP57, APP55, APP23; the website's five are in `cards-proposed.md` (FROM-APP-2). The rules of 27 Dec below hold for them too. All 🎨 Design + 🔨 Developer, main session.
 
 ### APP55. My name and my rooms on another phone
 - Why: the website moves name, saved rooms and keys with a QR code or a code.

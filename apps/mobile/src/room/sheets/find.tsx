@@ -165,7 +165,7 @@ function FindVideos({ session, state, place, whole, floating, safe, start, still
   const around = browses && <Button small look={whole ? 'raise' : 'night'} icon="look" label={t('find.browse')} say={t('find.browse.say')} onPress={() => void lookAround()} style={styles.start} />;
 
   /** Without our search nobody would find the songs of a list. */
-  const list = may.queue && !links && <Button small look={whole ? 'raise' : 'night'} icon="note" label={t('songs.title')} say={t('songs.open')} onPress={() => onSongs([])} style={styles.start} />;
+  const wholeList = may.queue && !links && <Button small look={whole ? 'raise' : 'night'} icon="note" label={t('songs.title')} say={t('songs.open')} onPress={() => onSongs([])} style={styles.start} />;
 
   const topics = may.feed && !isOff('shorts');
   const begun = () => { onSay(cameWords(short ? 'shorts' : 'videos', state.queue)); onClose(); };
@@ -299,7 +299,7 @@ function FindVideos({ session, state, place, whole, floating, safe, start, still
         extraData={choice?.id}
         ListEmptyComponent={busy || linked ? undefined : why || links ? around || undefined : (
           <View style={styles.ideas}>
-            {(around || list) && <View style={[styles.row, styles.wrap]}>{around}{list}</View>}
+            {(around || wholeList) && <View style={[styles.row, styles.wrap]}>{around}{wholeList}</View>}
             {!(short && topics) && (
               <View style={styles.idea}>
                 <Words kind="small" tone="soft">{t('find.ideas')}</Words>

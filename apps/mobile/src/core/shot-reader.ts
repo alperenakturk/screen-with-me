@@ -4,11 +4,12 @@ import { SONG_TEXT_MAX } from '@swm/shared/song-list';
 /**
  * A screenshot of a song list is read by the website's own reader (card APP54): a page nobody sees loads it from our address
  * and is handed the picture, which stays in the phone: the page may load from our address and send nothing anywhere else.
+ * The page itself stands at the app's address (only such a page may speak to the app, `plugins/safe-webview.js`).
  */
 export type ReaderAnswer = { t: 'ready' } | { t: 'progress'; share: number } | { t: 'lines'; lines: string[] } | { t: 'problem' };
 
 export function readerPage(origin: string): string {
-  const may = `default-src 'none'; script-src ${origin}/ocr/ ${origin}/assets/; worker-src ${origin}/ocr/; connect-src ${origin}/ocr/`;
+  const may = `default-src 'none'; script-src ${origin}/ocr/ ${origin}/assets/ 'wasm-unsafe-eval'; worker-src blob:; connect-src ${origin}/ocr/`;
   return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${may}"><script type="module" src="${origin}/ocr/read-picture.js"></script></head><body></body></html>`;
 }
 

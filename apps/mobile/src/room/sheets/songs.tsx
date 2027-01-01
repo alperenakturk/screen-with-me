@@ -15,6 +15,7 @@ import { Record } from '../../ui/record.tsx';
 import { Sheet } from '../../ui/sheet.tsx';
 import { color, sheet } from '../../ui/theme.ts';
 import { Words } from '../../ui/words.tsx';
+import { mayOf } from '../words.ts';
 import { PictureReader } from '../picture-reader.tsx';
 import { chosen, corrected, flipped, intoRows, type SongRow } from '../songs.ts';
 import type { SheetPart } from './types.ts';
@@ -50,7 +51,7 @@ function Song({ row, at, editing, onFlip, onEdit, onDone }: { row: SongRow; at: 
 }
 
 /** A list of songs for the queue (card APP54): pasted, or read from a screenshot; each is seen and chosen before the room gets it. */
-export function Songs({ session, state, place, whole, floating, safe, still, start, onBack, onClose, onSay }: SheetPart & { start: readonly SongLine[]; onBack(): void }) {
+export function Songs({ session, state, place, whole, floating, safe, still, start, onBack, onClose, onSay }: Omit<SheetPart, 'start'> & { start: readonly SongLine[]; onBack(): void }) {
   const [rows, setRows] = useState<readonly SongRow[]>(() => intoRows([], start));
   const [editing, setEditing] = useState<number | null>(null);
   const [why, setWhy] = useState<TextKey | null>(null);
@@ -91,6 +92,7 @@ export function Songs({ session, state, place, whole, floating, safe, still, sta
   const songs = chosen(rows);
   const room = Math.min(songs.length, Math.max(0, QUEUE_MAX_LENGTH - state.queue.length));
   const add = () => {
+    if (!mayOf(state).queue) return onSay(t('no.host'));
     if (room === 0) return onSay(t('no.queue'));
     // They stay here while the line to the room is gone.
     if (!session.send({ t: 'songs', list: songs.slice(0, room) })) return onSay(t('no.other'));
@@ -100,7 +102,7 @@ export function Songs({ session, state, place, whole, floating, safe, still, sta
   const note = room < songs.length ? t(room === 0 ? 'no.queue' : 'find.all.fit', { n: room }) : songs.length > SONG_DAY_CAP ? t('songs.day', { n: SONG_DAY_CAP }) : t('songs.how');
   const look = whole ? 'raise' : 'night';
   const renderRow = useCallback(({ item, index }: { item: SongRow; index: number }) => (
-    <Song row={item} at={index} editing={editing === item.key} onFlip={() => setRows((before) => flipped(before, item.key))} onEdit={() => setEditing(item.key)} onDone={(text) => { setEditing(null); setRows((before) => corrected(before, item.key, text)); }} />
+    <Song row={item} at={index} editing={editing === item.key} onFlip={() => setRows((before) => flipped(before, item.key))} onEdit={() => setEditing(item.key)} onDone={(text) => { setEditing((now) => (now === item.key ? null : now)); setRows((before) => corrected(before, item.key, text)); }} />
   ), [editing]);
 
   const busy = shot !== null;
@@ -112,7 +114,7 @@ export function Songs({ session, state, place, whole, floating, safe, still, sta
       foot={rows.length > 0 && !busy && !typing && (
         <>
           <Words kind="small" tone="soft" lines={2} live>{note}</Words>
-          <Button icon="queue" label={t(songs.length === 1 ? 'songs.add.one' : 'songs.add', { n: songs.length })} disabled={songs.length === 0 || room === 0} onPress={add} />
+          <Button icon="queue" label={t((room || songs.length) === 1 ? 'songs.add.one' : 'songs.add', { n: room || songs.length })} disabled={songs.length === 0 || room === 0} onPress={add} />
         </>
       )}
     >

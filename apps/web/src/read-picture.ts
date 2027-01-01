@@ -1,7 +1,8 @@
 /**
  * Card APP54: the phone app reads a screenshot of a song list with the website's own reader. The app loads this script
  * from a fixed address (`/ocr/read-picture.js`) into a page nobody sees (apps/mobile/src/core/shot-reader.ts) and hands it
- * the picture; the answer is the song lines. The picture stays in that page: nothing here sends anything.
+ * the picture; the answer is the song lines. The picture stays in that page: nothing here sends anything. That page stands
+ * at the app's own address, so `_headers` lets other pages load these files.
  */
 import { songLines } from '@swm/shared/shot-lines';
 import { canRead, read } from './ui/shot-read.ts';
@@ -22,7 +23,7 @@ async function readPicture(data: string, languages: string[]): Promise<void> {
       if (share < told + 0.02 && share < 1) return;
       told = share;
       say({ t: 'progress', share });
-    });
+    }, new URL(import.meta.url).origin);
     say({ t: 'lines', lines: songLines(pieces) });
   } catch {
     say({ t: 'problem' });

@@ -2,6 +2,8 @@ import { requireOptionalNativeModule, type EventSubscription } from 'expo';
 import { PermissionsAndroid, Platform, ToastAndroid } from 'react-native';
 import type { Door, Outside } from './core/outside.ts';
 
+/** What a picture of the phone is wanted for; it comes as large as that needs (`Pick.What`). */
+export type PictureFor = 'chat' | 'emoji' | 'list';
 /** Our own small part inside the phone (modules/phone). Each system has only what it needs. */
 interface PhonePart {
   takeSharedText?(): string | null;
@@ -103,7 +105,7 @@ export const openShow = async (scale: number): Promise<string> => { if (!part?.s
 /** Can this phone put one of its pictures into the chat? (Android.) */
 export const canPick = part?.pickPicture !== undefined;
 /** The phone's own chooser. It shows us only the picture somebody takes, so no permission is asked. */
-export const askPicture = async (small: boolean): Promise<string | null> => (await part?.pickPicture?.(small)) ?? null;
+export const askPicture = async (what: PictureFor): Promise<string | null> => (await part?.pickPicture?.(what)) ?? null;
 /** A line of words over whatever is on the screen, for some seconds. */
 export const sayAnywhere = (words: string): void => { if (Platform.OS === 'android') ToastAndroid.show(words, ToastAndroid.LONG); };
 export const noteShow = (words: ShowWords): void => { part?.showNote?.({ ...words }).catch(() => {}); };
