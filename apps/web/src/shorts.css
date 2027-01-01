@@ -28,7 +28,7 @@ html.shorts-view .room #player-error:not([hidden], .on-player) {
   padding: 10px 14px;
   border: 1px solid color-mix(in srgb, var(--danger) 45%, var(--border));
   border-radius: 12px;
-  background: var(--surface);
+  background: var(--window);
   box-shadow: 0 12px 30px rgb(0 0 0 / 0.4);
   text-align: center;
 }

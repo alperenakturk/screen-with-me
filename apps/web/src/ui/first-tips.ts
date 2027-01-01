@@ -108,6 +108,7 @@ export function showFirstTips(): void {
     stop = null;
     bubble?.remove();
     bubble = null;
+    notes.disconnect();
     removeEventListener('resize', place);
     removeEventListener('storage', onStorage);
     document.removeEventListener('keydown', onKey);
@@ -122,6 +123,13 @@ export function showFirstTips(): void {
   const onKey = (event: KeyboardEvent) => {
     if (event.key === 'Escape' && bubble) finish();
   };
+
+  // Card CLEAR-WIN: a note at a button (ui/hint.ts, "No microphone found") goes before a tip; one in its way is hidden
+  // until the note is gone.
+  const notes = new MutationObserver(giveWay);
+  function giveWay(): void {
+    if (bubble) bubble.style.visibility = overlaps(bubble.getBoundingClientRect(), document.querySelector('.hint-bubble')) ? 'hidden' : '';
+  }
 
   let anchor: HTMLElement | null = null;
   function place(): void {
@@ -187,6 +195,7 @@ export function showFirstTips(): void {
     bubble.style.top = `${Math.round(pick.top)}px`;
     bubble.style.left = `${Math.round(pick.left)}px`;
     bubble.style.setProperty('--arrow-x', `${Math.round(mid - pick.left)}px`);
+    giveWay();
   }
 
   function show(): void {
@@ -225,6 +234,7 @@ export function showFirstTips(): void {
   }
 
   stop = finish;
+  notes.observe(document.body, { childList: true });
   addEventListener('resize', place);
   addEventListener('storage', onStorage);
   document.addEventListener('keydown', onKey);
