@@ -219,6 +219,7 @@ for (const kind of KINDS) {
     width,
     height,
     out: `${OUT}-${kind}`,
+    lang: 'en',
     args: ['--autoplay-policy=no-user-gesture-required', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'],
   });
   check(!b.loaded.error, 'the extension loads', JSON.stringify(b.loaded.error));

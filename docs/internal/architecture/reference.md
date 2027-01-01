@@ -558,6 +558,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `open`) fires a real paste / drop event at the box. `room.ts` holds only that stub; the picked file goes to the lazy
   chunk `ui/shot-list.ts` (its box, `TEXT` EN + TR, `shot-list.css`), which loads `ui/shot-read.ts` (Tesseract.js
   7.0.0, Apache-2.0, its ESM build `tesseract.js/dist/tesseract.esm.min.js`, typed by `ui/tesseract-esm.d.ts`).
+  **The phone app reads with the same code (card APP54):** `apps/web/src/read-picture.ts` is a second entry of the build, `/ocr/read-picture.js` (`window.readPicture(picture, languages)` → `progress` / `lines` / `problem` to the app's unseen page; `mobile.md`). That page stands at another address, hence `Access-Control-Allow-Origin: *` on `/ocr/*` and `/assets/*` (public files only) and `read(…, site)`.
   **On the device only:** the picture is drawn on a canvas (grey, a dark picture inverted, the long side ≤ 2600 px,
   narrow ones enlarged to 1000 px) and read by a worker from our own address: `/ocr/worker.min.js`, the engine
   `/ocr/tesseract-core-{,simd-,relaxedsimd-}lstm.wasm.js` (the worker picks the build the browser runs) and the language

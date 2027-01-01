@@ -101,18 +101,16 @@ without waiting for a phone on the cable; what only a real phone can prove is sa
 
 ## Ready
 
-**The owner's picks of 1 Jan 2027 (the board: everything marked "first").** Order: APP47 (built), APP50 (built), APP51 (built), APP52 (built), APP53 (built), APP56 (built), APP54, APP57, APP55, APP23; the website's five are in `cards-proposed.md` (FROM-APP-2). The rules of 27 Dec below hold for them too. All 🎨 Design + 🔨 Developer, main session.
-
-### APP54. A list of songs, or a screenshot of one, into the queue
-- Why: the website turns a pasted list (MUS3) and a screenshot (MUS5) into videos of the queue.
-- Done when: the same shared rules (one place for both), pasted text and a picture from the phone's picker, each song seen and chosen before it goes in, the room's limit on adding said in words; the picture never leaves the phone; emulator.
+**The owner's picks of 1 Jan 2027 (the board: everything marked "first").** Order: APP47 (built), APP50 (built), APP51 (built), APP52 (built), APP53 (built), APP56 (built), APP54 (built), APP57, APP55, APP23; the website's five are in `cards-proposed.md` (FROM-APP-2). The rules of 27 Dec below hold for them too. All 🎨 Design + 🔨 Developer, main session.
 
 ### APP55. My name and my rooms on another phone
 - Why: the website moves name, saved rooms and keys with a QR code or a code.
+- Where to begin (2 Jan 2027): the server and the rules are there. `apps/server/src/move-link.ts` (`/api/move/<6 digits>/ws?role=send|get`, nothing stored, the sender says yes, ten minutes) and `packages/shared/src/move.ts` (`MOVE_KEYS`, `packMove`, merging, unit-tested); the website's page is `apps/web/src/ui/move-device.ts`. The app's part: read and write its own stores in the shape of those keys (`savedRooms`, `name`, `avatar`, `stickerCollection` from `core/emojis.ts`; the solo games' keys pass untouched until APP23), a page in the settings (send: the code; get: the six digits), the line through the app's own socket.
 - Done when: app to app and website to app and back; the same protection as the website's (the code is short-lived and works once); what is moved is said before; what it must never carry is tested; security section and privacy page in both languages.
 
 ### APP57. Radio, and a search beyond YouTube
 - Why: the website finds radio stations and Vimeo videos; the app searches YouTube alone.
+- Where to begin (2 Jan 2027): the rules are read and written down (`research/mobile-app/outside-films.md`, last table). `POST /api/radio/search` and `POST /api/vimeo/search` (`{error: 'off'}` without `VIMEO_TOKEN`; `GET /api/vimeo/status`) are there, the answers' parsers in `packages/shared/src/radio.ts` and `vimeo-search.ts`, the website's lists in `ui/radio.ts` and `ui/vimeo-results.ts`. In the app: both searches into `core/site-api.ts`, a switch of the source above the results in `sheets/find.tsx`; `player/film-page.ts` already plays Vimeo and files, a station (`{kind: 'radio', url}`) is a file without an end: no seeking, no length, the record (`ui/record.tsx`) in the picture's place.
 - Done when: both are found and played in the app as on the website, each service named only where it really plays; the rules for apps of each service are read first and written down (`research/mobile-app/outside-films.md`).
 
 **The owner's picks of 27 Dec 2026 (APP11 to APP23).** Built in this order, each card its own pull request; what waits for something says so. For all of them:
@@ -128,6 +126,7 @@ without waiting for a phone on the cable; what only a real phone can prove is sa
 ### APP23. Snack Bar, Window Garden and Five Frames (alone) for a phone (🎮 Game Studio; after APP44; the owner sees a drawing before it is built)
 - What: both drawn anew for one thumb and a small screen, not the site's page in a frame; a design page with pictures first, the owner sees it before it is built. Last Heart stays out of the app (the stores' age limits for simulated gambling).
 - **Owner's pick, 1 Jan 2027 (the board): "fine, begin"**, all three as drawn on 28 Dec 2026: the train passes over the moon at the top of each; Window Garden is a window sill with pots and a watering can, its seeds on cards below; Snack Bar a counter with the guests in front of their wishes, trays below; Five Frames a strip of film per try. In the app they grow with the time spent in a room with friends, never with a video playing (YouTube allows no reward for watching).
+- Where to begin (2 Jan 2027): rules, saves and prices are pure and shared (`packages/shared/src/games/snack-bar.ts`, `garden.ts`, `five-frames.ts`), the time together is the website's since GAMES-TIME (`SoloRoom`, `reference.md`). First a design page in English with the three drawings (`design/mobile-app.md`), then one game at a time in the order Five Frames, Window Garden, Snack Bar; saves under the website's keys so that APP55 can move them.
 
 ## Proposed (found while building, 28 Dec 2026; each waits for the owner's yes)
 

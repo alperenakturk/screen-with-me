@@ -19,6 +19,16 @@ export async function pickPicture(ask: () => Promise<string | null>): Promise<Pi
   }
 }
 
+const SHOT = /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/]+=*$/;
+
+/** A screenshot to read names out of: larger, because it goes nowhere. */
+export async function pickShot(ask: () => Promise<string | null>): Promise<Picked> {
+  try {
+    const data = await ask();
+    return data === null ? null : SHOT.test(data) ? { data } : { problem: 'broken' };
+  } catch { return { problem: 'broken' }; }
+}
+
 function letters(bytes: Uint8Array): string {
   let all = '';
   for (let i = 0; i < bytes.length; i += 0x8000) all += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
