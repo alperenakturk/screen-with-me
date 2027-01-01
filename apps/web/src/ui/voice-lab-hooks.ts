@@ -20,6 +20,7 @@ export interface VoiceLabContext {
   readonly camError: string;
   readonly clientReady: boolean;
   readonly deaf: boolean;
+  readonly badLinks: ReadonlySet<string>;
   setLabCam: (fn: (() => Promise<MediaStream>) | null) => void;
   labPicture: () => MediaStream;
   camWindow: ReturnType<typeof createCamWindow>;
@@ -52,6 +53,21 @@ export function voiceHooks(c: VoiceLabContext): LabHooks {
   const CAM_ON = { en: 'camera on', tr: 'kamera açıkken' };
   return {
     commands: [
+      {
+        // VC3: whom my voice does not reach; VOICE-LISTEN: whether I only listen.
+        id: 'voice.blocked',
+        tab: 'status',
+        run: () => {
+          const name = (id: string) => c.members.find((m) => m.id === id)?.name ?? id;
+          const text = JSON.stringify({
+            listening: c.client.listening === true,
+            note: document.getElementById('voice-unreachable')?.hidden === false,
+            unreachable: [...c.badLinks].map(name),
+            links: c.p2p?.peerStates().map((p) => ({ name: name(p.id), state: p.state })) ?? [],
+          });
+          return { en: text, tr: text };
+        },
+      },
       {
         // CAM2: 📷 with a drawn picture instead of the real camera (or a refusal: `blocked`, `system`, `busy`, `none`);
         // `fold` folds the camera window first (the owner's case: "−" was remembered and the picture never showed).

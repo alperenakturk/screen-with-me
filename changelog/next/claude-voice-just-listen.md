@@ -1,0 +1,2 @@
+- No microphone? "Just listen" in the window before voice: you hear and see the others, and can press 🎙 later to talk. It is offered by itself when no microphone opens.
+- App: somebody who only listened and then turns the microphone on no longer seems to leave voice and come back.

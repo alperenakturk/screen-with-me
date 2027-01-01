@@ -479,6 +479,7 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
       get camError() { return camError; },
       get clientReady() { return clientReady; },
       get deaf() { return deaf; },
+      get badLinks() { return badLinks; },
       setLabCam: (fn: (() => Promise<MediaStream>) | null) => (labCam = fn),
       camWindow, pressCam, camsBox, onLinkNotice, myId, leaveButton, joinVoice, micWanted, remember, render, rememberCam, crowdKey, crowdNote, renderCams, isShell, switchCamera, recoverCam, setDeaf, audios, labPicture, applyVolumes,
     };
@@ -1359,19 +1360,6 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
     render();
   }
   setInterval(watchLinks, 1000);
-  debugHooks.register('voice-links', () => ({
-    commands: [
-      {
-        id: 'voice.blocked',
-        tab: 'status',
-        run: () => {
-          const names = members.filter((m) => badLinks.has(m.id)).map((m) => m.name);
-          const text = JSON.stringify({ note: !unreachableNote.hidden, unreachable: names, links: p2p?.peerStates().map((p) => ({ name: members.find((m) => m.id === p.id)?.name ?? p.id, state: p.state })) ?? [] });
-          return { en: text, tr: text };
-        },
-      },
-    ],
-  }));
 
   function isMyOtherTab(memberId: string): boolean {
     const me = members.find((m) => m.id === myId());
