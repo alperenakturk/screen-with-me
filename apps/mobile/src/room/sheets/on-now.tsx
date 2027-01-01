@@ -58,7 +58,7 @@ export function OnNow({ session, state, onClose, onSay }: { session: RoomSession
         {/* Vimeo has one speed; only somebody's older choice can be taken back. */}
         {may.steer && (item.media.kind !== 'vimeo' || rate !== 1) && <Button small look={rate === 1 ? 'night' : 'cream'} label={rateWords(rate)} say={t('queue.speed.now', { rate: rateWords(rate) })} selected={faster} onPress={() => setFaster(!faster)} />}
         {!may.steer && rate !== 1 && <Words kind="smallStrong" tone="soft" max={1.4} style={styles.rate}>{t('queue.speed.is', { rate: rateWords(rate) })}</Words>}
-        {together && may.steer && <Button small icon="again" look="night" label={t('queue.gather')} onPress={() => { if (session.gather()) onSay(t('queue.gather.done')); }} />}
+        {together && may.steer && <Button small icon="gather" look="night" label={t('queue.gather')} onPress={() => { if (session.gather()) onSay(t('queue.gather.done')); }} />}
         {together && <Button small icon="out" look="night" label={t('queue.leave')} say={t('queue.leave.say')} onPress={() => { session.leaveVideo(); onClose(); }} />}
       </View>
       {pins.length > 0 && <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.pull} contentContainerStyle={styles.row}>

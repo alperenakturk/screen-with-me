@@ -12,7 +12,7 @@ import type { Notice } from './notice.ts';
 import { actsOf, type ActsAbout } from './notice-acts.ts';
 import { noticeWords } from './words.ts';
 
-export interface NoticeBarProps { notice: Notice; me: string | null; /** As in `notice-acts.ts`. */ asks: boolean; session: RoomSession; wide: boolean; /** Without it nobody is asked to add a video. */ onAdd: (() => void) | null; onSay(words: string): void; onBoth(): void; onLater(round: string): void; onShow(what: 'watch' | 'later' | 'end'): void; onRecap: ActsAbout['onRecap'] }
+export interface NoticeBarProps { notice: Notice; me: string | null; /** As in `notice-acts.ts`. */ asks: boolean; session: RoomSession; wide: boolean; /** Words have room beside two buttons too. */ roomy: boolean; /** Without it nobody is asked to add a video. */ onAdd: (() => void) | null; onSay(words: string): void; onBoth(): void; onLater(round: string): void; onShow(what: 'watch' | 'later' | 'end'): void; onRecap: ActsAbout['onRecap'] }
 
 /** What is left until the film; it counts by itself, and a screen reader is not told every second. */
 export function Left({ at }: { at: number }) {
@@ -39,7 +39,7 @@ function Paused({ session, own, asks }: { session: RoomSession; own: boolean; as
 }
 
 /** The one thing to say right now, between video and faces, with what can be done about it. */
-export function NoticeBar({ notice, me, asks, session, wide, onAdd, onSay, onBoth, onLater, onShow, onRecap }: NoticeBarProps) {
+export function NoticeBar({ notice, me, asks, session, wide, roomy, onAdd, onSay, onBoth, onLater, onShow, onRecap }: NoticeBarProps) {
   if (notice.kind === 'lost') {
     return (
       <View style={styles.card}>
@@ -53,6 +53,8 @@ export function NoticeBar({ notice, me, asks, session, wide, onAdd, onSay, onBot
     // "No" and "Let them in" say enough; the others have their drawing too.
     <Button key={icon} small {...(quiet ? { look: 'raise' as const } : {})} {...(notice.kind === 'door' || notice.kind === 'both' || notice.kind === 'shown' || notice.kind === 'asked' ? {} : { icon })} label={label} {...(say ? { say } : {})} onPress={onPress} />
   ));
+  // "That was it" has no room beside two buttons on a small phone, and the picture says it.
+  if (notice.kind === 'over' && acts.length > 1 && wide && !roomy) return <View style={styles.line}><View style={styles.buttons}>{acts}</View></View>;
   const line = (buttons: React.ReactNode) => (
     <View style={[styles.line, !wide && styles.stack]}>
       <Words kind="strong" max={1.5} lines={wide ? 2 : 1} live style={wide ? styles.words : undefined}>{noticeWords(notice, me)}</Words>
@@ -113,5 +115,5 @@ const styles = sheet(() => ({
   digit: { fontFamily: font.title, fontSize: 44, lineHeight: 48 },
   shrink: { flexShrink: 1 },
   beside: { flexDirection: 'row', gap: 8, alignItems: 'baseline' },
-  buttons: { flexDirection: 'row', gap: 8 },
+  buttons: { flexDirection: 'row', gap: 8, flexShrink: 1, maxWidth: '100%' },
 }));
