@@ -137,5 +137,5 @@ without waiting for a phone on the cable; what only a real phone can prove is sa
 
 ### APP49. Bigger things the website has (found 1 Jan 2027; 🎨 Design, then 🔨 Developer; the owner picks)
 - Recommended first: the video over the whole screen of a lying phone; a look at my microphone and camera before joining voice; a friend's camera over the whole screen.
-- Then: choosing the microphone and speaker (headphones, loudspeaker); the volume of the room's sounds and of a shared screen; moving to another phone; a list of songs; own emojis and hand colours; the two other group photos; the styles of Sea Battle's ships; radio, TikTok, SoundCloud and search beyond YouTube; rating a film (never for YouTube).
+- Then: choosing the microphone and speaker (headphones, loudspeaker); the volume of the room's sounds and of a shared screen; moving to another phone; a list of songs; own emojis and hand colours; the two other group photos; the styles of Sea Battle's ships; radio and search beyond YouTube; rating a film (never for YouTube). TikTok and SoundCloud stay out (their rules for apps).
 - **iPhone:** the code is there, without voice, cameras, sharing, pictures and sounds, and it was never built: it needs a Mac or a paid Apple account (owner).
