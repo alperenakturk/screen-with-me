@@ -41,6 +41,8 @@ export interface OwnPart {
 }
 
 export interface ReactTrayProps extends Pick<Tray, 'columns'> {
+  /** How high one of them is. */
+  tall?: number;
   width: number;
   look: 'raise' | 'night';
   /** Whose line in the chat it is for; `null`: for the room, it jumps out of my face. */
@@ -69,7 +71,7 @@ const inRows = <T,>(all: readonly T[], columns: number): T[][] => Array.from({ l
 const TAB: Record<TrayTab, Key> = { faces: 'react.faces', hands: 'react.hands', own: 'react.own' };
 
 /** Every reaction of the site, eight to a page; a swipe brings the next eight. */
-export function ReactTray({ columns, rows = 2, width, look, line, onPick, acts = [], tabs = false, tab = 'faces', onTab, tone, onTone, own, party }: ReactTrayProps) {
+export function ReactTray({ columns, tall = CELL, rows = 2, width, look, line, onPick, acts = [], tabs = false, tab = 'faces', onTab, tone, onTone, own, party }: ReactTrayProps) {
   const first = line === null ? REACTION_PAGES[0] : FOR_LINES;
   const mine = own?.pages ?? [];
   // In one row nobody swipes ten times to what the room made itself: that comes right after the usual ones.
@@ -92,7 +94,14 @@ export function ReactTray({ columns, rows = 2, width, look, line, onPick, acts =
     const next = sections.findLast((section) => startOf(section.tab) <= at);
     if (next && next.tab !== now) onTab?.(next.tab);
   };
-  const high = (rows === 1 ? 1 : 8 / columns) * CELL;
+  const high = (rows === 1 ? 1 : 8 / columns) * tall;
+  const size = { width: cell, height: tall };
+  /** The own emojis leave their lower row free: there it says how one goes, or comes. */
+  const hint = (some: readonly Cell[]): Key | null => {
+    if (rows !== 2 || columns !== 4 || !own || own.bare || some.length > columns || !mine.some((page) => page === some)) return null;
+    const ours = some.filter((one): one is OwnCell => typeof one !== 'string' && 'kind' in one);
+    return ours.some((one) => one.kind === 'kept') ? 'own.kept' : ours.some((one) => one.kind === 'room' && one.may) ? 'own.hold' : null;
+  };
 
   const drawn = (one: Cell, i: number) => {
     if (typeof one === 'string') {
@@ -105,13 +114,13 @@ export function ReactTray({ columns, rows = 2, width, look, line, onPick, acts =
           accessibilityLabel={line !== null ? t('chat.react.to', { emoji, name: line }) : emoji}
           {...(hand ? { accessibilityHint: t('react.tone.hold'), onLongPress: () => setToning(true), delayLongPress: 300 } : {})}
           onPress={() => onPick?.(emoji)}
-          style={({ pressed }) => [styles.one, { width: cell }, pressed && styles.pressed]}
+          style={({ pressed }) => [styles.one, size, pressed && styles.pressed]}
         >
           <Words max={1} style={styles.emoji}>{emoji}</Words>
         </Pressable>
       );
     }
-    if (!('kind' in one)) return <ActCell key={one.icon} act={one} width={cell} height={CELL} />;
+    if (!('kind' in one)) return <ActCell key={one.icon} act={one} width={cell} height={tall} />;
     if (one.kind === 'add') {
       // With nothing beside it, it says what it is for.
       if (own?.bare && rows === 2) return (
@@ -123,7 +132,7 @@ export function ReactTray({ columns, rows = 2, width, look, line, onPick, acts =
           </View>
         </Pressable>
       );
-      return <Pressable key="add" accessibilityRole="button" accessibilityLabel={t('own.add')} onPress={own?.onAdd} style={({ pressed }) => [styles.one, { width: cell }, pressed && styles.dim]}><View style={styles.plus}><Icon name="plus" size={24} tint={color.gold} /></View></Pressable>;
+      return <Pressable key="add" accessibilityRole="button" accessibilityLabel={t('own.add')} onPress={own?.onAdd} style={({ pressed }) => [styles.one, size, pressed && styles.dim]}><View style={styles.plus}><Icon name="plus" size={24} tint={color.gold} /></View></Pressable>;
     }
     const may = one.kind === 'kept' || one.may;
     return (
@@ -133,9 +142,9 @@ export function ReactTray({ columns, rows = 2, width, look, line, onPick, acts =
         accessibilityLabel={one.kind === 'kept' ? t('own.use') : line !== null ? t('chat.react.to', { emoji: t('own.one'), name: line }) : t('own.one')}
         {...(may ? { accessibilityHint: t('own.hold'), onLongPress: () => own?.onDrop(one), delayLongPress: 300 } : {})}
         onPress={() => (one.kind === 'room' ? onPick?.(OWN + one.id) : own?.onUse(one.data))}
-        style={({ pressed }) => [styles.one, { width: cell }, pressed && styles.pressed]}
+        style={({ pressed }) => [styles.one, size, pressed && styles.pressed]}
       >
-        <Image source={{ uri: one.data }} style={[styles.picture, one.kind === 'kept' && styles.kept]} resizeMode="contain" fadeDuration={0} />
+        <Image source={{ uri: one.data }} style={styles.picture} resizeMode="contain" fadeDuration={0} />
         {one.kind === 'kept' && <View style={[styles.badge, { left: cell / 2 + 8 }]}><Icon name="plus" size={13} tint={color.ink} /></View>}
       </Pressable>
     );
@@ -155,7 +164,7 @@ export function ReactTray({ columns, rows = 2, width, look, line, onPick, acts =
             onScroll={(event) => turned(Math.round(event.nativeEvent.contentOffset.x / width))}
             {...(toning ? { importantForAccessibility: 'no-hide-descendants', accessibilityElementsHidden: true } as const : {})}
           >
-            {pages.map((some, index) => <View key={index} style={[styles.page, { width }]}>{some.map(drawn)}</View>)}
+            {pages.map((some, index) => <View key={index} style={[styles.page, { width }]}>{some.map(drawn)}{hint(some) && <Words kind="small" tone="soft" center lines={2} max={1.2} style={styles.hint}>{t(hint(some)!)}</Words>}</View>)}
           </ScrollView>
           {toning && (
             <View accessibilityRole="radiogroup" style={[styles.tones, { backgroundColor: color[look] }]}>
@@ -183,6 +192,7 @@ export function ReactTray({ columns, rows = 2, width, look, line, onPick, acts =
               <Pressable
                 key={section.tab}
                 accessibilityRole="tab"
+                hitSlop={{ bottom: 6 }}
                 accessibilityLabel={t(TAB[section.tab])}
                 accessibilityState={{ selected: on }}
                 {...(again ? { accessibilityHint: t('react.tone') } : {})}
@@ -190,7 +200,7 @@ export function ReactTray({ columns, rows = 2, width, look, line, onPick, acts =
                 style={({ pressed }) => [styles.tab, on && styles.open, pressed && styles.dim]}
               >
                 <View style={[styles.sign, on && section.pages.length > 1 && !toning && styles.over]}>
-                  {section.tab === 'own' ? <Icon name="photo" size={23} tint={on ? color.cream : color.soft} /> : <Words max={1} style={styles.glyph}>{section.tab === 'faces' ? '😂' : toned('✋', tone)}</Words>}
+                  {section.tab === 'own' ? <Icon name="ownEmoji" size={25} tint={on ? color.cream : color.soft} /> : <Words max={1} style={styles.glyph}>{section.tab === 'faces' ? '😂' : toned('✋', tone)}</Words>}
                   {again && <Icon name={toning ? 'up' : 'down'} size={15} tint={color.cream} />}
                 </View>
                 {on && section.pages.length > 1 && !toning && <View style={styles.few}>{section.pages.map((_, i) => <View key={i} style={[styles.dot, styles.pale, i === last - startOf(section.tab) && styles.lit]} />)}</View>}
@@ -228,10 +238,10 @@ export function ReactTray({ columns, rows = 2, width, look, line, onPick, acts =
 const styles = sheet(() => ({
   tray: { flex: 1, borderRadius: 26, overflow: 'hidden' },
   page: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 8, paddingTop: 8 },
-  one: { height: CELL, alignItems: 'center', justifyContent: 'center' },
+  one: { alignItems: 'center', justifyContent: 'center' },
   emoji: { fontSize: 32, lineHeight: 42 },
   picture: { width: 42, height: 42, borderRadius: 6 },
-  kept: { opacity: 0.45 },
+  hint: { width: '100%', paddingTop: 12, paddingHorizontal: 12 },
   badge: { position: 'absolute', bottom: 4, width: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: color.gold },
   plus: { width: 42, height: 42, borderRadius: 21, borderWidth: 1.5, borderStyle: 'dashed', borderColor: color.gold, alignItems: 'center', justifyContent: 'center' },
   first: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 12 },
@@ -246,13 +256,13 @@ const styles = sheet(() => ({
   // On the open way, which has the colour of the other dots.
   pale: { width: 5, height: 5, backgroundColor: color.cream, opacity: 0.4 },
   lit: { opacity: 1 },
-  over: { marginBottom: 7 },
-  tabs: { height: TABS, flexDirection: 'row', gap: 6, paddingHorizontal: 10, paddingVertical: 2 },
+  over: { marginBottom: 6 },
+  tabs: { height: TABS, flexDirection: 'row', gap: 6, paddingHorizontal: 10, paddingBottom: 6 },
   tab: { flex: 1, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   open: { backgroundColor: color.line },
   sign: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   glyph: { fontSize: 21, lineHeight: 28 },
-  few: { position: 'absolute', bottom: 5, flexDirection: 'row', gap: 4 },
+  few: { position: 'absolute', bottom: 4, flexDirection: 'row', gap: 4 },
   acts: { gap: 0, paddingHorizontal: 0 },
   bare: { borderTopWidth: 0 },
   act: { flex: 1, height: ROW, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, paddingHorizontal: 10 },

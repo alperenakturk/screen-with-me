@@ -10,7 +10,7 @@ const trayOf = (input: LayoutInput) => { const l = roomLayout(input); return { l
 describe('the tray of reactions', () => {
   it('a phone: two rows of four, every one wider than a thumb', () => {
     const { l, tray } = trayOf(look(411, 914));
-    expect(tray?.columns).toBe(4);
+    expect(tray).toMatchObject({ columns: 4, cell: CELL });
     expect(tray!.place.w / 4).toBeGreaterThan(CELL);
     expect(tray!.place.y + tray!.place.h).toBeLessThan(l.composer!.y);
     expect(tray!.chat!.h).toBeGreaterThanOrEqual(4 * LINE);
@@ -74,6 +74,11 @@ describe('the tray of reactions', () => {
       expect(tray.place.y).toBeGreaterThanOrEqual(l.chat!.y - 8);
       expect(tray.chat === null).toBe(h < 866);
     }
+    // A camera hole that makes the phone's own bar high: a little closer together, still as wide and high as a thumb needs.
+    const low = roomLayout(look(360, 800, { insets: { top: 52, bottom: 24, left: 0, right: 0 } }));
+    const close = trayPlace(low.chat, low.composer, LINE, 'may', true, true)!;
+    expect(close).toMatchObject({ tabs: true, chat: null, cell: 48 });
+    expect(close.place.y).toBeGreaterThanOrEqual(low.chat!.y - 8);
     // Whoever reacts to a message sees it: there nothing is covered.
     const l = roomLayout(look(360, 780));
     expect(trayPlace(l.chat, l.composer, LINE)).toBeNull();
