@@ -15,8 +15,11 @@ same computer. Nothing is only in the old chat.
 
 ## The pull requests, in the order they go in
 #1147 CHAT-KEEP, #1148 VIDEO-WHY, #1149 CLEAR-WIN, #1150 APP48, #1151 VOICE-LISTEN, #1152 BLOCK2, #1153 FROM-APP,
-#1154 TICKET1, #1155 TALK-WORD, #1156 GAMES-TIME, #1157 APP47, #1158 APP50, #1159 APP51, #1160 APP52 and APP53, #1161 APP56, then
-APP54 (`claude/app-song-lists`). Each `gh pr merge <n> --merge --match-head-commit <sha>`: a merge commit, never squashed.
+#1154 TICKET1, #1155 TALK-WORD, #1156 GAMES-TIME, #1157 APP47, #1158 APP50, #1159 APP51, #1160 APP52 and APP53, #1161 APP56,
+#1163 APP54 (`claude/app-song-lists`, the last one). Each `gh pr merge <n> --merge --match-head-commit <sha>`: a merge commit, never squashed.
+
+All of them are finished and tried on an emulator. #1163 changes the website too (the reader of screenshots, its headers, the privacy page): once it is
+live, try one screenshot of a playlist in the app against the live site.
 
 ## Open question to the owner (ask in every reply until it is answered)
 - "Bu parçalar canlıya çıksın mı?" (Do these pieces go live?) Product pull requests go in only after the owner's yes.
