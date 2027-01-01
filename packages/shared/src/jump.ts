@@ -1,8 +1,10 @@
-import { expectedPosition, isShortMedia, type Member } from '@swm/shared/protocol';
-import type { RoomState } from '../core/room-store.ts';
+import { expectedPosition, isShortMedia, type Member, type PlaybackAction, type PlaybackState } from './protocol.ts';
 
-/** Somebody moved the video for everybody; `from`: where it would be without that. */
+/** Cards APP18 and FROM-APP. Somebody moved the video for everybody; `from`: where it would be without that. */
 export interface Jump { by: Member; from: number; to: number; /** When, on the room's clock. */ at: number }
+
+/** What plays, and what was done last (`by`: `null` = nobody we know of). */
+export interface JumpRoom { playback: PlaybackState | null; last: { action: PlaybackAction; by: Member | null } | null }
 
 /** So long the way back is offered. */
 export const JUMP_MS = 7000;
@@ -10,7 +12,7 @@ export const JUMP_MS = 7000;
 const SMALL = 5;
 
 /** The jump that has just happened; `null`: one that needs no way back, `undefined`: none at all. `before`: the one that is still offered. */
-export function jumpOf(was: RoomState, is: RoomState, before: Jump | null, now: number): Jump | null | undefined {
+export function jumpOf(was: JumpRoom, is: JumpRoom, before: Jump | null, now: number): Jump | null | undefined {
   if (is.playback === was.playback || is.last?.action !== 'seek') return undefined;
   const [old, next] = [was.playback, is.playback];
   const by = is.last.by;

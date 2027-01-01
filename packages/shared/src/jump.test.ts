@@ -1,14 +1,13 @@
-import type { Member, PlaybackState } from '@swm/shared/protocol';
 import { describe, expect, it } from 'vitest';
-import { createRoomStore, type RoomState } from '../core/room-store.ts';
-import { jumpOf, type Jump } from './jump.ts';
+import { jumpOf, type Jump, type JumpRoom } from './jump.ts';
+import type { Member, PlaybackState } from './protocol.ts';
 
 const sam: Member = { id: 's', name: 'Sam', avatar: 'detective' };
 const kim: Member = { id: 'm', name: 'Kim', avatar: 'chef' };
 const NOW = 1_000_000;
 const item = (id: string, short = false) => ({ id, media: { kind: 'youtube', id: 'aqz-KE-bpKQ', ...(short ? { short: true } : {}) }, title: null, by: 'Sam' });
 const at = (position: number, over: Partial<PlaybackState> = {}) => ({ item: item('i'), paused: true, position, rate: 1, updatedAt: NOW, ...over }) as PlaybackState;
-const room = (playback: PlaybackState | null, last: RoomState['last'] = null): RoomState => ({ ...createRoomStore(() => 0).get(), place: 'in', me: 'm', members: [sam, kim], playback, last });
+const room = (playback: PlaybackState | null, last: JumpRoom['last'] = null): JumpRoom => ({ playback, last });
 const seek = (from: PlaybackState | null, to: PlaybackState, by: Member | null, before: Jump | null = null, now = NOW) => jumpOf(room(from), room(to, { action: 'seek', by }), before, now);
 
 describe('a jump that can be undone', () => {

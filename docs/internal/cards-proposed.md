@@ -270,8 +270,16 @@ fix for tonight.
 
 **App and website side by side (owner, 1 Jan 2027: "what does the site lack, what does the app lack"; both used on the live site on 1 Jan: the finished app on an emulator, friends on a computer and a phone-sized page).** The website's side is here, the app's in `cards-app.md` (APP48, APP49). Most useful first; each waits for the owner's yes.
 
-### FROM-APP. What is nicer in the app, brought to the website (found 1 Jan 2027; lane A; the owner picks which)
-- Recommended: "Say why" after my own pause (the site shows a reason already, nobody there can give one); "Undo" after a jump; the video waits for the friend I have just invited ("Start now" is there); the names of who is in my saved rooms; the ticket after an evening.
+### TICKET1. The ticket after an evening, on the website (split from FROM-APP, 1 Jan 2027; lane A)
+- Why: the app leaves a ticket after an evening together (when, with whom, for how long, what was on); the website leaves nothing.
+- Done when: the home page shows the newest ticket and the older ones, kept in this browser only, with "Delete"; the same rules as in the app (shared code); privacy page in both languages; harness, Test Lab hook.
+- Owner (1 Jan 2027): "do them all in order".
+
+### SMALL-UI-1. Small things the first look of FROM-APP found, older than it (1 Jan 2027; lane A)
+- On a 320 px phone the message box cuts its words ("Say sometl"); the empty chat says "Chat here when your friends arrive" although a friend is there; the first activity line touches "Hide room activity"; on the home page the small print stands close to the last saved room and over the drawn cars.
+- Done when: each is right at 320, 390, tablet and 1366; the home and phone harnesses stay green.
+
+### FROM-APP-2. The smaller things the app has and the website does not (found 1 Jan 2027; lane A; the owner picks which)
 - Smaller: first ideas and "Show more" in the search; "Is something wrong?" in the room; who is still loading, on the faces; "Play next" in the queue; the room is full as a page of its own.
 - Left as it is on purpose: no notice about the internet address (owner, SIMP1), the recap after two hours together (owner, RC2).
 - Owner's pick: needed.

@@ -1822,6 +1822,21 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   alone there after `HOLD_STALE_MS`. The engine primes a player that stood in place while the room was paused (`prime()`, once per item).
   Site: `idle-card.ts` says why, with "Go on" / "I'm back" / "Start now"; the join screen says "The video starts when you are in";
   `runCountdown` shows numbers only for the last 3 s; whoever learns of the start from `welcome`, or of the second person only after it, counts too (`countAlong`). Lab: `room.hold`. Tests: e2e `hold.mjs`; harness `room-idle` (4); unit `room-logic`, `protocol`, `sync-engine`.
+  **After a pause, a jump and an invitation (card FROM-APP, 1 Jan 2027; the app had them since APP16 / APP18):** `room.ts`
+  `afterAct(was, action, by)` → `ui/after-acts.ts` (lazy, loaded with the room's first pause or jump; `told()` hears every
+  later `state`; both it and `idle-card.ts` read the room through `cardRoom()`, type `CardRoom`). One line, `#after-act`
+  (`.home-ask`): my own pause with another person in the room (not a TV, not a Short, not a guest in a host-only room) asks
+  "Tell the others why" for `WHY_MS` (20 s; tea / the door / 1 minute → `hold`); a jump of more than 5 s (`@swm/shared/jump`
+  `jumpOf`, shared with the app: several of one person are one, the way back is none) says who and where to with "Undo" for
+  `JUMP_MS` (7 s, sends `seek`) to everybody who may steer, instead of the short "Sam jumped to …" note. On a film page (the
+  room tab and the shell), where `idle-card.ts` shows nothing, the line also says a friend's reason with "Go on" / "I'm
+  back"; a new reason ends the offer of an older jump. The setting "Alex paused" note off: neither question, the reason stays.
+  Place: `NOTICES` (YouTube: by the chat, or in the open tab, `ui/ask-place.ts` `intoOpenTab`, shared with "Pick together");
+  an upright phone always by the chat (its video is small). `.after-act` hides while something else has my frame.
+  Invitations: copying, sharing, WhatsApp or the QR picture (`openInviteDialog(…, sent)`, `shareInvite`) send `expect`.
+  The reason is its own activity line ("You are making tea.", `CardRoom.log`), instead of a second
+  "paused". The chat keeps its newest line in view when its list gets smaller (`chat.ts`, a `ResizeObserver`).
+  Lab: `room.acts`. Tests: `jump.test.ts`; harness `after-acts`, `film-tab` (the real extension).
   Known leftovers: a saved room's `history` for a dropped silent connection keeps the drop time; a knocker who was
   never let in still keeps the room from counting as empty. Lab: `room.idle` (`ui/lab-room.ts`, registered by the lab: `idle-now` pauses the
   room as the alarm would; `past` = `idle-past`, the playing room's place moves 12 h on; `fast` = `idle-fast`; writes
@@ -2608,7 +2623,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   push-to-talk keeps it off); 🎙 while deafened undeafens with the mic on (Discord-like). Kept per room
   (`voiceDeaf:<room>`): a rejoin or reload stays deafened with the mic off. The film's own sound is untouched. Test Lab
   `voice.deafen` (arg `on` / `off`); e2e `voice.mjs`; harness `scripts/harness/deafen/run.cjs`.
-  **Push-to-talk key (card PTT1, 21 Nov 2026):** `ui/ptt-key.ts`. The key is any single key, matched by
+  **Push-to-talk key (card PTT1, 21 Nov 2026):** `ui/ptt-key.ts` (the picking itself, `refusal` and the lab command: `ui/ptt-pick.ts`, lazy since FROM-APP). The key is any single key, matched by
   `KeyboardEvent.code` (the physical key: Shift and the keyboard layout don't change it) and saved per browser
   (`opt:pttKey` = code, `opt:pttLabel` = what the key printed when picked; default `KeyV` / "V",
   `DEFAULT_PTT_CODE` in `packages/shared/src/embed.ts`). `#voice-ptt-key` (shown while push-to-talk is on) waits for
@@ -4663,7 +4678,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   "Make host" and `settleHost`), kept in room.ts `owner`; never `amHost()`, which is also true for a guest acting as
   host while the host is away. The save / rename form (`renderSaved`) and the home page's "create a saved room" follow
   `owner` too. Test Lab `room.owner` (owner, acting host, this room's row); harness `qa4`, `saved-host`; e2e `host.mjs`. "My room" and recent rooms were removed.
-  **Card QA6 (3)–(4), 1 Dec 2026:** the row's "N inside" counts people, not connections (`/info` `online` = distinct `keyOf`; two tabs of one browser said "3 inside" for 2 people). A saved room resumed a finished film at its very end (1:31:45 of 1:31:44, and the host got "rate it together?" at once): the room used to "play" on past the end when nothing was queued and autoplay was off. Now a video that played to its end (`endedItem`, storage `endedItem`, set on `queueEnded`) and still stands there when the room moves on is forgotten like one passed with "next", and a resumed spot within `RESTART_NEAR_END_S` (60 s) of the end is started over by the one who opened it once the player knows its length (`restartNearEnd` in room.ts; the server never knows a video's length). Harness `qa6` parts (3), (4).
+  **Who is there (card FROM-APP, 1 Jan 2027):** the rows and "Continue where you left off" say names ("Sam and Alex are there", `home.ts` `whoIsThere`, from `/info` `people` + `count`), without my own name in that room (my seat stays for a moment, another tab may be open); a room with a door only says how many.
+  **Card QA6 (3)–(4), 1 Dec 2026:** the row counts people, not connections (two tabs of one browser said "3 inside" for 2 people). A saved room resumed a finished film at its very end (1:31:45 of 1:31:44, and the host got "rate it together?" at once): the room used to "play" on past the end when nothing was queued and autoplay was off. Now a video that played to its end (`endedItem`, storage `endedItem`, set on `queueEnded`) and still stands there when the room moves on is forgotten like one passed with "next", and a resumed spot within `RESTART_NEAR_END_S` (60 s) of the end is started over by the one who opened it once the player knows its length (`restartNearEnd` in room.ts; the server never knows a video's length). Harness `qa6` parts (3), (4).
 - **Session recap (`packages/shared/src/recap.ts`, site `ui/recap.ts` + `ui/recap.css`, a lazy chunk):** the server's
   `StatsTracker` counts play time (`statsTick` before the room state changes; not while the room is empty), rate,
   videos, per-person messages/reactions/pins/pauses/seeks and the busiest moment (storage `stats`; people by cid,

@@ -4,7 +4,7 @@
     "lab": {
       "title": { "en": "Test Lab, fake friends and stand-ins", "tr": "Test Panosu, sahte arkadaşlar ve yerine geçenler" },
       "files": ["apps/web/src/debug-lab.ts", "apps/web/src/lab-hooks-room.ts", "apps/web/src/ui/test-lab.ts", "apps/web/src/ui/lab-friends.ts", "apps/web/src/ui/lab-cards.ts", "apps/web/src/ui/lab-round.ts", "apps/web/src/ui/lab-scenarios.ts", "apps/web/src/ui/lab-text.ts", "apps/web/src/ui/lab-texts.ts", "apps/web/src/ui/lab-video.ts", "apps/web/src/ui/lab-media.ts", "apps/web/src/ui/rail-sweep.ts", "apps/web/src/ui/lab-page.ts", "apps/web/src/ui/lab-frame.ts", "apps/web/src/ui/lab-room.ts"],
-      "hooks": ["lab", "friends", "scenarios", "round", "media", "rail-sweep", "start-quiet", "video-leave", "room-idle", "room-hold", "polish"]
+      "hooks": ["lab", "friends", "scenarios", "round", "media", "rail-sweep", "start-quiet", "video-leave", "room-idle", "room-hold", "room-acts", "polish"]
     },
     "join": {
       "title": { "en": "Joining a room, name and avatar, first tips", "tr": "Odaya katılma, ad ve avatar, ilk ipuçları" },
@@ -13,8 +13,8 @@
     },
     "sync": {
       "title": { "en": "Sync, players and the connection", "tr": "Senkron, oynatıcılar ve bağlantı" },
-      "files": ["apps/web/src/players/hls.ts", "apps/web/src/players/html5.ts", "apps/web/src/players/lab.ts", "apps/web/src/players/radio.ts", "apps/web/src/players/soundcloud.ts", "apps/web/src/players/test.ts", "apps/web/src/players/tiktok.ts", "apps/web/src/players/twitch.ts", "apps/web/src/players/vimeo.ts", "apps/web/src/players/youtube.ts", "apps/web/src/media-info.ts", "apps/web/src/ui/start-timing.ts", "apps/web/src/ui/wake-lock.ts", "apps/web/src/diag.ts", "apps/web/src/ui/idle-card.ts", "apps/web/src/ui/video-fault.ts", "apps/web/src/ui/site-name.ts"],
-      "hooks": ["players", "autoplay", "video-fault", "video", "room-idle", "room-hold"]
+      "files": ["apps/web/src/players/hls.ts", "apps/web/src/players/html5.ts", "apps/web/src/players/lab.ts", "apps/web/src/players/radio.ts", "apps/web/src/players/soundcloud.ts", "apps/web/src/players/test.ts", "apps/web/src/players/tiktok.ts", "apps/web/src/players/twitch.ts", "apps/web/src/players/vimeo.ts", "apps/web/src/players/youtube.ts", "apps/web/src/media-info.ts", "apps/web/src/ui/start-timing.ts", "apps/web/src/ui/wake-lock.ts", "apps/web/src/diag.ts", "apps/web/src/ui/idle-card.ts", "apps/web/src/ui/after-acts.ts", "apps/web/src/ui/ask-place.ts", "apps/web/src/ui/video-fault.ts", "apps/web/src/ui/site-name.ts"],
+      "hooks": ["players", "autoplay", "video-fault", "video", "room-idle", "room-hold", "room-acts"]
     },
     "chat": {
       "title": { "en": "Chat, private messages and pins", "tr": "Sohbet, özel mesajlar ve pinler" },
@@ -33,7 +33,7 @@
     },
     "voice": {
       "title": { "en": "Voice and cameras", "tr": "Ses ve kameralar" },
-      "files": ["apps/web/src/ui/voice.ts", "apps/web/src/ui/voice-check.ts", "apps/web/src/ui/voice-devices.ts", "apps/web/src/ui/voice-gain.ts", "apps/web/src/ui/voice-lab.ts", "apps/web/src/ui/voice-lab-hooks.ts", "apps/web/src/ui/cam-float.ts", "apps/web/src/ui/cam-float-lab.ts", "apps/web/src/ui/cam-frame.ts", "apps/web/src/ui/cam-mirror.ts", "apps/web/src/ui/cam-pip.ts", "apps/web/src/ui/cam-place.ts", "apps/web/src/ui/cam-watch.ts", "apps/web/src/ui/deafen.ts", "apps/web/src/ui/ptt-key.ts", "apps/web/src/ui/speak-ring.ts", "apps/web/src/ui/talk-window.ts", "apps/web/src/ui/film-cams.ts"],
+      "files": ["apps/web/src/ui/voice.ts", "apps/web/src/ui/voice-check.ts", "apps/web/src/ui/voice-devices.ts", "apps/web/src/ui/voice-gain.ts", "apps/web/src/ui/voice-lab.ts", "apps/web/src/ui/voice-lab-hooks.ts", "apps/web/src/ui/cam-float.ts", "apps/web/src/ui/cam-float-lab.ts", "apps/web/src/ui/cam-frame.ts", "apps/web/src/ui/cam-mirror.ts", "apps/web/src/ui/cam-pip.ts", "apps/web/src/ui/cam-place.ts", "apps/web/src/ui/cam-watch.ts", "apps/web/src/ui/deafen.ts", "apps/web/src/ui/ptt-key.ts", "apps/web/src/ui/ptt-pick.ts", "apps/web/src/ui/speak-ring.ts", "apps/web/src/ui/talk-window.ts", "apps/web/src/ui/film-cams.ts"],
       "hooks": ["voice", "ptt", "media", "cams-film"]
     },
     "stream": {
@@ -109,6 +109,7 @@
     "files": ["apps/web/src/dom.ts", "apps/web/src/storage.ts", "apps/web/src/ui/lazy.ts", "apps/web/src/ui/icons.ts", "apps/web/src/ui/hint.ts", "apps/web/src/ui/toasts.ts", "apps/web/src/ui/drawer.ts"]
   },
   "cards": {
+    "FROM-APP": "room-acts",
     "BLOCK2": "safety",
     "VOICE-LISTEN": "voice",
     "APP48": "video-fault",

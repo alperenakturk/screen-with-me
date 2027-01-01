@@ -13,6 +13,7 @@ import { hasMouse } from '../device.ts';
 import { el } from '../dom.ts';
 import { lang, t } from '../i18n.ts';
 import { foundTitle } from '../media-info.ts';
+import { intoOpenTab } from './ask-place.ts';
 import { avatarNode } from './avatar.ts';
 import { openDrawer, type Drawer } from './drawer.ts';
 import { flashHint } from './hint.ts';
@@ -222,13 +223,7 @@ function ask(): void {
   });
   later.addEventListener('click', () => card.remove());
   document.querySelector('.player-wrap')?.append(card);
-  // With YouTube the notes wait in the chat: whoever looks at another tab gets the question there.
-  setTimeout(() => {
-    if (!card.isConnected || card.getClientRects().length) return;
-    const panel = [...document.querySelectorAll<HTMLElement>('.tab-panel')].find((p) => p.getClientRects().length);
-    document.getElementById('both-ask')?.remove();
-    panel?.prepend(el('div', { class: 'yt-notices', id: 'both-ask' }, card));
-  }, 60);
+  intoOpenTab(card, 'both-ask');
   room.ring();
   setTimeout(() => card.remove(), ASK_MS);
 }

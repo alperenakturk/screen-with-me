@@ -385,7 +385,6 @@ export const en = {
   savedFull: 'You can have at most {n} saved rooms. Remove one from the list first.',
   savedRoomsHint: 'The list lives in this browser only. A saved room is deleted after 30 days with nobody in it.',
   savedGone: 'no longer saved',
-  onlineNow: '{n} inside',
   unsaveHostConfirm: '"{name}" is your room. Removing it from the list also unsaves the room; it is deleted 24 hours after it empties.',
   endOpenLink: "Open the video's page in a new tab",
   'tips.invite': '🔗 Invite your friends here: the link, a QR code and sharing.',

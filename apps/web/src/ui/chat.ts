@@ -422,9 +422,18 @@ export function createChatPanel(
     olderButton.textContent = t('chatOlderLoading');
     send({ t: 'chat-older', page: olderPage });
   }
+  /** I read the newest lines: they stay in view when the list gets smaller (a question over the message box). */
+  let atEnd = true;
+  let tall = 0;
   list.addEventListener('scroll', () => {
+    // (A list that has just become smaller says nothing about where I was reading.)
+    if (list.clientHeight === tall) atEnd = list.scrollHeight - list.scrollTop - tall < 60;
     if (list.scrollTop < 40 && list.scrollHeight > list.clientHeight) askOlder();
   });
+  new ResizeObserver(() => {
+    tall = list.clientHeight;
+    if (atEnd) scrollToEnd();
+  }).observe(list);
 
   function render(keepPlace = false): void {
     const fromBottom = list.scrollHeight - list.scrollTop;

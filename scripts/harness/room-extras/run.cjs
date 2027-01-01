@@ -96,7 +96,7 @@ const check = (ok, label, extra = '') => {
   check(!!cont, 'home: "Continue where you left off" is there');
   check((await alex.textContent('#continue .continue-name')) === title, 'with the room\'s name', await alex.textContent('#continue .continue-name').catch(() => ''));
   await alex.waitForTimeout(800);
-  check((await alex.textContent('#continue .continue-status')).includes('inside'), 'and who is inside now', await alex.textContent('#continue .continue-status'));
+  check((await alex.textContent('#continue .continue-status')).includes('there'), 'and who is there now', await alex.textContent('#continue .continue-status'));
   check((await alex.getAttribute('#continue a.continue-link', 'href')) === `/r/${room}`, 'the line goes back in');
   await alex.click('#continue .icon-btn');
   await alex.reload();

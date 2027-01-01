@@ -5074,3 +5074,8 @@ leaves room; check at 1366, 1920 and a phone. Each card: Test Lab hook, harness 
 - Why: the website's block covers chat and emojis, the app's voice too; the app lists the people I blocked and reaches somebody who has just left. Its report has more reasons, offers the e-mail address when sending fails and the block in the same step.
 - Done when: both do the same; texts in both languages; help and privacy page checked.
 - Built 1 Jan 2027 on `claude/block-everywhere`: the rules moved to `packages/shared` (`blocks.ts`, `report.ts`, `silent.ts`), the website uses them for voice, cameras, streams, the drawing table, the chat and the report window; harness `block-everywhere`.
+
+### FROM-APP. What is nicer in the app, brought to the website (found 1 Jan 2027; lane A)
+- "Say why" after my own pause (the site shows a reason already, nobody there can give one); "Undo" after a jump; the video waits for the friend I have just invited ("Start now" is there); the names of who is in my saved rooms. (The ticket after an evening: card TICKET1.)
+- Done when: the four work as in the app on a computer and an upright phone, beside a YouTube player and over a film page; harness, Test Lab hook.
+- - Built 1 Jan 2027 (owner: "do them all in order"; branch `claude/from-app`): reference "After a pause, a jump and an invitation" and "Who is there"; harness `after-acts`, `film-tab`.

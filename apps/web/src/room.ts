@@ -34,6 +34,7 @@ import {
   type KnockEntry,
   type Member,
   type Media,
+  type PlaybackAction,
   type PlaybackState,
   type QueueItem,
   QUEUE_MAX_LENGTH,
@@ -46,9 +47,10 @@ import { JoinFilter, personKey } from '@swm/shared/sound-policy';
 import { isPoolRegionChoice, POOL_KINDS, type PoolKind, type PoolRegionChoice } from '@swm/shared/youtube-search';
 import type { FeedKind } from '@swm/shared/feed';
 import type { BothRoom } from './ui/both.ts';
+import type { CardRoom } from './ui/idle-card.ts';
 import type { ShortsMotion } from './ui/shorts-motion.ts';
 import type { ShortsSpare } from './ui/shorts-spare.ts';
-import { canInstallExtension, canShareSheet, hasMouse, isPhone, isPhoneLayout, isTouch, onPhoneLayout, onTabletUpright } from './device.ts';
+import { canInstallExtension, canShareSheet, hasMouse, isPhone, isPhoneLayout, isSideways, isTouch, onPhoneLayout, onTabletUpright } from './device.ts';
 import { el } from './dom.ts';
 import { helpHref, lang, t, translate, type I18nKey } from './i18n.ts';
 import { formatTime, itemTitle, mediaUrl, rememberTitle } from './media-info.ts';
@@ -138,8 +140,8 @@ function speedPicker(preset: string): string {
 const SEEK_STEP = 5;
 
 /** The invite window and its QR encoder load when it is first opened (phone speed, 0.9.93.6). */
-function openInvite(url: string, door?: { on: boolean; set: (on: boolean) => void }): void {
-  void import('./ui/invite.ts').then(({ openInviteDialog }) => openInviteDialog(url, door));
+function openInvite(...about: Parameters<typeof import('./ui/invite.ts').openInviteDialog>): void {
+  void import('./ui/invite.ts').then(({ openInviteDialog }) => openInviteDialog(...about));
 }
 
 /**
@@ -1984,6 +1986,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         chat.set(message.chat, message.chatMore);
         lastBy = null;
         void applyState(message.state);
+        if (message.state.hold) afterAct(null, 'pause');
         countAlong();
         // APP31: a new connection hears of a running round by itself; without one the old one is over.
         if (bothUsed) bothSays(null);
@@ -2031,7 +2034,9 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       case 'state': {
         lastBy = message.by;
         startedHere = message.action === 'load' && message.by.id === myId;
+        const was = roomState;
         void applyState(message.state);
+        afterAct(was, message.action, message.by);
         // QUIET-START: the "3, 2, 1" only over the video's place showing the video (or "Join in?"), never over a game, a
         // stream or the cameras (a table with my video docked beside it included), so never in a quiet full screen.
         showCountdown(message.state);
@@ -2057,6 +2062,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         if (by.id === SYSTEM_MEMBER_ID && action === 'play') startTiming?.mark('go', state.item?.id);
         // Otomatik bekleme hareketleri "waiting" mesajıyla ayrıca anlatılıyor.
         if (by.id === SYSTEM_MEMBER_ID) break;
+        // The reason for a pause that stands already: its own line says it (ui/after-acts.ts).
+        if (state.hold && was?.paused && action === 'pause') break;
         const item = state.item;
         if (by.id !== myId && (action === 'play' || action === 'pause' || action === 'seek' || action === 'rate')) {
           showActionNotice(by, t(`action.${action}`, { name: displayName(by), title: '', time: formatTime(state.position), rate: state.rate.toLocaleString(lang()) }));
@@ -2555,19 +2562,19 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     frameOwner.closeVideo();
     if (keys) joinButton.focus();
   });
+  /** What the lazy cards about a stopped or moved video know of the room. */
+  const cardRoom = (): CardRoom => ({ wrap: $('.player-wrap'), state: roomState, me: myId, members, may: !roomSettings.hostOnly || amHost(), away, shell: isShell, send, log: addActivity, clock, now: clock.now() });
   /** ROOM-IDLE: "▶ Continue" over the room's own idle pause, where my frame shows the video (ui/idle-card.ts, lazy). */
   let idleShown = false;
-  /** Card APP16: I gave the reason for this pause (by person: two people can have the same name). */
-  function holdIsMine(): boolean {
-    const mine = members.find((m) => m.id === myId);
-    const hold = roomState?.hold;
-    return !!hold && !!mine && (hold.pk ? hold.pk === mine.pk : hold.by === mine.name);
-  }
   function idleCard(): void {
     // Read again once the chunk is in: the room may have moved on meanwhile (no card left over a playing room).
-    const on = () => (!!roomState?.idle || !!roomState?.hold) && roomState.paused && !!roomState.item && roomState.item.media.kind !== 'page' && !away && !isShell;
-    // A guest in a host-only room gets the note without the button (their play would be refused).
-    if (on() || idleShown) void loadChunk(() => import('./ui/idle-card.ts')).then((m) => m?.show($('.player-wrap'), (idleShown = on()), roomSettings.hostOnly && !amHost() ? null : () => send(roomState!.hold ? { t: 'go' } : { t: 'play', position: roomState!.position, at: clock.now() }), roomState?.hold, holdIsMine()));
+    if (idleShown || roomState?.idle || roomState?.hold) void loadChunk(() => import('./ui/idle-card.ts')).then((m) => (idleShown = !!m?.show(cardRoom())));
+  }
+  /** Card FROM-APP: "Tell the others why" and "Undo" right after a pause or a jump (ui/after-acts.ts, lazy). */
+  let actsOn = false;
+  function afterAct(was: PlaybackState | null, action: PlaybackAction, by?: Member): void {
+    const room = cardRoom();
+    if ((actsOn ||= action === 'pause' || action === 'seek')) void loadChunk(() => import('./ui/after-acts.ts')).then((m) => m?.told(room, was, action, by));
   }
   function renderFrame(): void {
     idleCard();
@@ -4493,7 +4500,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   // above all, or a game invite) wait beside the video: in the empty bottom left corner on a computer, in the slim
   // bar's message slot on a phone. They used to sit on the video, over the player.
   const noticeShorts = el('div', { class: 'yt-notices yt-notices-shorts' });
-  const NOTICES = '#waiting-banner, #sync-badge, #game-invite, #both-invite, .end-card, .countdown';
+  const NOTICES = '#waiting-banner, #sync-badge, #game-invite, #both-invite, #after-act, .end-card, .countdown';
   function placeNotices(): void {
     const wrap = $('.player-wrap');
     const html = document.documentElement;
@@ -4507,8 +4514,11 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     // Card R15 (owner): in fullscreen the notes sit on the video, YouTube too, as for video files.
     const target = shortsView ? noticeShorts : !youtube || fullscreen.isActive() ? wrap : roomEl.classList.contains('side-hidden') ? noticeTop : noticeChat;
     for (const box of [wrap, noticeChat, noticeTop, noticeShorts]) {
-      if (box === target) continue;
-      for (const node of box.querySelectorAll<HTMLElement>(`:scope > :is(${NOTICES})`)) target.append(node);
+      for (const node of box.querySelectorAll<HTMLElement>(`:scope > :is(${NOTICES})`)) {
+        // FROM-APP: an upright phone's video is small: the line after a pause or a jump stands by the chat there too.
+        const home = node.id === 'after-act' && target === wrap && isPhoneLayout() && !isSideways() && !fullscreen.isActive() ? noticeChat : target;
+        if (home !== box) home.append(node);
+      }
     }
     // Card A11y / sweep (Planner-approved): on a computer with the side panel the "can't be played" line sits above
     // the message box too; under the video it made the room scroll by its height.
@@ -5159,9 +5169,12 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   const inviteUrl = () => `${location.origin}/r/${roomId}${lang() === 'tr' ? '?lang=tr' : ''}`;
   // Telefonda (dokunmatik + paylaşım menüsü varsa) "Paylaş": WhatsApp vb. doğrudan açılır.
   const canShare = canShareSheet();
+  /** Card FROM-APP: the link goes to a friend: alone here, the next video waits for them (`EXPECT_MS`). */
+  const invited = () => void send({ t: 'expect' });
   async function shareInvite(button: HTMLButtonElement, idleText: () => string, text: HTMLElement = button): Promise<void> {
     if (canShare) {
       try {
+        invited();
         await navigator.share({ title: 'Moviemigo', text: t('inviteShareText'), url: inviteUrl() });
         return;
       } catch (error) {
@@ -5177,6 +5190,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       if (!canShare) void copyTextDialog(t('invite'), inviteUrl());
       return;
     }
+    invited();
     text.textContent = t('copied');
     button.classList.add('done');
     setTimeout(() => {
@@ -5207,7 +5221,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   // 0.9.93.1: 🔗 Invite opens the invite window (link, copy, share, WhatsApp, QR); ⋯ → Invite on a phone presses it too.
   // R12: the host also gets "Ask before letting people in" in the invite window.
   const door = () => (amHost() ? { on: roomSettings.knock === true, set: (on: boolean) => send({ t: 'settings', knock: on }) } : undefined);
-  copyEl.addEventListener('click', () => openInvite(inviteUrl(), door()));
+  copyEl.addEventListener('click', () => openInvite(inviteUrl(), door(), invited));
   /**
    * Alone in the room on entering it (not after a reload, the film page or a TV): the invite window opens by itself
    * once the opening animation is over (owner: "like other watch sites, even a QR code"). "Show this when I'm alone in
@@ -5226,7 +5240,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       document.documentElement.classList.remove('invite-pending');
       // Someone came in meanwhile, or another window is already open (name, avatar, a confirm): not now.
       if (members.some((m) => m.id !== myId && !m.tv) || document.querySelector('.dialog-backdrop:not([hidden])')) return;
-      openInvite(inviteUrl(), door());
+      openInvite(inviteUrl(), door(), invited);
     });
   }
   const emptyInviteEl = $<HTMLButtonElement>('#empty-invite');

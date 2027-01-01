@@ -387,7 +387,12 @@ await sam.evaluate(`document.dispatchEvent(new KeyboardEvent('keyup', { key: 'v'
 const pttOff = await until(() => alex.evaluate(`!!document.querySelector('#voice-people .voice-muted')`), 8000);
 check(!!pttOff, 'bas-konuş: V bırakılınca Sam yine sessiz (🔇)');
 // PTT1: Sam picks B with the key button (press it, then press B); V no longer talks, B does; M is refused.
-await sam.evaluate(`(() => { const b = document.getElementById('voice-ptt-key'); b.click(); window.dispatchEvent(new KeyboardEvent('keydown', { key: 'm', code: 'KeyM', bubbles: true, cancelable: true })); b.click(); window.dispatchEvent(new KeyboardEvent('keydown', { key: 'b', code: 'KeyB', bubbles: true, cancelable: true })); return 1; })()`);
+// (The picker loads with the first press: the button says when it listens.)
+for (const key of ['m', 'b']) {
+  await sam.evaluate(`document.getElementById('voice-ptt-key').click(); 1`);
+  await until(() => sam.evaluate(`document.getElementById('voice-ptt-key').classList.contains('waiting')`), 8000);
+  await sam.evaluate(`window.dispatchEvent(new KeyboardEvent('keydown', { key: '${key}', code: 'Key${key.toUpperCase()}', bubbles: true, cancelable: true })); 1`);
+}
 const keyText = await sam.evaluate(`({ label: document.getElementById('voice-ptt-key').textContent, saved: localStorage.getItem('opt:pttKey') })`);
 check(keyText.label === 'B' && keyText.saved === 'KeyB', 'PTT1: the key button takes B (M, a room shortcut, was refused)', JSON.stringify(keyText));
 await sam.evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'v', code: 'KeyV', bubbles: true })); 1`);

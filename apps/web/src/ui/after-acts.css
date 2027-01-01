@@ -1,0 +1,53 @@
+/* Card FROM-APP: the line after a pause or a jump (ui/after-acts.ts, lazy): the room's question card (.home-ask). */
+.after-act {
+  z-index: 6;
+  background: rgb(10 10 16 / 0.9);
+  animation: after-act-in 0.22s ease-out;
+}
+
+@keyframes after-act-in {
+  from {
+    opacity: 0;
+    translate: 0 -8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .after-act {
+    animation: none;
+  }
+}
+
+/* Something else took my frame meanwhile (a game, a stream, the cameras). */
+html:not(.shell, [data-frame='video']) .player-wrap > .after-act {
+  display: none;
+}
+
+#act-ask {
+  margin-bottom: 8px;
+}
+
+/* The side panel and a phone: the question above, its three answers in one row below it. */
+.yt-notices > .after-act[data-act='why'] > span {
+  flex: 1 0 100%;
+}
+
+.yt-notices > .after-act[data-act='why'] > .btn {
+  flex: 1 1 auto;
+  padding-inline: 6px;
+}
+
+html.phone .after-act .btn {
+  min-height: 44px;
+}
+
+@media (pointer: coarse) {
+  .after-act .btn {
+    min-height: 44px;
+  }
+}
+
+/* The rail takes the right edge of the video's place: centred in the space left of it, as the card for a reason is. */
+html:not(.phone) .theater.side-rail.dock-mode .player-wrap > .after-act {
+  margin-left: calc(var(--rail-w) / -2);
+}
