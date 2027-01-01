@@ -1876,7 +1876,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   Card QA4: one run per tab; Esc ends them only while a bubble shows (the Esc that closed the invite window used to mark
   them seen while the waiting tip still came back); `show()` stops once `tipsSeen` is set and a `storage` event ends
   them in every tab of the browser. A bubble avoids the main buttons (`KEEP_CLEAR`: Invite, the link box, Join voice,
-  ⋯): centred under its button first, then slid so the arrow is near one end (≥ 10 px), then above. Test Lab
+  ⋯): centred under its button first, then slid so the arrow is near one end (≥ 10 px), then above. A note at a button
+  (`.hint-bubble`, "No microphone found") goes before a tip: one in its way is hidden until the note is gone (CLEAR-WIN). Test Lab
   `tips.show` (forget and start again; Undo ends them), `tips.state` (seen, running, the bubble's text and step, what it covers,
   `done`: the tips skipped now); harness `qa4`.
   NIGHT1 (H1, M3): `KEEP_CLEAR` also holds the link row's ⠿, 🔍, Add to queue, Play now and the rail `#fs-dock` (a bubble
@@ -5113,7 +5114,10 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   scene theme gets a quiet zone behind the text column (THEME1: `.hm-text::before`, a blurred block of `--hero-scrim`;
   the second section's heading and help line get the same block). The footer shows the site version (`index.html`
   `.footer-version`, bump on every release). Plain themes (gece/matinee/okyanus/gunbatimi; neon has a scene since NEON2) have one layered `--art`
-  (gradient + star dust or a pattern; THEME1 removed the corner glows and the drifting `--aura`). **Theme tokens
+  (gradient + star dust or a pattern; THEME1 removed the corner glows and the drifting `--aura`). **Solid windows (card
+  CLEAR-WIN):** six looks have a see-through `--surface`, so their scene shines through the panels; what floats over the
+  page (menus, windows, notes, tips) paints itself with `--window` / `--window-2` (the surface over `--bg`) instead; a `.card` that opens over the page (every dialog, the Shorts "Add" box) too. Checked by
+  `scripts/check-windows.mjs` (CI) and harness `solid-windows`. **Theme tokens
   (THEME1, Design's `docs/internal/design/themes-2.md`):** `--field-border` (inputs, selects, the switch's off edge;
   `--muted` 62 % into `--surface`, ≥ 3:1) and `--hero-scrim` (`--bg` at 88 % on the six scene themes, `none` on plain
   ones) are worked out in `styles.css` from each theme's own colours, so is `--rail-ink` (card THEME9: the rail's glass,

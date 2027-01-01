@@ -207,7 +207,7 @@ async function link(browser) {
   const empty = () => alex.evaluate(() => !document.querySelector('.room').classList.contains('has-item'));
   await put(alex, yt('LabLinkGone'));
   let c = await until(ask);
-  check(c?.answer === 'gone' && /does not have this video/.test(c.text) && (await empty()) && /LabLinkGone/.test(await box()), 'link: a video that is gone is not added, the link stays in the box', c);
+  check(c?.answer === 'gone' && /cannot find this video/.test(c.text) && (await empty()) && /LabLinkGone/.test(await box()), 'link: a video that is gone is not added, the link stays in the box', c);
   await shot(alex, 'link-gone');
   await put(alex, yt('LabLinkLock'));
   c = await until(async () => { const now = await ask(); return now?.answer === 'locked' && now; });

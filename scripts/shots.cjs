@@ -96,6 +96,8 @@ const pickButton = async (p) => {
   else await p.click('.tab[data-tab="queue"]');
   await p.click('#both-open');
 };
+/** Sends a link from the add box without opening it (a phone keeps it on another tab). */
+const sendLink = (p, link, how) => p.evaluate(([link, how]) => { document.getElementById('media-input').value = link; document.getElementById('media-form').requestSubmit(document.querySelector(`#media-form button[value=${how}]`)); }, [link, how]);
 const SCREENS = {
   // TH3: the home art freezes at its middle (the Test Lab's `home.art` class), so every shot is the same frame.
   home: { what: 'Home page', go: (p) => p.goto(`${SITE}/`), after: (p) => p.evaluate(() => document.documentElement.classList.add('hm-frozen')) },
@@ -176,6 +178,11 @@ const SCREENS = {
   'shot-list': { what: 'Card MUS5: "📷 Songs from a screenshot" after reading a sample playlist screenshot (9 made-up songs): the picture, the song lines in an editable box, "＋ Another screenshot", "Add 9 to the queue"; it opens from the search-source menu ("▶ YouTube ▾" → 📷, card MUS6) or a picture pasted into the link box; no 📷 button in the add-box row', room: true, lab: 'ocr.sample open', after: () => wait(400), keepLab: false },
   // Card MUS2: a Spotify list link in the add box → the "can't open from a link" card under it.
   'music-card': { what: 'Card MUS2: a Spotify playlist link was pasted in the add box: under it a card says Moviemigo can\'t open Spotify lists from a link, with "📷 From a screenshot" (main), "Paste the song names" and a YouTube Music tip, and a ✕', room: true, after: async (p) => { await searchTab(p); await p.fill('#media-input', 'https://open.spotify.com/playlist/0LabSampleList0000000'); await p.click('#media-form button[value=enqueue]'); await p.waitForSelector('.music-card.in-add'); } },
+  // Card VIDEO-WHY: a video that does not play here, with something waiting; a pasted link that is gone.
+  'video-fault': { what: 'Card VIDEO-WHY: the room\'s YouTube video may not play on other sites, another one waits in the queue: in the video\'s place a card says why, with "Next video" (main) and "Open on YouTube"; the player behind it is hidden (black)', room: true, after: async (p) => { await sendLink(p, 'https://www.youtube.com/watch?v=VidRefused1', 'load'); await p.waitForSelector('#player-error.on-player:not([hidden])', { timeout: 15000 }); await sendLink(p, 'https://www.youtube.com/watch?v=VidPlays001', 'enqueue'); await p.waitForSelector('#player-error [data-fault=next]'); await wait(700); } },
+  'link-gone': { what: 'Card VIDEO-WHY: a pasted YouTube link whose video does not exist: nothing is added, a card under the add box says so, with "Add anyway" and ✕; the link stays in the box', room: true, after: async (p) => { await searchTab(p); await p.fill('#media-input', 'https://www.youtube.com/watch?v=LabLinkGone'); await p.click('#media-form button[value=enqueue]'); await p.waitForSelector('.music-card[data-answer]'); await wait(400); } },
+  // Card CLEAR-WIN: windows over the page are solid, here in a look whose panels are see-through.
+  'profile-window': { what: 'Card CLEAR-WIN: the window of my profile (top right avatar) in the Drive-In look, whose panels let its scene shine through: the window itself is solid, no word behind it can be seen through it', room: true, sizes: ['laptop', 'desktop', 'tablet'], after: async (p) => { await p.evaluate(() => (document.documentElement.dataset.theme = 'acikhava')); await p.click('.profile-btn'); await wait(500); } },
   'end-card': { what: 'The "Video ended / ▶ Play next / Close" dialog after a video ended (the next one does not start by itself)', room: true, video: true, lab: 'endcard.show', after: () => wait(600), keepLab: false },
   // Card QA6 (1): the same dialog when nothing else is queued ("Nothing else in the queue", "↻ Watch again").
   'end-card-last': { what: 'The "Video ended" dialog when the queue ran out ("Nothing else in the queue", "↻ Watch again" / Close)', room: true, video: true, lab: 'endcard.show last', after: () => wait(600), keepLab: false },
@@ -764,6 +771,8 @@ const SCREEN_FOR = [
   [/^apps\/web\/public\/extension|^apps\/extension\//, ['extension']],
   [/^apps\/web\/src\/(home|app)\.|^apps\/web\/index\.html|^apps\/web\/src\/styles\.css|^apps\/web\/src\/themes/, ['home', 'join', 'room']],
   [/^apps\/web\/src\/ui\/(shortcuts|keys)\./, ['shortcuts', 'room-video']],
+  [/^apps\/web\/src\/ui\/video-fault/, ['video-fault']],
+  [/^apps\/web\/src\/ui\/link-ask/, ['link-gone']],
   [/^apps\/web\/src\/ui\/end-card/, ['end-card', 'end-card-last']],
   [/^apps\/web\/src\/ui\/shot-/, ['shot-list', 'room']],
   [/^apps\/web\/src\/ui\/music-/, ['music-card', 'shot-list']],
@@ -866,7 +875,7 @@ async function lab(page, id) {
         const ctx = await browser.newContext({ ...SIZES[size] });
         // Card QA5: YouTube's player is the test stand-in (a black box, card CI4), as in every harness: a blocked or slow
         // real YouTube showed the network's own white page in the player and made reviewers report it.
-        await fakeYouTube(ctx);
+        await fakeYouTube(ctx, { errors: { VidRefused1: 101 } });
         await ctx.addInitScript(({ lang, theme }) => {
           // Also runs in a YouTube frame (the Shorts screens), where storage is off limits.
           try {

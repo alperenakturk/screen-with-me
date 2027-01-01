@@ -13,7 +13,7 @@ import { underAddBox } from './music-link.ts';
 
 const TEXT = {
   en: {
-    gone: '{site} does not have this video, or no longer. Is the link complete?',
+    gone: '{site} cannot find this video. Is the link complete?',
     locked: 'This one may only play on {site} itself: it is private, or its owner wants it so.',
     open: 'Open on {site}',
     anyway: 'Add anyway',

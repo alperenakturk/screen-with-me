@@ -5053,3 +5053,8 @@ leaves room; check at 1366, 1920 and a phone. Each card: Test Lab hook, harness 
 - Do: the same three, with the same buttons; a pasted link is asked about before it goes to everybody (`core/link-check.ts` in the app). VIMEO-NOTE and STREAM-NOTE are about the same notice and go with it.
 - Done when: a harness per reason; the rule of no own drawing over a playing player holds.
 - Built 1 Jan 2027 (owner: "do them all in order"; branch `claude/video-why`): reference "Why a video does not play".
+
+### CLEAR-WIN. Small windows one can read through (found 1 Jan 2027; 🎨 Design + lane A, small)
+- Why: in the default look and four more the window of my profile and the "…" window let the page behind shine through the words (`.profile-pop`, `.room-more-pop` on `--surface`, 84 to 86 % opaque). The first tip covers the line that says no microphone was found. The home page's card "No app" stands on a phone under a line that says an app is on its way.
+- Done when: both windows are solid in every look; the tip gives way to a fault; the card says something that stays true ("Nothing to install"); first look by a fresh reviewer.
+- Built 1 Jan 2027 (owner: "do them all in order"; branch `claude/solid-windows`): 25 floating windows, not only the two; reference "Solid windows".

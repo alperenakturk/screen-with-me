@@ -365,7 +365,7 @@ html.in-home:is(:not([data-theme]), [data-theme='gece']) {
   padding: 18px;
   border-radius: 16px;
   border: 1px solid color-mix(in srgb, var(--text) 9%, transparent);
-  background: linear-gradient(var(--surface), var(--surface)), var(--bg);
+  background: var(--window);
 }
 
 .hm-n {

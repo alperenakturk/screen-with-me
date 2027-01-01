@@ -34,7 +34,7 @@ export const tr: Record<I18nKey, string> = {
   'chat.privateWith': '{name} ile özel yazış',
   'chat.privateBar': '🔒 Yalnız {name} görecek',
   'chat.privateEnd': 'Oda sohbetine dön',
-  'chat.privateLeft': '🔒 {name} odadan çıktı, bunu göremez. Oda sohbeti için ✕.',
+  'chat.privateLeft': '🔒 {name} odadan çıktı, bunu göremez. Herkese yazmak için ✕’e bas.',
   'chat.privateUnsure': 'Bağlantı koptu. Özel mesajın ulaştı mı, bilinmiyor: “{text}”',
   'chat.privateNoPicture': 'Resimler odadaki herkese gider. Önce özel mesajı kapat.',
   'chat.notSent': 'Gitmedi. Yazdığın burada duruyor, yeniden dene.',
