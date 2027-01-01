@@ -348,7 +348,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   ahead of where it stands is not chased (`lateStart`), the drift correction brings it in once it plays; a player that
   says it loads but never moved is told to play again every `STUCK_RETRY_MS` (4 s) and after `STUCK_REBUILD_MS` (8 s)
   `onStuck` → the room builds the player anew once (`rebuildStuck`, never the reused YouTube player); a second time the
-  error line says "The video won't start. Reload the page to try again." The YouTube adapter also re-sends a play that
+  error line says "The video won't start.", with "Try again". The YouTube adapter also re-sends a play that
   has not begun loading after `PLAY_RESEND_MS` (0.8 s; the prime every 0.8 s). **Loading note:** while my video has not
   moved for 1.2 s and the room means to play (no "3-2-1" on screen), `#waiting-banner` says "⏳ Loading the video…"
   ("…trying again…" after a rebuild): on a computer in the "Now playing" row right above the video (`#now-loading`; first look: in the chat panel it was easy to miss), on phones / the Shorts view / fullscreen in `#waiting-banner`, one of the notes `placeNotices` keeps beside a YouTube player, never on it. The YouTube wrapper (`players/youtube.ts`) and `ui/start-timing.ts` became lazy chunks fetched as the room opens (room page budget: 144.0 → 143.8 kB).
