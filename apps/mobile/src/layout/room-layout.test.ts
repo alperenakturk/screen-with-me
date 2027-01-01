@@ -573,7 +573,8 @@ describe('every window', () => {
                 }
     expect(wrong).toEqual([]);
     expect(seen).toBeGreaterThan(10_000);
-  });
+    // Hundreds of thousands of windows: a busy computer needs more than the usual five seconds.
+  }, 40_000);
 });
 
 describe('a question beside the video of a lying phone', () => {

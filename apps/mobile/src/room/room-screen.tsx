@@ -625,7 +625,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
         : noticeIn(layout.notice, notice))}
       {!bare && layout.grow && <Grow place={layout.grow} on={full} onPress={() => giveAll(!full)} />}
       {!bare && layout.said && unread.last && <Said place={layout.said} line={unread.last} onPress={openChat} />}
-      {!bare && layout.opener && <Opener place={layout.opener} count={unread.count} game={rowWords.mine ? (rowWords.mine.turn ? `${rowWords.mine.title}: ${rowWords.mine.line}` : null) : games ? rowWords.opened?.line ?? null : null} onPress={openChat} />}
+      {!bare && layout.opener && <Opener place={layout.opener} calm={layout.grow !== null && full} count={unread.count} game={rowWords.mine ? (rowWords.mine.turn ? `${rowWords.mine.title}: ${rowWords.mine.line}` : null) : games ? rowWords.opened?.line ?? null : null} onPress={openChat} />}
       {!bare && layout.reacts && (
         <View style={at(layout.reacts)}>
           {(reacting || acts.length > 0) && !lost && <ReactTray key={held?.id ?? 'beside'} columns={4} rows={1} width={layout.reacts.w} look="night" line={held?.who.name ?? null} acts={acts} party={null} onPick={reacting ? (emoji) => { if (held) pickForLine(emoji); else react(emoji); } : null} />}
