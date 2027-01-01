@@ -5085,3 +5085,8 @@ leaves room; check at 1366, 1920 and a phone. Each card: Test Lab hook, harness 
 - Done when: the home page shows the newest ticket and the older ones, kept in this browser only, with "Delete"; the same rules as in the app (shared code); privacy page in both languages; harness, Test Lab hook.
 - Owner (1 Jan 2027): "do them all in order".
 - Built 1 Jan 2027 on `claude/evening-ticket` (PR after #1153): the rules moved from the app to `packages/shared` (`evenings.ts`, `evening-words.ts`, `moments.ts`), `ui/evening.ts` writes, `ui/tickets.ts` shows; the same findings fixed in the app (names on the ticket, an old ticket says its date, one video is not "the longest"); harness `evening-ticket`, Test Lab `evening.now`.
+
+### TALK-WORD. One name for the button of voice (found 1 Jan 2027; 🔨 Developer)
+- Why: the app's button said "Talk" ("Konuş"), the website's "Join voice" ("Sese katıl"). Since one can join only to listen, the website's word is the true one.
+- Owner's pick, 1 Jan 2027 (the board): "Sese katıl" in both.
+- Built 1 Jan 2027 on `claude/app-join-voice`: the words of button and sheet; the letters under the dock's drawings are measured, no longer counted, so the longer word does not make the row small (`ui/fit.ts` `dockLetter`).

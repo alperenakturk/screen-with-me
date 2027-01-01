@@ -782,7 +782,8 @@ export const tr: Record<TextKey, string> = {
   'removed.done': '{name} artık geri gelebilir',
 
   // Voice in the room
-  'voice.talk': 'Konuş',
+  /** The website's own word (owner, 1 Jan 2027): one name for one button. */
+  'voice.talk': 'Sese katıl',
   'voice.on': 'Mikrofon',
   'voice.hold': 'Bas-konuş',
   'voice.hold.say': 'Konuşmak için basılı tut. Arkadaşların şu an seni duymuyor',
@@ -790,11 +791,11 @@ export const tr: Record<TextKey, string> = {
   'voice.hold.tip': 'Konuşurken düğmeyi basılı tut',
   'voice.hold.button': 'Basılı tut, konuş',
   'voice.off': 'Sessiz',
-  'voice.talk.say': 'Odayla konuş',
-  'voice.talk.say.n': 'Odayla konuş. Seste {n} kişi var',
+  'voice.talk.say': 'Sese katıl',
+  'voice.talk.say.n': 'Sese katıl. Seste {n} kişi var',
   'voice.on.say': 'Mikrofonun açık. Kapat',
   'voice.off.say': 'Mikrofonun kapalı. Aç',
-  'voice.title': 'Odayla konuş',
+  'voice.title': 'Sese katıl',
   'voice.body': 'Arkadaşların izlerken seni duyar. Sesin sunucumuzdan geçmez, doğrudan onlara gider. Bu yüzden seste olan herkes internet adresini görebilir, yalnızca dinlesen bile.',
   'voice.tip': 'Kulaklık takarsan filmin sesi mikrofonuna karışmaz.',
   'voice.go': 'Mikrofonu aç',

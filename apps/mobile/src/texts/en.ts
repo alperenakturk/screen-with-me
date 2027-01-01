@@ -782,7 +782,8 @@ export const en = {
   'removed.done': '{name} may come in again',
 
   // Voice in the room
-  'voice.talk': 'Talk',
+  /** The website's own word (owner, 1 Jan 2027): one name for one button. */
+  'voice.talk': 'Join voice',
   'voice.on': 'Mic',
   'voice.hold': 'Hold',
   'voice.hold.say': 'Hold to talk. Your friends do not hear you now',
@@ -790,11 +791,11 @@ export const en = {
   'voice.hold.tip': 'Hold the button while you talk',
   'voice.hold.button': 'Hold to talk',
   'voice.off': 'Muted',
-  'voice.talk.say': 'Talk with the room',
-  'voice.talk.say.n': 'Talk with the room. In voice: {n}',
+  'voice.talk.say': 'Join voice',
+  'voice.talk.say.n': 'Join voice. In voice: {n}',
   'voice.on.say': 'Your microphone is on. Turn it off',
   'voice.off.say': 'Your microphone is off. Turn it on',
-  'voice.title': 'Talk with the room',
+  'voice.title': 'Join voice',
   'voice.body': 'Your friends hear you while you watch. Your voice does not pass through our server, it goes straight to them. That is why everyone in voice can see your internet address, even if you only listen.',
   'voice.tip': 'With headphones, the sound of the film does not get into your microphone.',
   'voice.go': 'Turn on the microphone',
