@@ -119,7 +119,7 @@ const text = (page, sel) => page.evaluate((s) => document.querySelector(s)?.text
   check(afterBucket.coins === 530 && afterBucket.stats.films === 1 && afterBucket.badges.includes('film-1'), 'Collect pays the bucket (60 s of income) and earns the "First receipt" badge', JSON.stringify({ coins: afterBucket.coins, films: afterBucket.stats.films, badges: afterBucket.badges }));
   check(await alex.evaluate(() => document.querySelector('.sb-panel').hidden), 'the receipt goes away after Collect');
   const rest = await alex.evaluate(() => { const n = document.querySelector('.sb-rest'); return n && !n.hidden ? n.textContent : null; });
-  check(!!rest && /Closed until a friend is here/.test(rest) && /away/.test(rest), 'alone: the scene says it is closed until a friend is here', String(rest));
+  check(!!rest && /Closed until a friend is here/.test(rest) && /Until then/.test(rest), 'alone: the scene says it is closed until a friend is here', String(rest));
   // 0.9.97.12x (QA2): the closed note sits clear of the SNACK BAR sign.
   const signClear = await alex.evaluate((() => {
     const sb = document.querySelector('.sb-rest'), art = document.querySelector('.sb-scene-art');

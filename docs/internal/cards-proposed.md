@@ -271,6 +271,12 @@ fix for tonight.
 - On a 320 px phone the message box cuts its words ("Say sometl"); the empty chat says "Chat here when your friends arrive" although a friend is there; the first activity line touches "Hide room activity"; on the home page the small print stands close to the last saved room and over the drawn cars.
 - Done when: each is right at 320, 390, tablet and 1366; the home and phone harnesses stay green.
 
+### SIDE-LOOK-1. What the first look of GAMES-TIME found in the side games' drawings, older than it (1 Jan 2027; 🎮 Game Studio)
+- Covered or cut: on a 320 px phone the hall's "0/4 tables" lies on the "On the side" tab; on a laptop the receipt's ✕ is behind Stub; the lamp's Stub is cut by the scene's upper edge and covers the note of a new seed; in a small laptop window the counter scene is cut at the bottom (English) or a stand is missing (Turkish); the manager's report ends in "…"; "+10%" covers the popcorn machine's roof at 320 px; the how-to buttons run into the window's corner.
+- Hard to read or odd: "Manager's report" pale on cream on phones; "+10%" in the how-to drawings about 10 px on a laptop; the golden bucket is blue; the planted pots float above the sill; eight album plants without gaps at 320 px; "73 %" beside "+10%"; Five Frames' cover shows English words in Turkish.
+- Unclear: "↺" and "▶" say what they are only under the mouse; "Stub's lamp" does not say what it does; nothing says that the game's window has to stay open (it may be small).
+- Done when: each is right at 320, 390, tablet and 1366 in both languages.
+
 ### FROM-APP-2. The smaller things the app has and the website does not (found 1 Jan 2027; lane A)
 - Smaller: first ideas and "Show more" in the search; "Is something wrong?" in the room; who is still loading, on the faces; "Play next" in the queue; the room is full as a page of its own.
 - Left as it is on purpose: no notice about the internet address (owner, SIMP1), the recap after two hours together (owner, RC2).

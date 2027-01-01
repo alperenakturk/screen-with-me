@@ -94,7 +94,7 @@ const saved = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('win
   const back = (await saved(alex)).pots[1];
   check(back.growth === 0.6 && back.water === 0.1, 'three hours away: nothing grew or dried (only in a room)', JSON.stringify(back));
   const rest = await alex.evaluate(() => { const n = document.querySelector('.wg-rest'); return n && !n.hidden ? n.textContent : null; });
-  check(!!rest && /Resting until a friend is here/.test(rest) && /away/.test(rest), 'the scene says it rests until a friend is here', String(rest));
+  check(!!rest && /Resting until a friend is here/.test(rest) && /Until then/.test(rest), 'the scene says it rests until a friend is here', String(rest));
 
   // Water the thirsty fern, keeping the focus in the message box.
   await alex.evaluate(() => document.getElementById('chat-input')?.focus());
@@ -106,7 +106,7 @@ const saved = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('win
   check(focus === 'chat-input', 'the message box keeps the focus', String(focus));
   // GP1: the growing plant's card shows its two meters: when the next stage / the bloom come, how long the water lasts.
   const meters = await alex.evaluate(() => { const m = document.querySelector('.wg-meters'); return m && !m.hidden ? { grow: m.querySelector('.wg-grow').textContent, bloom: m.querySelector('.wg-bloom').textContent, water: m.querySelector('.wg-water').textContent, w: m.querySelector('.wg-water .wg-meter-fill').style.width } : null; });
-  check(!!meters && /(Next stage in \d+ min|Blooms in \d+ min)/.test(meters.grow) && /Blooms in \d+ min/.test(meters.bloom) && /25 min of water, then 4× slower/.test(meters.water) && meters.w === '100%', 'the card shows the next stage, the bloom and the water left (full)', JSON.stringify(meters));
+  check(!!meters && /(Next stage: \d+ min together|Blooms after \d+ min together)$/.test(meters.grow) && /Blooms after \d+ min together$/.test(meters.bloom) && /25 min of water, then 4× slower/.test(meters.water) && meters.w === '100%', 'the card shows the next stage, the bloom and the water left (full)', JSON.stringify(meters));
 
   // Plant a seed in the empty pot.
   await alex.click('.wg-pot[data-pot="2"]');
@@ -119,6 +119,8 @@ const saved = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('win
   const growing = await until(() => alex.evaluate(() => document.querySelector('.wg-state').classList.contains('on') && /Growing/.test(document.querySelector('.wg-state').getAttribute('aria-label'))), 8000);
   check(!!growing && (await alex.evaluate(() => !document.querySelector('#player iframe, #player video'))), 'the pill turns to "Growing" when a friend comes, with no film in the room');
   check(await alex.evaluate(() => document.querySelector('.wg-rest').hidden), 'the resting sign goes away');
+  const running = await alex.evaluate(() => [document.querySelector('.wg-grow').textContent, document.querySelector('.wg-bloom').textContent].join(' | '));
+  check(/in \d+ min \| \S*Blooms in \d+ min$/u.test(running), 'with a friend the minutes run: "in N min"', running);
   const bloomed = await until(() => alex.evaluate(() => document.querySelector('.wg-pot[data-pot="0"]').classList.contains('bloom')), 10000);
   check(!!bloomed, 'the mint blooms while Sam is here');
   await alex.click('.wg-pot[data-pot="0"]');

@@ -95,7 +95,7 @@ gets a red outline for 600 ms.
 | Snack Bar | `snack-1-earn` | Earn while you are together · Birlikteyken kazan | Your snack bar is open while somebody else is in the room, film or not. · Büfen odada senden başka biri varken açıktır, film oynasa da oynamasa da. |
 | | `snack-2-tap` | Tap to serve · Dokun, servis yap | Tap the counter for an extra coin. · Fazladan bir jeton için tezgâha dokun. |
 | | `snack-3-stands` | Buy and level up stands · Stant al, seviye atlat | Levels 10, 25, 50, 100 and 200 double a stand. · 10, 25, 50, 100 ve 200. seviyeler standı iki katına çıkarır. |
-| | `snack-4-friends` | Friends make it faster · Arkadaşlar hızlandırır | +10% for each person in the room, +5% for each one in voice with you. · Odadaki her kişi %10, seste seninle olan her kişi %5 ekler. |
+| | `snack-4-friends` | Friends make it faster · Arkadaşlar hızlandırır | +10% for everybody else in the room, +5% more for each one in voice with you. · Odada senden başka her kişi %10, seste seninle olan her kişi %5 daha ekler. |
 | Window Garden | `garden-1-plant` | Plant a seed · Tohum ek | Pick a pot and plant one of your seeds. · Bir saksı seç, tohumlarından birini ek. |
 | | `garden-2-water` | Water it · Sula | Plants grow while somebody else is in the room, film or not. Water them when you see 💧. · Bitkiler odada senden başka biri varken büyür, film oynasa da oynamasa da. 💧 görünce sula. |
 | | `garden-3-album` | Pick the flower · Çiçeği topla | Every bloom goes into your album. Find all 8 plants. · Her çiçek albümüne girer. 8 bitkinin hepsini bul. |

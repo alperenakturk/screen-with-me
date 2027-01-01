@@ -18,7 +18,7 @@ import classics from './art/covers/classics.svg?raw';
 import './gallery.css';
 import { GAME_CATALOG, badgeFresh, type SoloKind } from '@swm/shared/games/catalog';
 import { formatCoins } from '@swm/shared/games/snack-bar';
-import { PLANT_IDS } from '@swm/shared/games/garden';
+import { ALBUM_IDS } from '@swm/shared/games/garden';
 import { dayNumber, liveStreak } from '@swm/shared/games/five-frames';
 import { MAX_TABLES, ROOM_GAME_KINDS, type Member, type RoomGame, type RoomGameKind } from '@swm/shared/protocol';
 import type { GameNews } from '@swm/shared/games/catalog';
@@ -40,10 +40,10 @@ const TEXT = {
   en: {
     'hub.tab.together': 'Together',
     'hub.tab.side': 'On the side',
-    'hub.sideNote': 'Just you · the film keeps going · saved in this browser',
+    'hub.sideNote': 'One player · the film keeps going · saved in this browser',
     'hub.soon': 'SOON',
     'games.snack.short': 'Run the room’s snack bar while you are together.',
-    'garden.growing': '{n} growing',
+    'garden.growing': '{n} planted',
     'games.snack.text': 'Run the room’s snack bar: it is open while somebody else is in the room, and every friend makes it earn more. Your save stays in this browser.',
     'games.garden.text': 'A little garden on the windowsill: plants grow while somebody else is in the room; the time you spend together brings seeds, and every plant goes into your album.',
     'games.garden.short': 'Plants grow while you are together. Water now and then.',
@@ -54,13 +54,13 @@ const TEXT = {
   tr: {
     'hub.tab.together': 'Birlikte',
     'hub.tab.side': 'Kenarda',
-    'hub.sideNote': 'Sadece sen · film devam eder · kaydın bu tarayıcıda',
+    'hub.sideNote': 'Tek kişilik · film devam eder · kaydın bu tarayıcıda',
     'hub.soon': 'YAKINDA',
     'games.snack.short': 'Birlikteyken odanın büfesini işlet.',
-    'garden.growing': '{n} büyüyor',
+    'garden.growing': '{n} bitki',
     'games.snack.text': 'Odanın büfesini işlet: odada senden başka biri varken açıktır, her arkadaş kazancı artırır. Kaydın bu tarayıcıda kalır.',
     'games.garden.text': 'Pencere önünde küçük bir bahçe: bitkiler odada senden başka biri varken büyür; birlikte geçen zaman tohum getirir ve her bitki albümüne girer.',
-    'games.garden.short': 'Bitkiler birlikteyken büyür. Arada bir sula.',
+    'games.garden.short': 'Siz birlikteyken bitkilerin büyür. Arada bir sula.',
     'games.word.short': 'Her gün bir kelime, herkese aynı. 7 hak.',
     'games.word.text': 'Günün beş harfli kelimesini 7 denemede bul; Türkçe ya da İngilizce, herkese aynı kelime.',
     'hub.playersExact': '{n} kişi',
@@ -113,7 +113,7 @@ function progressOf(kind: SideKind): string | null {
       if (!saved || !Array.isArray(saved.pots)) return null;
       const growing = saved.pots.filter((p) => p && typeof p === 'object').length;
       const found = saved.album && typeof saved.album === 'object' ? Object.keys(saved.album).length : 0;
-      return `🌱 ${g('garden.growing', { n: growing })} · 📖 ${found}/${PLANT_IDS.length}`;
+      return `🌱 ${g('garden.growing', { n: growing })} · 📖 ${found}/${ALBUM_IDS.length}`;
     } catch {
       return null;
     }

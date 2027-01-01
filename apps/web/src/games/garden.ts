@@ -99,7 +99,7 @@ const TEXT = {
     paused: '🌙 Resting',
     restingTitle: 'Plants grow while somebody else is in the room',
     rest: '🌙 Resting until a friend is here',
-    restLine: "Nothing grows or dries while you're away",
+    restLine: 'Until then nothing grows or dries',
     album: 'Album {n}/{all}',
     seeds: 'Seeds',
     water: '💧 Water',
@@ -109,6 +109,8 @@ const TEXT = {
     noSeeds: 'No seeds yet: one comes every 30 minutes together',
     growLine: 'Next stage in {n} min',
     growLast: 'Blooms in {n} min',
+    growLineRest: 'Next stage: {n} min together',
+    growLastRest: 'Blooms after {n} min together',
     growTitle: 'Minutes together: plants grow while somebody else is in the room.',
     waterLine: '{n} min of water, then {x}× slower',
     waterLeft: '{n} min of water',
@@ -214,7 +216,7 @@ const TEXT = {
     paused: '🌙 Dinleniyor',
     restingTitle: 'Bitkiler odada senden başka biri varken büyür',
     rest: '🌙 Bir arkadaşın gelince büyür',
-    restLine: 'Sen yokken ne büyür ne kurur',
+    restLine: 'O zamana kadar ne büyür ne kurur',
     album: 'Albüm {n}/{all}',
     seeds: 'Tohumlar',
     water: '💧 Sula',
@@ -224,6 +226,8 @@ const TEXT = {
     noSeeds: 'Henüz tohum yok: birlikte geçen her 30 dakikada bir tohum gelir',
     growLine: 'Sonraki aşamaya {n} dk',
     growLast: 'Açmasına {n} dk',
+    growLineRest: 'Sonraki aşama: birlikte {n} dk',
+    growLastRest: 'Açması: birlikte {n} dk',
     growTitle: 'Birlikte geçen dakikalar: bitkiler odada senden başka biri varken büyür.',
     waterLine: '{n} dk su var, sonra {x} kat yavaş büyür',
     waterLeft: '{n} dk su var',
@@ -601,9 +605,11 @@ export function mountGarden(root: HTMLElement, room: () => SoloRoom): () => void
     const bloomS = secondsTo(p, 1, lamp);
     const lastStage = nextStageAt(p) >= 1;
     const spark = lit ? '✨ ' : '';
+    // While the garden rests the minutes do not run: the lines say they are minutes together.
+    const [next, last] = room().others > 0 ? (['growLine', 'growLast'] as const) : (['growLineRest', 'growLastRest'] as const);
     // The bud's next stage is the bloom: the first line says so, the second stays (same height) and repeats it quietly.
-    growText.textContent = spark + (lastStage ? t('growLast', { n: min(bloomS) }) : t('growLine', { n: min(secondsTo(p, nextStageAt(p), lamp)) }));
-    bloomText.textContent = t('growLast', { n: min(bloomS) });
+    growText.textContent = spark + (lastStage ? t(last, { n: min(bloomS) }) : t(next, { n: min(secondsTo(p, nextStageAt(p), lamp)) }));
+    bloomText.textContent = t(last, { n: min(bloomS) });
     bloomRow.title = t('growTitle');
     growText.title = growText.textContent;
     bloomText.title = bloomText.textContent;
