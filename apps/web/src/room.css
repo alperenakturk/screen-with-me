@@ -665,11 +665,16 @@ html:not(.shell) .shell-only {
   display: none !important;
 }
 
+/* Card CLEAR-WIN: a card that opens over the page is a window (`--window`, styles.css). */
+.card:is(.shorts-add-pop, .sea-watch-pop, .mt-watch-pop, .net-hint, .knock-card, .rc-ask, .tv-remote) {
+  background: var(--window);
+}
+
 /* Eklenti gerekiyor penceresi. QA26: 480 px so its three buttons (🧩 Get the extension · Add anyway · Cancel) stay on
    one row on a computer; at 440 "Cancel" dropped alone to a second line. */
 .dialog {
   max-width: 480px;
-  background: var(--surface);
+  background: var(--window);
   color: var(--text);
   border: 1px solid var(--border);
   border-radius: 16px;
@@ -2716,7 +2721,7 @@ html.is-touch:not(.phone, .has-mouse) .theater.side-rail.dock-mode .player-wrap 
   padding: 0;
   border-radius: 999px;
   border: 1px solid var(--border);
-  background: var(--surface-2, #222);
+  background: var(--window-2);
   color: var(--text);
   font-size: 9px;
   line-height: 15px;
@@ -2879,7 +2884,7 @@ html.phone .feed-qrow :is(.btn, .icon-btn) {
   padding: 3px 9px;
   border-radius: 999px;
   border: 1px solid var(--border);
-  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  background: var(--window);
   color: var(--muted);
   font: inherit;
   /* QA4: 11 px was too small to read at 1366 / 1920. */
@@ -6673,7 +6678,7 @@ html:not(.phone) .together-actions :is(.voice-on .small-btn, .live-share) {
   padding: 6px;
   border: 1px solid var(--border);
   border-radius: 14px;
-  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  background: var(--window);
   box-shadow: 0 16px 40px rgb(0 0 0 / 0.5);
   cursor: grab;
   touch-action: none;
@@ -7787,9 +7792,7 @@ html.ph-room .room .strip-voice .cam-ctl.on {
   align-items: center;
   gap: 6px;
   padding: 8px;
-  background: rgb(12 14 22 / 0.82);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+  background: rgb(12 14 22);
   border: 1px solid rgb(255 255 255 / 0.12);
   border-radius: 14px;
   box-shadow: 0 10px 30px rgb(0 0 0 / 0.35);
@@ -9049,7 +9052,7 @@ html:not(.phone) .theater.side-rail.dock-mode .dock-group + .dock-group {
 .yt-notices-shorts > * {
   padding: 10px 14px;
   border-radius: 12px;
-  background: var(--surface) !important;
+  background: var(--window) !important;
   box-shadow: 0 12px 30px rgb(0 0 0 / 0.4);
 }
 

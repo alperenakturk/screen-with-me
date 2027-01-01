@@ -32,7 +32,7 @@ const en = {
   'chat.privateWith': 'Message {name} privately',
   'chat.privateBar': '🔒 Only {name} will see this',
   'chat.privateEnd': 'Back to the room chat',
-  'chat.privateLeft': '🔒 {name} has left and won\'t get this. ✕ for the room chat.',
+  'chat.privateLeft': '🔒 {name} has left and won\'t get this. Press ✕ to write to everyone.',
   'chat.privateUnsure': 'The connection broke. Nobody can tell whether your private message arrived: “{text}”',
   'chat.privateNoPicture': 'Pictures go to everyone in the room. Close the private message first.',
   'chat.notSent': 'Not sent. Your words are still here, try again.',

@@ -236,8 +236,9 @@ html.ph-shorts .room.shorts .shorts-bar :is(.react-tray, .shorts-feed-pop, .game
   flex: 0 0 auto;
 }
 
+/* Before the circles' own width further down, or half of the face stood outside the bar (card CLEAR-WIN first look). */
 .ph-faces .seat-who {
-  width: auto;
+  width: auto !important;
 }
 
 /* Card ROOM2 (2): the phone bar's faces follow the circles' size too (37 / 43 / 52 px). */
@@ -267,7 +268,7 @@ html.ph-shorts .room.shorts .shorts-bar :is(.react-tray, .shorts-feed-pop, .game
   align-items: center;
   padding: 0 12px;
   border-radius: 12px;
-  background: color-mix(in srgb, var(--accent) 22%, var(--surface));
+  background: color-mix(in srgb, var(--accent) 22%, var(--bg));
   color: var(--text);
   font-size: 14px;
   font-weight: 600;
@@ -316,7 +317,7 @@ html.ph-shorts .room.shorts .shorts-bar :is(.react-tray, .shorts-feed-pop, .game
 .ph-shorts-bar > .yt-notices-shorts:has(> :not([hidden])) {
   justify-content: center;
   border-radius: 12px;
-  background: var(--surface);
+  background: var(--window);
 }
 
 html.sideways.ph-shorts .ph-shorts-bar > .yt-notices-shorts {

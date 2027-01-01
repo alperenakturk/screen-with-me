@@ -3,7 +3,8 @@
 // microphone was found, and the home page's first card says something that stays true.
 //   npm run build && (cd apps/server && npx wrangler dev --port 8787)
 //   NODE_PATH=$(npm root -g) node scripts/harness/solid-windows/run.cjs [http://localhost:8787] [out-dir for screenshots]
-const { chromium } = require('playwright');
+const { chromium, devices } = require('playwright');
+const { fakeYouTube } = require('../fake-youtube.cjs');
 const fs = require('fs');
 const path = require('path');
 
@@ -23,8 +24,9 @@ const until = async (fn, ms = 10000) => {
   }
   return null;
 };
-async function join(browser, { tips = false, lang = 'en' } = {}) {
-  const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 } });
+async function join(browser, { tips = false, lang = 'en', phone = false } = {}) {
+  const ctx = await browser.newContext(phone ? devices['iPhone 13'] : { viewport: { width: 1366, height: 768 } });
+  await fakeYouTube(ctx);
   await ctx.addInitScript(([tips, lang]) => {
     if (!tips) localStorage.setItem('tipsSeen', '1');
     localStorage.setItem('lang', lang);
@@ -63,6 +65,10 @@ async function looks(browser) {
     check(LOOKS.length >= 9 && !through.length, `${name} is solid in all ${LOOKS.length} looks`, through.join(', '));
     await page.keyboard.press('Escape');
   }
+  // A dialog, and a pop-up that is a card: in the look whose panels are the most see-through.
+  await page.evaluate(() => { document.documentElement.dataset.theme = 'binbirgece'; document.querySelector('#invite-btn').click(); });
+  const invite = await until(() => solid(page, '.invite-dialog'));
+  check(invite?.solid === true, 'the invite window is solid', invite);
 }
 
 async function tip(browser) {
@@ -89,6 +95,29 @@ async function tip(browser) {
   check(!!(await until(() => page.isVisible('.first-tip'), 2000)), 'the tip is back once the note is gone');
 }
 
+/** The Shorts view: the rail's "Add" box on a computer; on a phone 390 px wide a whole face stands beside the buttons. */
+async function shorts(browser) {
+  const open = async (options) => {
+    const page = await join(browser, options);
+    await page.evaluate((link) => { document.getElementById('media-input').value = link; document.getElementById('media-form').requestSubmit(document.querySelector('#media-form button[value=load]')); }, 'https://www.youtube.com/shorts/VidPlays001');
+    await page.waitForSelector('html.shorts-view', { timeout: 15000, state: 'attached' });
+    return page;
+  };
+  const wide = await open({});
+  await wide.click('#shorts-add');
+  const box = await until(() => solid(wide, '.shorts-add-pop:not([hidden])'));
+  if (OUT) await wide.screenshot({ path: `${OUT}/shorts-add.png` });
+  check(box?.solid === true, 'the Shorts "Add" box is solid', box);
+  const phone = await open({ phone: true });
+  const face = await until(() => phone.evaluate(() => {
+    const bar = document.querySelector('.ph-faces')?.getBoundingClientRect();
+    const a = document.querySelector('.ph-faces .seat-av')?.getBoundingClientRect();
+    return a && a.width > 0 && { whole: a.left >= bar.left - 1 && a.right <= bar.right + 1, left: a.left, right: a.right, bar: [bar.left, bar.right] };
+  }));
+  if (OUT) await phone.screenshot({ path: `${OUT}/shorts-face.png` });
+  check(face?.whole === true, 'a phone 390 px wide shows a whole face beside the Shorts buttons', face);
+}
+
 async function home(browser) {
   for (const [lang, want] of [['en', 'Nothing to install'], ['tr', 'Kurulum gerekmez']]) {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
@@ -104,7 +133,7 @@ async function home(browser) {
 
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined });
-  await Promise.all([looks, tip, home].map((part) => part(browser).catch((e) => check(false, `${part.name}: ran to its end`, e.message.split('\n')[0]))));
+  await Promise.all([looks, tip, shorts, home].map((part) => part(browser).catch((e) => check(false, `${part.name}: ran to its end`, e.message.split('\n')[0]))));
   await browser.close();
   console.log(fails ? `\n✗ ${fails} failed` : '\n✓ Every window can be read');
   process.exit(fails ? 1 : 0);

@@ -5116,7 +5116,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `.footer-version`, bump on every release). Plain themes (gece/matinee/okyanus/gunbatimi; neon has a scene since NEON2) have one layered `--art`
   (gradient + star dust or a pattern; THEME1 removed the corner glows and the drifting `--aura`). **Solid windows (card
   CLEAR-WIN):** six looks have a see-through `--surface`, so their scene shines through the panels; what floats over the
-  page (menus, windows, notes, tips) paints itself with `--window` / `--window-2` (the surface over `--bg`) instead, checked by
+  page (menus, windows, notes, tips) paints itself with `--window` / `--window-2` (the surface over `--bg`) instead; a `.card` that opens over the page (every dialog, the Shorts "Add" box) too. Checked by
   `scripts/check-windows.mjs` (CI) and harness `solid-windows`. **Theme tokens
   (THEME1, Design's `docs/internal/design/themes-2.md`):** `--field-border` (inputs, selects, the switch's off edge;
   `--muted` 62 % into `--surface`, ≥ 3:1) and `--hero-scrim` (`--bg` at 88 % on the six scene themes, `none` on plain

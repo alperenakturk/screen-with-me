@@ -5,6 +5,8 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
+/** Windows whose place is given by another rule. */
+const WINDOWS = /^(\.dialog|\.dock-pop|\.yt-notices-shorts > \*)$/;
 const bad = [];
 let solid = 0;
 for (const dir of ['apps/web/src', 'apps/web/src/ui']) {
@@ -12,9 +14,12 @@ for (const dir of ['apps/web/src', 'apps/web/src/ui']) {
     const css = readFileSync(join(dir, name), 'utf8').replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '));
     for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
       const [, selector, body] = m;
-      if (!/position:\s*(fixed|absolute)/.test(body)) continue;
-      if (/background(-color)?:\s*var\(--window(-2)?\)/.test(body)) solid++;
-      if (!/background(-color)?:\s*var\(--surface(-2)?\)/.test(body)) continue;
+      if (!/position:\s*(fixed|absolute)/.test(body) && !WINDOWS.test(selector.trim())) continue;
+      const paint = body.match(/background(?:-color)?:\s*([^;]+)/)?.[1] ?? '';
+      if (/var\(--(window|bg)/.test(paint)) solid++;
+      // The theme's own see-through colour, also mixed with another one; or glass in the rail's pop-ups.
+      if (!/var\(--surface/.test(paint) && !(WINDOWS.test(selector.trim()) && /\/ 0?\.\d/.test(paint))) continue;
+      if (/var\(--(window|bg)/.test(paint)) continue;
       const line = css.slice(0, m.index + selector.search(/\S/)).split('\n').length;
       bad.push(`${dir}/${name}:${line} ${selector.trim().replace(/\s+/g, ' ')}`);
     }

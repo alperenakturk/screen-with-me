@@ -881,6 +881,11 @@ html.phone .topbar .nav-link[href='/extension.html'] {
   display: none;
 }
 
+/* Card CLEAR-WIN: a dialog is a window, never a see-through panel. */
+.dialog-backdrop > .card {
+  background: var(--window);
+}
+
 .dialog-backdrop {
   position: fixed;
   inset: 0;
