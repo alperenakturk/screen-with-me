@@ -18,8 +18,10 @@
   }
 }
 
-/* Something else took my frame meanwhile (a game, a stream, the cameras). */
-html:not(.shell, [data-frame='video']) .player-wrap > .after-act {
+/* Something else took my frame meanwhile (a game, a stream, the cameras). Or Twitch in full screen, where there is no
+   "beside": it stops its video while anything lies over it. */
+html:not(.shell, [data-frame='video']) .player-wrap > .after-act,
+.player-wrap.twitch-on > .after-act {
   display: none;
 }
 

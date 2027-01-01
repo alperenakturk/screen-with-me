@@ -147,10 +147,10 @@ async function pauseAndJump(browser, device, label) {
 
   // A jump and its way back.
   const from = (await video(alex)).at;
-  await jump(alex, 300);
+  await jump(alex, 90);
   const [mine, theirs] = [await until(() => strip(alex)), await until(() => strip(sam))];
-  check(mine?.text === 'You jumped to 5:00' && mine.names.join() === 'Undo', `${label}: my own jump can be taken back`, mine);
-  check(/^Alex jumped to 5:0\d$/.test(theirs?.text ?? '') && theirs.names.join() === 'Undo', `${label}: a friend's jump too`, theirs);
+  check(mine?.text === 'You jumped to 1:30' && mine.names.join() === 'Undo', `${label}: my own jump can be taken back`, mine);
+  check(/^Alex jumped to 1:3\d$/.test(theirs?.text ?? '') && theirs.names.join() === 'Undo', `${label}: a friend's jump too`, theirs);
   check(mine?.inside && mine.pressable && mine.buttons.every((b) => b.h >= least), `${label}: Undo is whole on the screen and can be pressed`, mine);
   check(await sam.evaluate(() => document.getElementById('action-notice').hidden), `${label}: it is said once, not twice`);
   await shot(alex, `${label}-jump-mine`);
@@ -161,14 +161,14 @@ async function pauseAndJump(browser, device, label) {
   check(!!(await until(async () => !(await strip(alex)) && !(await strip(sam)), 3000)), `${label}: after Undo nothing is offered`);
   await jump(alex, (await video(alex)).at + 3);
   check(!(await until(() => strip(sam), 1200)), `${label}: a small step has no Undo`);
-  await jump(alex, 200);
+  await jump(alex, 60);
   await until(() => strip(sam));
   check(!!(await until(async () => !(await strip(sam)), 9000)), `${label}: the offer goes by itself`);
 
   // Only the host steers: the guest reads who jumped, without a button that would be refused.
   await alex.evaluate(() => { const c = document.getElementById('opt-hostonly'); c.checked = true; c.dispatchEvent(new Event('change', { bubbles: true })); });
   await until(() => sam.evaluate(() => !document.getElementById('host-lock').hidden));
-  await jump(alex, 400);
+  await jump(alex, 100);
   check(!!(await until(() => strip(alex))) && !(await strip(sam)), `${label}: a guest in a host-only room gets no Undo`, await strip(sam));
   await alex.context().close();
   await sam.context().close();
@@ -181,10 +181,15 @@ async function besideYouTube(browser) {
   await enter(sam, room, 'Sam');
   await open(alex, 'https://www.youtube.com/watch?v=M7lc1UVf-VE');
   await until(() => alex.evaluate(() => document.getElementById('theater').classList.contains('yt-rail')));
+  // (A key pressed before the player plays moves nothing.)
+  const runs = (page) => page.evaluate(async () => { const s = (await window.__swmLab.run('keys.map'))?.text ?? ''; return /"playerPaused":\s*false/.test(s) && Number(/"time":\s*(\d+)/.exec(s)?.[1]) >= 1; });
+  check(!!(await until(async () => (await runs(alex)) && (await runs(sam)), 20000)), 'YouTube: it plays for both');
   // Sam looks at the queue, where the chat's notes are not seen.
   await sam.evaluate(() => document.querySelector('.tabs [data-tab="queue"]').click());
   await alex.evaluate(() => document.activeElement?.blur());
-  for (let i = 0; i < 3; i++) await alex.keyboard.press('ArrowRight');
+  await alex.keyboard.press('ArrowRight');
+  check(!(await until(() => strip(sam), 1200)) && !(await strip(alex)), 'YouTube: one press of → (5 s) asks nothing');
+  for (let i = 0; i < 2; i++) await alex.keyboard.press('ArrowRight');
   const both = await until(async () => { const two = [await strip(alex), await strip(sam)]; return two.every(Boolean) && two; }, 8000);
   check(!!both && both.every((s) => !s.onPlayer && s.inside && s.pressable), 'YouTube: Undo stands beside the player, in whatever tab is open', both ?? [await strip(alex), await strip(sam)]);
   await shot(alex, 'youtube-chat');

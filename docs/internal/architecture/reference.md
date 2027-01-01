@@ -1826,12 +1826,12 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `afterAct(was, action, by)` → `ui/after-acts.ts` (lazy, loaded with the room's first pause or jump; `told()` hears every
   later `state`; both it and `idle-card.ts` read the room through `cardRoom()`, type `CardRoom`). One line, `#after-act`
   (`.home-ask`): my own pause with another person in the room (not a TV, not a Short, not a guest in a host-only room) asks
-  "Tell the others why" for `WHY_MS` (20 s; tea / the door / 1 minute → `hold`); a jump of more than 5 s (`@swm/shared/jump`
-  `jumpOf`, shared with the app: several of one person are one, the way back is none) says who and where to with "Undo" for
+  "Tell the others why" for `WHY_MS` (20 s; tea / the door / 1 minute → `hold`); a jump of 6 s or more (`@swm/shared/jump`
+  `jumpOf`, shared with the app: several of one person are one, so one press of an arrow key, 5 s, asks nothing and two do (`small` steps are remembered); the way back is none) says who and where to with "Undo" for
   `JUMP_MS` (7 s, sends `seek`) to everybody who may steer, instead of the short "Sam jumped to …" note. On a film page (the
   room tab and the shell), where `idle-card.ts` shows nothing, the line also says a friend's reason with "Go on" / "I'm
   back"; a new reason ends the offer of an older jump. The setting "Alex paused" note off: neither question, the reason stays.
-  Place: `NOTICES` (YouTube: by the chat, or in the open tab, `ui/ask-place.ts` `intoOpenTab`, shared with "Pick together");
+  Place: `NOTICES` (YouTube and Twitch, whose player stops while anything lies over it: by the chat, or in the open tab, `ui/ask-place.ts` `intoOpenTab`, shared with "Pick together");
   an upright phone always by the chat (its video is small). `.after-act` hides while something else has my frame.
   Invitations: copying, sharing, WhatsApp or the QR picture (`openInviteDialog(…, sent)`, `shareInvite`) send `expect`.
   The reason is its own activity line ("You are making tea.", `CardRoom.log`), instead of a second
