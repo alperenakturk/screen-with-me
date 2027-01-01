@@ -837,6 +837,7 @@ export const en = {
 
   // My own microphone and camera, before voice
   'try.title': 'Try your microphone and camera',
+  'try.head': 'A look in the mirror',
   'try.first': 'Try your microphone and camera first',
   'try.start': 'Only for you: nobody hears or sees you yet.',
   'try.say': 'Say something: the bulbs light up with your voice.',

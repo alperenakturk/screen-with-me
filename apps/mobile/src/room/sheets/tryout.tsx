@@ -39,10 +39,11 @@ function DressingMirror({ mirror, lit, now, me }: { mirror: Mirror; lit: number;
       <View style={[styles.glass, { left: edge, top: edge, right: edge, bottom: edge }]}>
         {now.picture
           ? <Suspense fallback={null}><Picture at={now.picture.at} mirror={now.picture.front} /></Suspense>
-          : <Face avatar={me?.avatar} name={me?.name ?? ''} size={Math.round(Math.min(h - 2 * edge, w - 2 * edge) * 0.72)} />}
+          : <View style={styles.mine}><Face avatar={me?.avatar} name={me?.name ?? ''} size={Math.round(Math.min(h - 2 * edge, w - 2 * edge) * 0.72)} /></View>}
       </View>
       {/* The moving picture has sharp corners; the frame lies over them. */}
-      <View pointerEvents="none" style={[styles.frame, { borderWidth: edge, borderRadius: edge + 10 }]} />
+      <View pointerEvents="none" style={[styles.frame, { borderWidth: edge, borderRadius: edge }]} />
+      <View pointerEvents="none" style={[styles.rim, { borderRadius: edge }]} />
       {bulbs.map(({ x, y, step }, i) => (
         <View key={i} pointerEvents="none" style={[styles.halo, { left: x - 11, top: y - 11 }, step < lit && styles.warm]}>
           <View style={[styles.bulb, step < lit && styles.lit]} />
@@ -91,7 +92,7 @@ export function Tryout({ state, place, whole, floating, safe, still, onClose, on
   const join = <Button icon="mic" label={t('voice.talk')} onPress={() => { tryout.close(); onClose(); onTalk(true); }} />;
   const turn = (what: 'mic' | 'cam') => {
     const on = now[what] === 'yes';
-    return <Button small icon={what} look={on ? 'gold' : 'night'} label={t(what === 'mic' ? 'voice.on' : 'cam.word')} say={t(what === 'mic' ? (on ? 'try.mic.off' : 'try.mic.on') : on ? 'try.cam.off' : 'try.cam.on')} busy={now[what] === 'coming'} onPress={() => void tryout[what]()} style={!mirror.single && styles.half} />;
+    return <Button small icon={what} look={on ? 'cream' : 'night'} label={t(what === 'mic' ? 'voice.on' : 'cam.word')} say={t(what === 'mic' ? (on ? 'try.mic.off' : 'try.mic.on') : on ? 'try.cam.off' : 'try.cam.on')} busy={now[what] === 'coming'} onPress={() => void tryout[what]()} style={!mirror.single && styles.half} />;
   };
   const body = (
     <>
@@ -101,7 +102,7 @@ export function Tryout({ state, place, whole, floating, safe, still, onClose, on
     </>
   );
   return (
-    <Sheet title={t('try.title')} place={place} whole={whole} floating={floating} still={still} safe={mirror.tight ? 0 : safe} onClose={onClose} foot={mirror.tight ? undefined : join}>
+    <Sheet title={t('try.head')} place={place} whole={whole} floating={floating} still={still} safe={mirror.tight ? 0 : safe} onClose={onClose} foot={mirror.tight ? undefined : join}>
       {mirror.tight
         ? <ScrollView contentContainerStyle={[styles.body, { paddingBottom: safe + 14 }]}>{body}<View style={styles.join}>{join}</View></ScrollView>
         : <View style={styles.body}>{body}</View>}
@@ -116,9 +117,11 @@ const styles = sheet(() => ({
   half: { flex: 1 },
   join: { alignSelf: 'stretch' },
   glass: { position: 'absolute', alignItems: 'stretch', justifyContent: 'center', backgroundColor: color.night },
-  frame: { ...StyleSheet.absoluteFill, borderColor: '#5a2f22' },
+  mine: { alignItems: 'center' },
+  frame: { ...StyleSheet.absoluteFill, borderColor: '#512456' },
+  rim: { ...StyleSheet.absoluteFill, borderWidth: 1.5, borderColor: '#ffc65a66' },
   halo: { position: 'absolute', width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   warm: { backgroundColor: '#ffc65a47' },
-  bulb: { width: 11, height: 11, borderRadius: 6, backgroundColor: '#8a5a45' },
+  bulb: { width: 11, height: 11, borderRadius: 6, backgroundColor: '#94679a' },
   lit: { backgroundColor: '#ffe2a3' },
 }));

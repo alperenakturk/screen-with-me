@@ -837,6 +837,7 @@ export const tr: Record<TextKey, string> = {
 
   // My own microphone and camera, before voice
   'try.title': 'Mikrofonunu ve kameranı dene',
+  'try.head': 'Aynaya bir bak',
   'try.first': 'Önce mikrofonunu ve kameranı dene',
   'try.start': 'Yalnızca sana: henüz kimse seni duymuyor, görmüyor.',
   'try.say': 'Bir şey söyle: sesinle ampuller yanar.',
