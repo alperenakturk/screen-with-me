@@ -4680,6 +4680,24 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `owner` too. Test Lab `room.owner` (owner, acting host, this room's row); harness `qa4`, `saved-host`; e2e `host.mjs`. "My room" and recent rooms were removed.
   **Who is there (card FROM-APP, 1 Jan 2027):** the rows and "Continue where you left off" say names ("Sam and Alex are there", `home.ts` `whoIsThere`, from `/info` `people` + `count`), without my own name in that room (my seat stays for a moment, another tab may be open); a room with a door only says how many.
   **Card QA6 (3)–(4), 1 Dec 2026:** the row counts people, not connections (two tabs of one browser said "3 inside" for 2 people). A saved room resumed a finished film at its very end (1:31:45 of 1:31:44, and the host got "rate it together?" at once): the room used to "play" on past the end when nothing was queued and autoplay was off. Now a video that played to its end (`endedItem`, storage `endedItem`, set on `queueEnded`) and still stands there when the room moves on is forgotten like one passed with "next", and a resumed spot within `RESTART_NEAR_END_S` (60 s) of the end is started over by the one who opened it once the player knows its length (`restartNearEnd` in room.ts; the server never knows a video's length). Harness `qa6` parts (3), (4).
+- **The ticket after an evening (card TICKET1, 1 Jan 2027; the app had it since 24 Dec 2026):** the rules are one file for
+  both, `packages/shared/src/evenings.ts` (ten minutes with somebody make an evening, the same room within three hours goes
+  on with it, at most 60, a YouTube title and id go after 30 days) and `evening-words.ts` (day, time, what was on,
+  `toSend`); how the app uses them: `mobile.md` "The ticket after an evening". On the website:
+  - **Writing:** `ui/evening.ts` (lazy; `setMembers` in `room.ts` loads it once somebody else who is not a TV is there,
+    never in the film page's overlay) looks at the room once a second and saves to `localStorage` `evenings` at most once a
+    minute. Two tabs of mine in one room are one evening: a Web Lock (`evening:<room>`) lets one of them write, the next
+    goes on when that one is closed; my own second tab is no company (`pk`). A hidden tab is woken once a minute, so only
+    a silence of more than 150 s counts as being away (`asleep`; the app: 40 s). People I blocked are not on it.
+  - **Showing:** `ui/tickets.ts` (lazy; `home.ts` loads it only when there are tickets): "Your tickets" on the home page,
+    the newest six (three on a phone) and "Show all"; a press opens the whole ticket (Share, "Throw it away", which asks
+    first, Done). Leaving the room in the same tab opens a new ticket by itself once (`sessionStorage` `ticket`, written on
+    `pagehide`), or the old one when it has grown by half an hour. Being removed or losing the line never does.
+  - **Left out on purpose:** the video's picture (the home page would fetch it from YouTube just by being opened) and the
+    ticket's back with the recap's loud moments. Paper keeps its colours in every theme.
+  - Nothing of it reaches our server; with the extension the list is mirrored in its store like every setting, and it moves
+    along to a new address of the site (`domain-move.ts`, up to 60 kB a key).
+  - Test Lab `evening.now` (what is noted; "wait 12": twelve minutes pass for the ticket), harness `evening-ticket`.
 - **Session recap (`packages/shared/src/recap.ts`, site `ui/recap.ts` + `ui/recap.css`, a lazy chunk):** the server's
   `StatsTracker` counts play time (`statsTick` before the room state changes; not while the room is empty), rate,
   videos, per-person messages/reactions/pins/pauses/seeks and the busiest moment (storage `stats`; people by cid,

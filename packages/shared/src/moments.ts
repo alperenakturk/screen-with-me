@@ -1,5 +1,5 @@
-import { cleanName, isAvatar, type Avatar } from '@swm/shared/protocol';
-import type { Fact, RecapPerson } from '@swm/shared/recap';
+import { cleanName, isAvatar, type Avatar } from './protocol.ts';
+import type { Fact, RecapPerson } from './recap.ts';
 
 /** One loud moment of an evening: who did something most, how often. The show tells it, and the ticket keeps it. */
 export interface Moment { kind: 'talker' | 'reactor' | 'sad' | 'laugh' | 'pauser' | 'seeker' | 'emoji'; name?: string; avatar?: Avatar; n: number; emoji?: string }

@@ -1,6 +1,6 @@
 import { Pressable, View } from 'react-native';
-import { dayOf, month, roomOf } from '../core/evening-words.ts';
-import type { Evening } from '../core/evenings.ts';
+import { dateOf, dayOf, month, names, roomOf } from '@swm/shared/evening-words';
+import type { Evening } from '@swm/shared/evenings';
 import { getLanguage, t } from '../texts/index.ts';
 import { FaceRow } from './face.tsx';
 import { SLIP, SlipPaper } from './slip.tsx';
@@ -18,7 +18,7 @@ export function EveningStub({ evening, tilt, onPress }: { evening: Evening; tilt
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={t('evening.open', { date: `${day} ${month(evening, language)}`, room })}
+      accessibilityLabel={t('evening.open', { date: dateOf(evening, language), room, who: names(evening, t) })}
       onPress={onPress}
       style={({ pressed }) => [styles.stub, { transform: [{ rotate: `${tilt}deg` }, { scale: pressed ? 0.96 : 1 }] }]}
     >

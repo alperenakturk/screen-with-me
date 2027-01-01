@@ -1,7 +1,7 @@
 import type { ComponentRef, Ref } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
-import type { Evening } from '../core/evenings.ts';
+import type { Evening } from '@swm/shared/evenings';
 import { t } from '../texts/index.ts';
 import { EveningPaper } from './evening-paper.tsx';
 import { OnDark } from './on-dark.ts';

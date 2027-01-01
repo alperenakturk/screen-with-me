@@ -1,13 +1,21 @@
-import { friendlyRoomName } from '@swm/shared/room-id';
-import type { Language } from '../texts/index.ts';
 import type { Evening } from './evenings.ts';
-import type { Say } from './who.ts';
+import { friendlyRoomName } from './room-id.ts';
+
+type Language = 'en' | 'tr';
+/** The words themselves are the app's and the website's own. */
+export type EveningWord = `evening.${'time' | 'hours' | 'minutes' | 'video' | 'videos' | 'short' | 'shorts' | 'game' | 'games' | 'best.line' | 'watched' | 'with'}` | 'list.and';
+type Say = (key: EveningWord, values?: Record<string, string | number>) => string;
 
 /** Until five in the morning it is still last night. */
 const NIGHT_MS = 5 * 3_600_000;
 export const dayOf = ({ at }: Pick<Evening, 'at'>): Date => new Date(at - NIGHT_MS);
 const part = (e: Pick<Evening, 'at'>, language: Language, how: Intl.DateTimeFormatOptions) => dayOf(e).toLocaleDateString(language, how);
 export const weekday = (e: Pick<Evening, 'at'>, language: Language): string => part(e, language, { weekday: 'long' });
+/** "December 18", "18 Aralık". */
+export const dateOf = (e: Pick<Evening, 'at'>, language: Language): string => part(e, language, { day: 'numeric', month: 'long' });
+/** A weekday is the last one of its name; an evening of a week ago or longer is called by its date. */
+const WEEK_MS = 7 * 86_400_000;
+export const dayName = (e: Pick<Evening, 'at'>, language: Language, now = Date.now()): string => (now - e.at < WEEK_MS ? weekday(e, language) : dateOf(e, language));
 export const month = (e: Pick<Evening, 'at'>, language: Language, how: 'long' | 'short' = 'long'): string => part(e, language, { month: how });
 /** "Monday, 28 December": the day an evening of this room began on. */
 export const dayWords = (from: number, language: Language): string => dayOf({ at: from }).toLocaleDateString(language === 'en' ? 'en-GB' : language, { weekday: 'long', day: 'numeric', month: 'long' });
@@ -36,13 +44,17 @@ export function whatWasOn({ videos, shorts, games }: Pick<Evening, 'videos' | 's
   return parts.length ? joined(parts, t) : null;
 }
 
+/** One video or Short was on: "the longest" would be an odd thing to say of it. */
+export const onlyOne = ({ videos, shorts }: Pick<Evening, 'videos' | 'shorts'>): boolean => videos + shorts === 1;
+export const names = (e: Evening, t: Say): string => joined(e.people.map((p) => p.name), t);
+
 /** What is sent when the ticket is shared. Never the room itself: its address lets people in. */
 export function toSend(e: Evening, language: Language, t: Say): string {
   const on = whatWasOn(e, t);
   return [
-    `🎟️ ${roomOf(e, language)}, ${part(e, language, { day: 'numeric', month: 'long' })}`,
-    t('evening.with', { who: joined(e.people.map((p) => p.name), t), time: howLong(e, t) }),
+    `🎟️ ${roomOf(e, language)}, ${dateOf(e, language)}`,
+    t('evening.with', { who: names(e, t), time: howLong(e, t) }),
     ...(on ? [on] : []),
-    ...(e.best ? [t('evening.best.line', { title: e.best.title })] : []),
+    ...(e.best ? [t(onlyOne(e) ? 'evening.watched' : 'evening.best.line', { title: e.best.title })] : []),
   ].join('\n');
 }

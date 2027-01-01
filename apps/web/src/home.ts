@@ -5,6 +5,7 @@ import { el } from './dom.ts';
 import { cleanRoomName, ROOM_NAME_MAX } from '@swm/shared/protocol';
 import { forgetSaved, isFull, MAX_SAVED, savedRooms, type SavedRoom } from './saved-rooms.ts';
 import { forgetLastRoom, lastRoom, load, roomIdentity, save, sessionSave } from './storage.ts';
+import { loadChunk } from './ui/lazy.ts';
 import { isIOSSafari, isStandalone } from './device.ts';
 import { debugHooks } from './debug-lab.ts';
 import { applyTheme, currentTheme } from './themes.ts';
@@ -420,6 +421,7 @@ export function renderHome(app: HTMLElement): void {
         <ul id="recent-list"></ul>
         <p class="muted small" data-i18n="savedRoomsHint"></p>
       </section>
+      <section id="tickets" class="recent home-recent" hidden></section>
       <p class="hm-help"><span data-h="help"></span> <a id="hm-help" data-h="helpGo"></a></p>
     </section>
   `;
@@ -492,11 +494,13 @@ export function renderHome(app: HTMLElement): void {
 
   renderRecent(app);
   renderContinue(app);
+  renderTickets();
   iosHint(app);
   window.addEventListener('langchange', () => {
     draw();
     renderRecent(app);
     renderContinue(app);
+    renderTickets();
   });
   // The Help page's "Send feedback" (card 9) comes here as `/#feedback`: the dialog opens over the home page.
   if (location.hash === '#feedback') {
@@ -578,6 +582,11 @@ function renderContinue(app: HTMLElement): void {
       box.hidden = false;
     })
     .catch(() => {});
+}
+
+/** Card TICKET1: the tickets of my evenings in rooms (ui/tickets.ts, lazy; most visitors have none). */
+function renderTickets(): void {
+  if (load('evenings')) void loadChunk(() => import('./ui/tickets.ts')).then((m) => m?.renderTickets(document.getElementById('tickets')!));
 }
 
 /**

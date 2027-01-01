@@ -1,12 +1,11 @@
-import { cleanName, cleanRoomName, isAvatar, isShortMedia, personOf, ROOM_ID_PATTERN, type Avatar, type Member } from '@swm/shared/protocol';
 import { momentsOf, readMoments, type Moment } from './moments.ts';
-import { hiddenNames } from './recap.ts';
-import type { RoomState } from './room-store.ts';
-import type { PlainStore } from './stores.ts';
+import { cleanName, cleanRoomName, isAvatar, isShortMedia, personOf, ROOM_ID_PATTERN, type Avatar, type Member, type PlaybackState } from './protocol.ts';
+import type { Fact } from './recap.ts';
 
 /**
- * The ticket an evening leaves behind: when, with whom, for how long and what was on. This phone writes it down for
- * itself from what the room shows anyway; no server hears of it, and "Delete my Moviemigo data" takes all of them.
+ * The ticket an evening leaves behind: when, with whom, for how long and what was on. This phone or browser writes it
+ * down for itself from what the room shows anyway; no server hears of it. ("Delete my Moviemigo data" in the app takes
+ * all of them.)
  */
 export interface Evening {
   id: string;
@@ -41,7 +40,29 @@ export interface Evenings {
   /** The phone has been wiped. */
   clear(): void;
 }
-type Watched = { get(): RoomState; subscribe(listener: () => void): () => void };
+/** What a ticket needs to know of the room. `place`: 'in' while I am in it; `link`: 'open' while it hears me. */
+export interface EveningRoom {
+  place: string;
+  link: string;
+  me: string | null;
+  members: readonly Member[];
+  /** Who of them I have blocked. */
+  blocked: readonly string[];
+  playback: PlaybackState | null;
+  settings: { name?: string | null };
+  recap?: { facts: readonly Fact[] } | null;
+}
+type Watched = { get(): EveningRoom; subscribe(listener: () => void): () => void };
+/** Where the phone or the browser keeps them. */
+interface Store { get(key: string): string | null; set(key: string, value: string): void }
+export interface EveningsOptions {
+  /** Other tabs write into the same place: read again before every use. */
+  tabs?: boolean;
+  /** Nothing was heard for longer: we were not together. A browser wakes a tab nobody looks at only once a minute. */
+  asleep?: number;
+}
+/** The names of whom I blocked and who are here. */
+export const hiddenNames = (members: readonly Member[], blocked: readonly string[]): string[] => members.filter((m) => blocked.includes(m.id)).map((m) => m.name);
 
 const KEY = 'evenings';
 const MOST = 60;
@@ -68,7 +89,7 @@ const VIDEO_ID = /^[\w-]{6,20}$/;
 const whole = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x) && x >= 0;
 const count = (x: unknown): number => (whole(x) ? Math.floor(x) : 0);
 
-function read(plain: PlainStore): Evening[] {
+function read(plain: Store): Evening[] {
   let data: unknown;
   try { data = JSON.parse(plain.get(KEY) ?? '[]'); } catch { return []; }
   if (!Array.isArray(data)) return [];
@@ -94,10 +115,11 @@ function read(plain: PlainStore): Evening[] {
   }).sort((a, b) => b.at - a.at).slice(0, MOST);
 }
 
-/** The others I am with right now: neither my own TV nor whom I blocked. A room of locked phones is not an evening. */
-function company(state: RoomState): Member[] {
+/** The others I am with right now: neither my own TV or second tab nor whom I blocked. A room of locked phones is not an evening. */
+function company(state: EveningRoom): Member[] {
   if (state.place !== 'in' || state.link !== 'open' || !state.me) return [];
-  const others = state.members.filter((m) => m.id !== state.me && !m.tv && !state.blocked.includes(m.id));
+  const mine = state.members.find((m) => m.id === state.me);
+  const others = state.members.filter((m) => m.id !== state.me && !m.tv && !state.blocked.includes(m.id) && !(mine?.pk && m.pk === mine.pk));
   return others.some((m) => !m.away) ? others : [];
 }
 
@@ -107,8 +129,9 @@ function finished(e: Evening): Evening | null {
   return e.ms >= LEAST_MS && people.length > 0 ? { ...e, people } : null;
 }
 
-export function createEvenings(plain: PlainStore, now: () => number): Evenings {
+export function createEvenings(plain: Store, now: () => number, { tabs = false, asleep = ASLEEP_MS }: EveningsOptions = {}): Evenings {
   let all: readonly Evening[] = read(plain);
+  const fresh = () => (tabs ? (all = read(plain)) : all);
   const keep = (every: readonly Evening[]) => {
     const next = every.filter((e) => now() - e.end < SAME_MS || finished(e)).sort((a, b) => b.at - a.at).slice(0, MOST);
     all = next;
@@ -118,7 +141,7 @@ export function createEvenings(plain: PlainStore, now: () => number): Evenings {
   const old = (e: Evening) => e.best !== undefined && now() - e.best.heard > TITLE_MS;
 
   function watch(roomId: string, room: Watched, table: () => string | null): () => Evening | null {
-    const before = all.find((e) => e.room === roomId && now() - e.end < SAME_MS);
+    const before = fresh().find((e) => e.room === roomId && now() - e.end < SAME_MS);
     const people = new Map<string, { key: string; name: string; avatar?: Avatar; ms: number; blocked: boolean }>();
     for (const p of before?.people ?? []) people.set(p.key, { ...p, blocked: false });
     const items = new Map<string, { ms: number; short: boolean; title: string | null; video?: string; heard: number }>();
@@ -147,7 +170,7 @@ export function createEvenings(plain: PlainStore, now: () => number): Evenings {
       const shown = item && items.get(item.id);
       if (shown && item.title && item.title !== shown.title) Object.assign(shown, { title: item.title.slice(0, TITLE_MAX), heard: time });
       const others = company(state);
-      if (!others.length || spent > ASLEEP_MS) return;
+      if (!others.length || spent > asleep) return;
       if (!ms) at = time - spent;
       ms += spent;
       end = time;
@@ -173,7 +196,8 @@ export function createEvenings(plain: PlainStore, now: () => number): Evenings {
     /** The evening as it is now. */
     function print(): Evening | null {
       const state = room.get();
-      for (const m of state.members) { const one = state.blocked.includes(m.id) && people.get(m.id); if (one) one.blocked = true; }
+      // (Somebody from before I went out is known by their key only.)
+      for (const m of state.members) { const one = state.blocked.includes(m.id) && (people.get(m.id) ?? people.get(personOf(m))); if (one) one.blocked = true; }
       const hidden = hiddenNames(state.members, state.blocked);
       const moments = loud.filter((m) => m.name === undefined || !hidden.includes(m.name));
       const who = [...new Set(people.values())].filter((p) => p.ms > 0 && !p.blocked).sort((a, b) => b.ms - a.ms).slice(0, PEOPLE_MAX);
@@ -193,7 +217,7 @@ export function createEvenings(plain: PlainStore, now: () => number): Evenings {
     function save(): Evening | null {
       const evening = print();
       saved = now();
-      if (evening) keep([evening, ...all.filter((e) => e.id !== evening.id)]);
+      if (evening) keep([evening, ...fresh().filter((e) => e.id !== evening.id)]);
       return evening;
     }
 
@@ -213,11 +237,11 @@ export function createEvenings(plain: PlainStore, now: () => number): Evenings {
 
   return {
     list() {
-      if (all.some(old)) keep(all.map((e) => { if (!old(e)) return e; const { best: _, ...rest } = e; return rest; }));
+      if (fresh().some(old)) keep(all.map((e) => { if (!old(e)) return e; const { best: _, ...rest } = e; return rest; }));
       return all.flatMap((e) => finished(e) ?? []);
     },
     watch,
-    forget: (id) => keep(all.filter((e) => e.id !== id)),
+    forget: (id) => keep(fresh().filter((e) => e.id !== id)),
     clear() { all = []; },
   };
 }

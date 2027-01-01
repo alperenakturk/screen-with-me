@@ -84,8 +84,8 @@
     },
     "site": {
       "title": { "en": "Home page, invite, help and feedback", "tr": "Ana sayfa, davet, yardım ve geri bildirim" },
-      "files": ["apps/web/src/home.ts", "apps/web/src/site.ts", "apps/web/src/domain-move.ts", "apps/web/src/ui/invite.ts", "apps/web/src/ui/invite-option.ts", "apps/web/src/ui/feedback.ts", "apps/web/src/i18n.ts", "apps/web/src/i18n-tr.ts", "apps/web/src/i18n-more.ts"],
-      "hooks": ["home", "round"]
+      "files": ["apps/web/src/home.ts", "apps/web/src/site.ts", "apps/web/src/domain-move.ts", "apps/web/src/ui/evening.ts", "apps/web/src/ui/tickets.ts", "apps/web/src/ui/invite.ts", "apps/web/src/ui/invite-option.ts", "apps/web/src/ui/feedback.ts", "apps/web/src/i18n.ts", "apps/web/src/i18n-tr.ts", "apps/web/src/i18n-more.ts"],
+      "hooks": ["home", "round", "evening"]
     },
     "settings": {
       "title": { "en": "Settings, browser data, app install, tab title", "tr": "Ayarlar, tarayıcı verisi, uygulama kurulumu, sekme başlığı" },
@@ -109,6 +109,7 @@
     "files": ["apps/web/src/dom.ts", "apps/web/src/storage.ts", "apps/web/src/ui/lazy.ts", "apps/web/src/ui/icons.ts", "apps/web/src/ui/hint.ts", "apps/web/src/ui/toasts.ts", "apps/web/src/ui/drawer.ts"]
   },
   "cards": {
+    "TICKET1": "evening",
     "FROM-APP": "room-acts",
     "BLOCK2": "safety",
     "VOICE-LISTEN": "voice",

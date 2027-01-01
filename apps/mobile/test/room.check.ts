@@ -4,7 +4,7 @@ import { ServerClock } from '@swm/shared/clock';
 import { expectedPosition, type ClientMessage, type ServerMessage } from '@swm/shared/protocol';
 import { createBlocks } from '@swm/shared/blocks';
 import { letGo } from '../src/core/forget.ts';
-import { momentsOf } from '../src/core/moments.ts';
+import { momentsOf } from '@swm/shared/moments';
 import { partOf, stageOf } from '../src/core/recap.ts';
 import { createRoomSession, type RoomSession, type RoomSessionOptions } from '../src/core/room-session.ts';
 import { pinsNow, type RoomState } from '../src/core/room-store.ts';

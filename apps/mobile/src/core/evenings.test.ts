@@ -1,7 +1,7 @@
 import type { Member, QueueItem, ServerMessage } from '@swm/shared/protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createBlocks } from '@swm/shared/blocks';
-import { createEvenings, type Evening } from './evenings.ts';
+import { createEvenings, type Evening } from '@swm/shared/evenings';
 import { createRoomStore } from './room-store.ts';
 
 const ROOM = 'friday123';

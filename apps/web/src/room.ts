@@ -53,7 +53,7 @@ import type { ShortsSpare } from './ui/shorts-spare.ts';
 import { canInstallExtension, canShareSheet, hasMouse, isPhone, isPhoneLayout, isSideways, isTouch, onPhoneLayout, onTabletUpright } from './device.ts';
 import { el } from './dom.ts';
 import { helpHref, lang, t, translate, type I18nKey } from './i18n.ts';
-import { formatTime, itemTitle, mediaUrl, rememberTitle } from './media-info.ts';
+import { formatTime, foundTitle, itemTitle, mediaUrl, rememberTitle } from './media-info.ts';
 import { createShellPlayer, type ShellPlayer } from './players/shell.ts';
 import { createHtml5Player } from './players/html5.ts';
 import type { StartTiming } from './ui/start-timing.ts';
@@ -2572,6 +2572,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   }
   /** Card FROM-APP: "Tell the others why" and "Undo" right after a pause or a jump (ui/after-acts.ts, lazy). */
   let actsOn = false;
+  /** Card TICKET1: once somebody else is here, the evening is written down for the ticket on my home page (ui/evening.ts, lazy). */
+  let eveningOn = isShell;
   function afterAct(was: PlaybackState | null, action: PlaybackAction, by?: Member): void {
     const room = cardRoom();
     if ((actsOn ||= action === 'pause' || action === 'seek')) void loadChunk(() => import('./ui/after-acts.ts')).then((m) => m?.told(room, was, action, by));
@@ -5288,6 +5290,10 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     }
     members = next;
     blocks.meet(next);
+    if (!eveningOn && next.some((m) => m.id !== myId && !m.tv)) {
+      eveningOn = true;
+      void loadChunk(() => import('./ui/evening.ts')).then((m) => m?.start(roomId, cardRoom, { here: () => status === 'open' && !removedHere, blocked: (m) => blocks.has(m), settings: () => roomSettings, title: foundTitle }));
+    }
     hostId = nextHost;
     hostTold = host;
     renderMembers();

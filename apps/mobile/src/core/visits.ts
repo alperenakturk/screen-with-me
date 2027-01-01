@@ -1,6 +1,6 @@
 import type { Desk, Who } from '../games/desk.ts';
 import type { Blocks } from '@swm/shared/blocks';
-import type { Evening, Evenings } from './evenings.ts';
+import type { Evening, Evenings } from '@swm/shared/evenings';
 import { toMinute } from './film-time.ts';
 import type { SavedRooms } from './saved-rooms.ts';
 import type { Profile } from './profile.ts';

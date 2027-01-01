@@ -5079,3 +5079,9 @@ leaves room; check at 1366, 1920 and a phone. Each card: Test Lab hook, harness 
 - "Say why" after my own pause (the site shows a reason already, nobody there can give one); "Undo" after a jump; the video waits for the friend I have just invited ("Start now" is there); the names of who is in my saved rooms. (The ticket after an evening: card TICKET1.)
 - Done when: the four work as in the app on a computer and an upright phone, beside a YouTube player and over a film page; harness, Test Lab hook.
 - - Built 1 Jan 2027 (owner: "do them all in order"; branch `claude/from-app`): reference "After a pause, a jump and an invitation" and "Who is there"; harness `after-acts`, `film-tab`.
+
+### TICKET1. The ticket after an evening, on the website (split from FROM-APP, 1 Jan 2027; lane A)
+- Why: the app leaves a ticket after an evening together (when, with whom, for how long, what was on); the website leaves nothing.
+- Done when: the home page shows the newest ticket and the older ones, kept in this browser only, with "Delete"; the same rules as in the app (shared code); privacy page in both languages; harness, Test Lab hook.
+- Owner (1 Jan 2027): "do them all in order".
+- Built 1 Jan 2027 on `claude/evening-ticket` (PR after #1153): the rules moved from the app to `packages/shared` (`evenings.ts`, `evening-words.ts`, `moments.ts`), `ui/evening.ts` writes, `ui/tickets.ts` shows; the same findings fixed in the app (names on the ticket, an old ticket says its date, one video is not "the longest"); harness `evening-ticket`, Test Lab `evening.now`.

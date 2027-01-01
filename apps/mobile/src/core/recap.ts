@@ -73,9 +73,6 @@ export function veiled<T extends { recap: Recap; facts: readonly Fact[] }>(show:
   return { ...show, recap: { ...show.recap, people: show.recap.people.map(veil) }, facts: show.facts.map((fact) => withPerson(fact, veil)) };
 }
 
-/** The names of whom I blocked and who are here. */
-export const hiddenNames = (members: readonly Member[], blocked: readonly string[]): string[] => members.filter((m) => blocked.includes(m.id)).map((m) => m.name);
-
 /** YouTube's titles may be kept for 30 days; the room keeps an evening for 90. */
 const TITLES_MS = 30 * 86_400_000;
 export const aged = (recap: Recap, now: number): Recap => (now - recap.to > TITLES_MS ? { ...recap, titles: [] } : recap);
