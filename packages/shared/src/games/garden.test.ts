@@ -1,18 +1,19 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  DRY_SPEED, EVENING_GAP_MS, EVENING_S, FILM_MIN_S, GARDEN_VERSION, PLANTS, PLANT_IDS, POTS,
+  DRY_SPEED, EVENING_GAP_MS, EVENING_S, GARDEN_VERSION, HOUR_SEED_S, LAMP_S, PLANTS, PLANT_IDS, POTS,
   SEEDS_MAX, SEED_EVERY_S, WATER_LAST_S,
-  ALBUM_IDS, COLOR_SEEDS_MAX, PETALS_NEW, PETALS_PICK, buyGardenDecor, seeVisitor, visitorFor, HYBRID_COLORS, LAMP_BONUS, plantColor, filmEnded, found, freshGarden, lampFree, placeLamp, inBloom, loadGarden, minutesLeft, pick, plant, rarityOf, saveGarden,
+  ALBUM_IDS, COLOR_SEEDS_MAX, PETALS_NEW, PETALS_PICK, buyGardenDecor, seeVisitor, visitorFor, HYBRID_COLORS, LAMP_BONUS, plantColor, found, freshGarden, lampFree, placeLamp, inBloom, loadGarden, minutesLeft, pick, plant, rarityOf, saveGarden,
   stageOf, tickGarden, water, type GardenSave, nextStageAt, secondsTo, waterSecondsLeft,
 } from './garden.ts';
 
-const play = { playing: true, others: 0 };
-const withFriend = { playing: true, others: 1 };
-/** Runs `seconds` of watching in 5 s ticks (the page ticks about once a second). */
-function watch(garden: GardenSave, seconds: number, ctx = play, start = 1_000_000): void {
+const alone = { others: 0 };
+const withFriend = { others: 1 };
+/** Runs `seconds` with a friend in the room in 5 s ticks (the page ticks about once a second). */
+function stay(garden: GardenSave, seconds: number, ctx = withFriend, start = 1_000_000): void {
   for (let s = 0; s < seconds; s += 5) tickGarden(garden, Math.min(5, seconds - s), ctx, start + s * 1000);
 }
 const seq = (...values: number[]) => () => values.shift() ?? 0;
+afterEach(() => void vi.restoreAllMocks());
 
 describe('Window Garden growth', () => {
   it('starts with a growing fern, a seed and three pots', () => {
@@ -22,17 +23,18 @@ describe('Window Garden growth', () => {
     expect(garden.seeds.common).toBe(1);
   });
 
-  it('grows only while the video plays; a watered common plant blooms in 20 min', () => {
+  it('grows only while somebody else is in the room, film or not; a watered common plant blooms in 20 min', () => {
     const garden = freshGarden();
     garden.pots[0] = { plant: 'mint', growth: 0, water: 1 };
-    tickGarden(garden, 5, { playing: false, others: 3 });
+    tickGarden(garden, 5, { ...alone, item: { title: 'Night Train' } });
     expect(garden.pots[0]!.growth).toBe(0);
-    watch(garden, 10 * 60);
+    expect(garden.watched).toBe(0);
+    stay(garden, 10 * 60);
     expect(garden.pots[0]!.growth).toBeCloseTo(0.5);
     expect(stageOf(garden.pots[0]!)).toBe(2);
     expect(minutesLeft(garden.pots[0]!)).toBe(10);
     garden.pots[0]!.water = 1;
-    watch(garden, 10 * 60);
+    stay(garden, 10 * 60);
     expect(inBloom(garden.pots[0]!)).toBe(true);
     expect(stageOf(garden.pots[0]!)).toBe(4);
   });
@@ -40,14 +42,14 @@ describe('Window Garden growth', () => {
   it('a dry pot never dies, it only grows slower; watering brings full speed back', () => {
     const garden = freshGarden();
     garden.pots[0] = { plant: 'night-tulip', growth: 0, water: 0 };
-    watch(garden, 600);
+    stay(garden, 600);
     expect(garden.pots[0]!.growth).toBeCloseTo((600 * DRY_SPEED) / (45 * 60));
     expect(garden.pots[0]!.water).toBe(0);
     expect(water(garden, 0)).toBe(true);
     expect(water(garden, 0)).toBe(false);
     expect(water(garden, 1)).toBe(false);
     const before = garden.pots[0]!.growth;
-    watch(garden, 600);
+    stay(garden, 600);
     expect(garden.pots[0]!.growth - before).toBeCloseTo(600 / (45 * 60));
     expect(garden.pots[0]!.water).toBeCloseTo(1 - 600 / WATER_LAST_S);
   });
@@ -55,7 +57,7 @@ describe('Window Garden growth', () => {
   it('a tick that runs out of water half-way grows partly fast, partly slow', () => {
     const garden = freshGarden();
     garden.pots[0] = { plant: 'mint', growth: 0, water: 2 / WATER_LAST_S };
-    tickGarden(garden, 4, play);
+    tickGarden(garden, 4, withFriend);
     expect(garden.pots[0]!.growth).toBeCloseTo((2 + 2 * DRY_SPEED) / (20 * 60));
     expect(garden.pots[0]!.water).toBe(0);
   });
@@ -63,9 +65,9 @@ describe('Window Garden growth', () => {
   it('ignores long ticks and bad numbers', () => {
     const garden = freshGarden();
     const growth = garden.pots[0]!.growth;
-    tickGarden(garden, 60, play);
-    tickGarden(garden, Number.NaN, play);
-    tickGarden(garden, -3, play);
+    tickGarden(garden, 60, withFriend);
+    tickGarden(garden, Number.NaN, withFriend);
+    tickGarden(garden, -3, withFriend);
     expect(garden.pots[0]!.growth).toBe(growth);
     expect(garden.watched).toBe(0);
   });
@@ -86,45 +88,59 @@ describe('Window Garden only in a room', () => {
 });
 
 describe('Window Garden: Stub the grow lamp', () => {
-  it('once per film, +25 % growth for its pot while that film plays', () => {
+  it('+25 % growth for its pot for an hour together, then it can be placed again', () => {
     const garden = freshGarden();
     garden.pots[0] = { plant: 'mint', growth: 0, water: 1 };
     garden.pots[1] = { plant: 'fern', growth: 0, water: 1 };
-    expect(placeLamp(garden, 2, 'film-a')).toBe(false); // an empty pot
-    expect(placeLamp(garden, 0, null)).toBe(false); // no film
-    expect(placeLamp(garden, 0, 'film-a')).toBe(true);
-    expect(placeLamp(garden, 1, 'film-a')).toBe(false); // once per film
-    const film = { playing: true, others: 0, item: { id: 'film-a' } };
-    tickGarden(garden, 4, film);
+    expect(placeLamp(garden, 2)).toBe(false); // an empty pot
+    expect(placeLamp(garden, 0)).toBe(true);
+    expect(placeLamp(garden, 1)).toBe(false); // one lamp at a time
+    tickGarden(garden, 4, withFriend);
     expect(garden.pots[0]!.growth).toBeCloseTo((4 * (1 + LAMP_BONUS)) / (20 * 60));
     expect(garden.pots[1]!.growth).toBeCloseTo(4 / (20 * 60));
-    // The next film: the lamp is off until it is placed again.
-    tickGarden(garden, 4, { ...film, item: { id: 'film-b' } });
-    expect(garden.pots[0]!.growth).toBeCloseTo((4 * (1 + LAMP_BONUS) + 4) / (20 * 60));
-    expect(lampFree(garden, 'film-b')).toBe(true);
-    expect(loadGarden(saveGarden(garden)).lamp).toEqual({ pot: 0, item: 'film-a' });
-    expect(loadGarden({ ...garden, lamp: { pot: 9, item: 'x' } }).lamp).toBeNull();
+    // Time alone does not use it up.
+    tickGarden(garden, 4, alone);
+    expect(garden.lamp).toEqual({ pot: 0, left: LAMP_S - 4 });
+    expect(loadGarden(saveGarden(garden)).lamp).toEqual({ pot: 0, left: LAMP_S - 4 });
+    // Its last second, then it is off and free again.
+    garden.lamp = { pot: 0, left: 1 };
+    tickGarden(garden, 1, withFriend);
+    expect(garden.lamp).toBeNull();
+    expect(lampFree(garden)).toBe(true);
+    const before = garden.pots[0]!.growth;
+    tickGarden(garden, 4, withFriend);
+    expect(garden.pots[0]!.growth - before).toBeCloseTo(4 / (20 * 60));
+  });
+
+  it('a lamp saved by the old rule (until its film ended) shines its hour; a broken one goes', () => {
+    const garden = freshGarden();
+    expect(loadGarden({ ...garden, lamp: { pot: 1, item: 'film-a' } }).lamp).toEqual({ pot: 1, left: LAMP_S });
+    expect(loadGarden({ ...garden, lamp: { pot: 9, left: 20 } }).lamp).toBeNull();
+    expect(loadGarden({ ...garden, lamp: { pot: 0, left: 0 } }).lamp).toBeNull();
+    expect(loadGarden({ ...garden, lamp: { pot: 0, left: 1e9 } }).lamp).toEqual({ pot: 0, left: LAMP_S });
   });
 });
 
 describe('Window Garden seeds', () => {
-  it('a common seed every 30 watched minutes', () => {
+  it('a common seed every 30 minutes together', () => {
     const garden = freshGarden();
-    watch(garden, SEED_EVERY_S - 5);
+    stay(garden, SEED_EVERY_S - 5);
     expect(garden.seeds.common).toBe(1);
-    expect(tickGarden(garden, 5, play).seeds).toEqual(['common']);
+    expect(tickGarden(garden, 5, withFriend).seeds).toEqual([{ rarity: 'common', why: 'time' }]);
     expect(garden.seeds.common).toBe(2);
     expect(garden.seedClock).toBe(0);
   });
 
-  it('a rare seed once per evening watched together; a long break starts a new evening', () => {
+  it('a rare seed once per evening together; a long break starts a new evening', () => {
+    // (The hour's seed is never the rare one here.)
+    vi.spyOn(Math, 'random').mockReturnValue(0.9);
     const garden = freshGarden();
-    watch(garden, EVENING_S - 5, play);
+    stay(garden, EVENING_S + 5, alone);
+    expect(garden.seeds).toEqual({ common: 1, uncommon: 0, rare: 0, legendary: 0 });
+    stay(garden, EVENING_S - 5, withFriend);
     expect(garden.seeds.rare).toBe(0);
-    watch(garden, EVENING_S - 5, withFriend);
-    expect(garden.seeds.rare).toBe(0);
-    expect(tickGarden(garden, 5, withFriend, 2_000_000).seeds).toContain('rare');
-    watch(garden, EVENING_S, withFriend, 2_000_000);
+    expect(tickGarden(garden, 5, withFriend, 2_000_000).seeds).toContainEqual({ rarity: 'rare', why: 'evening' });
+    stay(garden, EVENING_S, withFriend, 2_000_000);
     expect(garden.seeds.rare).toBe(1);
     // Next evening.
     tickGarden(garden, 1, withFriend, 2_000_000 + EVENING_S * 1000 + EVENING_GAP_MS + 10_000);
@@ -132,22 +148,28 @@ describe('Window Garden seeds', () => {
     expect(garden.together).toBe(1);
   });
 
-  it('a film of 20 min or more gives one seed, once per item', () => {
+  it('every hour together gives a better seed: uncommon, or rare one time in five', () => {
     const garden = freshGarden();
-    expect(filmEnded(garden, 'a', FILM_MIN_S - 1, seq(0.9))).toBeNull();
-    expect(filmEnded(garden, 'b', FILM_MIN_S, seq(0.9))).toBe('uncommon');
-    expect(filmEnded(garden, 'b', FILM_MIN_S, seq(0.9))).toBeNull();
-    expect(filmEnded(garden, 'c', 7200, seq(0.1))).toBe('rare');
-    expect(filmEnded(garden, '', 7200)).toBeNull();
+    garden.hourClock = HOUR_SEED_S - 1;
+    expect(tickGarden(garden, 1, alone, 1_000, seq(0.9)).seeds).toEqual([]);
+    expect(tickGarden(garden, 1, withFriend, 2_000, seq(0.9)).seeds).toEqual([{ rarity: 'uncommon', why: 'hour' }]);
+    expect(garden.hourClock).toBe(0);
+    garden.hourClock = HOUR_SEED_S - 1;
+    expect(tickGarden(garden, 1, withFriend, 3_000, seq(0.1)).seeds).toEqual([{ rarity: 'rare', why: 'hour' }]);
     expect(garden.seeds).toMatchObject({ uncommon: 1, rare: 1 });
-    for (let i = 0; i < 30; i++) filmEnded(garden, `x${i}`, 7200, seq(0.9));
-    expect(garden.ended.length).toBeLessThanOrEqual(20);
+    expect(loadGarden({ ...garden, hourClock: 12 }).hourClock).toBe(12);
+    expect(loadGarden({ ...garden, hourClock: 1e9 }).hourClock).toBe(HOUR_SEED_S);
+    // A save from before the rule has no clock: it starts at 0 (and its list of ended films is dropped).
+    const { hourClock: _, ...old } = garden;
+    const back = loadGarden({ ...old, ended: ['a', 'b'] });
+    expect(back.hourClock).toBe(0);
+    expect('ended' in back).toBe(false);
   });
 
   it('seeds stop piling up at the cap', () => {
     const garden = freshGarden();
     garden.seeds.common = SEEDS_MAX;
-    watch(garden, SEED_EVERY_S);
+    stay(garden, SEED_EVERY_S);
     expect(garden.seeds.common).toBe(SEEDS_MAX);
   });
 });
@@ -201,7 +223,7 @@ describe('Window Garden save', () => {
     garden.album = { fern: 2, moonbloom: 1, mint: 1 };
     garden.pots[2] = { plant: 'reel-vine', growth: 0.4, water: 0.5 };
     garden.seeds.rare = 3;
-    garden.ended = ['item1'];
+    garden.hourClock = 75;
     const text = saveGarden(garden);
     expect(JSON.parse(text).v).toBe(GARDEN_VERSION);
     expect(loadGarden(text)).toEqual(garden);
@@ -222,7 +244,6 @@ describe('Window Garden save', () => {
       together: 'long',
       eveningSeed: 'yes',
       seen: 99,
-      ended: ['a', 5, 'x'.repeat(100), 'b'],
     });
     expect(garden.pots).toEqual([{ plant: 'fern', growth: 1, water: 0 }, null, null]);
     expect(garden.seeds).toEqual({ common: SEEDS_MAX, uncommon: 0, rare: 0, legendary: 1 });
@@ -232,12 +253,11 @@ describe('Window Garden save', () => {
     expect(garden.together).toBe(0);
     expect(garden.eveningSeed).toBe(false);
     expect(garden.seen).toBe(99);
-    expect(garden.ended).toEqual(['a', 'b']);
   });
 });
 
 describe('Window Garden: hybrid colours and memories (side games 2)', () => {
-  const film = { playing: true, others: 1, item: { id: 'f1', title: 'Night Train' }, names: ['Sam'] };
+  const film = { others: 1, item: { title: 'Night Train' }, names: ['Sam'] };
   const always = () => 0;
 
   it('a bloom beside a bloom drops a colour seed; the rarer neighbour gives the second colour', () => {
@@ -393,11 +413,15 @@ describe('GP1: time to the next stage and to bloom', () => {
     expect(secondsTo(halfWet, 0.25)).toBeCloseTo(120 + 180 / DRY_SPEED);
   });
   it('the lamp speeds it up; the estimate matches the tick', () => {
-    expect(secondsTo(pot(0, 1), 0.25, true)).toBeCloseTo(300 / (1 + LAMP_BONUS));
+    expect(secondsTo(pot(0, 1), 0.25, LAMP_S)).toBeCloseTo(300 / (1 + LAMP_BONUS));
+    // A lamp with a minute left helps for that minute only.
+    expect(secondsTo(pot(0, 1), 0.25, 60)).toBeCloseTo(60 + (300 - 60 * (1 + LAMP_BONUS)));
+    // The water (2 min) runs out before the lamp (4 min).
+    expect(secondsTo(pot(0, 120 / WATER_LAST_S), 0.25, 240)).toBeCloseTo(240 + (300 - 120 * (1 + LAMP_BONUS) - 120 * (1 + LAMP_BONUS) * DRY_SPEED) / DRY_SPEED);
     const g = freshGarden();
     g.pots[0] = pot(0, 0.1);
     const want = secondsTo(g.pots[0], 0.25);
-    watch(g, Math.round(want));
+    stay(g, Math.round(want));
     expect(g.pots[0]!.growth).toBeCloseTo(0.25, 2);
     expect(waterSecondsLeft(g.pots[0]!)).toBe(0);
   });

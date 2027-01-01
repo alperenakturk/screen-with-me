@@ -314,7 +314,7 @@ export const tr: Record<I18nKey, string> = {
   'games.white': 'Beyaz',
   'games.black': 'Siyah',
   'games.four.title': 'Dört Taş',
-  'tipJarFull': 'Bahşiş kavanozu doldu ({name} son jetonu attı): bu film boyunca Büfe’de herkese +%10!',
+  'tipJarFull': 'Bahşiş kavanozu doldu ({name} son jetonu attı): bir saat boyunca Büfe’de herkese +%10!',
   'giftCame': '🎁 {name} sana bir çelik verdi: Pencere Bahçesi’nde seni bekliyor',
   'games.four.text': 'Taşını bir sütuna bırak, en alta düşsün. Yan yana, üst üste ya da çapraz dört taşı ilk dizen kazanır.',
   'games.column': '{n}. sütun',

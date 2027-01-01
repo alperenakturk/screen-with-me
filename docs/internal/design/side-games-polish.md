@@ -92,14 +92,14 @@ gets a red outline for 600 ms.
 
 | Game | Picture | Title EN · TR | Line EN · TR |
 |---|---|---|---|
-| Snack Bar | `snack-1-earn` | Earn while the room watches · Oda izlerken kazan | Your snack bar makes coins while the room's video plays. · Odanın videosu oynarken büfen para kazanır. |
+| Snack Bar | `snack-1-earn` | Earn while you are together · Birlikteyken kazan | Your snack bar is open while somebody else is in the room, film or not. · Büfen odada senden başka biri varken açıktır, film oynasa da oynamasa da. |
 | | `snack-2-tap` | Tap to serve · Dokun, servis yap | Tap the counter for an extra coin. · Fazladan bir jeton için tezgâha dokun. |
 | | `snack-3-stands` | Buy and level up stands · Stant al, seviye atlat | Levels 10, 25, 50, 100 and 200 double a stand. · 10, 25, 50, 100 ve 200. seviyeler standı iki katına çıkarır. |
 | | `snack-4-friends` | Friends make it faster · Arkadaşlar hızlandırır | +10% for each person in the room, +5% for each one in voice with you. · Odadaki her kişi %10, seste seninle olan her kişi %5 ekler. |
 | Window Garden | `garden-1-plant` | Plant a seed · Tohum ek | Pick a pot and plant one of your seeds. · Bir saksı seç, tohumlarından birini ek. |
-| | `garden-2-water` | Water it, then watch · Sula, sonra izle | Plants grow while the room's video plays. Water them when you see 💧. · Bitkiler odanın videosu oynarken büyür. 💧 görünce sula. |
+| | `garden-2-water` | Water it · Sula | Plants grow while somebody else is in the room, film or not. Water them when you see 💧. · Bitkiler odada senden başka biri varken büyür, film oynasa da oynamasa da. 💧 görünce sula. |
 | | `garden-3-album` | Pick the flower · Çiçeği topla | Every bloom goes into your album. Find all 8 plants. · Her çiçek albümüne girer. 8 bitkinin hepsini bul. |
-| | `garden-4-film` | Films give seeds · Filmler tohum verir | Watch a film of 20 minutes or more to the end for a new seed. · 20 dakikalık ya da daha uzun bir filmi sonuna kadar izle, yeni tohum kazan. |
+| | `garden-4-hour` | Time together gives seeds · Birlikte geçen zaman tohum verir | One every 30 minutes, a better one every hour. · Her 30 dakikada bir tohum, her saat daha iyi bir tohum. |
 | Five Frames | `word-1-guess` | Guess the five-letter word · Beş harfli kelimeyi bul | Type a word and press Enter. · Bir kelime yaz ve Tamam'a bas. |
 | | `word-2-colours` | Colours help · Renkler yol gösterir | Green ✓ right place, yellow • in the word, grey not in it. · Yeşil ✓ doğru yerde, sarı • kelimede var, gri kelimede yok. |
 | | `word-3-daily` | Seven tries, one word a day · Yedi hak, günde bir kelime | Everyone gets the same word; a new one every day. · Herkese aynı kelime; her gün yenisi. |

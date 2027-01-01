@@ -262,13 +262,10 @@ fix for tonight.
 - Done when: no `new Response(JSON.stringify(` left in `apps/server/src`; Test Lab: none (server headers only).
 - Tests: e2e `links`, `search`, `feedback`, `quota`; an e2e header check on one `/api/*` answer.
 
-### GAMES-TIME. Snack Bar and Window Garden count the time together, not the film (found 28 Dec 2026 while drawing APP23; 🎮 Game Studio)
-- Why: on the website both earn only while the room's video plays. YouTube's rules for its player do not want people rewarded for watching, and its people look at the site when we ask for more searches a day (YTQ1). In the app they count the time in a room with friends.
-- Do: the same rule on the website: they count while somebody else is in the room, film or not. New texts in both languages, the same speed of growth.
-- Done when: a paused room with two people earns, the help texts no longer speak of the film, Test Lab `games` scenarios follow.
-- Owner's pick, 1 Jan 2027 (the board): "yes, the time in the room".
-
-**App and website side by side (owner, 1 Jan 2027: "what does the site lack, what does the app lack"; both used on the live site on 1 Jan: the finished app on an emulator, friends on a computer and a phone-sized page).** The website's side is here, the app's in `cards-app.md` (APP48, APP49). Most useful first; each waits for the owner's yes.
+### WIN-CHECKS. Ten check scripts do nothing on Windows and still say "fine" (found 1 Jan 2027 with GAMES-TIME; 🔨 lane B)
+- Why: they ask "am I the main file?" with `import.meta.url === \`file://${process.argv[1]}\``, which never matches a Windows path, so a local run exits 0 without checking (CI on Linux does check). `snack-sim.mjs` is fixed.
+- Do: `pathToFileURL(process.argv[1]).href` in changelog, check-game-text, check-version-edits, check-voice-privacy, ci-changes, ci-settle, keep-assets, png-squeeze, release-version, tag-live.
+- Done when: each prints its result on Windows, and a unit test finds no script with the old comparison.
 
 ### SMALL-UI-1. Small things the first look of FROM-APP found, older than it (1 Jan 2027; lane A)
 - On a 320 px phone the message box cuts its words ("Say sometl"); the empty chat says "Chat here when your friends arrive" although a friend is there; the first activity line touches "Hide room activity"; on the home page the small print stands close to the last saved room and over the drawn cars.

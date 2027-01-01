@@ -5090,3 +5090,12 @@ leaves room; check at 1366, 1920 and a phone. Each card: Test Lab hook, harness 
 - Why: the app's button said "Talk" ("Konuş"), the website's "Join voice" ("Sese katıl"). Since one can join only to listen, the website's word is the true one.
 - Owner's pick, 1 Jan 2027 (the board): "Sese katıl" in both.
 - Built 1 Jan 2027 on `claude/app-join-voice`: the words of button and sheet; the letters under the dock's drawings are measured, no longer counted, so the longer word does not make the row small (`ui/fit.ts` `dockLetter`).
+
+### GAMES-TIME. Snack Bar and Window Garden count the time together, not the film (found 28 Dec 2026 while drawing APP23; 🎮 Game Studio)
+- Why: on the website both earn only while the room's video plays. YouTube's rules for its player do not want people rewarded for watching, and its people look at the site when we ask for more searches a day (YTQ1). In the app they count the time in a room with friends.
+- Do: the same rule on the website: they count while somebody else is in the room, film or not. New texts in both languages, the same speed of growth.
+- Done when: a paused room with two people earns, the help texts no longer speak of the film, Test Lab `games` scenarios follow.
+- Owner's pick, 1 Jan 2027 (the board): "yes, the time in the room".
+
+**App and website side by side (owner, 1 Jan 2027: "what does the site lack, what does the app lack"; both used on the live site on 1 Jan: the finished app on an emulator, friends on a computer and a phone-sized page).** The website's side is here, the app's in `cards-app.md` (APP48, APP49). Most useful first; each waits for the owner's yes.
+- - Built: 1 Jan 2027, branch `claude/games-time` (on top of `claude/app-join-voice`): both games move while somebody else is in the room, film or not; receipt, better seed and lamp by the hour together; the tip jar's +10 % for an hour; Test Lab `games.together` "pretend a friend is here"; texts, pictures, harnesses, e2e and the balance check follow.

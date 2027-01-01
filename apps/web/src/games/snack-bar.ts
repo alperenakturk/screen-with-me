@@ -10,8 +10,8 @@ import {
   BADGES, BADGE_BONUS, DECOR, MENU_BONUS, MENU_LEVEL, MILESTONES, RECIPE_IDS, STAFF, USHER_DELAY_S, buyDecor, buyRecipe, dayNumber, globalFactor, hire, menuFactor,
   placeOf, placeCost, recipeInfo, recipesOpen, specialOf, standIncome, type DecorId, type PlaceId, type RecipeId, type StaffId, SNACK_KEY, STANDS, STAR_BONUS,
   PRESTIGE_MIN, affordable, buy, checkBadges, collectReceipt, costOf, customerMood, receiptFor, serveCustomer, formatCoins as formatCoinsIn, freshSnack, incomeRate,
-  RECEIPT_MIN_S, loadSnack, milestoneFactor, newCinema, nextMilestone, saveSnack, serve, starsFor, tick,
-  togetherFactor, unlocked, type CustomerMood, type Receipt, type SnackSave, type StandId,
+  SHIFT_S, loadSnack, milestoneFactor, newCinema, nextMilestone, saveSnack, serve, starsFor, tick,
+  togetherFactor, unlocked, type CustomerMood, type SnackSave, type StandId,
   SEASON_BADGE_LEVEL, SEASON_BONUS, SEASON_GLYPH, SEASON_LEVELS, buySeason, managerReport, rollSeason, seasonCost, seasonDaysLeft, seasonLevel,
   seasonOf, seasonWeek,
 } from '@swm/shared/games/snack-bar';
@@ -37,15 +37,14 @@ import how3 from './art/tutorial/snack-3-stands.svg?raw';
 import how4 from './art/tutorial/snack-4-friends.svg?raw';
 import { howToPlay, restartButton } from './how-to-play.ts';
 import { stubArt } from './stub.ts';
-import { takeFilmEnds } from './film-end.ts';
 import { RESTORE_EVENT, labTicks, registerSideLab } from './lab-tools.ts';
 import type { SoloRoom } from '@swm/shared/games/catalog';
 
 /** Snack Bar's own words (in its chunk, not the room page's): English first, Turkish second. */
 const TEXT = {
   en: {
-    how1Title: 'Earn while the room watches',
-    how1: "Your snack bar makes coins only in a room while its video plays. Nothing changes while you're away.",
+    how1Title: 'Earn while you are together',
+    how1: "Your snack bar is open while somebody else is in the room, film or not. Nothing changes while you're away.",
     how2Title: 'Tap to serve',
     how2: 'Tap the counter for an extra coin. When a customer walks up, tap them for more.',
     how3Title: 'Buy and level up stands',
@@ -54,15 +53,15 @@ const TEXT = {
     how4: '+10% for each person in the room, +5% for each one in voice with you.',
     'coinsTitle': 'Your coins',
     'rate': '+{n}/s',
-    'playing': '▶ Film on',
-    'paused': '⏸ Paused',
-    'closed': 'Customers come while the film plays',
+    'open': '▶ Open',
+    'paused': '⏸ Closed',
+    'closed': 'Customers come while somebody else is in the room',
     'together': '👥 +{n}%',
     'togetherTitle': 'Together bonus: +10% for each other person in the room, +5% more for each one in voice with you',
     'jar': '🫙 {n}%',
     'jarBoost': '🫙 +10%',
-    'jarTitle': 'The room\'s tip jar: everyone\'s serves fill it. When it is full, everyone playing Snack Bar gets +10% until the film ends.',
-    'jarFull': '🫙 The tip jar is full: +10% for everyone until the film ends!',
+    'jarTitle': 'The room\'s tip jar: everyone\'s serves fill it. When it is full, everyone playing Snack Bar gets +10% for an hour.',
+    'jarFull': '🫙 The tip jar is full: +10% for everyone for an hour!',
     'serve': 'Serve a customer',
     'stand.popcorn': 'Popcorn machine',
     'stand.soda': 'Soda fountain',
@@ -145,7 +144,7 @@ const TEXT = {
     'twist.rooftop': 'Up on the roof: +25% income from 8 pm to 4 am.',
     'twist.art-house': 'Fancy sweets: candy earns ×3 and costs ×2.',
     'twist.seaside': 'By the sea: every customer pays ×2.',
-    'twist.planetarium': 'A quiet dome: +25% income while you watch alone.',
+    'twist.planetarium': 'A quiet dome: +25% income while there are just two of you.',
     'sign.lobby': 'SNACK BAR',
     'sign.drive-in': 'DRIVE-IN',
     'sign.rooftop': 'ROOFTOP',
@@ -167,7 +166,7 @@ const TEXT = {
     'newCinemaAsk': 'Your coins and stands start over; you get {stars} ★, each one +{bonus}% income for good.',
     'newCinemaYes': 'Open the new cinema',
     'newCinemaDone': 'Cinema #{n} is open · ★ {stars} in all',
-    rest: '⏸ Closed until the film plays',
+    rest: '⏸ Closed until a friend is here',
     restLine: "Nothing changes while you're away",
     'otherTab': 'Snack Bar is open in another tab.',
     'playHere': 'Play here',
@@ -178,12 +177,12 @@ const TEXT = {
     'line.friends': ["Two straws, we're sharing.", 'My friends want nachos too!'],
     'line.voice': ["Shh, they're talking. One soda!", 'Candy, please. I can hear them laughing!'],
     receiptTitle: 'Receipt',
-    receiptFilm: 'Film watched',
+    receiptTime: 'Time together',
     receiptServed: 'Customers served',
     receiptEarned: 'Coins earned',
     receiptBucket: '🪣 Golden bucket',
     receiptCollect: 'Collect {n}',
-    receiptThanks: 'Thanks for watching with us!',
+    receiptThanks: 'Another hour together. Thank you!',
     minutes: '{n} min',
     badges: '🏅 {n}/{all}',
     badgesTitle: 'Badges',
@@ -217,8 +216,8 @@ const TEXT = {
     reportNone: 'Save up for now',
   },
   tr: {
-    how1Title: 'Oda izlerken kazan',
-    how1: 'Büfen yalnızca bir odadayken, odanın videosu oynarken kazanır. Sen yokken hiçbir şey değişmez.',
+    how1Title: 'Birlikteyken kazan',
+    how1: 'Büfen odada senden başka biri varken açıktır, film oynasa da oynamasa da. Sen yokken hiçbir şey değişmez.',
     how2Title: 'Dokun, servis yap',
     how2: 'Fazladan bir jeton için tezgâha dokun. Bir müşteri gelince ona dokun, daha çok kazan.',
     how3Title: 'Stant al, seviye atlat',
@@ -227,15 +226,15 @@ const TEXT = {
     how4: 'Odadaki her kişi %10, seste seninle olan her kişi %5 ekler.',
     'coinsTitle': 'Paran',
     'rate': '+{n}/sn',
-    'playing': '▶ Film açık',
-    'paused': '⏸ Durdu',
-    'closed': 'Müşteriler film oynarken gelir',
+    'open': '▶ Açık',
+    'paused': '⏸ Kapalı',
+    'closed': 'Müşteriler odada senden başka biri varken gelir',
     'together': '👥 +%{n}',
     'togetherTitle': 'Birlikte bonusu: odadaki her kişi +%10, seste olanlar +%5 daha',
     'jar': '🫙 %{n}',
     'jarBoost': '🫙 +%10',
-    'jarTitle': 'Odanın bahşiş kavanozu: herkesin servisi onu doldurur. Dolunca Büfe oynayan herkes film bitene kadar +%10 kazanır.',
-    'jarFull': '🫙 Bahşiş kavanozu doldu: film bitene kadar herkese +%10!',
+    'jarTitle': 'Odanın bahşiş kavanozu: herkesin servisi onu doldurur. Dolunca Büfe oynayan herkes bir saat boyunca +%10 kazanır.',
+    'jarFull': '🫙 Bahşiş kavanozu doldu: bir saat boyunca herkese +%10!',
     'serve': 'Müşteriye servis yap',
     'stand.popcorn': 'Patlamış mısır makinesi',
     'stand.soda': 'Gazoz',
@@ -318,7 +317,7 @@ const TEXT = {
     'twist.rooftop': 'Çatıda: 20:00 ile 04:00 arası gelir +%25.',
     'twist.art-house': 'Şık tatlılar: şeker ×3 kazandırır, fiyatı ×2.',
     'twist.seaside': 'Deniz kenarında: her müşteri ×2 öder.',
-    'twist.planetarium': 'Sessiz kubbe: tek başına izlerken gelir +%25.',
+    'twist.planetarium': 'Sessiz kubbe: odada yalnız iki kişiyken gelir +%25.',
     'sign.lobby': 'BÜFE',
     'sign.drive-in': 'ARABALI',
     'sign.rooftop': 'ÇATI',
@@ -340,7 +339,7 @@ const TEXT = {
     'newCinemaAsk': 'Paran ve tezgâhların sıfırlanır; {stars} ★ alırsın, her biri gelirine kalıcı +%{bonus} katar.',
     'newCinemaYes': 'Yeni sinemayı aç',
     'newCinemaDone': '{n}. sinema açıldı · toplam ★ {stars}',
-    rest: '⏸ Film oynayınca açılır',
+    rest: '⏸ Bir arkadaşın gelince açılır',
     restLine: 'Sen yokken hiçbir şey değişmez',
     'otherTab': 'Büfe başka bir sekmede açık.',
     'playHere': 'Burada oyna',
@@ -351,12 +350,12 @@ const TEXT = {
     'line.friends': ['İki pipet, paylaşıyoruz.', 'Arkadaşlarım da nachos istiyor!'],
     'line.voice': ['Şşş, konuşuyorlar. Bir gazoz!', 'Şeker lütfen. Gülüşlerini duyuyorum!'],
     receiptTitle: 'Fiş',
-    receiptFilm: 'İzlenen film',
+    receiptTime: 'Birlikte geçen süre',
     receiptServed: 'Servis yapılan müşteri',
     receiptEarned: 'Kazanılan para',
     receiptBucket: '🪣 Altın kova',
     receiptCollect: '{n} al',
-    receiptThanks: 'Bizimle izlediğin için teşekkürler!',
+    receiptThanks: 'Birlikte bir saat daha. Teşekkürler!',
     minutes: '{n} dk',
     badges: '🏅 {n}/{all}',
     badgesTitle: 'Rozetler',
@@ -425,16 +424,16 @@ const BADGE_TEXT: Record<'en' | 'tr', Record<string, [string, string]>> = {
     'coins-1k': ['Pocket money', 'Earn 1K coins in all'],
     'coins-1m': ['Millionaire', 'Earn 1M coins in all'],
     'coins-1b': ['Movie mogul', 'Earn 1B coins in all'],
-    'film-1': ['First receipt', 'Collect a film receipt'],
-    'film-10': ['Film fan', 'Collect 10 film receipts'],
-    'film-50': ['Cinephile', 'Collect 50 film receipts'],
+    'film-1': ['First receipt', 'Collect a receipt: one comes every hour together'],
+    'film-10': ['Old hand', 'Collect 10 receipts'],
+    'film-50': ['Part of the furniture', 'Collect 50 receipts'],
     'together-1h': ['Good company', 'Play an hour with friends in the room'],
     'together-10h': ['Best friends', 'Play 10 hours with friends in the room'],
     'voice-100': ['Chatty counter', 'Serve 100 times while talking in voice'],
     'star-1': ['First star', 'Open a new cinema'],
     'cinema-3': ['Cinema chain', 'Open three new cinemas'],
     'all-stands': ['Full menu', 'Every stand at level 10'],
-    'just-looking': ['Just looking', 'Watch an hour without serving anyone'],
+    'just-looking': ['Just looking', 'Keep it open for an hour without serving anyone'],
     'tap-happy': ['Tap happy', 'Serve 2,000 times'],
     'popcorn-purist': ['Popcorn purist', 'Earn 10K coins with no soda fountain'],
     'hotdog-1': ['Sizzle', 'Buy the hot dog grill'],
@@ -468,16 +467,16 @@ const BADGE_TEXT: Record<'en' | 'tr', Record<string, [string, string]>> = {
     'coins-1k': ['Harçlık', 'Toplam 1 bin kazan'],
     'coins-1m': ['Milyoner', 'Toplam 1 milyon kazan'],
     'coins-1b': ['Sinema patronu', 'Toplam 1 milyar kazan'],
-    'film-1': ['İlk fiş', 'Bir film fişi al'],
-    'film-10': ['Film sever', '10 film fişi al'],
-    'film-50': ['Sinefil', '50 film fişi al'],
+    'film-1': ['İlk fiş', 'Bir fiş al: birlikte geçen her saatte bir gelir'],
+    'film-10': ['Eski toprak', '10 fiş al'],
+    'film-50': ['Büfenin demirbaşı', '50 fiş al'],
     'together-1h': ['İyi arkadaş', 'Odada arkadaşlarla bir saat oyna'],
     'together-10h': ['Can dostlar', 'Odada arkadaşlarla 10 saat oyna'],
     'voice-100': ['Geveze tezgâh', 'Seste konuşurken 100 kez servis yap'],
     'star-1': ['İlk yıldız', 'Yeni bir sinema aç'],
     'cinema-3': ['Sinema zinciri', 'Üç yeni sinema aç'],
     'all-stands': ['Tam menü', 'Her stant 10. seviyede'],
-    'just-looking': ['Sadece bakıyorum', 'Hiç servis yapmadan bir saat izle'],
+    'just-looking': ['Sadece bakıyorum', 'Hiç servis yapmadan büfeyi bir saat açık tut'],
     'tap-happy': ['Dokunmatik', '2.000 kez servis yap'],
     'popcorn-purist': ['Saf mısırcı', 'Gazoz almadan 10 bin kazan'],
     'hotdog-1': ['Cızırtı', 'Sosisli ızgarasını al'],
@@ -582,7 +581,7 @@ const formatCoins = (value: number) => formatCoinsIn(value, lang());
 const fmtRate = (rate: number) => formatCoins(rate < 10 ? Math.round(rate * 10) / 10 : rate);
 
 export function mountSnackBar(root: HTMLElement, roomNow: () => SoloRoom): () => void {
-  /** The room as the rules see it: a full tip jar this film adds its +10 % (pick 5). */
+  /** The room as the rules see it: a full tip jar adds its +10 % (pick 5). */
   /** NG2: the Test Lab can move the week on (`snackBar.season`). */
   let labWeeks = 0;
   const week = () => seasonWeek(dayNumber()) + labWeeks;
@@ -600,7 +599,7 @@ export function mountSnackBar(root: HTMLElement, roomNow: () => SoloRoom): () =>
   const rate = el('span', { class: 'sb-rate' });
   const state = el('span', { class: 'sb-pill sb-state' });
   const together = el('span', { class: 'sb-pill sb-together' });
-  // The room's shared tip jar (pick 5): every serve drops a coin; full = +10 % for everyone this film.
+  // The room's shared tip jar (pick 5): every serve drops a coin; full = +10 % for everyone for an hour.
   const jar = el('span', { class: 'sb-pill sb-jar' });
   let boosted = false;
   // GW5: the head is one line at every size (coins, income, ?): the room's pills sit on the counter picture's top left.
@@ -625,11 +624,11 @@ export function mountSnackBar(root: HTMLElement, roomNow: () => SoloRoom): () =>
   const secondBadge = el('span', { class: 'sb-second', 'aria-hidden': 'true' }, '×2');
   const sceneButton = el('button', { type: 'button', class: 'sb-scene' }, sceneArt, secondBadge);
   const pops = el('div', { class: 'sb-pops', 'aria-hidden': 'true' });
-  // While the room's film does not play the counter is closed, and says so on the scene (owner, 4 Nov 2026).
+  // While nobody else is in the room the counter is closed, and says so on the scene (owner, 4 Nov 2026; GAMES-TIME).
   const restTitle = el('b', {});
   const restLine = el('small', {});
   const rest = el('span', { class: 'sb-rest', 'aria-hidden': 'true' }, restTitle, restLine);
-  // Customers walk up to the counter (owner's pick 1): one at a time, while the film plays.
+  // Customers walk up to the counter (owner's pick 1): one at a time, while the bar is open.
   const customers = el('div', { class: 'sb-customers' });
   const sceneBox = el('div', { class: 'sb-scene-box' }, sceneButton, customers, rest, pops, scenePills);
   const group = (name: string) => sceneArt.querySelector<SVGGElement>(`#${sceneArt.dataset.prefix}${name}`);
@@ -812,7 +811,7 @@ export function mountSnackBar(root: HTMLElement, roomNow: () => SoloRoom): () =>
   const badgeButton = el('button', { type: 'button', class: 'sb-badges-open' });
   const foot = el('div', { class: 'sb-foot' }, cinema, badgeButton, prestige);
 
-  // ---- The badge wall and the film's receipt: cards over the game ----
+  // ---- The badge wall and the hour's receipt: cards over the game ----
   const panel = el('div', { class: 'sb-panel', role: 'dialog' });
   panel.hidden = true;
 
@@ -922,13 +921,13 @@ export function mountSnackBar(root: HTMLElement, roomNow: () => SoloRoom): () =>
   function customerTick(seconds: number, ctx: SoloRoom): void {
     if (guest) {
       guest.left -= seconds;
-      if (!ctx.playing) guestLeaves(false);
+      if (!ctx.others) guestLeaves(false);
       // The usher (staff, SB3) serves a customer who waited a few seconds.
       else if (game.staff.includes('usher') && 25 - guest.left >= USHER_DELAY_S) serveGuest(0, 0, true);
       else if (guest.left <= 0) guestLeaves(false);
       return;
     }
-    if (!ctx.playing) return;
+    if (!ctx.others) return;
     nextCustomer -= seconds;
     if (nextCustomer <= 0) guestComes(ctx);
   }
@@ -993,30 +992,15 @@ export function mountSnackBar(root: HTMLElement, roomNow: () => SoloRoom): () =>
     showReceipt();
   }
 
-  // ---- The film's receipt (owner's pick 2 B): when a film ends, Stub hands it over ----
-  /** The Test Lab's "the film's receipt now": this item counts as ended once. */
-  let labEnd: string | null = null;
-  function pendingReceipt(): Receipt | null {
-    const ctx = room();
-    const ends = takeFilmEnds().map((e) => e.id);
-    if (labEnd) ends.push(labEnd);
-    labEnd = null;
-    const item = ctx.item;
-    if (item && item.duration > 0 && item.position >= item.duration - 10) ends.push(item.id);
-    for (const id of ends) {
-      const receipt = receiptFor(game, id);
-      if (receipt) return receipt;
-    }
-    return null;
-  }
+  // ---- The receipt (owner's pick 2 B): after every hour together, Stub hands it over ----
   function showReceipt(): void {
     if (!panel.hidden || blocked) return;
-    const receipt = pendingReceipt();
+    const receipt = receiptFor(game);
     if (!receipt) return;
     const rowOf = (label: string, value: string) => el('li', {}, el('span', {}, label), el('b', {}, value));
     const collect = el('button', { type: 'button', class: 'sb-collect' }, t('receiptCollect', { n: formatCoins(receipt.bucket) }));
     collect.addEventListener('click', () => {
-      const got = collectReceipt(game, receipt.item);
+      const got = collectReceipt(game);
       if (got) {
         playSound('snackCinema');
         badges();
@@ -1060,7 +1044,7 @@ export function mountSnackBar(root: HTMLElement, roomNow: () => SoloRoom): () =>
         el(
           'ul',
           { class: 'sb-receipt-rows' },
-          rowOf(t('receiptFilm'), t('minutes', { n: Math.max(1, Math.round(receipt.watched / 60)) })),
+          rowOf(t('receiptTime'), t('minutes', { n: Math.max(1, Math.round(receipt.time / 60)) })),
           rowOf(t('receiptServed'), String(receipt.served)),
           rowOf(t('receiptEarned'), formatCoins(receipt.coins)),
           rowOf(t('receiptBucket'), `+${formatCoins(receipt.bucket)}`),
@@ -1118,18 +1102,19 @@ export function mountSnackBar(root: HTMLElement, roomNow: () => SoloRoom): () =>
   const capKey = () => `${STANDS.filter((st) => unlocked(game, st.id)).length}:${specialOf(dayNumber())}:${document.documentElement.lang}`;
   function draw(): void {
     const ctx = room();
+    const open = ctx.others > 0;
     const income = incomeRate(game, ctx);
     const bonus = Math.round((togetherFactor(ctx) - 1) * 100);
     coins.textContent = formatCoins(game.coins);
     coins.title = t('coinsTitle');
     rate.textContent = t('rate', { n: fmtRate(income) });
-    // GW play-through: with the others' bonus and the tip jar beside it, "▶ Film on" was cut to "▶ Film a…" in Turkish:
-    // while the film plays the pill is just ▶ (its name is its label and tooltip).
+    // GW play-through: the others' bonus and the tip jar stand beside it, so while the bar is open the pill is just ▶
+    // (its name is its label and tooltip).
     // 0.9.97.134: the word sits in its own span: a narrow window shows only ⏸ (the counter's note says it is closed).
     const pausedWord = t('paused').replace(/^⏸\s*/u, '');
-    state.replaceChildren(...(ctx.playing ? ['▶'] : ['⏸', el('span', { class: 'sb-state-word' }, ` ${pausedWord}`)]));
-    state.setAttribute('aria-label', ctx.playing ? t('playing') : t('paused'));
-    state.classList.toggle('on', ctx.playing);
+    state.replaceChildren(...(open ? ['▶'] : ['⏸', el('span', { class: 'sb-state-word' }, ` ${pausedWord}`)]));
+    state.setAttribute('aria-label', open ? t('open') : t('paused'));
+    state.classList.toggle('on', open);
     together.textContent = t('together', { n: bonus });
     together.hidden = bonus <= 0;
     together.title = t('togetherTitle');
@@ -1145,11 +1130,11 @@ export function mountSnackBar(root: HTMLElement, roomNow: () => SoloRoom): () =>
       playSound('snackMilestone');
     }
     boosted = !!tipJar?.boost;
-    state.title = ctx.playing ? t('playing') : t('closed');
+    state.title = open ? t('open') : t('closed');
     sceneButton.setAttribute('aria-label', t('serve'));
-    sceneButton.title = ctx.playing ? t('serve') : t('closed');
-    box.classList.toggle('sb-idle', !ctx.playing);
-    rest.hidden = ctx.playing || blocked;
+    sceneButton.title = open ? t('serve') : t('closed');
+    box.classList.toggle('sb-idle', !open);
+    rest.hidden = open || blocked;
     restTitle.textContent = t('rest');
     restLine.textContent = t('restLine');
     for (const stand of STANDS) {
@@ -1446,7 +1431,7 @@ export function mountSnackBar(root: HTMLElement, roomNow: () => SoloRoom): () =>
   const onLang = () => draw();
   addEventListener('langchange', onLang);
   draw();
-  // A film that ended while the game was closed or minimized: its receipt waits here.
+  // A shift that ended while the game was minimized or just before it closed: its receipt waits here.
   showReceipt();
 
   // ---- 🐞 Test Lab (card DL3): cheats on a sandbox copy; "Restore my real saves" puts the real save back ----
@@ -1479,39 +1464,32 @@ export function mountSnackBar(root: HTMLElement, roomNow: () => SoloRoom): () =>
       {
         id: 'snackBar.customer',
         title: { en: 'Snack Bar: a customer now', tr: 'Büfe: hemen bir müşteri gelsin' },
-        help: { en: 'A customer walks up at once (the film must play, or "pretend the film plays").', tr: 'Bir müşteri hemen tezgâha gelir (film oynamalı ya da "film oynuyormuş gibi yap" açık olmalı).' },
+        help: { en: 'A customer walks up at once (somebody else must be in the room, or "pretend a friend is here").', tr: 'Bir müşteri hemen tezgâha gelir (odada başka biri olmalı ya da "bir arkadaş varmış gibi yap" açık olmalı).' },
         tab: 'games',
         where,
-        available: () => (guest ? { en: 'a customer is already waiting', tr: 'zaten bir müşteri bekliyor' } : room().playing || { en: 'the film does not play', tr: 'film oynamıyor' }),
+        available: () => (guest ? { en: 'a customer is already waiting', tr: 'zaten bir müşteri bekliyor' } : room().others > 0 || { en: 'nobody else is in the room', tr: 'odada başka kimse yok' }),
         run: () => guestComes(room()),
       },
       {
         id: 'snackBar.receipt',
-        title: { en: "Snack Bar: the film's receipt now", tr: 'Büfe: filmin fişi şimdi gelsin' },
-        help: { en: "Counts this film as watched and ended, so Stub hands over its receipt.", tr: 'Bu filmi izlenmiş ve bitmiş sayar; Stub fişini hemen getirir.' },
+        title: { en: "Snack Bar: the hour's receipt now", tr: 'Büfe: saatin fişi şimdi gelsin' },
+        help: { en: 'Counts the hour together as over, so Stub hands over its receipt.', tr: 'Birlikte geçen saati dolmuş sayar; Stub fişini hemen getirir.' },
         tab: 'games',
         where,
         run: () => {
-          const item = room().item?.id ?? 'lab-film';
-          const film = game.film?.item === item ? game.film : null;
-          game.film = { item, watched: Math.max(RECEIPT_MIN_S, film?.watched ?? 0), served: film?.served ?? 0, coins: film?.coins ?? 0 };
-          game.receipts = game.receipts.filter((r) => r !== item);
-          labEnd = item;
+          game.shift.time = Math.max(SHIFT_S, game.shift.time);
           showReceipt();
-          return item;
+          return panel.hidden ? 'none' : 'receipt';
         },
       },
       {
         id: 'snackBar.report',
         title: { en: "Snack Bar: the manager's report now", tr: 'Büfe: müdürün raporu şimdi gelsin' },
-        help: { en: "The film's receipt with the manager's report (what sold most, what to buy next).", tr: 'Müdürün raporuyla filmin fişi (en çok satan, sıradaki alım).' },
+        help: { en: "The hour's receipt with the manager's report (what sold most, what to buy next).", tr: 'Müdürün raporuyla saatin fişi (en çok satan, sıradaki alım).' },
         tab: 'games',
         where,
         run: () => {
-          const item = room().item?.id ?? 'lab-film';
-          game.film = { item, watched: Math.max(RECEIPT_MIN_S, game.film?.item === item ? game.film.watched : 0), served: game.film?.served ?? 0, coins: game.film?.coins ?? 0 };
-          game.receipts = game.receipts.filter((r) => r !== item);
-          labEnd = item;
+          game.shift.time = Math.max(SHIFT_S, game.shift.time);
           hidePanel();
           showReceipt();
           const next = managerReport(game, week()).next;

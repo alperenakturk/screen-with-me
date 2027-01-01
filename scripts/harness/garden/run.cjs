@@ -76,10 +76,9 @@ const saved = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('win
     seeds: { common: 2, uncommon: 0, rare: 0, legendary: 0 },
     colorSeeds: [{ plant: 'mint', color: 'sky' }],
     album: { fern: 1 },
-    watched: 0, seedClock: 0, together: 0, eveningSeed: false, seen: pageNow() - 3 * 3600_000, ended: [],
+    watched: 0, seedClock: 0, together: 0, eveningSeed: false, seen: pageNow() - 3 * 3600_000,
   });
   const alex = await person(ctxA, 'Alex', 'wizard', { windowGarden: seed });
-  const sam = await person(ctxS, 'Sam', 'elf');
 
   check(await openGarden(alex), 'Window Garden opens from the gallery’s "On the side"');
   check((await fits(alex)).length === 0, 'fits without scrollbars at its own size', (await fits(alex)).join('; '));
@@ -87,15 +86,15 @@ const saved = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('win
   const drop = await alex.evaluate(() => !!document.querySelector('.wg-pot[data-pot="1"] .wg-drop'));
   check(drop, 'a thirsty pot shows 💧');
 
-  // Nothing plays: no growth.
+  // Alone in the room: no growth.
   const g0 = (await saved(alex)).pots[0].growth;
   await wait(6000);
-  check((await saved(alex)).pots[0].growth === g0, 'no growth while nothing plays');
+  check((await saved(alex)).pots[0].growth === g0, 'no growth alone in the room');
   check(/Resting/.test(await alex.evaluate(() => document.querySelector('.wg-state').textContent)), 'the pill says resting');
   const back = (await saved(alex)).pots[1];
   check(back.growth === 0.6 && back.water === 0.1, 'three hours away: nothing grew or dried (only in a room)', JSON.stringify(back));
   const rest = await alex.evaluate(() => { const n = document.querySelector('.wg-rest'); return n && !n.hidden ? n.textContent : null; });
-  check(!!rest && /Resting until the film plays/.test(rest) && /away/.test(rest), 'the scene says it rests until the film plays', String(rest));
+  check(!!rest && /Resting until a friend is here/.test(rest) && /away/.test(rest), 'the scene says it rests until a friend is here', String(rest));
 
   // Water the thirsty fern, keeping the focus in the message box.
   await alex.evaluate(() => document.getElementById('chat-input')?.focus());
@@ -115,13 +114,13 @@ const saved = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('win
   const planted = await until(async () => { const s = await saved(alex); return s.pots[2] ? s : null; }, 4000);
   check(!!planted && planted.seeds.common === 1, 'a seed is planted in the empty pot', JSON.stringify(planted?.pots[2]));
 
-  // The sync test plays: the mint blooms, gets picked into the album.
-  await alex.evaluate(() => document.getElementById('sync-test').click());
+  // Sam comes: the mint blooms, although no film plays (GAMES-TIME), and gets picked into the album.
+  const sam = await person(ctxS, 'Sam', 'elf');
   const growing = await until(() => alex.evaluate(() => document.querySelector('.wg-state').classList.contains('on') && /Growing/.test(document.querySelector('.wg-state').getAttribute('aria-label'))), 8000);
-  check(!!growing, 'the pill turns to "Growing" when the room plays');
-  check(await alex.evaluate(() => document.querySelector('.wg-rest').hidden), 'the resting sign goes away while the film plays');
+  check(!!growing && (await alex.evaluate(() => !document.querySelector('#player iframe, #player video'))), 'the pill turns to "Growing" when a friend comes, with no film in the room');
+  check(await alex.evaluate(() => document.querySelector('.wg-rest').hidden), 'the resting sign goes away');
   const bloomed = await until(() => alex.evaluate(() => document.querySelector('.wg-pot[data-pot="0"]').classList.contains('bloom')), 10000);
-  check(!!bloomed, 'the mint blooms while the video plays');
+  check(!!bloomed, 'the mint blooms while Sam is here');
   await alex.click('.wg-pot[data-pot="0"]');
   await alex.click('.wg-action .wg-btn.main');
   const picked = await until(async () => { const s = await saved(alex); return s.album.mint ? s : null; }, 4000);
@@ -130,10 +129,10 @@ const saved = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('win
   check(/New in your album/.test(note), 'a first find says "New in your album"', note);
   check(/2\/24/.test(await alex.evaluate(() => document.querySelector('.wg-album-count').textContent)), 'the album says 2/24');
 
-  // Pick 10: the mint's album page remembers the film it bloomed during and who was there.
+  // Pick 10: the mint's album page remembers when it bloomed and who was there.
   await alex.evaluate(() => document.querySelectorAll('.wg-album-cell')[1].click());
   const pageText = await alex.evaluate(() => { const p = document.querySelector('.wg-page'); return p && !p.hidden ? p.textContent : null; });
-  check(!!pageText && /Mint ×1/.test(pageText) && /with Sam/.test(pageText), 'the album page remembers the film and who was in the room', String(pageText));
+  check(!!pageText && /Mint ×1/.test(pageText) && /with Sam/.test(pageText), 'the album page remembers who was in the room', String(pageText));
   check((await fits(alex)).length === 0, 'the album page fits', (await fits(alex)).join('; '));
   await alex.evaluate(() => document.querySelector('.wg-page-close').click());
 
@@ -155,23 +154,26 @@ const saved = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('win
   check((await fits(alex)).length === 0, 'the decorations window fits', (await fits(alex)).join('; '));
   await alex.evaluate(() => document.querySelector('.wg-page-close').click());
 
-  // Stub the grow lamp (pick 9): once per film, on a growing plant.
+  // Stub the grow lamp (pick 9): an hour together on one growing plant.
   await alex.click('.wg-pot[data-pot="1"]');
   await alex.evaluate(() => document.querySelector('.wg-action .wg-btn.lamp')?.click());
   const lit = await until(async () => { const s = await saved(alex); return s.lamp ? s : null; }, 6000);
-  check(!!lit && lit.lamp.pot === 1, 'Stub shines on the chosen pot (saved with the film)', JSON.stringify(lit?.lamp));
+  check(!!lit && lit.lamp.pot === 1 && lit.lamp.left > 3500 && lit.lamp.left <= 3600, 'Stub shines on the chosen pot, for an hour', JSON.stringify(lit?.lamp));
   check(await alex.evaluate(() => !!document.querySelector('.wg-pot[data-pot="1"] .wg-lamp svg')), 'Stub is drawn over that pot');
   await alex.click('.wg-pot[data-pot="2"]');
-  const again = await alex.evaluate(() => { const b = document.querySelector('.wg-action .wg-btn.lamp'); return b ? b.disabled : 'none'; });
-  check(again === true || again === 'none', 'only once per film: no second lamp', String(again));
+  const again = await alex.evaluate(() => { const b = document.querySelector('.wg-action .wg-btn.lamp'); return b ? `${b.disabled} ${b.title}` : 'none'; });
+  check(/^true Stub shines on another pot for \d+ more min$/.test(again), 'one lamp: the other pots say how long Stub is busy', again);
   await alex.click('.wg-pot[data-pot="1"]');
   await alex.screenshot({ path: __dirname + '/shot-window.png' });
 
-  // Pick 11 B: a long film that ended while I was in the room (noted by the room page) gives its seed.
+  // An hour together gives a better seed (the save is moved to its last seconds; the game reads it again).
   const seedsBefore = (await saved(alex)).seeds;
-  await alex.evaluate(() => localStorage.setItem('sideFilms', JSON.stringify([{ id: 'long-film-1', duration: 1500, at: Date.now() }])));
-  const gotSeed = await until(async () => { const s = await saved(alex); return s.ended.includes('long-film-1') ? s : null; }, 8000);
-  check(!!gotSeed && gotSeed.seeds.uncommon + gotSeed.seeds.rare > seedsBefore.uncommon + seedsBefore.rare, 'a film that ended while I was in the room gives a seed', JSON.stringify(gotSeed?.seeds));
+  await alex.evaluate(() => {
+    localStorage.setItem('windowGarden', JSON.stringify({ ...JSON.parse(localStorage.getItem('windowGarden')), hourClock: 3598 }));
+    dispatchEvent(new CustomEvent('swm-lab-restore'));
+  });
+  const gotSeed = await until(async () => { const s = await saved(alex); return s.hourClock < 100 ? s : null; }, 8000);
+  check(!!gotSeed && gotSeed.seeds.uncommon + gotSeed.seeds.rare > seedsBefore.uncommon + seedsBefore.rare, 'an hour together gives a better seed', JSON.stringify(gotSeed?.seeds));
 
   // Smaller screen.
   await alex.setViewportSize({ width: 900, height: 560 });

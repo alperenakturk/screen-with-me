@@ -25,7 +25,7 @@ test('pageNow: the time in the pages, which the scripts themselves do not see', 
 test('a saved game that a harness puts into a page carries the page\'s time', () => {
   const files = readdirSync(__dirname, { recursive: true }).map(String).filter((f) => /\.(c|m)js$/.test(f) && !f.startsWith('forced-date'));
   assert.ok(files.length > 100);
-  const wrong = files.flatMap((f) => readFileSync(join(__dirname, f), 'utf8').split('\n').flatMap((line, i) => (/\bseen: Date\.now\(|sideFilms: .*\bDate\.now\(/.test(line) ? [`${f}:${i + 1}`] : [])));
+  const wrong = files.flatMap((f) => readFileSync(join(__dirname, f), 'utf8').split('\n').flatMap((line, i) => (/\bseen: Date\.now\(/.test(line) ? [`${f}:${i + 1}`] : [])));
   assert.deepEqual(wrong, [], 'use pageNow() of forced-date.cjs');
 });
 

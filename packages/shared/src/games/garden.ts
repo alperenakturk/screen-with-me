@@ -1,16 +1,16 @@
 // 🌱 Window Garden: the cozy solo collection game played beside the video (docs/internal/archive/cards-done.md "Window Garden"). Pure rules, no
-// DOM and no network: the page ticks it with how long the room's video played and keeps it in `localStorage` as one
-// versioned JSON (`GARDEN_KEY`).
+// DOM and no network: the page ticks it with the time somebody else was in the room and keeps it in `localStorage` as
+// one versioned JSON (`GARDEN_KEY`).
 //
 // Rules (owner, 2 Nov 2026: "basic but meaningful, a collection feel, sweet and cozy"):
-// - Plants in pots on a windowsill grow only while the room's video plays, faster when they were watered.
-// - Only in a room (owner, 4 Nov 2026): it moves only while its window is open (or minimized) in a room and the room's
-//   video plays; nothing grows, dries or seeds while the person is away.
+// - Plants in pots on a windowsill grow only while somebody else is in the room, film or not (GAMES-TIME, owner,
+//   1 Jan 2027: nobody is rewarded for watching), faster when they were watered. "Together" time below is that time.
+// - Only in a room (owner, 4 Nov 2026): it moves only while its window is open (or minimized) in a room; nothing grows,
+//   dries or seeds while the person is away or alone.
 // - Nothing ever dies: a dry pot only grows slower until it is watered again.
-// - Seeds: a common one every 30 watched minutes, a better one when a film (≥ 20 min) ends, a rare one after a full
-//   evening together (90 min watched with someone else in the room).
-// - Stub the grow lamp (owner's pick 9, 4 Nov 2026): once per film, Stub shines on one pot, +25 % growth while
-//   that film plays.
+// - Seeds: a common one every 30 minutes together, a better one every hour, a rare one after a full evening (90 min).
+// - Stub the grow lamp (owner's pick 9, 4 Nov 2026): Stub shines on one pot for an hour together, +25 % growth; then
+//   he can be placed again.
 // - Hybrid colours (owner's pick 7): a plant that blooms beside another plant in bloom may drop a colour seed; each
 //   plant has two colours (`HYBRID_COLORS`), each a new album entry (`plant:colour`), 24 finds in all.
 // - Memories (owner's pick 10): each album entry remembers the film it bloomed during and who was in the room.
@@ -24,7 +24,7 @@ export const GARDEN_VERSION = 1;
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'legendary';
 export const RARITIES: readonly Rarity[] = ['common', 'uncommon', 'rare', 'legendary'];
 
-/** Watched minutes from seed to bloom (watered all the way). */
+/** Minutes together from seed to bloom (watered all the way). */
 export const GROW_MINUTES: Record<Rarity, number> = { common: 20, uncommon: 45, rare: 90, legendary: 180 };
 
 /**
@@ -43,26 +43,26 @@ export const rarityOf = (plant: PlantId): Rarity | null => RARITIES.find((r) => 
 
 /** Growth stages a plant shows: seed → sprout → leaves → bud → bloom. */
 export const STAGES = 5;
-/** A full watering lasts this many watched seconds; a dry pot grows at `DRY_SPEED`. */
+/** A full watering lasts this many seconds together; a dry pot grows at `DRY_SPEED`. */
 export const WATER_LAST_S = 25 * 60;
 export const DRY_SPEED = 0.25;
-/** A common seed every this many watched seconds. */
+/** A common seed every this many seconds together. */
 export const SEED_EVERY_S = 30 * 60;
-/** A film this long or longer gives a seed when it ends (once per item). */
-export const FILM_MIN_S = 20 * 60;
-/** Watched together this long in one evening → a rare seed (once per evening). */
+/** A better seed (uncommon, sometimes rare) every this many seconds together. */
+export const HOUR_SEED_S = 60 * 60;
+/** Together this long in one evening → a rare seed (once per evening). */
 export const EVENING_S = 90 * 60;
 /** A break this long starts a new evening. */
 export const EVENING_GAP_MS = 4 * 3600_000;
 /** Pots on the sill (the scene has three slots). */
 export const POTS = 3;
-/** Ticks longer than this are ignored (a sleeping laptop is not watching). */
+/** Ticks longer than this are ignored (a sleeping laptop is not here). */
 export const MAX_TICK_S = 5;
-/** Stub's lamp: this much faster growth for the pot it shines on, while the film it was placed in plays. */
+/** Stub's lamp: this much faster growth for the pot it shines on, for `LAMP_S` seconds together. */
 export const LAMP_BONUS = 0.25;
+export const LAMP_S = 60 * 60;
 /** Seeds kept at most per rarity (an old forgotten tab cannot pile up thousands). */
 export const SEEDS_MAX = 99;
-const ENDED_KEEP = 20;
 
 /** Each plant's two hybrid colours; which one comes depends on the neighbour (rarer neighbour → the second). */
 export type HybridColor = 'gold' | 'rose' | 'sky' | 'violet';
@@ -104,7 +104,7 @@ export const VISITORS: readonly { id: VisitorId; decor: GardenDecorId }[] = [
   { id: 'moth', decor: 'fairy-lights' },
   { id: 'firefly', decor: 'lantern' },
 ];
-/** Each watched minute at dusk or night, a visitor comes this often (when its decoration is there). */
+/** Each minute together at dusk or night, a visitor comes this often (when its decoration is there). */
 export const VISITOR_CHANCE = 0.12;
 export const PETALS_PICK = 1;
 export const PETALS_NEW = 3;
@@ -115,7 +115,7 @@ export interface ColorSeed {
 }
 /** What a bloom remembers (and the album keeps for its first find). */
 export interface Memory {
-  /** The film it bloomed during ('' when unknown). */
+  /** The film that was on ('' when none or unknown). */
   title: string;
   /** Others in the room then (names, at most 6). */
   with: string[];
@@ -151,18 +151,17 @@ export interface GardenSave {
   seeds: Record<Rarity, number>;
   /** Every plant picked so far, with how many times. */
   album: Record<PlantId, number>;
-  /** Watched seconds in all, and toward the next common seed. */
+  /** Seconds together in all (the key keeps its old name), toward the next common seed and toward the hour's seed. */
   watched: number;
   seedClock: number;
-  /** This evening: watched together seconds, whether its rare seed was given, when it started. */
+  hourClock: number;
+  /** This evening: seconds together, and whether its rare seed was given. */
   together: number;
   eveningSeed: boolean;
   /** Wall-clock ms of the last tick (0 = never). */
   seen: number;
-  /** Room items whose ending already gave a seed. */
-  ended: string[];
-  /** Stub's lamp: the pot it shines on and the room item (film) it was placed in; null = not used yet. */
-  lamp: { pot: number; item: string } | null;
+  /** Stub's lamp: the pot it shines on and the seconds together it still lasts; null = off, free to place. */
+  lamp: { pot: number; left: number } | null;
   /** Colour seeds waiting to be planted. */
   colorSeeds: ColorSeed[];
   /** The memory of each album entry's first find. */
@@ -180,11 +179,10 @@ export interface GardenSave {
 }
 
 export interface GardenContext {
-  playing: boolean;
-  /** Other people in the room (by person, not tabs). */
+  /** Other people in the room (by person, not tabs): the garden moves only while there is one. */
   others: number;
-  /** The room's item now (the lamp works only in the film it was placed in; its title goes into memories). */
-  item?: { id: string; title?: string } | null;
+  /** The room's item now (its title goes into memories). */
+  item?: { title?: string } | null;
   /** Others' names (for memories). */
   names?: string[];
 }
@@ -201,10 +199,10 @@ export function freshGarden(): GardenSave {
     album: {},
     watched: 0,
     seedClock: 0,
+    hourClock: 0,
     together: 0,
     eveningSeed: false,
     seen: 0,
-    ended: [],
     lamp: null,
     colorSeeds: [],
     memories: {},
@@ -277,15 +275,16 @@ export function loadGarden(raw: unknown): GardenSave {
   for (const r of RARITIES) garden.seeds[r] = Math.floor(num(seeds[r], SEEDS_MAX));
   garden.watched = num(record.watched);
   garden.seedClock = num(record.seedClock, SEED_EVERY_S);
+  garden.hourClock = num(record.hourClock, HOUR_SEED_S);
   garden.together = num(record.together, EVENING_S);
   garden.eveningSeed = record.eveningSeed === true;
   garden.seen = num(record.seen);
   const lamp = record.lamp as Record<string, unknown> | null | undefined;
-  garden.lamp =
-    lamp && typeof lamp === 'object' && Number.isInteger(lamp.pot) && (lamp.pot as number) >= 0 && (lamp.pot as number) < POTS && typeof lamp.item === 'string' && lamp.item.length <= 64
-      ? { pot: lamp.pot as number, item: lamp.item }
-      : null;
-  garden.ended = Array.isArray(record.ended) ? record.ended.filter((id): id is string => typeof id === 'string' && id.length <= 64).slice(-ENDED_KEEP) : [];
+  if (lamp && typeof lamp === 'object' && Number.isInteger(lamp.pot) && (lamp.pot as number) >= 0 && (lamp.pot as number) < POTS) {
+    // A lamp from before GAMES-TIME shone "until its film ended" (`item`): it gets its hour.
+    const left = typeof lamp.item === 'string' ? LAMP_S : num(lamp.left, LAMP_S);
+    if (left > 0) garden.lamp = { pot: lamp.pot as number, left };
+  }
   return garden;
 }
 
@@ -314,16 +313,21 @@ export function stageOf(pot: Pot): number {
 }
 export const inBloom = (pot: Pot | null): boolean => pot !== null && pot.growth >= 1;
 
+/** A seed that came, and why: every half hour, every hour, or the evening's. */
+export interface SeedNews {
+  rarity: Rarity;
+  why: 'time' | 'hour' | 'evening';
+}
 export interface TickResult {
   /** Seeds that came this tick (the page can show a little "a seed!" note). */
-  seeds: Rarity[];
+  seeds: SeedNews[];
   /** Pots that bloomed this tick. */
   bloomed: number[];
   /** Colour seeds that dropped this tick. */
   hybrids: ColorSeed[];
 }
 
-/** Moves the garden on by `seconds` of wall time. */
+/** Moves the garden on by `seconds` of wall time; nothing moves while I am alone in the room. */
 export function tickGarden(garden: GardenSave, seconds: number, ctx: GardenContext, now = Date.now(), random: Random = Math.random): TickResult {
   const result: TickResult = { seeds: [], bloomed: [], hybrids: [] };
   // A long break starts a new evening.
@@ -332,13 +336,13 @@ export function tickGarden(garden: GardenSave, seconds: number, ctx: GardenConte
     garden.eveningSeed = false;
   }
   garden.seen = now;
-  if (!(seconds > 0) || seconds > MAX_TICK_S || !ctx.playing) return result;
+  if (!(seconds > 0) || seconds > MAX_TICK_S || !(ctx.others > 0)) return result;
   garden.watched += seconds;
   garden.pots.forEach((pot, i) => {
     if (!pot || pot.growth >= 1) return;
     // Watered time grows at full speed, the rest at the dry speed.
     const wet = Math.min(seconds, pot.water * WATER_LAST_S);
-    const grow = (wet + (seconds - wet) * DRY_SPEED) * (lampOn(garden, i, ctx.item?.id) ? 1 + LAMP_BONUS : 1);
+    const grow = (wet + (seconds - wet) * DRY_SPEED) * (lampOn(garden, i) ? 1 + LAMP_BONUS : 1);
     pot.water = Math.max(0, pot.water - seconds / WATER_LAST_S);
     const next = pot.growth + grow / (GROW_MINUTES[rarityOf(pot.plant) ?? 'common'] * 60);
     // Many small ticks add up a hair short of 1: count that as bloom.
@@ -348,6 +352,10 @@ export function tickGarden(garden: GardenSave, seconds: number, ctx: GardenConte
       pot.bloomed = { title: (ctx.item?.title ?? '').slice(0, 120), with: (ctx.names ?? []).slice(0, 6), at: now };
     }
   });
+  if (garden.lamp) {
+    garden.lamp.left -= seconds;
+    if (garden.lamp.left <= 1e-9) garden.lamp = null;
+  }
   // A bloom beside a bloom may drop a colour seed (once per new bloom).
   for (const i of result.bloomed) {
     const pot = garden.pots[i]!;
@@ -363,45 +371,38 @@ export function tickGarden(garden: GardenSave, seconds: number, ctx: GardenConte
   if (garden.seedClock >= SEED_EVERY_S) {
     garden.seedClock -= SEED_EVERY_S;
     addSeed(garden, 'common');
-    result.seeds.push('common');
+    result.seeds.push({ rarity: 'common', why: 'time' });
   }
-  if (ctx.others > 0 && !garden.eveningSeed) {
+  garden.hourClock += seconds;
+  if (garden.hourClock >= HOUR_SEED_S) {
+    garden.hourClock -= HOUR_SEED_S;
+    const rarity: Rarity = random() < 0.2 ? 'rare' : 'uncommon';
+    addSeed(garden, rarity);
+    result.seeds.push({ rarity, why: 'hour' });
+  }
+  if (!garden.eveningSeed) {
     garden.together += seconds;
     if (garden.together >= EVENING_S) {
       garden.together = EVENING_S;
       garden.eveningSeed = true;
       addSeed(garden, 'rare');
-      result.seeds.push('rare');
+      result.seeds.push({ rarity: 'rare', why: 'evening' });
     }
   }
   return result;
 }
 
-/**
- * A room item ended. A film of at least `FILM_MIN_S` gives one seed, once per item: uncommon, or rare one time in
- * five. Returns the seed, or null.
- */
-export function filmEnded(garden: GardenSave, itemId: string, duration: number, random: Random = Math.random): Rarity | null {
-  if (!(duration >= FILM_MIN_S) || !itemId || garden.ended.includes(itemId)) return null;
-  garden.ended = [...garden.ended, itemId].slice(-ENDED_KEEP);
-  const rarity: Rarity = random() < 0.2 ? 'rare' : 'uncommon';
-  addSeed(garden, rarity);
-  return rarity;
-}
+/** Stub shines on this pot now. */
+export const lampOn = (garden: GardenSave, pot: number): boolean => garden.lamp?.pot === pot;
 
-/** Stub shines on this pot now (placed in the room item `itemId`, which is still the one on). */
-export function lampOn(garden: GardenSave, pot: number, itemId: string | null | undefined): boolean {
-  return !!itemId && garden.lamp !== null && garden.lamp.pot === pot && garden.lamp.item === itemId;
-}
+/** The lamp can be placed (it shines on one pot at a time, for `LAMP_S` seconds together). */
+export const lampFree = (garden: GardenSave): boolean => garden.lamp === null;
 
-/** The lamp can still be placed in this film (once per film). */
-export const lampFree = (garden: GardenSave, itemId: string | null | undefined): boolean => !!itemId && garden.lamp?.item !== itemId;
-
-/** Puts Stub over a growing plant for the rest of this film. False when used already, no film, or nothing grows. */
-export function placeLamp(garden: GardenSave, pot: number, itemId: string | null | undefined): boolean {
+/** Puts Stub over a growing plant for an hour together. False while he shines elsewhere or nothing grows there. */
+export function placeLamp(garden: GardenSave, pot: number): boolean {
   const target = garden.pots[pot];
-  if (!itemId || !lampFree(garden, itemId) || !target || target.growth >= 1) return false;
-  garden.lamp = { pot, item: itemId };
+  if (!lampFree(garden) || !target || target.growth >= 1) return false;
+  garden.lamp = { pot, left: LAMP_S };
   return true;
 }
 
@@ -467,7 +468,7 @@ export function plantColor(garden: GardenSave, pot: number, index: number): Colo
   return seed;
 }
 
-/** Watched minutes left until this pot blooms, if it is kept watered. */
+/** Minutes together left until this pot blooms, if it is kept watered. */
 export function minutesLeft(pot: Pot): number {
   return Math.max(0, Math.ceil((1 - pot.growth) * GROW_MINUTES[rarityOf(pot.plant) ?? 'common'] - 1e-9));
 }
@@ -479,19 +480,28 @@ export function nextStageAt(pot: Pot): number {
 }
 
 /**
- * GP1: watched seconds until the plant reaches `target` growth if nobody waters it again: full speed while its water
- * lasts, `DRY_SPEED` after that (`lamp`: Stub's lamp shines on it all the way).
+ * GP1: seconds together until the plant reaches `target` growth if nobody waters it again: full speed while its water
+ * lasts, `DRY_SPEED` after that, faster while Stub's lamp shines on it (`lampLeft`: the seconds it still lasts).
  */
-export function secondsTo(pot: Pot, target: number, lamp = false): number {
-  const need = Math.max(0, target - pot.growth);
-  if (!need) return 0;
-  const rate = (lamp ? 1 + LAMP_BONUS : 1) / (GROW_MINUTES[rarityOf(pot.plant) ?? 'common'] * 60);
-  const wet = Math.max(0, pot.water) * WATER_LAST_S;
-  if (need <= wet * rate) return need / rate;
-  return wet + (need - wet * rate) / (rate * DRY_SPEED);
+export function secondsTo(pot: Pot, target: number, lampLeft = 0): number {
+  let need = Math.max(0, target - pot.growth);
+  let wet = Math.max(0, pot.water) * WATER_LAST_S;
+  let lamp = Math.max(0, lampLeft);
+  let time = 0;
+  while (need > 0) {
+    const rate = ((wet > 0 ? 1 : DRY_SPEED) * (lamp > 0 ? 1 + LAMP_BONUS : 1)) / (GROW_MINUTES[rarityOf(pot.plant) ?? 'common'] * 60);
+    // This speed lasts until the water or the lamp runs out.
+    const span = Math.min(wet || Infinity, lamp || Infinity);
+    if (need <= span * rate) return time + need / rate;
+    need -= span * rate;
+    time += span;
+    wet = Math.max(0, wet - span);
+    lamp = Math.max(0, lamp - span);
+  }
+  return time;
 }
 
-/** GP1: watched seconds the pot's water still lasts. */
+/** GP1: seconds together the pot's water still lasts. */
 export const waterSecondsLeft = (pot: Pot): number => Math.max(0, pot.water) * WATER_LAST_S;
 
 /** Buys a garden decoration with petals; false when owned or too few petals. */
@@ -503,7 +513,7 @@ export function buyGardenDecor(garden: GardenSave, id: GardenDecorId): boolean {
   return true;
 }
 
-/** A visitor for this watched minute (dusk or night, its decoration there, by chance), or null. */
+/** A visitor for this minute together (dusk or night, its decoration there, by chance), or null. */
 export function visitorFor(garden: GardenSave, sky: 'night' | 'dawn' | 'day' | 'dusk', random: Random = Math.random): VisitorId | null {
   if (sky !== 'night' && sky !== 'dusk') return null;
   const possible = VISITORS.filter((v) => garden.decor.includes(v.decor));

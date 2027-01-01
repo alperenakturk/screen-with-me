@@ -6,6 +6,9 @@ picks on the option page https://claude.ai/artifact/59grFQzivbrh1HZ6NUthdK. **Th
 
 ## Ground rules (kept from the owner's earlier picks)
 
+- **Changed on 1 Jan 2027 (GAMES-TIME, owner's pick): the games count the time together, film or not.** Where this note
+  says "while the film plays", "film minutes" or "once per film", read "while somebody else is in the room", "minutes
+  together" and "an hour together".
 - The game moves only in a room, while the film plays (0.9.97.28). No offline earnings, no streaks, no timers that
   nag, no notifications, no ads, no pay-to-win; nothing ever dies or is lost.
 - The film comes first. A side game rewards a glance, not a session: no reflex tapping, no sound spikes, nothing that

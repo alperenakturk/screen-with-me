@@ -1,56 +1,58 @@
 import { describe, expect, it } from 'vitest';
 import {
-  BADGES, BUCKET_MIN, BUCKET_SECONDS, CUSTOMER_MIN, CUSTOMER_SECONDS, MAX_TICK_S, RECEIPT_MIN_S, PRESTIGE_MIN, SNACK_VERSION, STANDS,
+  BADGES, BUCKET_MIN, BUCKET_SECONDS, CUSTOMER_MIN, CUSTOMER_SECONDS, MAX_TICK_S, PRESTIGE_MIN, SHIFT_S, SNACK_VERSION, STANDS,
   affordable, badgeFactor, baseRate, buy, checkBadges, collectReceipt, costOf, receiptFor, serveCustomer, formatCoins, freshSnack, incomeRate, loadSnack,
   ROOFTOP_BONUS, buyDecor, placeCost, placeOf, milestoneFactor, newCinema, nextMilestone, saveSnack, serve, starsFor, tick, togetherFactor, unlocked,
   STAR_BONUS, STAR_UNIT, MENU_BONUS, MENU_LEVEL, RECIPE_IDS, STAFF, SPECIAL_FACTOR, PLANETARIUM_BONUS, SEASIDE_CUSTOMERS, V1_STAR_RATIO,
   buyRecipe, hire, menuFactor, recipeInfo, recipesOpen, specialOf, standIncome, STAND_IDS,
 } from './snack-bar.ts';
 
-const alone = { playing: true, others: 0, voiceOthers: 0 };
-const paused = { playing: false, others: 3, voiceOthers: 3 };
+const alone = { others: 0, voiceOthers: 0 };
+/** One friend in the room: the smallest room that earns (×1.1, the together bonus). */
+const friend = { others: 1, voiceOthers: 0 };
 
 describe('Snack Bar economy', () => {
-  it('starts with one popcorn machine and earns only while the video plays', () => {
+  it('starts with one popcorn machine and earns only while somebody else is in the room', () => {
     const save = freshSnack();
     expect(save.levels.popcorn).toBe(1);
     expect(baseRate(save)).toBe(0.5);
-    expect(tick(save, 2, alone, 1000)).toBe(1);
-    expect(save.coins).toBe(1);
+    expect(tick(save, 2, friend, 1000)).toBeCloseTo(1.1);
+    expect(save.coins).toBeCloseTo(1.1);
     expect(save.watched).toBe(2);
-    expect(tick(save, 2, paused, 2000)).toBe(0);
-    expect(incomeRate(save, paused)).toBe(0);
-    expect(save.coins).toBe(1);
+    expect(tick(save, 2, alone, 2000)).toBe(0);
+    expect(incomeRate(save, alone)).toBe(0);
+    expect(save.coins).toBeCloseTo(1.1);
+    expect(save.watched).toBe(2);
     expect(save.seen).toBe(2000);
   });
 
   it('ignores long ticks (sleeping laptop) and bad numbers', () => {
     const save = freshSnack();
-    expect(tick(save, MAX_TICK_S + 1, alone)).toBe(0);
-    expect(tick(save, -1, alone)).toBe(0);
-    expect(tick(save, Number.NaN, alone)).toBe(0);
+    expect(tick(save, MAX_TICK_S + 1, friend)).toBe(0);
+    expect(tick(save, -1, friend)).toBe(0);
+    expect(tick(save, Number.NaN, friend)).toBe(0);
     expect(save.coins).toBe(0);
   });
 
   it('together bonus: +10 % per other person, +5 % more in voice, capped', () => {
     expect(togetherFactor(alone)).toBe(1);
-    expect(togetherFactor({ playing: true, others: 1, voiceOthers: 0 })).toBeCloseTo(1.1);
-    expect(togetherFactor({ playing: true, others: 1, voiceOthers: 1 })).toBeCloseTo(1.15);
-    expect(togetherFactor({ playing: true, others: 3, voiceOthers: 2 })).toBeCloseTo(1.4);
+    expect(togetherFactor({ others: 1, voiceOthers: 0 })).toBeCloseTo(1.1);
+    expect(togetherFactor({ others: 1, voiceOthers: 1 })).toBeCloseTo(1.15);
+    expect(togetherFactor({ others: 3, voiceOthers: 2 })).toBeCloseTo(1.4);
     // Voice never counts more people than the room has; a huge room stops at 9 others.
-    expect(togetherFactor({ playing: true, others: 1, voiceOthers: 5 })).toBeCloseTo(1.15);
-    expect(togetherFactor({ playing: true, others: 50, voiceOthers: 50 })).toBeCloseTo(1 + 0.9 + 0.45);
+    expect(togetherFactor({ others: 1, voiceOthers: 5 })).toBeCloseTo(1.15);
+    expect(togetherFactor({ others: 50, voiceOthers: 50 })).toBeCloseTo(1 + 0.9 + 0.45);
     const save = freshSnack();
-    tick(save, 1, { playing: true, others: 2, voiceOthers: 0 });
+    tick(save, 1, { others: 2, voiceOthers: 0 });
     expect(save.coins).toBeCloseTo(0.6);
   });
 
-  it('serving pays a second of income, at least 1, only while playing', () => {
+  it('serving pays a second of income, at least 1, only with somebody else here', () => {
     const save = freshSnack();
-    expect(serve(save, paused)).toBe(0);
-    expect(serve(save, alone)).toBe(1);
+    expect(serve(save, alone)).toBe(0);
+    expect(serve(save, friend)).toBe(1);
     save.levels.popcorn = 9;
-    expect(serve(save, alone)).toBe(4.5);
+    expect(serve(save, friend)).toBeCloseTo(4.5 * 1.1);
   });
 
   it('only in a room: time away pays nothing, a long gap between ticks is ignored', () => {
@@ -58,10 +60,10 @@ describe('Snack Bar economy', () => {
     save.coins = 100;
     save.seen = 1_000_000;
     // Coming back hours later: the first tick after reopening measures from the page's own clock, never from `seen`.
-    expect(tick(save, 3 * 3600, alone, 1_000_000 + 3 * 3600_000)).toBe(0);
+    expect(tick(save, 3 * 3600, friend, 1_000_000 + 3 * 3600_000)).toBe(0);
     expect(save.coins).toBe(100);
     expect(save.seen).toBe(1_000_000 + 3 * 3600_000);
-    expect(tick(save, 1, alone)).toBeCloseTo(0.5);
+    expect(tick(save, 1, friend)).toBeCloseTo(0.55);
   });
 
   it('prices grow by each stand\'s own step (popcorn 8 %); bulk cost and what the coins afford agree', () => {
@@ -220,43 +222,44 @@ describe('formatCoins', () => {
 });
 
 describe('Snack Bar: customers, receipts, badges (side games 2)', () => {
-  const film = { playing: true, others: 1, voiceOthers: 1, item: { id: 'film-a' } };
+  const voice = { others: 1, voiceOthers: 1 };
 
-  it('a customer pays five seconds of income (at least 3), only while playing', () => {
+  it('a customer pays five seconds of income (at least 3), only with somebody else here', () => {
     const save = freshSnack();
-    expect(serveCustomer(save, { ...film, playing: false })).toBe(0);
-    expect(serveCustomer(save, film)).toBe(CUSTOMER_MIN);
+    expect(serveCustomer(save, alone)).toBe(0);
+    expect(save.stats.customers).toBe(0);
+    expect(serveCustomer(save, voice)).toBe(CUSTOMER_MIN);
     save.levels.popcorn = 20;
-    const got = serveCustomer(save, film);
-    expect(got).toBeCloseTo(incomeRate(save, film) * CUSTOMER_SECONDS);
+    const got = serveCustomer(save, voice);
+    expect(got).toBeCloseTo(incomeRate(save, voice) * CUSTOMER_SECONDS);
     expect(save.stats).toMatchObject({ served: 2, customers: 2, voiceServed: 2 });
   });
 
-  it('a receipt after 5 min of a film with the game going, once, with a golden bucket', () => {
+  it('a shift is an hour together: then a receipt, once, with a golden bucket, and the next shift starts', () => {
     const save = freshSnack();
-    for (let s = 0; s < 4 * 60; s++) tick(save, 1, film);
-    expect(receiptFor(save, 'film-a')).toBeNull();
-    for (let s = 0; s < 60; s++) tick(save, 1, film);
-    serve(save, film);
-    const receipt = receiptFor(save, 'film-a')!;
-    expect(receipt).toMatchObject({ item: 'film-a', served: 1, best: 'popcorn' });
-    expect(receipt.watched).toBeCloseTo(RECEIPT_MIN_S);
+    for (let s = 0; s < SHIFT_S - 5; s += 5) tick(save, 5, voice);
+    serve(save, voice);
+    for (let s = 0; s < 60; s++) tick(save, 1, alone);
+    expect(receiptFor(save)).toBeNull();
+    expect(collectReceipt(save)).toBe(0);
+    tick(save, 5, voice);
+    const receipt = receiptFor(save)!;
+    expect(receipt).toMatchObject({ served: 1, best: 'popcorn' });
+    expect(receipt.time).toBeCloseTo(SHIFT_S);
+    expect(receipt.coins).toBeCloseTo(save.coins);
     expect(receipt.bucket).toBe(Math.max(BUCKET_MIN, 0.5 * BUCKET_SECONDS));
     const before = save.coins;
-    expect(collectReceipt(save, 'film-a')).toBe(receipt.bucket);
+    expect(collectReceipt(save)).toBe(receipt.bucket);
     expect(save.coins).toBeCloseTo(before + receipt.bucket);
-    expect(collectReceipt(save, 'film-a')).toBe(0);
+    expect(save.shift).toEqual({ time: 0, served: 0, coins: 0 });
+    expect(collectReceipt(save)).toBe(0);
     expect(save.stats.films).toBe(1);
-    // Another film starts a new record.
-    tick(save, 1, { ...film, item: { id: 'film-b' } });
-    expect(save.film).toMatchObject({ item: 'film-b', served: 0 });
-    expect(receiptFor(save, 'film-a')).toBeNull();
   });
 
   it('badges: earned once, +1 % each, the fun ones give nothing', () => {
     const save = freshSnack();
     expect(checkBadges(save)).toEqual([]);
-    serve(save, film);
+    serve(save, voice);
     expect(checkBadges(save).map((b) => b.id)).toEqual(['first-sale']);
     expect(checkBadges(save)).toEqual([]);
     expect(badgeFactor(save)).toBeCloseTo(1.01);
@@ -269,16 +272,22 @@ describe('Snack Bar: customers, receipts, badges (side games 2)', () => {
 
   it('round-trips the new fields; unknown badges and broken records are dropped', () => {
     const save = freshSnack();
-    serve(save, film);
+    serve(save, voice);
+    tick(save, 3, voice);
     checkBadges(save);
     const back = loadSnack(saveSnack(save));
     expect(back.stats).toEqual(save.stats);
     expect(back.badges).toEqual(['first-sale']);
-    expect(back.film).toEqual(save.film);
-    const broken = loadSnack({ ...JSON.parse(saveSnack(save)), badges: ['first-sale', 'nope', 3], film: { item: 7 }, receipts: 'x' });
+    expect(back.shift).toEqual(save.shift);
+    expect(back.shift.time).toBe(3);
+    const { shift: _, ...before } = JSON.parse(saveSnack(save));
+    const broken = loadSnack({ ...before, badges: ['first-sale', 'nope', 3], shift: { time: 'x', served: 2.5, coins: -1 } });
     expect(broken.badges).toEqual(['first-sale']);
-    expect(broken.film).toBeNull();
-    expect(broken.receipts).toEqual([]);
+    expect(broken.shift).toEqual({ time: 0, served: 2, coins: 0 });
+    // A save from before GAMES-TIME counted one film at a time: that film so far goes into the shift.
+    const film = loadSnack({ ...before, film: { item: 'film-a', watched: 1500, served: 4, coins: 90 }, receipts: ['film-b'] });
+    expect(film.shift).toEqual({ time: 1500, served: 4, coins: 90 });
+    expect('film' in film || 'receipts' in film).toBe(false);
     // An old save without the new fields loads with fresh ones.
     const old = loadSnack({ v: 1, coins: 5, levels: { popcorn: 2 } });
     expect(old.stats.served).toBe(0);
@@ -342,12 +351,12 @@ describe('Snack Bar: places and decorations (side games 2)', () => {
 });
 
 describe('the room\'s tip jar (side games 2, pick 5)', () => {
-  it('a full jar adds 10 % for this film', async () => {
+  it('a full jar adds 10 %, never alone', async () => {
     const { TIP_BOOST } = await import('./snack-bar.ts');
     const save = freshSnack();
-    const plain = incomeRate(save, alone);
-    expect(incomeRate(save, { ...alone, boost: true })).toBeCloseTo(plain * (1 + TIP_BOOST));
-    expect(incomeRate(save, { ...alone, playing: false, boost: true })).toBe(0);
+    const plain = incomeRate(save, friend);
+    expect(incomeRate(save, { ...friend, boost: true })).toBeCloseTo(plain * (1 + TIP_BOOST));
+    expect(incomeRate(save, { ...alone, boost: true })).toBe(0);
   });
 });
 
@@ -374,7 +383,7 @@ describe('Snack Bar v2 (SB3): recipes, staff, the menu bonus, the special, the n
   it('staff are hired once and do their job: tip box, manager', () => {
     const save = freshSnack();
     save.levels.popcorn = 100; // plenty of income, so the seconds show
-    const ctx = { playing: true, others: 0, voiceOthers: 0 };
+    const ctx = friend;
     const tap = serve(save, ctx);
     const customer = serveCustomer(save, ctx);
     save.coins = 1e12;
@@ -395,24 +404,24 @@ describe('Snack Bar v2 (SB3): recipes, staff, the menu bonus, the special, the n
   it('the daily special: one stand ×2, the same for everyone on a day, all stands over the days', () => {
     const save = freshSnack();
     save.levels.soda = 3;
-    const plain = incomeRate(save, alone);
-    expect(incomeRate(save, { ...alone, special: 'soda' })).toBeCloseTo(plain + standIncome(save, 'soda') * (SPECIAL_FACTOR - 1));
+    const plain = incomeRate(save, friend);
+    expect(incomeRate(save, { ...friend, special: 'soda' })).toBeCloseTo(plain + standIncome(save, 'soda') * (SPECIAL_FACTOR - 1) * 1.1);
     expect(specialOf(20_000)).toBe(specialOf(20_000));
     const seen = new Set(Array.from({ length: 200 }, (_, d) => specialOf(20_000 + d)));
     expect(seen.size).toBe(STAND_IDS.length);
   });
 
-  it('the seaside pays customers ×2; the planetarium +25 % alone', () => {
+  it('the seaside pays customers ×2; the planetarium +25 % with just the two of you', () => {
     const save = freshSnack();
     save.levels.popcorn = 100;
-    const ctx = { playing: true, others: 0, voiceOthers: 0 };
+    const ctx = friend;
     const lobby = serveCustomer(save, ctx);
     save.cinemas = 4;
     expect(serveCustomer(save, ctx)).toBeCloseTo(lobby * SEASIDE_CUSTOMERS);
     save.cinemas = 5;
-    const income = incomeRate(save, ctx);
-    expect(income).toBeCloseTo(baseRate(save) * (1 + PLANETARIUM_BONUS));
-    expect(incomeRate(save, { ...ctx, others: 1 })).toBeCloseTo(baseRate(save) * 1.1);
+    expect(incomeRate(save, ctx)).toBeCloseTo(baseRate(save) * 1.1 * (1 + PLANETARIUM_BONUS));
+    expect(incomeRate(save, { ...ctx, others: 2 })).toBeCloseTo(baseRate(save) * 1.2);
+    expect(incomeRate(save, alone)).toBe(0);
   });
 
   it('migrates a version 1 save: every level, coin and decoration kept, stars keep their bonus, no stand earns less', () => {

@@ -116,7 +116,7 @@ const en = {
   'classics.chain': 'Keep capturing',
   'games.dama.title': 'Dama',
   'games.four.title': 'Four in a Row',
-  'tipJarFull': 'The tip jar is full ({name} dropped the last coin): +10% in Snack Bar for everyone during this film!',
+  'tipJarFull': 'The tip jar is full ({name} dropped the last coin): +10% in Snack Bar for everyone for an hour!',
   'giftCame': '🎁 {name} gave you a cutting: it waits in Window Garden',
   'games.draw.title': 'Draw & Guess',
   'games.quiz.title': 'Quiz',

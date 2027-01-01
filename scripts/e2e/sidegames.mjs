@@ -1,5 +1,5 @@
-// Side games 2: the room's tip jar (pick 5) fills with everyone's Snack Bar serves while the film plays, and a Window
-// Garden cutting (pick 8) goes only to the person it is for, never to myself, a third member or with an unknown plant.
+// Side games 2: the room's tip jar (pick 5) fills with everyone's Snack Bar serves while somebody else is in the room,
+// film or not (GAMES-TIME), and a Window Garden cutting (pick 8) goes only to the person it is for, never to myself, a third member or with an unknown plant.
 const base = process.argv[2] ?? 'ws://localhost:8787';
 const room = 'sidegames' + Math.random().toString(36).slice(2, 8);
 const ok = (c, m) => {
@@ -26,12 +26,17 @@ function client(hello) {
 
 const alex = client({ name: 'Alex', avatar: 'wizard', cid: 'sidegamesAlex01' });
 const wA = await alex.wait((m) => m.t === 'welcome', 'welcome alex');
-// Nothing plays yet: tips are dropped.
-for (let i = 0; i < 2; i++) alex.send({ t: 'tip' });
+// Alone (a film playing, and my own second tab, change nothing): tips are dropped.
 alex.send({ t: 'load', media: { kind: 'test' } });
-const st = await alex.wait((m) => m.t === 'state' && m.state.item, 'state');
-if (st.state.paused) alex.send({ t: 'play', position: 0 });
-await sleep(400);
+await alex.wait((m) => m.t === 'state' && m.state.item && !m.state.paused, 'the film plays');
+const tab = client({ name: 'Alex', avatar: 'wizard', cid: 'sidegamesAlex01' });
+await tab.wait((m) => m.t === 'welcome', 'welcome second tab');
+for (let i = 0; i < 2; i++) alex.send({ t: 'tip' });
+await sleep(2300);
+tab.ws.close();
+// Together, with the film paused, they count.
+alex.send({ t: 'pause', position: 1, at: Date.now() });
+await alex.wait((m) => m.t === 'state' && m.state.paused, 'paused');
 const sam = client({ name: 'Sam', avatar: 'elf', cid: 'sidegamesSam002' });
 const wS = await sam.wait((m) => m.t === 'welcome', 'welcome sam');
 const kim = client({ name: 'Kim', avatar: 'dwarf', cid: 'sidegamesKim003' });
@@ -47,7 +52,7 @@ for (let i = 0; i < 2; i++) {
 await sleep(2300);
 alex.send({ t: 'tip' });
 const jar = await kim.wait((m) => m.t === 'tipjar', 'tip jar news');
-ok(jar.fill === 5 && jar.size > 5 && jar.boost === null, `Everyone hears the tip jar fill (5 of ${jar.size}), not before the film played`);
+ok(jar.fill === 5 && jar.size > 5 && jar.until === 0, `Everyone hears the tip jar fill (5 of ${jar.size}) with the film paused; nothing counted alone`);
 for (let i = 0; i < 20; i++) alex.send({ t: 'tip' });
 await sleep(600);
 ok(!kim.inbox.some((m) => m.t === 'tipjar'), 'A flood of tips from one person is limited (no news for the extra ones)');

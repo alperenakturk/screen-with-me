@@ -672,7 +672,7 @@ export type ClientMessage =
   | { t: 'chat-react'; id: string; sticker: string; emoji?: undefined }
   /** Film sayfasından odaya dönüyorum: filmdeki diğerlerine "sen de dön" diye sorulur. */
   | { t: 'home' }
-  /** Snack Bar served a customer while the film plays: a coin for the room's shared tip jar (side games 2, pick 5). */
+  /** Snack Bar served a customer: a coin for the room's shared tip jar (side games 2, pick 5). */
   | { t: 'tip' }
   /** Card SH2: start, steer, pause or resume the room's feed (`null` stops it). The server keeps one feed per room. */
   | { t: 'feed'; feed: FeedIn | null }
@@ -889,8 +889,8 @@ export type ServerMessage =
   | { t: 'touch'; by: string; on: boolean }
   /** Biri film sayfasından odaya döndü (gönderen hariç herkese). */
   | { t: 'home'; by: Member }
-  /** The room's tip jar: how full it is, its size, and the film (room item) its +10 % is for after it filled. */
-  | { t: 'tipjar'; fill: number; size: number; boost: string | null; by?: Member }
+  /** The room's tip jar: how full it is, its size, and until when (server time, 0 = not) its +10 % lasts once it was full. */
+  | { t: 'tipjar'; fill: number; size: number; until: number; by?: Member }
   /** A cutting from someone in the room (only to its recipient). */
   | { t: 'gift'; from: Member; plant: string }
   /** Odada oyun açıldı (`game`) ya da bitti (`null`); `by`: bitireni. */

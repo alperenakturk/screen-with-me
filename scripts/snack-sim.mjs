@@ -1,14 +1,15 @@
 // 🍿 Snack Bar economy simulation (card SB3): plays the real rules (`packages/shared/src/games/snack-bar.ts`) for
-// 2, 10 and 50 hours of film time with a few buying strategies and two kinds of player, and prints what each one has
+// 2, 10 and 50 hours together with a few buying strategies and two kinds of player, and prints what each one has
 // earned, when the first new cinema opened and which purchases the best play made. The numbers go into
 // `docs/internal/design/games/snack-bar-3.md`; run it again after any change to the economy:
 //
 //   node --experimental-strip-types scripts/snack-sim.mjs            (the full table, ~1 min)
 //   node --experimental-strip-types scripts/snack-sim.mjs --check    (exits 1 when a balance rule breaks; CI's unit job)
 //
-// The model of the room: the film plays the whole time, alone (no together bonus, no tip jar, no special). Customers
+// The model of the room: one friend is here the whole time (+10 %, no voice, no tip jar, no special). Customers
 // come like the page sends them (`CUSTOMER_EVERY_S` apart, half that with the long line) and a player serves some of
-// them; taps on the counter are a steady rate; a film's receipt comes every two hours.
+// them; taps on the counter are a steady rate; a receipt comes every hour.
+import { pathToFileURL } from 'node:url';
 import {
   STANDS, STAND_IDS, STAFF, buy, placeCost, buyRecipe, checkBadges, collectReceipt, costOf, freshSnack, hire, incomeRate, newCinema,
   recipeInfo, recipesOpen, serve, serveCustomer, starsFor, tick, unlocked, PRESTIGE_MIN,
@@ -17,16 +18,15 @@ import {
 
 /** The page's wait between customers (25–45 s after one leaves, ~35 s on average, plus ~5 s to walk up and be served). */
 const CUSTOMER_EVERY_S = 40;
-const FILM_S = 2 * 3600;
 const HORIZONS = [2, 10, 50];
 
 /** Players: how they serve the walking customers and tap the counter. */
 const PLAYERS = {
-  idle: { serves: 0, taps: 0 }, // watches; only the usher serves customers
+  idle: { serves: 0, taps: 0 }, // looks on; only the usher serves customers
   active: { serves: 0.8, taps: 0.3 }, // catches most customers and taps now and then
 };
 
-const ctx = { playing: true, others: 0, voiceOthers: 0, item: { id: 'film-0' } };
+const ctx = { others: 1, voiceOthers: 0 };
 
 /** Coins a second from customers and taps, as the player and the staff make them. */
 function extras(save, player) {
@@ -98,7 +98,7 @@ function pickByPayback(save, opts, player) {
   return best;
 }
 
-/** Plays one strategy for `hours` of film time; prestige when a new cinema at least doubles the stars. */
+/** Plays one strategy for `hours` together; prestige when a new cinema at least doubles the stars. */
 function play(strategyName, playerName, hours) {
   const strategy = STRATEGIES[strategyName];
   const player = PLAYERS[playerName];
@@ -108,7 +108,6 @@ function play(strategyName, playerName, hours) {
   let wanted = null;
   let customerClock = 0;
   for (let t = 1; t <= hours * 3600; t++) {
-    ctx.item = { id: `film-${Math.floor(t / FILM_S)}` };
     tick(save, 1, ctx);
     // Customers and taps.
     customerClock += 1;
@@ -119,7 +118,7 @@ function play(strategyName, playerName, hours) {
       if (served >= 1 || (served > 0 && (t * 7919) % 100 < served * 100)) serveCustomer(save, ctx);
     }
     if (player.taps > 0 && t % Math.round(1 / player.taps) === 0) serve(save, ctx);
-    if (t % FILM_S === 0) collectReceipt(save, `film-${Math.floor(t / FILM_S) - 1}`);
+    collectReceipt(save);
     if (t % 5 === 0) checkBadges(save);
     // A new cinema once it at least doubles the stars (the usual idle-game rule of thumb).
     const stars = starsFor(save);
@@ -147,7 +146,8 @@ const fmt = (n) => (n >= 1e15 ? n.toExponential(2) : n >= 1e12 ? `${(n / 1e12).t
 const hm = (s) => (s == null ? '—' : `${Math.floor(s / 3600)} h ${String(Math.floor((s % 3600) / 60)).padStart(2, '0')} min`);
 
 export { play, PLAYERS, STRATEGIES };
-const main = import.meta.url === `file://${process.argv[1]}`;
+// `pathToFileURL`: a plain `file://` + path never matches on Windows, where the check then passed without checking.
+const main = import.meta.url === pathToFileURL(process.argv[1]).href;
 const check = process.argv.includes('--check');
 const results = {};
 if (main) for (const playerName of Object.keys(PLAYERS)) {
@@ -196,9 +196,9 @@ for (const p of Object.keys(PLAYERS)) {
   rules.push([`${p}: the best play buys every stand it opened, not only the newest (${kinds.size} stands)`, kinds.size >= 5]);
 }
 const first = at('active', 'best', H).firstCinema;
-rules.push([`active: the first new cinema opens between 1.5 h and 6 h of film (${hm(first)})`, first != null && first >= 1.5 * 3600 && first <= 6 * 3600]);
+rules.push([`active: the first new cinema opens between 1.5 h and 6 h together (${hm(first)})`, first != null && first >= 1.5 * 3600 && first <= 6 * 3600]);
 const idleFirst = at('idle', 'best', H).firstCinema;
-rules.push([`idle: the first new cinema opens within 10 h of film (${hm(idleFirst)})`, idleFirst != null && idleFirst <= 10 * 3600]);
+rules.push([`idle: the first new cinema opens within 10 h together (${hm(idleFirst)})`, idleFirst != null && idleFirst <= 10 * 3600]);
 console.log('\n## Balance rules\n');
 let bad = 0;
 for (const [name, ok] of rules) {

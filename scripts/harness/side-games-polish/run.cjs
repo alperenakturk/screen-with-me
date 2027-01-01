@@ -118,7 +118,7 @@ const measure = (page) =>
       const layer = document.querySelector('#game-stage .htp');
       return { shown: !!layer && !layer.hidden, dots: layer?.querySelectorAll('.htp-dot').length, title: layer?.querySelector('.htp-title')?.textContent };
     });
-    check(first.shown && first.dots === 4 && first.title === 'Earn while the room watches', 'Snack Bar: "How to play" shows on the first open (4 cards)', JSON.stringify(first));
+    check(first.shown && first.dots === 4 && first.title === 'Earn while you are together', 'Snack Bar: "How to play" shows on the first open (4 cards)', JSON.stringify(first));
     const scale = (await measure(page)).scale;
     check(scale === 1, 'the cards keep the game at scale 1', String(scale));
     // The game keeps going behind the cards: its save is written every 5 s.
