@@ -101,11 +101,7 @@ without waiting for a phone on the cable; what only a real phone can prove is sa
 
 ## Ready
 
-**The owner's picks of 1 Jan 2027 (the board: everything marked "first").** Order: APP47 (built), APP50 (built), APP51, APP52, APP53, APP56, APP54, APP57, APP55, APP23; the website's five are in `cards-proposed.md` (FROM-APP-2). The rules of 27 Dec below hold for them too. All 🎨 Design + 🔨 Developer, main session.
-
-### APP51. A friend's camera over the whole screen
-- Why: the website's camera windows grow to the full screen; in the app a camera is at most as large as its place.
-- Done when: a tap on the large camera fills the window, the video rests or stays whole beside it as YouTube's rules ask, back by tap, swipe and Android's back; the voice goes on; emulator with a website friend's camera.
+**The owner's picks of 1 Jan 2027 (the board: everything marked "first").** Order: APP47 (built), APP50 (built), APP51 (built), APP52, APP53, APP56, APP54, APP57, APP55, APP23; the website's five are in `cards-proposed.md` (FROM-APP-2). The rules of 27 Dec below hold for them too. All 🎨 Design + 🔨 Developer, main session.
 
 ### APP52. A look at my microphone and camera before joining voice
 - Why: the website shows a moving bar and my own picture before I am heard or seen.

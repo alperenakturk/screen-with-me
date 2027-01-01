@@ -5109,3 +5109,8 @@ leaves room; check at 1366, 1920 and a phone. Each card: Test Lab hook, harness 
 - Why: the website has a full screen; a lying phone of the app keeps a column of faces or the chat beside the video.
 - Done when: a button (and the way back) gives the video everything a 16:9 picture can take; nothing of ours lies over YouTube's player; the microphone in use, a question of the room and a new message still reach me; kept for the next time; unit tests over many windows; emulator.
 - Built 1 Jan 2027 (branch `claude/app-whole-film`): a button beside the film, kept on the phone; the player from edge to edge up to a strip with the way back, microphone, chat button, last words and questions; the phone's own bar goes meanwhile. A tablet keeps its view.
+
+### APP51. A friend's camera over the whole screen
+- Why: the website's camera windows grow to the full screen; in the app a camera is at most as large as its place.
+- Done when: a tap on the large camera fills the window, the video rests or stays whole beside it as YouTube's rules ask, back by tap, swipe and Android's back; the voice goes on; emulator with a website friend's camera.
+- Built 1 Jan 2027: `room/cam-place.tsx`, button on the large picture and on the person's page; back by tap, pull and Android's back; a knock at the door and toasts stand on it.

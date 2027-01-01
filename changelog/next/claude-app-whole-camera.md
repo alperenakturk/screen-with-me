@@ -1,0 +1,1 @@
+- Phone app (not out yet): a friend's camera can fill the whole screen. Tap their picture, then the button in its corner; pull it away or press back to return to the video.

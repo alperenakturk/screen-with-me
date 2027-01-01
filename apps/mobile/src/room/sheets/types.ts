@@ -63,6 +63,8 @@ export interface SheetPart {
   big: string | null;
   /** Makes one large, or all as large as each other again. `null`: there is no room for a large one, or no camera is on. */
   onBig: ((id: string | null) => void) | null;
+  /** Gives a friend's camera the whole screen. */
+  onWhole(id: string): void;
   /** One short sentence that goes by itself. */
   onSay(words: string): void;
 }
