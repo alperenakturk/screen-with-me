@@ -37,6 +37,8 @@ interface Env {
   VIMEO_TOKEN?: string;
   /** YouTube searches per IP and minute that reach YouTube (cache hits are free). */
   SEARCH_LIMIT?: RateLimit;
+  /** Pasted links asked about (`/api/link`) per IP and minute. */
+  LINK_LIMIT?: RateLimit;
   /** Feedback (card 9): a fine-grained GitHub token (Issues: write on this repository only); without it feedback is off. */
   FEEDBACK_GITHUB_TOKEN?: string;
   /** The repository feedback issues go to (`owner/name`, default this repository). */

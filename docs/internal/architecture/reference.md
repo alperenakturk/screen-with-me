@@ -348,7 +348,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   ahead of where it stands is not chased (`lateStart`), the drift correction brings it in once it plays; a player that
   says it loads but never moved is told to play again every `STUCK_RETRY_MS` (4 s) and after `STUCK_REBUILD_MS` (8 s)
   `onStuck` → the room builds the player anew once (`rebuildStuck`, never the reused YouTube player); a second time the
-  error line says "The video won't start. Reload the page to try again." The YouTube adapter also re-sends a play that
+  error line says "The video won't start.", with "Try again". The YouTube adapter also re-sends a play that
   has not begun loading after `PLAY_RESEND_MS` (0.8 s; the prime every 0.8 s). **Loading note:** while my video has not
   moved for 1.2 s and the room means to play (no "3-2-1" on screen), `#waiting-banner` says "⏳ Loading the video…"
   ("…trying again…" after a rebuild): on a computer in the "Now playing" row right above the video (`#now-loading`; first look: in the chat panel it was easy to miss), on phones / the Shorts view / fullscreen in `#waiting-banner`, one of the notes `placeNotices` keeps beside a YouTube player, never on it. The YouTube wrapper (`players/youtube.ts`) and `ui/start-timing.ts` became lazy chunks fetched as the room opens (room page budget: 144.0 → 143.8 kB).
@@ -2518,14 +2518,32 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   the table", `hub.closedBy`) anchor on `gamesAnchor()`, the games button that shows (the rail's 🎮 on a computer).
   A button in an upright rail (`#fs-dock` a narrow column) gets its bubble on its left, level with it (`railSpot`), so
   it never covers the rail button above it or runs past the screen edge.
-- **Player errors (`#player-error`, `showError`):** an embed (YouTube, Vimeo, TikTok, SoundCloud, Twitch) that fails
-  says `playerError` ("its owner may have turned off playback on other sites"); our own `<video>` / `<audio>` (`html5`
-  files and HLS, `radio`) says `playerErrorFile` (broken link or a format this browser can't play), card ROOM1 R2. Test:
-  `scripts/harness/players/run.cjs` `brokenFile` (a 404 `.webm`, EN + TR: the file's words, no "owner", no iframe).
+- **Why a video does not play (`#player-error`, cards ROOM1 R2, VIDEO-WHY):** `packages/shared/src/video-fault.ts`
+  `faultOf(kind, code)` names the reason: `refused` (YouTube 101 / 150), `gone` (100, 2; the real
+  YouTube says 150 about a number that does not exist, too, so for `refused` our server is asked and its `gone` wins), `stuck` (YouTube's other
+  codes, a player that did not start in a second player either, code that did not load), `file` (our own `<video>` /
+  `<audio>`), `here` (the other services only say that something is wrong). `playerFails` / `showFault` in `room.ts` show a
+  plain line at once, the lazy `ui/video-fault.ts` gives it the reason's words and its buttons: "Try again"
+  (`reopen()`: a new player), "Next video" (something waits and I may skip), "Open on YouTube" (no link for `gone`).
+  While it shows, `video-fault.css` hides the player's slot, so nothing of ours lies over a player. What is not `sure`
+  waits `FAULT_WAIT_MS` (1.5 s), and a player whose time goes on (`movesOn`: two small steps, a seek is none) takes the
+  notice away: some Vimeo videos report an error and play on (VIMEO-NOTE). Nothing shows, and late errors are not heard,
+  while something else has my frame (`away`, STREAM-NOTE). In the Shorts view it stands in the Short's place too.
+  A phone held sideways shows "Turn your phone upright" instead. Test Lab `player.fault`. Tests: `video-fault.test.ts`,
+  harness `video-why`, and `scripts/harness/players/run.cjs` `brokenFile` (a 404 `.webm`, EN + TR: the file's words, no
+  "owner", no iframe).
+- **A pasted link is asked about (card VIDEO-WHY, `ui/link-ask.ts`, lazy):** one YouTube or Vimeo link from the link box,
+  a paste, a drop or the Shorts bar's ＋ Add goes to `GET /api/link` first (`apps/server/src/link.ts`: our origin only,
+  `LINK_LIMIT` 30 / min per IP hash, the service's public oEmbed address, 2 s, nothing kept; the browser itself meets the
+  service only once a video plays). `gone` / `locked` → a `.music-card` under the box, the link stays in it, "Add anyway"
+  adds it; `there`, `unknown`, no answer in 2.5 s → added as before. Two links sent one after the other keep their order
+  (`linkTurn`). Lists, several links at once and search results are not asked about. A local lab server never asks the
+  real services: `LabLinkGone`, `LabLinkLock`, `LabLinkGood` answer as named, all others `unknown`. Tests: harness
+  `video-why`, e2e `links`.
   Card QA4: a failed player's line (`showError(text, true)`, class `.on-player`) is moved into `.player-wrap`
   (`placeNotices`, which watches the line's class / hidden) as a card in the middle of the black picture (light text on
-  a dark card, danger border, `pointer-events: none`); other errors (server answers, "video stuck") keep their place
-  (above the message box on a computer). The Shorts view keeps its bottom-left corner. Harness `qa4` (1366, 1920).
+  a dark card, danger border, only its buttons take a press); other errors (server answers) keep their place
+  (above the message box on a computer; the bottom-left corner of the Shorts view). Harness `qa4` (1366, 1920).
 - **No sync when alone:** on the site "Herkesi bana eşitle" and the sync test are dimmed; pressing shows a "you are
   alone" bubble (`isAlone`, `ui/hint.ts` `flashHint`); on the server there is no "everyone ready" wait when fewer than
   2 distinct cids are present.

@@ -132,10 +132,10 @@ async function round(browser, label, delays, people, limitMs, waitMs = 15000, af
   const m = rebuilt?.marks ?? {};
   check(m.rebuild - m.play <= 8000 + 1000, `the rebuild comes STUCK_REBUILD_MS after the first play (${m.rebuild - m.play} ms)`, JSON.stringify(m));
   check(m.frame - m.rebuild <= 2600, `the rebuilt player starts within the usual time (${m.frame - m.rebuild} ms)`, JSON.stringify(m));
-  // Twice dead: a plain "reload the page" line, never a silent black screen.
+  // Twice dead: it says so, with "Try again" (card VIDEO-WHY), never a silent black screen.
   await round(browser, 'alone, the rebuilt player is dead too', { ...REAL, deadPlayers: 2 }, 1, 0, 24000, async (page) => {
-    const text = await page.evaluate(() => document.body.innerText);
-    check(/won't start\. Reload the page/.test(text), 'a second dead player says "reload the page"');
+    const card = await page.evaluate(() => ({ text: document.getElementById('player-error').textContent, again: !!document.querySelector('#player-error [data-fault=again]') }));
+    check(/won't start/.test(card.text) && card.again, 'a second dead player says so and offers "Try again"', JSON.stringify(card));
   });
   await round(browser, 'two people, slow buffer', { ...REAL, bufferMs: 2500 }, 2, 7000);
   // Two people: the "3-2-1" countdown (3 s) comes first.

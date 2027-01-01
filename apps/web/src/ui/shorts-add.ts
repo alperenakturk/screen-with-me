@@ -2,6 +2,7 @@ import type { Media } from '@swm/shared/protocol';
 import { isTikTokShortLink, parseMediaInput, parseMediaList } from '@swm/shared/media';
 import { t } from '../i18n.ts';
 import { flashHint } from './hint.ts';
+import { loadChunk } from './lazy.ts';
 import { createShortsSearch } from './shorts-search.ts';
 
 export interface ShortsAddDeps {
@@ -25,6 +26,7 @@ export function shortsAddBox(deps: ShortsAddDeps): { toggle: () => void } {
   const input = $<HTMLInputElement>('#shorts-add-input');
   const set = (open: boolean) => {
     form.hidden = !open;
+    if (!open) form.querySelector('.music-card')?.remove();
     button.setAttribute('aria-expanded', String(open));
     if (open) input.focus();
   };
@@ -77,10 +79,26 @@ export function shortsAddBox(deps: ShortsAddDeps): { toggle: () => void } {
       });
       return;
     }
+    const said = input.value;
     done();
-    if (list.items.length >= 2) deps.addMany(list.items, list.skipped, mode, button);
-    else deps.addMedia(one!, mode);
-    queued(list.items.length >= 2 ? t('queuedMany', { n: list.items.length, skipped: list.skipped }) : t('queuedNote'));
+    if (list.items.length < 2) {
+      const add = () => {
+        done();
+        deps.addMedia(one!, mode);
+        queued(t('queuedNote'));
+      };
+      // Card VIDEO-WHY: asked about before it goes to everybody, as in the room's link box.
+      void loadChunk(() => import('./link-ask.ts')).then(async (ask) => {
+        const answer = await ask?.askLink(one!);
+        if (!ask || (answer !== 'gone' && answer !== 'locked')) return add();
+        set(true);
+        input.value ||= said;
+        ask.showLinkCard(form, one!, answer, add);
+      });
+      return;
+    }
+    deps.addMany(list.items, list.skipped, mode, button);
+    queued(t('queuedMany', { n: list.items.length, skipped: list.skipped }));
   });
   made = { toggle: () => set(button.getAttribute('aria-expanded') !== 'true') };
   return made;

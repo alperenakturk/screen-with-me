@@ -1,0 +1,27 @@
+/* Card VIDEO-WHY: a video that does not play says why, with buttons (ui/video-fault.ts, lazy). */
+.player-wrap:has(> #player-error.on-player:not([hidden])) > .player .slot {
+  visibility: hidden;
+}
+
+#player-error .fault-acts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+  pointer-events: auto;
+}
+
+#player-error .fault-acts .btn {
+  min-height: 40px;
+  text-decoration: none;
+}
+
+html.phone #player-error .fault-acts .btn {
+  min-height: 44px;
+}
+
+/* A television has nobody to press them. */
+html.tv-mode #player-error .fault-acts {
+  display: none;
+}
