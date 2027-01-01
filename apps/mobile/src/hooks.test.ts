@@ -31,4 +31,5 @@ it('no hook after a way out', () => {
   const root = fileURLToPath(new URL('./', import.meta.url));
   const files = readdirSync(root, { recursive: true, encoding: 'utf8' }).filter((f) => /\.tsx?$/.test(f) && !/\.test\.ts$/.test(f));
   expect(files.flatMap((f) => lateHooks(f.replaceAll('\\', '/'), readFileSync(root + f, 'utf8')))).toEqual([]);
-});
+// It reads every file of the app, which takes a slow computer some seconds.
+}, 60_000);

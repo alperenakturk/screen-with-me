@@ -682,6 +682,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
           <ReactTray
             key={held?.id ?? 'room'}
             columns={tray.columns}
+            tall={tray.cell}
             width={tray.place.w}
             look={layout.panel ? 'night' : 'raise'}
             line={held?.who.name ?? null}

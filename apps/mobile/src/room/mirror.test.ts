@@ -23,6 +23,10 @@ describe('the dressing room mirror', () => {
     for (const bulb of bulbs) expect(bulbs.some((b) => b.step === bulb.step && Math.abs(b.x - (w - bulb.x)) < 1 && b.y === bulb.y)).toBe(true);
     const side = bulbs.filter((b) => b.x < 20).sort((a, b) => b.y - a.y);
     expect(side.map((b) => b.step)).toEqual(side.map((_, i) => i));
+    // The lower edge has bulbs as well, and all of them light with the first sound.
+    const low = bulbs.filter((b) => b.y === side[0]!.y);
+    expect(low.length).toBeGreaterThan(4);
+    expect(new Set(low.map((b) => b.step))).toEqual(new Set([0]));
     expect(Math.abs(bulbs.find((b) => b.step === steps - 1)!.x - w / 2)).toBeLessThan(25);
   });
 });

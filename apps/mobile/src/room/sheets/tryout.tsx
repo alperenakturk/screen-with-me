@@ -64,6 +64,12 @@ const wordsOf = (now: TryState, silent: boolean): string => {
   return t('try.start');
 };
 
+/** What stays true under that: nobody is there yet, and the camera I try does not come along. */
+function underIt({ mic, cam, heard }: TryState, silent: boolean): 'try.start' | 'try.cam.later' | null {
+  const wrong = [mic, cam].some((one) => one === 'refused' || one === 'never' || one === 'failed') || (mic === 'yes' && silent && !heard);
+  return wrong ? null : cam === 'yes' ? 'try.cam.later' : mic === 'yes' ? 'try.start' : null;
+}
+
 const toPhone = { text: () => t('voice.never.yes'), onPress: () => { Linking.openSettings().catch(() => {}); } };
 
 /** A look at my microphone and camera before anybody hears or sees me (card APP52, the website's `voice-check.ts`). */
@@ -94,10 +100,14 @@ export function Tryout({ state, place, whole, floating, safe, still, onClose, on
     const on = now[what] === 'yes';
     return <Button small icon={what} look={on ? 'cream' : 'night'} label={t(what === 'mic' ? 'voice.on' : 'cam.word')} say={t(what === 'mic' ? (on ? 'try.mic.off' : 'try.mic.on') : on ? 'try.cam.off' : 'try.cam.on')} busy={now[what] === 'coming'} onPress={() => void tryout[what]()} style={!mirror.single && styles.half} />;
   };
+  const under = underIt(now, silent);
   const body = (
     <>
       <DressingMirror mirror={mirror} lit={lit} now={now} me={state.members.find((m) => m.id === state.me)} />
-      <Words center live max={1.6} style={{ minHeight: mirror.tight ? 0 : 48 * letters }}>{wordsOf(now, silent)}</Words>
+      <View style={{ minHeight: mirror.tight ? 0 : 48 * letters }}>
+        <Words center live max={1.6}>{wordsOf(now, silent)}</Words>
+        {under && <Words kind="small" tone="soft" center max={1.6}>{t(under)}</Words>}
+      </View>
       <View style={[styles.pair, mirror.single && styles.single]}>{turn('mic')}{turn('cam')}</View>
     </>
   );

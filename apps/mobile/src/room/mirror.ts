@@ -34,10 +34,11 @@ export function mirrorOf({ w, h, safe, letters }: { w: number; h: number; safe: 
     const n = Math.max(1, Math.floor((to - from) / APART));
     return Array.from({ length: n + 1 }, (_, i) => from + ((to - from) * i) / n);
   };
-  // The sides from the lower corner up to the upper one, then the upper edge from both corners to its middle.
+  // The lower edge with the lowest of both sides, then those up to the upper corner, then the upper edge from both corners to its middle.
   const sides = line(half + 4, tall - half - 4).reverse();
   const top = line(half + 4, across - half - 4).slice(1, -1);
+  const low = Math.max(...sides);
   const bulbs = sides.flatMap((y, step) => [{ x: half, y, step }, { x: across - half, y, step }]);
-  bulbs.push(...top.map((x, i) => ({ x, y: half, step: sides.length + Math.min(i, top.length - 1 - i) })));
+  bulbs.push(...top.map((x) => ({ x, y: low, step: 0 })), ...top.map((x, i) => ({ x, y: half, step: sides.length + Math.min(i, top.length - 1 - i) })));
   return { w: across, h: tall, edge: EDGE, bulbs, steps: sides.length + Math.ceil(top.length / 2), tight, single };
 }
