@@ -38,7 +38,6 @@ export const own = {
   /** Around a Short that fills the window. */
   black: '#000000',
   /** The triangle of the logo on the ground. */
-  mark: '#ffffff',
   white: '#ffffff',
 };
 export type Colors = { [K in keyof typeof own]: string };
@@ -55,12 +54,31 @@ export const ownBoard = {
   line: '#8d7fd0',
 };
 
+/** The hall of the first page: the film on its screen, the curtains, the seats in its light (the picked drawing of 1 Jan 2027). */
+export const ownStage = {
+  /** The evening sky from above to the sun, the words on it, the hills from far to near, the night train. */
+  high: '#3a2a78', middle: '#a5497a', low: '#ff8f5a', sun: '#ffd28a',
+  words: '#fff3d6',
+  far: '#8c3f6d', hill: '#4d2560', field: '#27143f',
+  train: '#170c2c', lamp: '#ffd98f',
+  /** One fold of the curtain: where it begins, its body, its edge in the light, its shadow. */
+  fold: '#2a0f33', cloth: '#5b1f45', bright: '#a8464f', shadow: '#3a1438',
+  /** Seats: the row before the screen, the front row, mine in it, the backs nearest to us and their seam. */
+  back: '#3b1c4c', front: '#4a2159', mine: '#6a2f5c', near: '#38194a', seam: '#7a3a66',
+  /** What falls from the screen into the hall, and on the edge of a seat. */
+  glow: '#ff9a5c', rim: '#ffc98a', rimLow: '#ff8f5a',
+  /** The small screens of the other rooms: with somebody there, and empty. */
+  on: '#ff9a5c', onLow: '#8c3f6d', off: '#3b2f74', offLow: '#241a52',
+};
+export type Stage = typeof ownStage;
+
 export const ownNames: readonly string[] = ['#ff9478', '#6fdc94', '#62d8f2', '#c58bff', '#d0ea6a', '#ffb3e6', '#7fa9ff', '#ff7fa8'];
 
 export interface Dress {
   color: Colors;
   beam: Beam;
   board: typeof ownBoard;
+  stage: Stage;
   names: readonly string[];
   /** How strong the lights of the house and of the party get, of what they are in the app's own look. */
   lights: number;
@@ -83,11 +101,16 @@ export function turned(hex: string, hue: number, much: number): string {
     .map((c) => Math.round(Math.min(1, Math.max(0, gamma(Math.max(0, c)))) * 255).toString(16).padStart(2, '0')).join('')}`;
 }
 
+/** Two colours mixed; `share` of the second. */
+const mixed = (a: string, b: string, share: number) => `#${[1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - share) + parseInt(b.slice(i, i + 2), 16) * share).toString(16).padStart(2, '0')).join('')}`;
+
 /** What a dark look changes: the colour of the hall, of its seats and of a seat in the light, the words and the light. */
 interface Turn { /** Whose name would look like the main button gets the app's own gold, which is free here. */ name?: string; lights?: number; hall: [hue: number, much: number]; seats?: [hue: number, much: number]; lit?: [hue: number, much: number]; cream: string; gold: string; amber: string }
 
 function dress({ hall, seats = hall, lit, cream, gold, amber, name, lights = 1 }: Turn): Dress {
   const into = (names: readonly (keyof Colors)[], [hue, much]: [number, number]) => Object.fromEntries(names.map((name) => [name, turned(own[name], hue, much)]));
+  const onStage = (names: readonly (keyof Stage)[], [hue, much]: [number, number]) => Object.fromEntries(names.map((name) => [name, turned(ownStage[name], hue, much)]));
+  const high = turned(ownStage.high, ...hall);
   return {
     color: {
       ...own,
@@ -98,6 +121,15 @@ function dress({ hall, seats = hall, lit, cream, gold, amber, name, lights = 1 }
     },
     beam: { core: cream, warm: gold, edge: amber },
     board: Object.fromEntries(Object.entries(ownBoard).map(([name, hex]) => [name, turned(hex, ...hall)])) as unknown as typeof ownBoard,
+    stage: {
+      ...ownStage,
+      ...onStage(['field', 'train', 'hill', 'off', 'offLow'], hall),
+      ...onStage(['fold', 'cloth', 'bright', 'shadow', 'back', 'front', 'near', 'seam'], seats),
+      ...(lit ? onStage(['mine'], lit) : {}),
+      // The evening has the look's own light: from its night through its second colour to its first.
+      high, middle: mixed(high, amber, 0.4), low: amber, sun: mixed(gold, cream, 0.5), far: mixed(turned(ownStage.hill, ...hall), amber, 0.4),
+      words: cream, lamp: mixed(gold, cream, 0.5), glow: amber, rim: mixed(gold, cream, 0.3), rimLow: amber, on: mixed(gold, amber, 0.5), onLow: mixed(high, amber, 0.5),
+    },
     names: ownNames.map((one) => (one === name ? own.gold : one)),
     lights,
     light: false,
@@ -105,7 +137,7 @@ function dress({ hall, seats = hall, lit, cream, gold, amber, name, lights = 1 }
 }
 
 export const looks: Readonly<Record<Look, Dress>> = {
-  own: { color: own, beam: { core: own.cream, warm: own.gold, edge: own.amber }, board: ownBoard, names: ownNames, lights: 1, light: false },
+  own: { color: own, beam: { core: own.cream, warm: own.gold, edge: own.amber }, board: ownBoard, stage: ownStage, names: ownNames, lights: 1, light: false },
   /** Night: a blue hour, violet light. */
   gece: dress({ hall: [277, 0.86], lit: [300, 1.1], cream: '#eceefa', gold: '#c1a2ff', amber: '#8f8bff', name: '#c58bff', lights: 0.65 }),
   /** Balcony: the matinee, with the daylight in. */
@@ -115,10 +147,18 @@ export const looks: Readonly<Record<Look, Dress>> = {
       top: '#f6f2ea', night: '#e2dcd0', dim: '#e7e2d8', glow: '#f3efe6', raise: '#fbf9f5', line: '#857d8c',
       cream: '#1c1a24', soft: '#4b4653', face: '#cbc3ea',
       seat: '#e9bfb6', seatLow: '#e0aea5', seam: '#c28a80', warm: '#f7d793', warmLow: '#efc470',
-      gold: '#4a3fb0', amber: '#6d3aa6', ink: '#ffffff', mark: '#1c1a24',
+      gold: '#4a3fb0', amber: '#6d3aa6', ink: '#ffffff',
     },
     beam: { core: '#fff3d6', warm: '#ffc65a', edge: '#ff9b45' },
     board: ownBoard,
+    stage: {
+      high: '#8fb6e0', middle: '#bcd3ea', low: '#f6dfb9', sun: '#fff3d6', words: '#1c1a24',
+      far: '#a9bda6', hill: '#7f9f86', field: '#5d7f6a', train: '#4b3f63', lamp: '#fff0c4',
+      fold: '#c98f84', cloth: '#dba297', bright: '#f3c9bd', shadow: '#cf978b',
+      back: '#dfada3', front: '#e6b9af', mine: '#f7d793', near: '#dba79c', seam: '#c28a80',
+      glow: '#ffd98a', rim: '#fff8e8', rimLow: '#ffe2a8',
+      on: '#ffc65a', onLow: '#f0905a', off: '#bdb4d3', offLow: '#9c90b8',
+    },
     names: ['#a63a00', '#17640e', '#00665f', '#7c1fd8', '#5c5200', '#a5107d', '#1a5494', '#a3123f'],
     lights: 0.5,
     light: true,

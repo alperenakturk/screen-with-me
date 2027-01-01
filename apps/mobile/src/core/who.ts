@@ -37,3 +37,18 @@ export function thereWords({ count, people }: Pick<RoomInfo, 'count' | 'people'>
   if (!b) return t('home.count', { n: count });
   return count === 2 ? t('home.two', { a: a.name, b: b.name }) : t('home.many', { a: a.name, b: b.name, n: count - 2 });
 }
+
+/** "Riley, Mia and Sam are waiting for you", under the hall of the first page; "are watching" while something is on. */
+export function waitWords(info: Pick<RoomInfo, 'count' | 'people' | 'playing'>, t: Say): string {
+  const { count, people: [a, b, c] } = info;
+  const what = playingIn(info) === null ? 'home.wait' : 'home.watch';
+  if (!a || (count > 1 && !b)) return thereWords(info, t);
+  if (count <= 1) return t(`${what}.one`, { a: a.name });
+  if (count === 2) return t(`${what}.two`, { a: a.name, b: b!.name });
+  return count === 3 && c ? t(`${what}.three`, { a: a.name, b: b!.name, c: c.name }) : t(`${what}.many`, { a: a.name, b: b!.name, n: count - 2 });
+}
+
+/** Under the small screen of another room. Nothing while we do not know. */
+export function countWords(info: Pick<RoomInfo, 'count'> | null | undefined, t: Say): string {
+  return !info ? '' : info.count === 0 ? t('home.small.empty') : t(info.count === 1 ? 'home.small.one' : 'home.small', { n: info.count });
+}

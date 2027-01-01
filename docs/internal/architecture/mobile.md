@@ -15,7 +15,7 @@ emulator could not play and the room waited for it). **Never tried:** a real pho
 | Ways | `src/go.ts`, `src/phone.ts`, `src/core/visits.ts` | See "The screens" |
 | Room's screen | `src/room/`, `src/room/sheets/` | See "The screens" |
 | Our part inside the phone | `modules/phone/`, `src/native.ts` | Android: takes what another app shares. iPhone: keeps the store out of backups (**never compiled**) |
-| Pieces | `src/ui/` | `plain.tsx` the settings' plain rows, `ask.ts` + `ask-card.tsx` the app's questions. Buttons, faces, fields, sheets, the ticket, the light, the mascot; `fan.ts` + `turning-light.tsx` the first screen's light, `tear.ts` how a ticket tears. `fit.ts` knows the real widths of the title font: a name breaks between words only |
+| Pieces | `src/ui/` | `plain.tsx` the settings' plain rows, `ask.ts` + `ask-card.tsx` the app's questions. Buttons, faces, fields, sheets, the ticket, the mascot; `hall.ts` + `hall.tsx` the first page's hall, `tear.ts` how a ticket tears. `fit.ts` knows the real widths of the title font: a name breaks between words only |
 | Look | `src/ui/theme.ts`, `looks.ts` | The only place for colours, fonts, sizes; `looks.ts` has the eleven looks and the fonts (see "Themes and fonts"); `theme.test.ts` holds text to 4.5:1 in every look |
 | Texts | `src/texts/` | `en.ts` (keys), `tr.ts`; the test compares keys and `{placeholders}` |
 | Places | `src/layout/room-layout.ts` | One function gives every rectangle of a room for any window; the test runs it over thousands of windows: nothing touches the video, the player is never under 200 × 200. Typing in a low window: first faces and buttons go, then `apart` says that the message field opens on a page of its own. Smallest window looked at: 260 × 320 |
@@ -189,16 +189,18 @@ bridge to the player. Screens read `session.store` and call the session; no scre
 - **Votes:** the server tells how many, never whose. Mine are remembered for the visit (`session.vote`).
 - An old build (`app-config.ts` `mustUpdate`) sees only "please update".
 
-## The first screen, the invitation, the icon (card APP13)
-- **The light turns to a room** (`ui/turning-light.tsx`, all its numbers in `ui/fan.ts`): from two rooms on, the last four at most stand around the projector. A tap or a finger that goes up and down turns the light, a second tap
-  or the gold button "Go to this room" goes in, a long press forgets. For a screen reader the button says which room it means; the rooms are ordinary buttons (`selected`), forgetting is an action of theirs. Every later room is in the list below and
-  opens at once.
-- `fanOf` takes as many rooms as fit and then as much light as fits; a name never stands half in the light (`fan.test.ts` holds it on eight windows). `null` (a low window, letters larger than usual, a lying phone, one room): the light
-  stays on the last room as before, with the list (`ui/first-light.tsx`). On a phone lower than 640 points the list of rooms comes before the tickets.
-- The finger is followed on the UI thread: `leave` are the angles worked out beforehand at which the light goes on to the next room, `giveWay` lets it follow the finger a little inside one. On the JS thread the light ran ahead of the words.
-- **Which rooms are asked for** (`useHome` in `index.tsx`, `askNow` in `core/who.ts`): the room in the light once it has rested there for 300 ms, then every 20 s; the other ones of the newest six once a minute. Who comes back from a room finds the light on that room.
-- **What is on right now** (card APP40; `playingIn`, `nowWords` in `core/who.ts`, `ui/playing.tsx`): the play mark and the title stand in the light and in the list; a room beside the light has only the mark. Nothing is on: nothing is said. In a small light
-  the title takes the line that says who is there (the faces say it, and the screen reader hears both).
+## The first screen, the invitation, the icon (cards APP13, APP47)
+- **The hall of the newest room** (owner's pick of 1 Jan 2027; `ui/hall.tsx`, every measure in `ui/hall.ts`): a screen between curtains, two rows of seats seen from behind. `hallOf` lays it out for any width and height: the front row has
+  five to nine seats and mine in the middle ("You"), a low place has no second row; `seated` puts the friends who are in the room beside me first, then into the second row, `more` counts who shares the last seat ("+3") (`hall.test.ts`, many windows). They are `figures` (`assets/figures`, `npm run pictures`): the
+  drawn avatars without their round ground and what is drawn on it. Nobody there: Stub keeps the seat next to mine. What is on in the room stands on the screen; nothing on: a night train goes by, rests, comes again, and waits while another page is open. Moviemigo cannot be reached: the screen is dark and Stub is sorry.
+- The curtains open once per start of the app. "Reduce motion": they are open, the train stands. The hall is a picture of what the words under it say, so a screen reader passes it by; a tap on it goes in like the button.
+- Its colours are `stage` in every look (`looks.ts`): worked out of the look's own colours in `dress`, by hand only for the light look; `theme.test.ts` holds the words on the screen and "You" at 4.5:1. It has no edge on the page because `Ground plain` is one dark
+  wall and the curtains and the floor go into that colour.
+- **The words need no estimate:** the page is one column; the words and the buttons take what they need, then the hall gets its least height, then the lists; what is left is the hall's (`Auditorium` measures it, under 106 it stays away). The largest letters on a small phone, or a shared video on one that has rooms to pick from: no hall (`bare`). A lying window has the hall on the left and
+  the words on the right (`beside`); a lying phone (`low`) has the room's name where ours stands and no tickets.
+- `buttonRow` in `fit.ts` gives the three buttons the widths their words need; if they still do not fit, the letters get smaller, never cut. `Words even`: two lines about as long as each other (Android).
+- **Your other rooms** are small screens (`ui/small-screen.tsx`), lit with the friends' heads where somebody is in, with the play mark when something is on. A long press (or an action of the screen reader) forgets a room, the big one too.
+- **Which rooms are asked for** (`useHome` in `index.tsx`, `askNow` in `core/who.ts`): the one in the hall every 20 s, the other ones of the newest six once a minute. What is said about them: `waitWords`, `countWords`, `nowWords` in `core/who.ts`.
 - **"Shorts"** (card APP40; the goal `shorts` in `go.ts`, `core/begin.ts` `onceIn`): makes a room, the ticket as always, and once I am in the popular row starts, as the website's own door does. Only once, and never over something that is already on.
 - **An invitation tears along its dotted line from either side** (`ui/tear.ts`, `TearLine` in `ui/ticket.tsx`, `app/ticket.tsx`): half the way is enough, less closes it again. The round button and "Just come in" tear it too. Nothing
   connects before it is torn. "Reduce motion": the line goes with the finger, nothing turns or flies. Whoever comes back from the name page finds it whole.

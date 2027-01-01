@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { en } from '../texts/en.ts';
 import { tr } from '../texts/tr.ts';
-import { dockLetter, titleSize, titleWide, titleWidth } from './fit.ts';
+import { buttonRow, dockLetter, titleSize, titleWide, titleWidth } from './fit.ts';
 import { letters, LETTERS } from './looks.ts';
 import { wear } from './theme.ts';
 
@@ -48,6 +48,35 @@ describe('the words under the dock\'s drawings', () => {
       expect(dockLetter(words, room(390), 1)).toBe(15);
       expect(dockLetter(words, room(360), 1)).toBeGreaterThanOrEqual(13);
     }
+  });
+});
+
+describe('the three buttons beside each other at the foot of the first page', () => {
+  const sets = [en, tr].flatMap((table) => [[table['home.new'], table['home.join'], table['home.shorts']], [table['home.join'], table['home.shorts'], table['first.what']]]);
+  const GAPS = 2 * 12;
+
+  it.each([320, 360, 390, 430].flatMap((window) => [1, 1.3, 1.6, 2].map((scale) => ({ window, scale }))))('no word is ever cut, on a phone $window wide with letters x $scale', ({ window, scale }) => {
+    for (const words of LETTERS.filter((id) => id !== 'device')) {
+      wear('own', words);
+      const wide = reach(letters[words].bold);
+      for (const labels of sets) {
+        const { letter, widths } = buttonRow(labels, window - 44, scale);
+        expect(widths.reduce((a, b) => a + b, GAPS), labels.join()).toBeLessThanOrEqual(window - 44 + 0.01);
+        expect(letter * 17).toBeGreaterThanOrEqual(14);
+        labels.forEach((label, i) => { for (const word of label.split(' ')) expect(wide(word) * 17 * letter + 20, `${word} in ${words}`).toBeLessThanOrEqual(widths[i]!); });
+      }
+    }
+  });
+
+  it('their letters follow the phone as far as there is room, and stand in one line where that fits', () => {
+    const labels = [tr['home.new'], tr['home.join'], tr['home.shorts']];
+    expect(buttonRow(labels, 360 - 44, 1).letter).toBe(1);
+    // In one line on the phone most people have, in both languages.
+    wear('own', 'own');
+    for (const set of sets) expect(buttonRow(set, 360 - 44, 1).widths.every((width, i) => width >= titleWidth(set[i]!) * 17), set.join()).toBe(true);
+    expect(buttonRow(labels, 360 - 44, 1).widths[1]!).toBeGreaterThan(titleWidth(labels[1]!) * 17);
+    expect(buttonRow(labels, 800, 2).letter).toBe(1.6);
+    expect(buttonRow(labels, 320 - 44, 2).letter).toBeGreaterThan(1);
   });
 });
 

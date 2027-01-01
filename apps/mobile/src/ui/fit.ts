@@ -49,6 +49,26 @@ const widthOf = (word: string) => [...word].reduce((sum, c) => sum + letter(c), 
 export const dockLetter = (words: readonly string[], room: number, scale: number): number =>
   Math.min(15, Math.floor(room / (Math.max(...words.map(titleWidth)) * titleWide() * Math.min(1.5, scale))));
 
+/** A button's letters grow with the phone's text size up to this: in two lines they still fit its height. */
+export const BUTTON_MOST = 1.6;
+/** Left and right of a button's words with its edge, and between two buttons. */
+const [PAD, GAP] = [10, 12];
+
+/** Buttons beside each other in `room`: how much their letters grow (the widest fonts on the narrowest phone: shrink a little), and how wide each has to be so that no word is cut; what is left they share. In one line where that fits, else in two. */
+export function buttonRow(labels: readonly string[], room: number, scale: number): { letter: number; widths: number[] } {
+  const free = room - GAP * (labels.length - 1) - 2 * PAD * labels.length;
+  const words = (label: string) => label.split(/\s+/).filter(Boolean);
+  const wide = (part: readonly string[]) => titleWidth(part.join(' ')) * titleWide() * 17;
+  const one = labels.map((label) => wide(words(label)));
+  /** The narrowest two lines a label can stand in. */
+  const two = labels.map((label) => { const all = words(label); return Math.min(...all.map((_, i) => Math.max(wide(all.slice(0, i)), wide(all.slice(i))))); });
+  const sum = (widths: number[]) => widths.reduce((a, b) => a + b, 0);
+  const letter = Math.min(BUTTON_MOST, scale);
+  const fits = sum(one) * letter <= free;
+  const most = fits ? letter : Math.max(0.84, Math.min(letter, free / sum(two)));
+  return { letter: most, widths: (fits ? one : two).map((width) => width * most + 2 * PAD) };
+}
+
 /** The biggest title that breaks between words only, needs no more than `lines` lines and is no higher than `high`. A single endless word may still break. */
 export function titleSize(text: string, width: number, { most, least, lines, high = Infinity, wide = titleWide() }: { most: number; least: number; lines: number; high?: number; wide?: number }): number {
   const words = text.split(/\s+/).filter(Boolean).map((word) => widthOf(word) * wide);

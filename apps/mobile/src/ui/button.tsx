@@ -1,7 +1,8 @@
 import { Pressable, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
+import { BUTTON_MOST } from './fit.ts';
 import { Icon, type IconName } from './icon.tsx';
 import { OnDark } from './on-dark.ts';
-import { color, sheet } from './theme.ts';
+import { color, sheet, size } from './theme.ts';
 import { Words } from './words.tsx';
 
 /** `gold`: the one thing to do here. `bright`, `outline`: the other way. `bare`: words only. */
@@ -24,10 +25,12 @@ export interface ButtonProps extends Holds {
   /** Said instead of the label, where the label alone is not clear. */
   say?: string;
   selected?: boolean;
+  /** How much its letters may grow where several share a row (`buttonRow` in `fit.ts`); under 1 they are that much smaller. */
+  letter?: number;
   style?: StyleProp<ViewStyle>;
 }
 
-export function Button({ label, look = 'gold', icon, onPress, disabled, busy, small, say, selected, style, ...holds }: ButtonProps) {
+export function Button({ label, look = 'gold', icon, onPress, disabled, busy, small, say, selected, letter = BUTTON_MOST, style, ...holds }: ButtonProps) {
   const tone = dark(look) ? 'ink' : look === 'bare' ? 'soft' : 'cream';
   return (
     <Pressable
@@ -41,7 +44,7 @@ export function Button({ label, look = 'gold', icon, onPress, disabled, busy, sm
     >
       {icon && <Icon name={icon} size={22} tint={color[tone]} />}
       {/* Its ground is its own, wherever it stands. */}
-      <OnDark value={false}><Words kind="bold" tone={tone} center lines={2} max={1.6} style={[styles.words, small && styles.smallWords]}>{label}</Words></OnDark>
+      <OnDark value={false}><Words kind="bold" tone={tone} center lines={2} max={Math.max(1, letter)} style={[styles.words, small && styles.smallWords, letter < 1 && { fontSize: size.text * letter }]}>{label}</Words></OnDark>
     </Pressable>
   );
 }
