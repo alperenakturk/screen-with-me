@@ -78,6 +78,7 @@ import { RecapSheet } from './sheets/recap.tsx';
 import { Report } from './sheets/report.tsx';
 import { SendPicture } from './sheets/send.tsx';
 import { Trouble } from './sheets/trouble.tsx';
+import { Tryout } from './sheets/tryout.tsx';
 import { Cam, Share, Voice, Watch } from './sheets/voice.tsx';
 import type { SheetName, SheetPart } from './sheets/types.ts';
 import { Grip } from './shorts/grip.tsx';
@@ -96,7 +97,7 @@ import { VideoPlace } from './video-place.tsx';
 import { Waiting } from './waiting.tsx';
 import { doorWords, mayOf, noWords } from './words.ts';
 
-const SHEETS: Record<SheetName, (part: SheetPart) => React.ReactNode> = { queue: Queue, find: Find, invite: Invite, about: About, people: People, person: Person, report: Report, removed: Removed, games: Games, both: BothSheet, film: Film, picture: Picture, trouble: Trouble, flow: Flow, voice: Voice, cam: Cam, watch: Watch, share: Share, send: SendPicture, recap: RecapSheet };
+const SHEETS: Record<SheetName, (part: SheetPart) => React.ReactNode> = { queue: Queue, find: Find, invite: Invite, about: About, people: People, person: Person, report: Report, removed: Removed, games: Games, both: BothSheet, film: Film, picture: Picture, trouble: Trouble, flow: Flow, voice: Voice, tryout: Tryout, cam: Cam, watch: Watch, share: Share, send: SendPicture, recap: RecapSheet };
 
 /** Android 13 and later show by themselves what was copied, at the very place of our own line. */
 const TELLS_COPIES = Platform.OS === 'android' && Platform.Version >= 33;

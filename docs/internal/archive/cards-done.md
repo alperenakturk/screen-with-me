@@ -5114,3 +5114,13 @@ leaves room; check at 1366, 1920 and a phone. Each card: Test Lab hook, harness 
 - Why: the website's camera windows grow to the full screen; in the app a camera is at most as large as its place.
 - Done when: a tap on the large camera fills the window, the video rests or stays whole beside it as YouTube's rules ask, back by tap, swipe and Android's back; the voice goes on; emulator with a website friend's camera.
 - Built 1 Jan 2027: `room/cam-place.tsx`, button on the large picture and on the person's page; back by tap, pull and Android's back; a knock at the door and toasts stand on it.
+
+### APP52. A look at my microphone and camera before joining voice
+- Why: the website shows a moving bar and my own picture before I am heard or seen.
+- Done when: the sheet before voice shows that my microphone works and how I look, and nothing of it goes to anybody before "Join voice"; no permission is asked for before the tap that needs it; everything is closed when the sheet closes.
+- Built 1 Jan 2027: a dressing room mirror whose bulbs light up with my voice (`sheets/tryout.tsx`), from the sheet before the first voice and from the list of people.
+
+### APP53. How loud the room's sounds are
+- Why: the app knows only on and off; the website has a slider.
+- Done when: three or more steps in the settings with a sound to try, kept on the phone, "off" stays; unit tests.
+- Built 1 Jan 2027: off, low, medium, full in the settings; a tap plays the bell that loud.

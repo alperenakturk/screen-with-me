@@ -5,7 +5,8 @@ import { useSyncExternalStore } from 'react';
 import { AppState, Platform } from 'react-native';
 import { storedAppConfig, type Part, type System } from './core/app-config.ts';
 import { createBlocks } from '@swm/shared/blocks';
-import { createRing, loudOf, type Chime } from './core/chimes.ts';
+import { createRing, LOUDNESS, loudOf, type Chime, type Loudness } from './core/chimes.ts';
+import { createChoice } from './core/choice.ts';
 import { createDeletion } from './core/deletion.ts';
 import { createEvenings } from '@swm/shared/evenings';
 import { forgetRooms, letGo } from './core/forget.ts';
@@ -46,8 +47,8 @@ export const glow = createGlow(phoneStore);
 export const wardrobe = createWardrobe(phoneStore, wear);
 /** "Hold a hand" (card APP20): off, nobody's hand is felt here and mine goes to nobody. */
 export const hands = createGlow(phoneStore, 'hands');
-/** The sounds of the foyer (card APP21). */
-export const sounds = createGlow(phoneStore, 'sounds');
+/** The sounds of the foyer (card APP21), and how loud (APP53). */
+export const sounds = createChoice(phoneStore, 'sounds', LOUDNESS, 'full');
 /** The emojis others send; my own I always see. */
 export const flying = createGlow(phoneStore, 'flying-emojis');
 /** The film gets quieter while somebody talks. Off at first, as on the website. */
@@ -57,9 +58,11 @@ export const pushed = createGlow(phoneStore, 'push-to-talk', false);
 const ring = createRing();
 export function chime(what: Chime): void {
   const playback = visits.current()?.session.store.get().playback;
-  if (AppState.currentState !== 'active' || !sounds.get() || !ring(what, Date.now())) return;
-  playChime(what, loudOf(what, playback?.item != null && !playback.paused));
+  if (AppState.currentState !== 'active' || sounds.get() === 'off' || !ring(what, Date.now())) return;
+  playChime(what, loudOf(what, playback?.item != null && !playback.paused, sounds.get()));
 }
+/** How loud that is: the bell on the counter, as it would be without a film. */
+export const tryChime = (wanted: Loudness): void => { if (wanted !== 'off') playChime('join', loudOf('join', false, wanted)); };
 export const site = createSiteApi(ORIGIN, (address, init) => fetch(address, init));
 const identity = () => loadIdentity(phoneSecret, phoneStore, getRandomBytes);
 /** This phone's id for a room. */
@@ -155,7 +158,7 @@ async function forgetPhoneData(): Promise<void> {
 export const deletion = createDeletion({ leave: () => visits.leave(), reach: letGoOfMyRooms, wipe: forgetPhoneData });
 
 export const useGlow = (): boolean => useSyncExternalStore(glow.subscribe, glow.get);
-export const useSounds = (): boolean => useSyncExternalStore(sounds.subscribe, sounds.get);
+export const useSounds = (): Loudness => useSyncExternalStore(sounds.subscribe, sounds.get);
 export const useFlying = (): boolean => useSyncExternalStore(flying.subscribe, flying.get);
 export const useHandsOn = (): boolean => useSyncExternalStore(hands.subscribe, hands.get);
 export const useQuieter = (): boolean => useSyncExternalStore(quieter.subscribe, quieter.get);

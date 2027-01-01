@@ -4,6 +4,7 @@ import { Dimensions } from 'react-native';
 import { MediaStream, mediaDevices, MediaStreamTrack, RTCPeerConnection, RTCRtpReceiver } from 'react-native-webrtc';
 import Logger from 'react-native-webrtc/src/Logger';
 import type { LiveEngine, LiveWires } from '../core/live.ts';
+import type { TryCam, TryMic } from '../core/tryout.ts';
 import type { VoiceEngine, Wires } from '../core/voice.ts';
 import { openShow } from '../native.ts';
 
@@ -71,6 +72,37 @@ const letGo = (stream: globalThis.MediaStream | null) => (stream as unknown as M
 let opened: globalThis.MediaStream | null = null;
 async function openCam(): Promise<globalThis.MediaStream> {
   return (opened = await mediaDevices.getUserMedia({ audio: false, video: { ...PICTURE, facingMode: facing } }) as unknown as globalThis.MediaStream);
+}
+
+/**
+ * My microphone, for nobody but me (card APP52). Only a line knows how loud a microphone is, so this one goes from the phone to
+ * itself: it has no server to ask for a way, and its other end is silent.
+ */
+export async function tryMic(): Promise<TryMic> {
+  const stream = await mediaDevices.getUserMedia({ audio: true, video: false });
+  const ends = [new RTCPeerConnection({ iceServers: [] }), new RTCPeerConnection({ iceServers: [] })] as const;
+  const [from, to] = ends;
+  const close = () => { for (const end of ends) end.close(); stream.release(); };
+  try {
+    for (const [one, other] of [[from, to], [to, from]] as const) one.addEventListener('icecandidate', ({ candidate }) => { if (candidate) void other.addIceCandidate(candidate).catch(() => {}); });
+    to.addEventListener('track', ({ track }) => { if (track) { track.enabled = false; track._setVolume(0); } });
+    const [mic] = stream.getAudioTracks();
+    const sender = from.addTrack(mic!, stream);
+    await from.setLocalDescription(await from.createOffer());
+    await to.setRemoteDescription(from.localDescription!);
+    await to.setLocalDescription(await to.createAnswer());
+    await from.setRemoteDescription(to.localDescription!);
+    return { level: () => level(sender, 'media-source'), close };
+  } catch (error) {
+    close();
+    throw error;
+  }
+}
+
+/** My camera, for nobody but me: always the one that looks at me. */
+export async function tryCam(): Promise<TryCam> {
+  const stream = await mediaDevices.getUserMedia({ audio: false, video: { ...PICTURE, facingMode: 'user' } });
+  return { at: stream.toURL(), front: front(stream as unknown as globalThis.MediaStream), close: () => stream.release() };
 }
 
 class PhoneVoice extends P2pVoice {

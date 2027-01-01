@@ -1,4 +1,5 @@
 import { AppRegistry, PermissionsAndroid } from 'react-native';
+import type { TryPhone } from '../core/tryout.ts';
 import type { VoicePhone } from '../core/voice.ts';
 import { beginTalk, endTalk } from '../native.ts';
 import { t } from '../texts/index.ts';
@@ -14,9 +15,20 @@ async function ask(what: 'RECORD_AUDIO' | 'CAMERA'): Promise<'yes' | 'no' | 'nev
   return said === 'granted' ? 'yes' : said === 'never_ask_again' ? 'never' : 'no';
 }
 
+const allow = () => ask('RECORD_AUDIO');
+const allowCam = () => ask('CAMERA');
+
+/** Only for me, before voice: no line to anybody, no note that says I talk. */
+export const phoneTry: TryPhone = {
+  allow,
+  allowCam,
+  mic: async () => (rtc ??= await import('./rtc.ts')).tryMic(),
+  cam: async () => (rtc ??= await import('./rtc.ts')).tryCam(),
+};
+
 export const phoneVoice: VoicePhone = {
-  allow: () => ask('RECORD_AUDIO'),
-  allowCam: () => ask('CAMERA'),
+  allow,
+  allowCam,
   async engine(wires) {
     rtc ??= await import('./rtc.ts');
     return rtc.createEngine(wires);
