@@ -2,7 +2,7 @@ import { afterAll, describe, expect, it as test } from 'vitest';
 import { RoomConnection } from '@swm/shared/connection';
 import { ServerClock } from '@swm/shared/clock';
 import { expectedPosition, type ClientMessage, type ServerMessage } from '@swm/shared/protocol';
-import { createBlocks } from '../src/core/blocks.ts';
+import { createBlocks } from '@swm/shared/blocks';
 import { letGo } from '../src/core/forget.ts';
 import { momentsOf } from '../src/core/moments.ts';
 import { partOf, stageOf } from '../src/core/recap.ts';
@@ -192,7 +192,7 @@ describe('phones in a room', () => {
   it('a private word reaches one person, a block hides everything, whoever is removed stays out', async () => {
     const id = `app${random()}`;
     const kept = new Map<string, string>();
-    const blocks = createBlocks({ get: (k) => kept.get(k) ?? null, set: (k, v) => void kept.set(k, v), clear: () => kept.clear() }).room(id);
+    const blocks = createBlocks({ get: (k) => kept.get(k) ?? null, set: (k, v) => void kept.set(k, v) }).room(id);
     const alex = phone(id, 'Alex', { blocks });
     await inside(alex);
     const kim = phone(id, 'Kim');

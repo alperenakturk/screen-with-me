@@ -16,7 +16,7 @@ const TEXT = {
   tr: { felt: '{name} elini tutuyor. Sen de onun resmine basılı tut.' },
 };
 
-type HandRoom = Pick<BothRoom, 'send' | 'me' | 'members' | 'now'>;
+type HandRoom = Pick<BothRoom, 'send' | 'me' | 'members' | 'now' | 'blocked'>;
 
 /** A press this long is a hold; a shorter one is a press on the face. */
 const HOLD_MS = 350;
@@ -37,7 +37,7 @@ const people = (): Member[] => {
   const me = room.members().find((m) => m.id === room.me());
   return [...(me ? [me] : []), ...room.members()].filter((m) => !m.tv && !seen.has(personOf(m)) && !!seen.add(personOf(m)));
 };
-const other = () => handOf(people(), room.me(), () => false);
+const other = () => handOf(people(), room.me(), room.blocked);
 const faceOf = (id: string) => document.querySelector<HTMLElement>(`#voice-people .voice-face[data-voice-id="${CSS.escape(id)}"]`);
 
 /** The faces are drawn anew at every change in the room: the ring goes on again. */

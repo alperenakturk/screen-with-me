@@ -5069,3 +5069,8 @@ leaves room; check at 1366, 1920 and a phone. Each card: Test Lab hook, harness 
 - Why: a computer without a microphone (or with the permission refused) cannot join voice at all, also with "Join with my microphone off" ticked. The app has "Just listen"; the engine both share can do it already (`voice-p2p.ts`, `listen`).
 - Done when: "Just listen" in the window before voice, offered by itself when no microphone is found; voice harness with no microphone.
 - Built 1 Jan 2027 (owner: "do them all in order"; branch `claude/voice-just-listen`): reference "Voice without a microphone".
+
+### BLOCK2. Blocking and reporting on the website as complete as in the app (found 1 Jan 2027; 🛡️ Security + lane A; before the store)
+- Why: the website's block covers chat and emojis, the app's voice too; the app lists the people I blocked and reaches somebody who has just left. Its report has more reasons, offers the e-mail address when sending fails and the block in the same step.
+- Done when: both do the same; texts in both languages; help and privacy page checked.
+- Built 1 Jan 2027 on `claude/block-everywhere`: the rules moved to `packages/shared` (`blocks.ts`, `report.ts`, `silent.ts`), the website uses them for voice, cameras, streams, the drawing table, the chat and the report window; harness `block-everywhere`.

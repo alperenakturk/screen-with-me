@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Member, PlaybackState, QueueItem, ServerMessage } from '@swm/shared/protocol';
-import { createBlocks } from './blocks.ts';
+import { createBlocks } from '@swm/shared/blocks';
 import { createRoomStore, pinsNow, type RoomStore } from './room-store.ts';
 
 const alex: Member = { id: 'a', name: 'Alex', avatar: 'chef' };

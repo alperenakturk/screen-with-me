@@ -270,10 +270,6 @@ fix for tonight.
 
 **App and website side by side (owner, 1 Jan 2027: "what does the site lack, what does the app lack"; both used on the live site on 1 Jan: the finished app on an emulator, friends on a computer and a phone-sized page).** The website's side is here, the app's in `cards-app.md` (APP48, APP49). Most useful first; each waits for the owner's yes.
 
-### BLOCK2. Blocking and reporting on the website as complete as in the app (found 1 Jan 2027; 🛡️ Security + lane A; before the store)
-- Why: the website's block covers chat and emojis, the app's voice too; the app lists the people I blocked and reaches somebody who has just left. Its report has more reasons, offers the e-mail address when sending fails and the block in the same step.
-- Done when: both do the same; texts in both languages; help and privacy page checked.
-
 ### FROM-APP. What is nicer in the app, brought to the website (found 1 Jan 2027; lane A; the owner picks which)
 - Recommended: "Say why" after my own pause (the site shows a reason already, nobody there can give one); "Undo" after a jump; the video waits for the friend I have just invited ("Start now" is there); the names of who is in my saved rooms; the ticket after an evening.
 - Smaller: first ideas and "Show more" in the search; "Is something wrong?" in the room; who is still loading, on the faces; "Play next" in the queue; the room is full as a page of its own.

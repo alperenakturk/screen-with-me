@@ -4214,7 +4214,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   `scripts/harness/cam-phone/run.cjs` (computer + iPhone 13, in CI).
 - **Compact Together card beside a game (card TG1, owner, 19 Nov 2026; automatic compaction removed by card ROOM2 (8),
   owner 2 Dec 2026: "the voice / people box keeps its normal size"; GL4's `clearOfTogether` already places the window
-  below the card, so Join voice and Share stay clear. `watchTogetherCompact` now only applies the Test Lab's `on`;
+  below the card, so Join voice and Share stay clear. Since BLOCK2 `ui/together-compact.ts` is a lazy chunk of the Test
+  Lab's (`togetherLab`), outside the room's first download; nothing watches the window any more;
   `together.compact` still reports `gameOverPanel`; the harness checks the full card beside three side games and a
   table, in and out of voice. What follows is the TG1 design kept for `on`):** a side game's free window lines up with the
   side panel down to the message box, so at 1366 a tall one (Five Frames) covered "Join voice" and "Share".
@@ -4610,22 +4611,36 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   unticked, its exact lines shown (`technicalInfo`: site / extension version, browser · OS · window, transport,
   `diagLast` from `/connection`). Privacy policy `#feedback`. Tests: unit `feedback.test.ts`, e2e `feedback.mjs` (live:
   refusals only), harness `scripts/harness/feedback/run.cjs`.
-- **Block for me and Report (card SAFE1, 0.9.97.131):** for anyone, on each other person (never on me or a TV):
+- **Block for me and Report (card SAFE1, 0.9.97.131; BLOCK2, Jan 2027: as complete as in the app):** for anyone, on each other person (never on me or a TV):
   the person menu (`voice.ts` `openPersonMenu`: `🔇 Block for me` / `🔈 Unblock`, `🚩 Report`, from `VoiceRoom.isBlocked`
   / `toggleBlock` / `report`) and the People list rows (`people.ts` `PeopleSafety`: `.safety-block` with `aria-pressed`,
   `.safety-report`; on a phone a face opens this list as the People sheet, so the rows are the phone's way in).
-  **Block** (`ui/blocks.ts` `createBlocks`) is local only: `block:<room>` in storage = `personOf(member)` → shown name
-  (the server's per-room person key, else name + avatar, so a reload or their second tab stays blocked); nothing is sent.
+  **Block** (`ui/blocks.ts` `createBlocks`) is local only, nothing is sent. The list is the app's own
+  (`shared/blocks.ts`: name, avatar, time, the keys the room knows that person by; `fromNames` reads the `key → name`
+  object kept before), one room's in `block:<room>`; `room.ts` shows it everybody it hears of (`meet`: member lists, chat).
+  Another tab's change counts at once (`storage`). **Everywhere (BLOCK2):** voice, cameras and streams get the people
+  through `blocks.quiet` (a blocked person without `voice` / `live` / `watching`), so `client.sync` closes the link and none
+  is opened; `signal` / `live-signal` of a blocked sender are dropped, `volumeOf` is 0 until the link is gone, and the other
+  side is told nothing. No joined / left voice lines or sounds for them, no held hand (`BothRoom.blocked`), and at the
+  drawing table their guesses are left out by name (`shared/silent.ts`, as in the app). A name in the chat of somebody who
+  has left opens the person menu with only Block and Report (`createChatPanel` `gone` → `voice.personMenu`). **"People I
+  blocked"** (`ui/blocked-list.ts`, lazy, `#blocked` above the bans in the People tab) takes a block back.
   `room.ts` passes `blocks.has` to `createChatPanel`, which keeps a blocked person's lines in memory but never draws them
   (unblock redraws; no unread count, toast, Shorts bubble or sound), and drops their `reaction`s. **Report** (lazy chunk
   `ui/report.ts`, own `TEXT` EN / TR checked by `check-game-text.mjs`, styles from `feedback.css`; on a sideways phone, 0.9.97.133, the chips stay on one row that scrolls and the note box keeps ≥ 2 lines, checked at 844 × 390 EN / TR and 667 × 375 TR by the safety harness): reason chips
-  `REPORT_REASONS` (spam / abuse / sexual / other), an optional note, "See what is sent", a link to
+  `REASONS` (`shared/report.ts`, the app's six: "A child may be at risk" and "Someone is in danger" go as `other` with that
+  sentence first in the note, and the window then says to call the emergency number), an optional note, "Also block
+  {name}" (ticked; hidden when already blocked), our e-mail address whenever sending fails (on a small phone `.fb-scroll`
+  scrolls; that note and the buttons stay in view), at the end "Remove {name}" for the
+  host or "Leave the room" (not in the film page's layer), "See what is sent", a link to
   `terms.html#abuse`; posts `{kind:'report', reason, room, name, lines, note?}` to `/api/feedback` with the chat's
   `linesBy(member, REPORT_LINES)` (their last 5 lines). The Worker tries `validateReport` first (room must match
   `ROOM_ID_PATTERN`; name ≤ 40, lines ≤ 5 × 300, note ≤ 500; every other field dropped, so no `id` / `pk` / `cid` / IP
   can pass) and `buildReportIssue` (everything fenced and `neutralise`d, labels `report` + `report:<reason>`), with the
   same Origin check, body cap, burst binding and `FeedbackGate` counts as feedback. Privacy policy `#report`. Test Lab:
   `safety.state` (status tab) writes the blocked names and the last report's result. Tests: unit `feedback.test.ts`,
+  `blocks.test.ts`, `report.test.ts`; harness `scripts/harness/block-everywhere/run.cjs` (three in voice with cameras, a shared
+  screen, the drawing table, a reload, the list, somebody who left, the report with its block and ways out);
   harness `scripts/harness/safety/run.cjs` (CI `checks`: computer + phone in Turkish, a third person still sees
   everything, reload, unblock, the report body, the Worker accepting / refusing, the 24-hour Turkish chat clock).
   Chat times follow the site's language (`tr-TR` / `en-US`), not the browser's.

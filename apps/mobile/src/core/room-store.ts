@@ -8,7 +8,7 @@ import { answered, type MyBoth } from '@swm/shared/both-view';
 import type { FeedInfo } from '@swm/shared/feed';
 import type { Recap, RecapShow, RecapStatus } from '@swm/shared/recap';
 import type { RecapPhoto } from '@swm/shared/recap-photo';
-import type { RoomBlocks } from './blocks.ts';
+import type { RoomBlocks } from '@swm/shared/blocks';
 
 /**
  * One room as the screens see it. The server's messages go in, one readable state comes out; nothing here knows a phone

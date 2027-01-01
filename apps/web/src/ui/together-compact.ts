@@ -1,17 +1,15 @@
-import { debugHooks } from '../debug-lab.ts';
+import type { LabHooks } from '../debug-lab.ts';
 import { isPhoneLayout } from '../device.ts';
 
 /**
- * Card TG1 (owner, 19 Nov 2026, "the card gets shorter"): a side game's free window lines up with the side panel down to
- * the chat's message box, so at 1366 a tall one (Five Frames) covered the Together card's "Join voice" and "Share".
- * While a game window lies over the side panel, the card is compact (`.together-card.compact`, room.css): the title,
- * small faces and the counts share one row, the buttons one more, so they stay clear above the window. Back to full when
- * the window closes or moves off the panel. Computers and tablets only (the phone room has its own strip).
+ * Card TG1 (owner, 19 Nov 2026): the Together card in one short row (`.together-card.compact`, room.css). Since card
+ * ROOM2 (8, owner 2 Dec 2026: "the voice / people box keeps its normal size") a game window is placed below the card
+ * (stage.ts `clearOfTogether`, GL4) and nothing makes it compact by itself: the look is left for the Test Lab's `on`.
+ * So the whole file is a lazy chunk of the lab's.
  */
-export function watchTogetherCompact(card: HTMLElement): void {
-  /** Test Lab: `on` / `off` hold the card that way, null follows the game window. */
+export function togetherLab(card: HTMLElement): LabHooks {
+  /** `on` / `off` hold the card that way, null is the room's own (never compact). */
   let forced: boolean | null = null;
-  let watched: HTMLElement | null = null;
 
   const overPanel = (): boolean => {
     const stage = document.getElementById('game-stage');
@@ -25,28 +23,7 @@ export function watchTogetherCompact(card: HTMLElement): void {
     return across > s.width / 2 && g.top < s.bottom && g.bottom > s.top;
   };
 
-  // Card ROOM2 (8, owner 2 Dec 2026: "the voice / people box keeps its normal size"): a game window over the panel no
-  // longer makes the card compact. The window is placed below the card instead (stage.ts `clearOfTogether`, GL4), so
-  // "Join voice" and "Share" stay clear; the compact look is left for the Test Lab's `on` only.
-  const update = () => {
-    const on = forced ?? false;
-    if (card.classList.contains('compact') !== on) card.classList.toggle('compact', on);
-  };
-
-  const watch = () => {
-    const stage = document.getElementById('game-stage');
-    if (stage && stage !== watched) {
-      watched = stage;
-      new MutationObserver(update).observe(stage, { attributes: true, attributeFilter: ['hidden', 'style', 'data-place'] });
-    }
-    update();
-  };
-  // The game window comes with the games chunk, the first time a game opens.
-  new MutationObserver(watch).observe(document.body, { childList: true });
-  addEventListener('resize', update);
-  watch();
-
-  debugHooks.register('together', () => ({
+  return {
     commands: [
       {
         id: 'together.compact',
@@ -55,7 +32,7 @@ export function watchTogetherCompact(card: HTMLElement): void {
           const want = arg?.trim();
           if (want === 'on' || want === 'off') forced = want === 'on';
           else if (want === 'auto') forced = null;
-          update();
+          card.classList.toggle('compact', forced ?? false);
           const join = document.getElementById('voice-join');
           const share = document.getElementById('live-share');
           const clear = (b: HTMLElement | null) => {
@@ -112,5 +89,5 @@ export function watchTogetherCompact(card: HTMLElement): void {
         },
       },
     ],
-  }));
+  };
 }

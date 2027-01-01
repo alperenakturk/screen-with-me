@@ -52,10 +52,10 @@ export function createPeoplePanel(root: HTMLElement, send: (message: ClientMessa
         report.addEventListener('click', () => safety?.report(member));
         return el(
           'li',
-          { class: `person${isMe ? ' me' : ''}${member.away ? ' away' : ''}`, 'data-id': member.id },
+          { class: `person${isMe ? ' me' : ''}${member.away ? ' away' : ''}${blocked ? ' banned' : ''}`, 'data-id': member.id },
           avatarNode(member.avatar, 'person-avatar'),
           // Card EXT9-3 + APP3: where they are ("🎬 Film page" / "🏠 Room" / "🌙 Away") as a small line under the name, so the name keeps its room.
-          el('span', { class: 'person-name-box' }, el('span', { class: 'person-name' }, isMe ? `${member.name} (${t('you')})` : member.name), whereBadge(member, members), member.first && !isMe ? el('small', { class: 'first-here', title: t('first.title') }, t('first.here')) : ''),
+          el('span', { class: 'person-name-box' }, el('span', { class: 'person-name' }, isMe ? `${member.name} (${t('you')})` : member.name), blocked ? el('small', { class: 'first-here' }, t('safety.on')) : '', whereBadge(member, members), member.first && !isMe ? el('small', { class: 'first-here', title: t('first.title') }, t('first.here')) : ''),
           member.id === hostId ? el('span', { class: 'host-badge', title: t('host') }, '👑') : '',
           member.ad ? el('span', { class: 'host-badge ad-badge', title: t('inAdTitle') }, `📺 ${t('inAd')}`) : '',
           member.live ? el('span', { class: 'host-badge', title: t('live.badge') }, '🔴') : '',

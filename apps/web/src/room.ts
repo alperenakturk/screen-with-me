@@ -116,8 +116,6 @@ import { loadChunk, songHold, whenIdle, type SongRoom } from './ui/lazy.ts';
 import { createWakeLock } from './ui/wake-lock.ts';
 import { frameOwner } from './ui/frame-owner.ts';
 import { createBlocks } from './ui/blocks.ts';
-import { watchTogetherCompact } from './ui/together-compact.ts';
-import { REPORT_LINES } from '@swm/shared/feedback';
 import type { createTvRoom } from './ui/tv-room.ts';
 /** "Send feedback" (card 9): its own lazy chunk (texts, styles), so the room page stays within its size budget. */
 
@@ -1247,7 +1245,13 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   }
   const chatBadge = $('#chat-badge');
   // SAFE1: "Block for me" (local, per room); the chat keeps their lines but draws none of them.
-  const blocks = createBlocks(roomId);
+  const blocks = createBlocks(roomId, () => {
+    chat.render();
+    // BLOCK2: voice, cameras and streams let go of them (or take them back).
+    renderMembers();
+    drawBlocked();
+  });
+  const drawBlocked = () => void loadChunk(() => import('./ui/blocked-list.ts')).then((m) => m?.drawBlocked(blocks));
   const chat = createChatPanel(app, send, () => myId, (count) => {
     chatBadge.hidden = count === 0;
     chatBadge.textContent = count > 9 ? '9+' : String(count);
@@ -1256,24 +1260,35 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     // MSG1: my message from before a reload (another member id, the same person key).
     const mine = members.find((m) => m.id === myId)?.pk;
     return !!mine && by.pk === mine;
-  }, (text) => toasts.show('', text, true));
-  blocks.onChange(() => {
-    chat.render();
-    people.render();
+  }, (text) => toasts.show('', text, true), (by, at) => {
+    // BLOCK2: not in the room any more: their name opens what is left to do about them.
+    if (members.some((m) => m.id === by.id || personOf(m) === personOf(by))) return false;
+    // Below their message, not over it.
+    voice.personMenu(by, at.closest('li') ?? at);
+    return true;
   });
+  if (blocks.list().length) drawBlocked();
   /** Card QA3 (2): where the newest reaction went (Test Lab `reactions.place`). */
   let lastReaction: { beside: boolean; table: boolean } | null = null;
   /** Card QA27a: the member-change lines written so far (Test Lab `members.lines`). */
   const memberLines = { joined: 0, left: 0, host: 0 };
   // Card CH1: the chat kept until the room is deleted, in the Test Lab (and a lab-only fill to try it).
   lazyLabHooks('chat-history', labHooksFrom('chat-history'));
+  const blockedId = (id: string) => members.some((m) => m.id === id && blocks.has(m));
   // SAFE1: the same two actions in the People tab / the phone's People sheet and in the person menu.
   const safety = {
     isBlocked: (member: Member) => blocks.has(member),
     toggleBlock: (member: Member) => flashHint($('#chat-input'), t(blocks.toggle(member) ? 'safety.blocked' : 'safety.unblocked', { name: member.name }), 6000),
     report: (member: Member) =>
       void loadChunk(() => import('./ui/report.ts')).then((m) =>
-        m?.openReport({ room: roomId, name: member.name, lines: chat.linesBy(member, REPORT_LINES), blocked: blocks.has(member), done: (result) => blocks.reported(result) }),
+        m?.openReport({
+          room: roomId,
+          name: member.name,
+          lines: (most) => chat.linesBy(member, most),
+          ...(blocks.has(member) ? {} : { block: () => blocks.add(member) }),
+          ...(amHost() && !member.owner && members.some((m) => m.id === member.id) ? { remove: () => send({ t: 'kick', id: member.id }) } : {}),
+          done: (result) => (blocks.lastReport = result),
+        }),
       ),
   };
   const people = createPeoplePanel(app, send, (member) => void askMakeHost(member), safety);
@@ -1612,6 +1627,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     me: () => ({ id: myId, name: myName, avatar: myAvatar }),
     amHost,
     members: () => members,
+    blocked: blocks.has,
     activity: (text) => addActivity(text),
     // Card ROOM1 R1: at the games button that shows (a hidden #game-btn has no box: its note landed on the logo).
     hint: (text) => flashHint(gamesAnchor(), text),
@@ -1940,6 +1956,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       case 'welcome':
         myId = message.you;
         owner = message.owner === true;
+        blocks.meet([...message.members, ...message.chat.map((m) => m.by)]);
         if (joinBusyTries > 0) {
           joinBusyTries = 0;
           showError(null);
@@ -2259,6 +2276,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         chat.setImage(message.id, message.data);
         break;
       case 'chat-older':
+        blocks.meet([...members, ...message.messages.map((m) => m.by)]);
         chat.older(message.messages, message.more);
         break;
       case 'chat-deleted':
@@ -2302,10 +2320,10 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         voice.rtc(message);
         break;
       case 'signal':
-        voice.signal(message.from, message.data);
+        if (!blockedId(message.from)) voice.signal(message.from, message.data);
         break;
       case 'live-signal':
-        live.signal(message.from, message.data);
+        if (!blockedId(message.from)) live.signal(message.from, message.data);
         break;
       case 'error':
         if (message.code === 'voice_full' || message.code === 'voice_unavailable') {
@@ -3846,6 +3864,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     leaveFull: () => fullscreen.isActive() && fullscreen.toggle(),
     ring: () => playSound('gameInvite'),
     now: () => clock.now(),
+    blocked: blocks.has,
   };
   function bothSays(message: Parameters<typeof import('./ui/both.ts').bothCame>[0]): void {
     bothUsed = true;
@@ -4391,7 +4410,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     },
   });
   // Card TG1: the Together card gets compact while a game window lies over the side panel.
-  watchTogetherCompact($('#together'));
+  lazyLabHooks('together', () => loadChunk(() => import('./ui/together-compact.ts')).then((m) => m && (() => m.togetherLab($('#together')))));
   /**
    * B2 on .132: on a computer an open game window can sit over the side panel's chat (a side game's free window lines
    * up with it), so a new message would show nowhere. While it covers most of the visible chat lines, messages also
@@ -5248,11 +5267,13 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       // the room while in voice only gets the "left" line.
       const wasInVoice = new Set(members.filter((m) => m.voice).map((m) => m.id));
       for (const m of next) {
+        if (blocks.has(m)) continue;
         if (m.voice && !wasInVoice.has(m.id) && before.has(m.id)) addActivity(() => t('voiceJoined', { name: displayName(m) }));
         if (!m.voice && wasInVoice.has(m.id)) addActivity(() => t('voiceLeft', { name: displayName(m) }));
       }
     }
     members = next;
+    blocks.meet(next);
     hostId = nextHost;
     hostTold = host;
     renderMembers();
@@ -5280,7 +5301,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     const before = new Map(members.map((m) => [m.id, m]));
     for (const m of next) {
       const old = before.get(m.id);
-      if (!old || m.id === myId || personKey(m) === mine) continue;
+      if (!old || m.id === myId || personKey(m) === mine || blocks.has(m)) continue;
       if (meNow?.voice && meBefore?.voice) {
         if (m.voice && !old.voice && now - (voiceAway.get(m.id) ?? 0) > 30_000) playSound('voiceJoin');
         if (!m.voice && old.voice) playSound('voiceLeave');
@@ -5333,8 +5354,9 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     const hostRow = host ? persons.find((p) => personOf(p) === personOf(host))?.id ?? hostId : hostId;
     people.set(persons, hostRow, myId);
     seats.setMembers(members, myId);
-    voice.members(members);
-    live.members(members);
+    const heard = blocks.quiet(members);
+    voice.members(heard);
+    live.members(heard);
     $('#people-count').textContent = String(persons.length);
     drawRoomTitle();
     renderAlone();

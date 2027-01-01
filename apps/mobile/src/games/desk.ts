@@ -5,7 +5,7 @@ import { QUIZ_MAX_PLAYERS } from '@swm/shared/games/quiz';
 import { SEA_MAX_SEATS } from '@swm/shared/games/sea';
 import type { Avatar, ClientMessage, Member, RoomGame, RoomGameKind } from '@swm/shared/protocol';
 import type { RoomState } from '../core/room-store.ts';
-import { createSilent } from './silent.ts';
+import { createSilent } from '@swm/shared/silent';
 import type { DrawSession } from './draw/draw-session.ts';
 import type { DuelSession } from './duel/duel-session.ts';
 import type { MatchSession } from './match/match-session.ts';

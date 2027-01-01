@@ -1,0 +1,4 @@
+- "🔇 Block for me" now counts everywhere: you and that person no longer hear or see each other in voice, and you don't see their stream or their guesses at the drawing table. They aren't told.
+- People I blocked: a list in the People tab, with "Unblock" for each, also for somebody who has left.
+- Press the name of somebody who has left in the chat to block or report them.
+- "🚩 Report": more reasons, the block in the same step, our e-mail address when it can't be sent, and the way out at the end.

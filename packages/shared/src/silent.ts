@@ -1,7 +1,7 @@
-import type { Member } from '@swm/shared/protocol';
+import type { Member } from './protocol.ts';
 
 /**
- * Whom this phone has blocked, as a table knows them: a table has ids of its own, and the name somebody sat down with. So every
+ * Whom I have blocked, as a game's table knows them: a table has ids of its own, and the name somebody sat down with. So every
  * name counts that they had in the room while I was there. Who leaves the room stays silent, or their last words would come back;
  * a name that somebody I do see has now is let go again.
  */

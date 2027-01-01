@@ -1,4 +1,4 @@
-import { REPORT_LINES, REPORT_NAME_MAX, REPORT_NOTE_MAX, validateReport } from '@swm/shared/feedback';
+import { REPORT_LINES, REPORT_NAME_MAX, REPORT_NOTE_MAX, validateReport } from './feedback.ts';
 import { describe, expect, it } from 'vitest';
 import { DANGER, noteMax, REASONS, reportOf } from './report.ts';
 
