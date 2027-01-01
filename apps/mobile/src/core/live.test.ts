@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ClientMessage, LiveKind, Member, ServerMessage, Signal } from '@swm/shared/protocol';
-import type { RoomBlocks } from './blocks.ts';
+import type { RoomBlocks } from '@swm/shared/blocks';
 import { createRoomLive, type LiveEngine, type LivePhone, type LiveWires, type RoomLive } from './live.ts';
 import { createRoomStore, type RoomStore } from './room-store.ts';
 

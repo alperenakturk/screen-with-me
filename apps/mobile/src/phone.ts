@@ -4,7 +4,7 @@ import { getRandomBytes } from 'expo-crypto';
 import { useSyncExternalStore } from 'react';
 import { AppState, Platform } from 'react-native';
 import { storedAppConfig, type Part, type System } from './core/app-config.ts';
-import { createBlocks } from './core/blocks.ts';
+import { createBlocks } from '@swm/shared/blocks';
 import { createRing, loudOf, type Chime } from './core/chimes.ts';
 import { createDeletion } from './core/deletion.ts';
 import { createEvenings } from './core/evenings.ts';

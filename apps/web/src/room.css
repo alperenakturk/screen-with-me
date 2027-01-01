@@ -10230,6 +10230,8 @@ html.sideways.ph-room .room :is(#schedule-banner, #player-error, .net-hint) {
 /* The room's own panels inside a sheet. */
 .ph-sheet [data-panel='people'] {
   display: block !important;
+  /* As long as its list: squeezed, its last lines ran under "Invite". */
+  flex: none;
   padding: 0;
   overflow: visible;
 }

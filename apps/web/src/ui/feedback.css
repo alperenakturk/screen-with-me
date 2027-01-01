@@ -20,6 +20,21 @@
   min-height: 0;
 }
 
+/* Room for the focus rings at its edges. */
+.fb-scroll {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  margin: 0 -4px;
+  padding: 2px 4px;
+  overflow-y: auto;
+}
+
+.fb-scroll > * {
+  flex-shrink: 0;
+}
+
 .fb-chips {
   display: flex;
   flex-wrap: wrap;
@@ -44,6 +59,7 @@
 }
 
 .fb-label {
+  margin: 0;
   font-weight: 600;
   font-size: 14px;
 }
@@ -109,7 +125,16 @@
   font-size: 13px;
 }
 
+.fb-danger {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--danger);
+  font-size: 14px;
+}
+
 .fb-contact {
+  color: inherit;
   user-select: all;
   font-weight: 600;
 }
@@ -158,6 +183,22 @@
   font-size: 18px;
 }
 
+/* A long name makes the two ways out stand below each other. */
+.fb-sent .fb-buttons {
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 100%;
+}
+
+.fb-sent .fb-buttons > * {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+html.phone .fb-sent .fb-buttons > * {
+  flex: 1 0 auto;
+}
+
 .fb-sent p {
   margin: 0 0 6px;
 }
@@ -198,6 +239,10 @@ html.phone .feedback-dialog::before {
 
 html.phone .feedback-dialog textarea {
   height: 72px;
+}
+
+html.phone .report-dialog textarea {
+  height: 56px;
 }
 
 html.phone .fb-buttons > * {

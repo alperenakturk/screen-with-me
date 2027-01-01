@@ -63,6 +63,8 @@ export function createChatPanel(
   isMe: (by: Member) => boolean = (by) => by.id === myId(),
   /** CHAT-KEEP: a short note over the video, for the quick boxes of fullscreen and the Shorts view. */
   aside: (text: string) => void = () => {},
+  /** BLOCK2: a name was pressed: true when that person has left (their menu opens, there is nobody to write to). */
+  gone: (by: Member, at: HTMLElement) => boolean = () => false,
 ) {
   const list = root.querySelector<HTMLUListElement>('#chat-list')!;
   const form = root.querySelector<HTMLFormElement>('#chat-form')!;
@@ -304,7 +306,7 @@ export function createChatPanel(
     // Someone else's name: a press writes back to them privately (R13).
     const nameButton = () => {
       const b = el('button', { type: 'button', class: 'chat-name', title: t('chat.privateWith', { name: message.by.name }) }, message.by.name);
-      b.addEventListener('click', () => setPrivate(message.by));
+      b.addEventListener('click', () => gone(message.by, b) || setPrivate(message.by));
       return b;
     };
     const label = priv
@@ -315,7 +317,7 @@ export function createChatPanel(
             { type: 'button', class: 'chat-private-label', title: t('chat.privateWith', { name: other.name }) },
             t(mine ? 'chat.privateTo' : 'chat.privateFrom', { name: other.name }),
           );
-          b.addEventListener('click', () => setPrivate(other));
+          b.addEventListener('click', () => (!mine && gone(message.by, b)) || setPrivate(other));
           return b;
         })()
       : null;

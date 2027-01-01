@@ -2,7 +2,7 @@ import { REPORT_LINES } from '@swm/shared/feedback';
 import { useEffect, useRef, useState } from 'react';
 import { Linking, ScrollView, TextInput, View } from 'react-native';
 import { CONTACT, mailTo } from '../../core/contact.ts';
-import { DANGER, noteMax, REASONS, reportOf, type Reason } from '../../core/report.ts';
+import { DANGER, noteMax, REASONS, reportOf, type Reason } from '@swm/shared/report';
 import { PICTURE } from '../../core/room-store.ts';
 import type { Sent } from '../../core/site-api.ts';
 import { useBack } from '../../games/back.ts';

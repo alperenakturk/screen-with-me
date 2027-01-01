@@ -892,6 +892,8 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
   function volumeOf(memberId: string): number {
     if (isMyOtherTab(memberId) || silenced || deaf) return 0;
     const member = members.find((m) => m.id === memberId);
+    // BLOCK2: silent at once; the connection goes within seconds.
+    if (member && room.isBlocked?.(member)) return 0;
     const s = member ? sound[personOf(member)] : undefined;
     return s?.m ? 0 : Math.min(1, Math.max(0, s?.v ?? 1)) * master * outGain;
   }
@@ -1004,10 +1006,12 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
       items.push(button(`🎛 ${t('voice.devices')}`, () => void (isShell ? null : changeDevices())));
       items.push(button(`👤 ${t('voice.editMe')}`, () => document.querySelector<HTMLElement>('.topbar-right .profile-btn')?.click()));
     }
-    if (!isMe && !member.tv && room.messagePrivately) items.push(button(`🔒 ${t('chat.private')}`, () => room.messagePrivately!(member)));
-    if (!isMe && room.isHost() && room.makeHost && !member.tv && !member.away) items.push(button(`👑 ${t('makeHost')}`, () => room.makeHost!(member)));
+    // BLOCK2: opened from a name in the chat after they left: only blocking and reporting make sense then.
+    const here = members.some((m) => m.id === member.id);
+    if (!isMe && here && !member.tv && room.messagePrivately) items.push(button(`🔒 ${t('chat.private')}`, () => room.messagePrivately!(member)));
+    if (!isMe && here && room.isHost() && room.makeHost && !member.tv && !member.away) items.push(button(`👑 ${t('makeHost')}`, () => room.makeHost!(member)));
     // APP3: whoever stands in for an away host can't remove them (the server refuses it too).
-    if (!isMe && room.isHost() && !member.owner) items.push(button(`🚪 ${t('voice.kick')}`, () => room.kick(member), 'danger'));
+    if (!isMe && here && room.isHost() && !member.owner) items.push(button(`🚪 ${t('voice.kick')}`, () => room.kick(member), 'danger'));
     // SAFE1 (owner, 13 Nov 2026): for everyone, not only the host.
     if (!isMe && room.toggleBlock && room.isBlocked) {
       const blocked = room.isBlocked(member);
@@ -1518,6 +1522,7 @@ export function createVoice(root: HTMLElement, send: (message: ClientMessage) =>
       render();
     },
     relabel: render,
+    personMenu: openPersonMenu,
     /** Am I in voice, with the microphone on? */
     state(): { active: boolean; mic: boolean; cam: boolean } {
       return { active: client.active, mic: client.active && client.micEnabled, cam: client.camEnabled === true };

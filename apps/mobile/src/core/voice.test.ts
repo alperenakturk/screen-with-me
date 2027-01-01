@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ClientMessage, Member, ServerMessage, Signal } from '@swm/shared/protocol';
 import { createRoomStore, type RoomStore } from './room-store.ts';
-import type { RoomBlocks } from './blocks.ts';
+import type { RoomBlocks } from '@swm/shared/blocks';
 import { createRoomVoice, type RoomVoice, type VoiceEngine, type VoicePhone, type Wires } from './voice.ts';
 
 const alex: Member = { id: 'a', name: 'Alex' };

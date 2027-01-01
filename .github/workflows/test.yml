@@ -699,6 +699,11 @@ jobs:
       - name: Voice without a microphone
         run: node scripts/harness/voice-listen/run.cjs http://localhost:8787
 
+      # Card BLOCK2: "Block for me" counts in voice, cameras, streams and at the drawing table; the list of blocked people;
+      # somebody who has left; the report with the block in the same step.
+      - name: A block counts everywhere
+        run: node scripts/harness/block-everywhere/run.cjs http://localhost:8787
+
       # Card VC1: 🎧 deafen in voice (two Chromes with a fake microphone: voices silent, mic off, the crossed 🎧 for the
       # other person, 🎙 undeafens, kept over a reload) and the focus after a click in the YouTube player (back to the
       # room at once, but not while YouTube's volume is being dragged). The second needs YouTube.

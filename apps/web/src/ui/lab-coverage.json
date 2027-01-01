@@ -28,7 +28,7 @@
     },
     "people": {
       "title": { "en": "People, host, kick and safety", "tr": "Kişiler, yönetici, çıkarma ve güvenlik" },
-      "files": ["apps/web/src/ui/people.ts", "apps/web/src/ui/seats.ts", "apps/web/src/ui/presence.ts", "apps/web/src/ui/blocks.ts", "apps/web/src/ui/report.ts", "apps/web/src/ui/confirm.ts", "apps/web/src/ui/confirm-dialog.ts", "apps/web/src/ui/confirm-more.ts", "apps/web/src/ui/dialog-focus.ts", "apps/web/src/ui/hand.ts"],
+      "files": ["apps/web/src/ui/people.ts", "apps/web/src/ui/seats.ts", "apps/web/src/ui/presence.ts", "apps/web/src/ui/blocks.ts", "apps/web/src/ui/blocked-list.ts", "apps/web/src/ui/report.ts", "apps/web/src/ui/confirm.ts", "apps/web/src/ui/confirm-dialog.ts", "apps/web/src/ui/confirm-more.ts", "apps/web/src/ui/dialog-focus.ts", "apps/web/src/ui/hand.ts"],
       "hooks": ["hand", "people-where", "room-owner", "safety", "friends"]
     },
     "voice": {
@@ -109,6 +109,7 @@
     "files": ["apps/web/src/dom.ts", "apps/web/src/storage.ts", "apps/web/src/ui/lazy.ts", "apps/web/src/ui/icons.ts", "apps/web/src/ui/hint.ts", "apps/web/src/ui/toasts.ts", "apps/web/src/ui/drawer.ts"]
   },
   "cards": {
+    "BLOCK2": "safety",
     "VOICE-LISTEN": "voice",
     "APP48": "video-fault",
     "VIDEO-WHY": "video-fault",

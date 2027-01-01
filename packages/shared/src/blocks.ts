@@ -1,5 +1,7 @@
-import { cleanName, isAvatar, personOf, ROOM_ID_PATTERN, SYSTEM_MEMBER_ID, type Avatar, type Member } from '@swm/shared/protocol';
-import type { PlainStore } from './stores.ts';
+import { cleanName, isAvatar, personOf, ROOM_ID_PATTERN, SYSTEM_MEMBER_ID, type Avatar, type Member } from './protocol.ts';
+
+/** Where it is kept: the phone's own store, or one room's key in a browser. */
+export interface BlockStore { get(key: string): string | null; set(key: string, value: string): void }
 
 /**
  * "Block for me": whom this phone no longer shows. It stays on the phone; neither the room nor the other person hears of
@@ -37,7 +39,7 @@ const KEY_MAX = 120;
 const keysOf = (who: Member) => [personOf(who), `i:${who.id}`].map((key) => key.slice(0, KEY_MAX));
 const cut = (keys: readonly string[]) => (keys.length > FIRST_KEYS + LAST_KEYS ? [...keys.slice(0, FIRST_KEYS), ...keys.slice(-LAST_KEYS)] : keys);
 
-function read(plain: PlainStore): Blocked[] {
+function read(plain: BlockStore): Blocked[] {
   let data: unknown;
   try { data = JSON.parse(plain.get(KEY) ?? '[]'); } catch { return []; }
   if (!Array.isArray(data)) return [];
@@ -51,7 +53,7 @@ function read(plain: PlainStore): Blocked[] {
   }).slice(0, MOST);
 }
 
-export function createBlocks(plain: PlainStore, now: () => number = Date.now): Blocks {
+export function createBlocks(plain: BlockStore, now: () => number = Date.now): Blocks {
   let all: readonly Blocked[] = read(plain);
   const listeners = new Set<{ room: string | null; tell: () => void }>();
 
@@ -118,3 +120,15 @@ export function createBlocks(plain: PlainStore, now: () => number = Date.now): B
     subscribe: (listener) => listen(null, listener),
   };
 }
+
+/** The website kept a room's blocks as key → name before: the same, as `createBlocks` reads it. Anything else stays as it is. */
+export function fromNames(room: string, raw: string | null): string | null {
+  let old: unknown;
+  try { old = JSON.parse(raw ?? 'null'); } catch { return raw; }
+  if (typeof old !== 'object' || old === null || Array.isArray(old)) return raw;
+  return JSON.stringify(Object.entries(old).map(([key, name]) => ({ room, name, at: 0, keys: [key] })));
+}
+
+/** The people as voice and streams may know them: whom I blocked neither talks, shows nor watches anything. */
+export const quiet = (people: readonly Member[], blocked: (who: Member) => boolean): Member[] =>
+  people.map((who) => { if (!blocked(who)) return who; const { voice: _, live: __, watching: ___, ...rest } = who; return rest; });

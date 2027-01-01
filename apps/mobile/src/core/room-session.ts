@@ -7,7 +7,7 @@ import {
 import { SyncEngine } from '@swm/shared/sync-engine';
 import { createBridge, type Bridge, type PlayerView } from '../player/bridge.ts';
 import type { PlayerMessage } from '../player/messages.ts';
-import type { RoomBlocks } from './blocks.ts';
+import type { RoomBlocks } from '@swm/shared/blocks';
 import type { Film } from '../player/film-page.ts';
 import { pageName, playableOf } from './playable.ts';
 import { pour, type Pourable } from './pour.ts';

@@ -1,6 +1,6 @@
-import type { Member } from '@swm/shared/protocol';
+import { personOf, type Member } from './protocol.ts';
 import { describe, expect, it, vi } from 'vitest';
-import { createBlocks } from './blocks.ts';
+import { createBlocks, fromNames, quiet } from './blocks.ts';
 
 const plainStore = () => {
   const data = new Map<string, string>();
@@ -119,5 +119,32 @@ describe('blocks', () => {
     plain.clear();
     blocks.clear();
     expect([blocks.list(), room.has(sam)]).toEqual([[], false]);
+  });
+});
+
+describe('on the website', () => {
+  it('a block made before (key → name) is read, kept and can be taken back', () => {
+    const plain = plainStore();
+    plain.set('blocks', fromNames('friday123', JSON.stringify({ [personOf(sam)]: 'Sam', broken: 7 })) ?? '');
+    const blocks = createBlocks(plain);
+    const room = blocks.room('friday123');
+    expect(blocks.list()).toMatchObject([{ name: 'Sam', avatar: null, keys: [personOf(sam)] }]);
+    expect([room.has(sam), room.has(kim)]).toEqual([true, false]);
+    room.meet([sam]);
+    expect(blocks.list()[0]!.keys).toEqual([personOf(sam), 'i:s1']);
+    room.remove(sam);
+    expect(blocks.list()).toEqual([]);
+  });
+
+  it('what is kept the new way, and what is broken, goes through as it is', () => {
+    for (const raw of [null, '', 'no', '[]', '[{"room":"friday123"}]', 'null', '7']) expect(fromNames('friday123', raw)).toBe(raw);
+  });
+
+  it('whom I blocked is in the room, but neither heard nor seen', () => {
+    const { room } = setup();
+    const people: Member[] = [{ ...sam, voice: { mic: true, cam: true }, live: 'screen', watching: true }, { ...kim, voice: { mic: true } }];
+    expect(quiet(people, room.has)).toEqual(people);
+    room.add(sam);
+    expect(quiet(people, room.has)).toEqual([sam, people[1]]);
   });
 });

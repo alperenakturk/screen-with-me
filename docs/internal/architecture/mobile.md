@@ -22,7 +22,7 @@ emulator could not play and the room waited for it). **Never tried:** a real pho
 | Identity | `src/core/identity.ts` | One secret in the phone's key store; per room `HMAC-SHA256(secret, "room:" + id)`, first 32 characters = the room's `cid` (`../research/mobile-app/login-backend.md` §4a). One answer for as long as the app runs. A key store that cannot be read gives an identity for now and writes nothing; after five such starts in a row a new lasting one |
 | Off switches | `src/core/app-config.ts` | Reads `/app-config.json` of the site: `min` = oldest build that may be used, one for `android` and one for `ios` (CI refuses a number above `app.config.ts`), `off` = parts switched off. No answer or a strange one = the last good one |
 | Links | `src/core/links.ts` | What somebody typed or pasted: our room (only our own address, other sites have `/r/…` too), a YouTube video, another page, or words to search for |
-| Remembered | `src/core/saved-rooms.ts`, `profile.ts`, `blocks.ts` | The last 20 rooms with who I was there and whether the room is mine; behind them only rooms of mine, 40 in all (deleting has to know them); name and face; at most 200 blocked people. Never sent anywhere |
+| Remembered | `src/core/saved-rooms.ts`, `profile.ts`, `packages/shared/src/blocks.ts` | The last 20 rooms with who I was there and whether the room is mine; behind them only rooms of mine, 40 in all (deleting has to know them); name and face; at most 200 blocked people. Never sent anywhere |
 | Evenings | `src/core/evenings.ts`, `evening-words.ts` | See "The ticket after an evening" |
 | Questions to our server | `src/core/site-api.ts` | Who is in a room (`/info`), YouTube search. Answers are checked and copied, 8 seconds at most. `send`: a report or a message to us, 20 seconds |
 | Room | `src/core/room-store.ts`, `room-session.ts` | See "The room" |
@@ -243,13 +243,13 @@ bridge to the player. Screens read `session.store` and call the session; no scre
 
 ## People, safety, the host (step 2)
 Nothing here needed a change of the server.
-- **"Block for me"** (`blocks.ts`) counts in one room and stays on this phone; nobody is told. **The store leaves blocked people out**
+- **"Block for me"** (`shared/blocks.ts`, the website's too since BLOCK2) counts in one room and stays on this phone; nobody is told. **The store leaves blocked people out**
   (`RoomState.blocked`): their lines, private words, reactions and the light. The person stays in the list, dimmed and marked
   "Blocked". Whom a person is now it learns from the list of people and from who wrote what. "Unblock" brings back what they wrote meanwhile. A new screen that shows somebody's words asks the store, never the messages.
 - **A person's menu** (`sheets/person.tsx`) opens from the list and from a name in the chat, there also for somebody who has left (block and
   report only). It shows what may be done now: the buttons follow when the host changes or the person goes. "Remove" and "Make host" look the person up
   again at the press, because the server says nothing about somebody who is no longer there.
-- **A report** (`report.ts`) is what the site sends: room, name, that person's last five lines, reason, note. The server knows four reasons; "A child may be
+- **A report** (`shared/report.ts`) is what the site sends: room, name, that person's last five lines, reason, note. The server knows four reasons; "A child may be
   at risk" and "Someone is in danger" go as `other` with that sentence in English first in the note. What was typed stays until it is sent, and the sheet
   cannot be closed on the way (`held`); if we cannot be reached, our e-mail address stands there. At the end the host can remove that person, a guest can leave.
 - **A private word never becomes a public one:** `draft.ts` keeps one text for everybody and one for the reader; the X brings the public one back and
@@ -347,7 +347,7 @@ We did not take `expo-sharing` for this: it hands the old text back when the pho
 - **Android's back button** (`back.ts`, `useBack`): the last thing opened closes first: a table's menu or sheet, the table, the room's sheet, then "leave the room?".
 - **`desk.ts`** (`createDesk({ room, sit })`) is the one table this phone is at. It lives beside the room's session, outside the screens: going back to the room keeps
   the line and the seat, `front` says whether the table or the room is on the screen, `news` why a table went away. The host, and whoever opened a table (`mayShut`, as on the server), closes it in the list of games (`shut`; asked first where somebody else is at it). `sit.ts` makes the session of a kind of table.
-  `silent` (`silent.ts`) has the names under which a table may know the people this phone has blocked (the room's `blocked`): a table has ids of its own and keeps the name
+  `silent` (`shared/silent.ts`) has the names under which a table may know the people this phone has blocked (the room's `blocked`): a table has ids of its own and keeps the name
   somebody sat down with. Draw & Guess leaves out what they write (`heard`), on the screen and for a screen reader; that they knew the word stays, the points come from it.
 - **`line.ts`** is the connection (`openSocket`, hello, keepalive, comes back by itself). Each game has a `*-store.ts` (messages in, one state out, no React), a
   `*-session.ts` (what the screen may do) and a `*-layout.ts` or shape (rectangles, whole numbers).

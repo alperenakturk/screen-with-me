@@ -134,6 +134,8 @@ export interface BothRoom {
   ring(): void;
   /** The room's clock, the same for everybody (ui/hand.ts). */
   now(): number;
+  /** Somebody I blocked for me. */
+  blocked(member: Member): boolean;
 }
 
 let room: BothRoom;

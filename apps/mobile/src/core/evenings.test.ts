@@ -1,6 +1,6 @@
 import type { Member, QueueItem, ServerMessage } from '@swm/shared/protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createBlocks } from './blocks.ts';
+import { createBlocks } from '@swm/shared/blocks';
 import { createEvenings, type Evening } from './evenings.ts';
 import { createRoomStore } from './room-store.ts';
 

@@ -117,7 +117,8 @@ function savePicks(change: DrawPicks): void {
   save(PICKS_KEY, JSON.stringify({ ...loadPicks(), ...change }));
 }
 
-export function mountDraw(app: HTMLElement, gameId: string, name: string, avatar: Avatar): () => void {
+/** `silent`: the name of somebody I blocked; their guesses are left out. */
+export function mountDraw(app: HTMLElement, gameId: string, name: string, avatar: Avatar, silent: (name: string) => boolean = () => false): () => void {
   app.innerHTML = `
     <div class="xox-page draw-page dg-page">
       <div class="draw-main">
@@ -718,6 +719,7 @@ export function mountDraw(app: HTMLElement, gameId: string, name: string, avatar
           clearCanvas();
           break;
         case 'guess':
+          if (m.from !== me && silent(m.name)) break;
           line(m.secret ? 'secret' : '', el('b', {}, `${m.name}: `), m.text);
           // Wrong guesses while drawing: mine quietly, others' very quietly (at most one every 2 s).
           if (!m.secret && state?.phase === 'draw' && state.drawer !== m.from) {

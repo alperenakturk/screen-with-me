@@ -1,4 +1,4 @@
-import { REPORT_LINE_MAX, REPORT_LINES, REPORT_NAME_MAX, REPORT_NOTE_MAX, validateReport, type Report, type ReportReason } from '@swm/shared/feedback';
+import { REPORT_LINE_MAX, REPORT_LINES, REPORT_NAME_MAX, REPORT_NOTE_MAX, validateReport, type Report, type ReportReason } from './feedback.ts';
 
 /** What can be wrong, in the order the list shows it (docs/internal/design/mobile-app/phone-8-safety.png). */
 export const REASONS = ['abuse', 'sexual', 'child', 'danger', 'spam', 'other'] as const;
