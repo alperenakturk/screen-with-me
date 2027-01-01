@@ -24,14 +24,14 @@ import type { SheetPart } from './types.ts';
 const SEEN = 9;
 
 /** One song: who sings it, under its name; a tap leaves it out, the pencil puts it right. */
-function Song({ row, at, editing, onFlip, onEdit, onDone }: { row: SongRow; at: number; editing: boolean; onFlip(): void; onEdit(): void; onDone(text: string): void }) {
+function Song({ row, at, editing, look, onFlip, onEdit, onDone }: { row: SongRow; at: number; editing: boolean; look: 'raise' | 'night'; onFlip(): void; onEdit(): void; onDone(text: string): void }) {
   const [text, setText] = useState(row.q);
   const cut = row.q.indexOf(' – ');
   const [name, who] = cut > 0 ? [row.q.slice(cut + 3), row.q.slice(0, cut)] : [row.q, null];
   if (editing) {
     return (
-      <View style={styles.row}>
-        <Field autoFocus label={t('songs.field')} placeholder={t('songs.field')} look="night" value={text} onChangeText={setText} maxLength={SONG_TEXT_MAX} returnKeyType="done" onSubmitEditing={() => onDone(text)} onBlur={() => onDone(text)} style={styles.grow} />
+      <View style={[styles.row, styles.editing]}>
+        <Field autoFocus label={t('songs.field')} placeholder={t('songs.field')} look={look} value={text} onChangeText={setText} maxLength={SONG_TEXT_MAX} returnKeyType="done" onSubmitEditing={() => onDone(text)} onBlur={() => onDone(text)} style={styles.grow} />
         <Round icon="check" look="gold" size={48} label={t('songs.done')} onPress={() => onDone(text)} />
       </View>
     );
@@ -45,7 +45,7 @@ function Song({ row, at, editing, onFlip, onEdit, onDone }: { row: SongRow; at: 
           {who !== null && <Words kind="smallest" tone="soft" lines={1} max={1.6}>{who}</Words>}
         </View>
       </Pressable>
-      <Round icon="pencil" look="bare" quiet size={48} label={t('songs.edit', { song: name })} onPress={() => { setText(row.q); onEdit(); }} />
+      <Round icon="pencil" look="bare" size={48} label={t('songs.edit', { song: name })} onPress={() => { setText(row.q); onEdit(); }} />
     </Animated.View>
   );
 }
@@ -85,7 +85,7 @@ export function Songs({ session, state, place, whole, floating, safe, still, sta
   };
   const read = (lines: string[] | null) => {
     setShot(null);
-    take(lines === null ? null : songLinesFrom(lines.join('\n')), lines === null ? 'songs.unread' : 'songs.none');
+    take(lines === null ? null : songLinesFrom(lines.join('\n')), lines === null ? 'songs.unread' : rows.length > 0 ? 'songs.none.more' : 'songs.none');
   };
   const [languages] = useState<readonly ('eng' | 'tur')[]>(() => (getLanguage() === 'tr' || Intl.DateTimeFormat().resolvedOptions().locale.startsWith('tr') ? ['eng', 'tur'] : ['eng']));
 
@@ -101,9 +101,11 @@ export function Songs({ session, state, place, whole, floating, safe, still, sta
   };
   const note = room < songs.length ? t(room === 0 ? 'no.queue' : 'find.all.fit', { n: room }) : songs.length > SONG_DAY_CAP ? t('songs.day', { n: SONG_DAY_CAP }) : t('songs.how');
   const look = whole ? 'raise' : 'night';
+  /** A small or lying phone: the songs need the height; the queue says the same of each song later. */
+  const low = !whole && place.h < 480 && note === t('songs.how');
   const renderRow = useCallback(({ item, index }: { item: SongRow; index: number }) => (
-    <Song row={item} at={index} editing={editing === item.key} onFlip={() => setRows((before) => flipped(before, item.key))} onEdit={() => setEditing(item.key)} onDone={(text) => { setEditing((now) => (now === item.key ? null : now)); setRows((before) => corrected(before, item.key, text)); }} />
-  ), [editing]);
+    <Song row={item} at={index} look={look} editing={editing === item.key} onFlip={() => setRows((before) => flipped(before, item.key))} onEdit={() => setEditing(item.key)} onDone={(text) => { setEditing((now) => (now === item.key ? null : now)); setRows((before) => corrected(before, item.key, text)); }} />
+  ), [editing, look]);
 
   const busy = shot !== null;
   const disc = Math.round(Math.max(76, Math.min(148, (place.h - safe) * 0.26)));
@@ -113,7 +115,7 @@ export function Songs({ session, state, place, whole, floating, safe, still, sta
       lead={<Round icon="back" look="bare" label={t('back')} onPress={onBack} />}
       foot={rows.length > 0 && !busy && !typing && (
         <>
-          <Words kind="small" tone="soft" lines={2} live>{note}</Words>
+          {!low && <Words kind="small" tone="soft" lines={2} live>{note}</Words>}
           <Button icon="queue" label={t((room || songs.length) === 1 ? 'songs.add.one' : 'songs.add', { n: room || songs.length })} disabled={songs.length === 0 || room === 0} onPress={add} />
         </>
       )}
@@ -140,6 +142,8 @@ export function Songs({ session, state, place, whole, floating, safe, still, sta
           renderItem={renderRow}
           extraData={editing}
           keyboardShouldPersistTaps="handled"
+          // The row at the lower edge fades instead of being cut through its letters (Android).
+          fadingEdgeLength={{ start: 24, end: 36 }}
           contentContainerStyle={styles.list}
           ListHeaderComponent={(
             <View style={styles.head}>
@@ -161,6 +165,7 @@ const styles = sheet(() => ({
   list: { alignSelf: 'center', width: '100%', maxWidth: 620, paddingLeft: 22, paddingRight: 10, paddingBottom: 14 },
   head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10, paddingRight: 12, paddingBottom: 6 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 56 },
+  editing: { paddingRight: 12 },
   song: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 4 },
   tick: { width: 28, height: 28, borderRadius: 14, borderWidth: 2, borderColor: color.line, alignItems: 'center', justifyContent: 'center' },
   ticked: { backgroundColor: color.gold, borderColor: color.gold },

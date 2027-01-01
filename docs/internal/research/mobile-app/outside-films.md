@@ -206,6 +206,22 @@ our desktop extension in Edge / Firefox for Android; a Safari extension build on
 - Downloader's return after the second removal: seen only as live today. AppleInsider's Rave piece and the Musi ruling PDF refused access.
 - Dailymotion, Twitch and Plex app terms; the Turkish legal position (ask a lawyer before launch).
 
+## Vimeo's search and internet radio in our app (card APP57, rules read 1 Jan 2027)
+
+| Service | What its pages say | What we do |
+|---|---|---|
+| **Vimeo, the API** (Developer Addendum, 9 Mar 2026 [READ]; Terms, 1 Jan 2027 [READ, two thirds]) | Data of the API may be used only to power the app's own features (4.1) and kept only as long as that needs (4.1); no fee from people (3.5); a public privacy policy (4.6); no training of AI with it (4.2) | The same search the website has, over our server: public videos that may be embedded, kept a day by the words; title, maker and picture stand in the list of results and nowhere else |
+| **Vimeo, the player** (3.4) | Nothing of it may be changed, covered or taken away: logo, controls, sharing; no ads before, during or after | Its own player whole, as since APP44; nothing of ours over it |
+| **Vimeo, the name** (6, 3.3) | Not in the app's name, branding or promotion; "Vimeo" as plain words is allowed; never as if they stood behind us | The word stands on the switch of the search and under the results, no logo; not in the store's texts |
+| **Radio Browser** (api.radio-browser.info [READ]) | Its list is in the public domain and may be used "in free and non free software"; it asks for a speaking User-Agent and likes to be told of clicks | Our server asks it, with our name; a person's phone never does. Clicks are not told: that would need the station's number, which the room does not keep |
+| **The stations** | Nothing read: each stream belongs to its station | The phone plays the station's own public address, as a browser does; nothing is recorded, changed or passed on. A station that asks goes out (`terms.html#abuse`) |
+| **Google Play, intellectual property** [READ] | The app needs the rights to the content **in** it; streaming is named only for copies people may not make | No station is built in or recommended, no station logos, no recording |
+
+Not found on any page read: a rule on how long thumbnails may be kept, on sound without picture, on apps like ours. The pages
+`vimeo.com/api_license_addendum` and `developer.vimeo.com/guidelines` no longer have any text; the Brand Guidelines were not read.
+Sources: vimeo.com/legal/service-terms/api.md, vimeo.com/terms, api.radio-browser.info (and `/howto`),
+support.google.com/googleplay/android-developer/answer/9888072.
+
 ## Sources (all read 23 Dec 2026 unless dated)
 **Rules and docs.** [A1] developer.apple.com/app-store/review/guidelines (16 Oct 2026); June change: macrumors.com/2026/06/09/app-store-guidelines-low-quality-apps ·
 [A2] developer.apple.com/documentation/safariservices/optimizing-your-web-extension-for-safari · [A3] …/avkit/adopting-picture-in-picture-for-video-calls ·

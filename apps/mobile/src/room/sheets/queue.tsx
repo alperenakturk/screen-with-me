@@ -88,6 +88,8 @@ export function Queue({ session, state, place, whole, floating, safe, onClose, o
     >
       <FlatList
         ref={rows}
+        // A row at the edge fades instead of being cut through its letters (Android).
+        fadingEdgeLength={{ start: 24, end: 36 }}
         onScrollToIndexFailed={() => undefined}
         data={queue}
         CellRendererComponent={Frame}
