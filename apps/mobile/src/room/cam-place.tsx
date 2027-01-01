@@ -60,8 +60,8 @@ export function CamPlace({ name, picture, mic, onMic, onClose }: CamPlaceProps) 
 
 const styles = sheet(() => ({
   black: { flex: 1, backgroundColor: color.black },
-  whose: { position: 'absolute', left: 8, top: 8, maxWidth: '70%', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 5, borderRadius: 16, backgroundColor: color.raise },
+  whose: { position: 'absolute', left: 16, top: 16, maxWidth: '70%', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 5, borderRadius: 16, backgroundColor: color.raise },
   name: { flexShrink: 1 },
-  foot: { position: 'absolute', left: 8, right: 8, bottom: 8, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  foot: { position: 'absolute', left: 16, right: 16, bottom: 16, flexDirection: 'row', alignItems: 'center', gap: 8 },
   right: { marginLeft: 'auto' },
 }));

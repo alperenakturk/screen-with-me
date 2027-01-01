@@ -60,10 +60,12 @@ export interface RoundProps extends Holds, Pick<PressableProps, 'accessibilityAc
   words?: string | false;
   /** One of many in a list: a smaller, paler drawing. */
   quiet?: boolean;
+  /** What it is for is on: a drawing in this color. */
+  tint?: string;
 }
 
 /** A round button with a drawing only; `label` is what a screen reader says. */
-export function Round({ icon, label, onPress, look = 'raise', size = 48, disabled, words, quiet, ...actions }: RoundProps) {
+export function Round({ icon, label, onPress, look = 'raise', size = 48, disabled, words, quiet, tint, ...actions }: RoundProps) {
   return (
     <Pressable
       {...actions}
@@ -75,7 +77,7 @@ export function Round({ icon, label, onPress, look = 'raise', size = 48, disable
       style={({ pressed }) => [styles.over, pressed && styles.pressed, disabled && styles.off]}
     >
       <View pointerEvents="none" style={[styles.round, { width: size, height: size, borderRadius: size / 2 }, look !== 'bare' && styles[look]]}>
-        <Icon name={icon} size={quiet ? 18 : 24} tint={dark(look) ? color.ink : quiet ? color.soft : color.cream} />
+        <Icon name={icon} size={quiet ? 18 : 24} tint={tint ?? (dark(look) ? color.ink : quiet ? color.soft : color.cream)} />
       </View>
       {words && <Words kind="smallest" lines={1} max={1.2} center>{words}</Words>}
     </Pressable>

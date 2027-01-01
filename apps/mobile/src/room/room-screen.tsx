@@ -612,8 +612,9 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
       )}
       {!bare && layout.faceArea && (
         <View style={at(layout.faceArea)}>
+          {/* Two moving pictures in one place lie on the same level of the phone's screen: the small ones would shine through the large one. */}
           {grid
-            ? <Cams place={layout.faceArea} grid={grid} spots={spots} big={big} onBig={mayGrow ? setGrown : null} onWhole={setWide} people={people} me={me} pictures={cams} front={voice?.front !== false} talking={talking} waiting={state.waiting} reactions={reactions} stage={stage} covered={(who) => session.voice?.isCovered(who) === true} onPeople={() => show('people')} onPerson={person} onTurn={() => void session.voice?.turn()} />
+            ? !onPicture && <Cams place={layout.faceArea} grid={grid} spots={spots} big={big} onBig={mayGrow ? setGrown : null} onWhole={setWide} people={people} me={me} pictures={cams} front={voice?.front !== false} talking={talking} waiting={state.waiting} reactions={reactions} stage={stage} covered={(who) => session.voice?.isCovered(who) === true} onPeople={() => show('people')} onPerson={person} onTurn={() => void session.voice?.turn()} />
             : <Faces layout={layout} people={people} me={me} lit={lit} talking={talking} waiting={state.waiting} reactions={reactions} seating={seating} near={rests} onPress={() => show('people')} onInvite={lost ? null : () => show('invite')} hands={hands} />}
         </View>
       )}

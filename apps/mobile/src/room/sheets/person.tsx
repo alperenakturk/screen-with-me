@@ -47,7 +47,8 @@ function Loud({ session: { voice }, who }: { session: SheetPart['session']; who:
 
 /** How I see this friend's camera; nobody else sees a difference, and they are not told. */
 function Camera({ name, large, covered, onSize, onWhole, onCover }: { name: string; large: boolean; covered: boolean; onSize: (() => void) | null; onWhole: () => void; onCover: () => void }) {
-  const roomless = useWindowDimensions().fontScale > 1.3;
+  // Beside three buttons the words would break apart.
+  const roomless = useWindowDimensions().fontScale > 1.3 || (!covered && onSize !== null);
   const only = t('person.cam.hide.body', { name });
   return (
     <View style={[styles.loud, roomless && styles.stack]}>

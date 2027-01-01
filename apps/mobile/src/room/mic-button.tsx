@@ -14,7 +14,7 @@ export function MicButton({ mic, size, look, worded, under, disabled, onMic, sty
   if (worded) return <Button small icon={mic.icon} look={lit} label={mic.count > 0 ? `${mic.word} ${mic.count}` : mic.word} say={mic.say} disabled={off} {...press} style={[style, mic.open && styles.open]} />;
   return (
     <View style={style}>
-      <Round icon={mic.icon} look={lit} size={size} label={mic.say} {...(under ? { words: mic.word } : {})} disabled={off} {...press} />
+      <Round icon={mic.icon} look={lit} size={size} {...(mic.open && !mic.hold ? { tint: color.gold } : {})} label={mic.say} {...(under ? { words: mic.word } : {})} disabled={off} {...press} />
       {(mic.open || mic.seen || mic.count > 0) && (
         <View pointerEvents="none" style={[styles.over, { width: size, height: size, borderRadius: size / 2 }, mic.open && styles.open]}>
           {mic.count > 0 && <View style={styles.dot} />}
