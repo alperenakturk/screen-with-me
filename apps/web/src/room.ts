@@ -1253,7 +1253,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     // MSG1: my message from before a reload (another member id, the same person key).
     const mine = members.find((m) => m.id === myId)?.pk;
     return !!mine && by.pk === mine;
-  });
+  }, (text) => toasts.show('', text, true));
   blocks.onChange(() => {
     chat.render();
     people.render();
@@ -1772,6 +1772,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       return true;
     },
     privateState: () => chat.privateState(),
+    keptState: () => chat.keptState(),
     openPrivate: (id) => {
       const member = members.find((m) => m.id === id);
       if (member) openPrivate(member);
@@ -1810,7 +1811,10 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     onMessage: handleMessage,
     onStatus: (next) => {
       status = next;
-      if (next === 'open') everOpen = true;
+      if (next === 'open') {
+        everOpen = true;
+        chat.opened();
+      }
       renderStatus();
     },
     // Birkaç denemede hiç bağlanılamazsa (bazı mobil hatlar/okul ağları oda bağlantısını geçirmiyor) ne olduğunu ve
@@ -2377,8 +2381,11 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
           }
           break;
         }
-        if (message.code === 'private_gone') chat.privateGone();
-        showError(() => t(`error.${message.code}`));
+        chat.refused(message.code);
+        // The bar over the chat box says who has left and that nothing went out.
+        if (message.code === 'private_gone') break;
+        const why = message.code;
+        showError(() => t(`error.${why}`));
         if (message.code === 'version' || message.code === 'room_full' || message.code === 'room_ip_full' || message.code === 'knock_busy') connection.close();
         break;
       case 'pong':
@@ -4167,8 +4174,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     const input = $<HTMLInputElement>('#shorts-input');
     const text = input.value.trim();
     if (!text) return;
-    send({ t: 'chat', text });
-    input.value = '';
+    if (chat.say(text, input)) input.value = '';
   });
 
   autoplayEl.querySelector('button')!.addEventListener('click', () => {
@@ -4278,7 +4284,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       quietEnd();
     },
     landscape: () => !isShortItem(roomState?.item),
-    send,
+    say: chat.say,
     onSkip: skip,
     onRate: requestRate,
   });

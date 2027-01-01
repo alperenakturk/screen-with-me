@@ -1,9 +1,10 @@
-import { CHAT_MAX_LENGTH, cleanChatText, personOf, type ChatMessage, type ChatReact, type ChatReacts, type ClientMessage, type Member, type RoomGame } from '@swm/shared/protocol';
+import { createOutbox, type Said } from '@swm/shared/chat-outbox';
+import { CHAT_MAX_LENGTH, cleanChatText, personOf, type ChatMessage, type ChatReact, type ChatReacts, type ClientMessage, type ErrorCode, type Member, type RoomGame } from '@swm/shared/protocol';
 import type { ChatExtras, ChatLink } from './chat-extras.ts';
 import { el } from '../dom.ts';
 import { avatarNode } from './avatar.ts';
 import { lang, t, type I18nKey } from '../i18n.ts';
-import { confirmDialog, noticeDialog } from './confirm.ts';
+import { confirmDialog } from './confirm.ts';
 import { load, save } from '../storage.ts';
 import { linkify } from './links.ts';
 import { setIcon } from './icons.ts';
@@ -48,7 +49,8 @@ type Line =
  */
 export function createChatPanel(
   root: HTMLElement,
-  send: (message: ClientMessage) => void,
+  /** False: the line is down, nothing went out. */
+  send: (message: ClientMessage) => boolean,
   myId: () => string | null,
   onUnread: (count: number) => void,
   /** A link in a message was clicked (the room asks first, then opens a new tab). */
@@ -59,6 +61,8 @@ export function createChatPanel(
   amHost: () => boolean = () => false,
   /** MSG1: this sender is me (this tab, or my earlier tab: the same person key). */
   isMe: (by: Member) => boolean = (by) => by.id === myId(),
+  /** CHAT-KEEP: a short note over the video, for the quick boxes of fullscreen and the Shorts view. */
+  aside: (text: string) => void = () => {},
 ) {
   const list = root.querySelector<HTMLUListElement>('#chat-list')!;
   const form = root.querySelector<HTMLFormElement>('#chat-form')!;
@@ -97,20 +101,67 @@ export function createChatPanel(
   window.addEventListener('langchange', drawEvents);
   drawEvents();
 
+  // Card CHAT-KEEP: no word is lost quietly. What the room did not take goes back where it was written, and a line over
+  // the box says so.
+  const outbox = createOutbox<HTMLInputElement>();
+  const keptLine = el('p', { class: 'chat-kept', role: 'status', hidden: '' });
+  let keptSays: (() => string) | null = null;
+  /** The words last given back: as long as they stand there untouched, more of them may join. */
+  let returned: { box: HTMLInputElement; value: string } | null = null;
+  const sayKept = (text: (() => string) | null) => {
+    keptSays = text;
+    keptLine.hidden = !text;
+    keptLine.textContent = text ? text() : '';
+  };
+  window.addEventListener('langchange', () => sayKept(keptSays));
+  /** The quick boxes stand where the chat is not on the screen. */
+  const tell = (box: HTMLInputElement, text: () => string) => (box === input ? sayKept(text) : aside(text()));
+  /** Says it to everybody, or to one person. False: it did not go out and must stay where it was written. */
+  const say = (text: string, box = input, to: string | null = null, image?: string): boolean => {
+    if (!send({ t: 'chat', text, ...(to === null ? {} : { to }), ...(image ? { image } : {}) })) {
+      tell(box, () => t(image ? 'chat.notSentPicture' : 'chat.notSent'));
+      return false;
+    }
+    outbox.sent({ text, to, picture: !!image, box });
+    if (returned?.box === box) returned = null;
+    if (box === input) sayKept(null);
+    return true;
+  };
+  const giveBack = ({ text, to, picture, box }: Said<HTMLInputElement>) => {
+    const more = returned?.box === box && returned.value === box.value ? `${box.value} ${text}` : null;
+    const value = more ?? text;
+    // A private word never goes into the box for everybody, nor the other way round.
+    const free = (box !== input || to === (privateTo?.id ?? null)) && (more !== null || !box.value.trim()) && value.length <= CHAT_MAX_LENGTH;
+    if (text && free) {
+      box.value = value;
+      returned = { box, value };
+    }
+    tell(box, picture ? () => t('chat.notSentPicture') : free && box === input ? () => t('chat.notSent') : () => t('chat.notSentText', { text }));
+  };
+
   // R13 private messages: while `privateTo` is set the box writes to that person only (a bar above it says so; ✕ or
   // Esc goes back to the room chat). No images in private: they live in the room's shared image store.
   let privateTo: Member | null = null;
+  /** Card CHAT-KEEP: they have left: nothing can be sent until ✕, so a private word never reaches the whole room. */
+  let privateLeft = false;
+  /** What stands in the box for each of them (by person; '' = everybody) while it writes to somebody else. */
+  const drafts = new Map<string, string>();
+  let present: Member[] = [];
+  /** Them as they are in the room now: a reload gives the same person another member id. */
+  const here = (member: Member) => present.find((m) => m.id === member.id) ?? present.find((m) => personOf(m) === personOf(member));
   const privateText = el('span', { class: 'chat-private-text' });
   const privateEnd = el('button', { type: 'button', class: 'chat-private-end' }, '✕');
   const privateBar = el('div', { class: 'chat-private', hidden: '', role: 'status' }, privateText, privateEnd);
-  form.before(privateBar);
+  form.before(keptLine, privateBar);
+  const sendButton = form.querySelector<HTMLButtonElement>('#chat-send');
   const drawPrivate = () => {
+    if (sendButton) sendButton.disabled = privateLeft;
     privateBar.hidden = !privateTo;
     form.classList.toggle('private', !!privateTo);
     privateEnd.title = t('chat.privateEnd');
     privateEnd.setAttribute('aria-label', t('chat.privateEnd'));
     if (privateTo) {
-      privateText.textContent = t('chat.privateBar', { name: privateTo.name });
+      privateText.textContent = t(privateLeft ? 'chat.privateLeft' : 'chat.privateBar', { name: privateTo.name });
       input.placeholder = t('chat.privatePlaceholder', { name: privateTo.name });
     } else {
       const key = input.dataset.i18nPlaceholder as I18nKey | undefined;
@@ -118,7 +169,19 @@ export function createChatPanel(
     }
   };
   const setPrivate = (member: Member | null) => {
-    privateTo = member && member.id !== myId() ? member : null;
+    const next = member && member.id !== myId() ? member : null;
+    const from = privateTo ? personOf(privateTo) : '';
+    const to = next ? personOf(next) : '';
+    if (from !== to) {
+      // Words typed for everybody may go to one person after all; words for one person never come along.
+      const kept = drafts.get(to);
+      if (from || kept) drafts.set(from, input.value);
+      if (from || kept) input.value = kept ?? '';
+      drafts.delete(to);
+      sayKept(null);
+    }
+    privateTo = next && (here(next) ?? next);
+    privateLeft = !!next && !here(next);
     drawPrivate();
     if (privateTo) input.focus();
   };
@@ -138,9 +201,8 @@ export function createChatPanel(
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     const text = cleanChatText(input.value);
-    if (text === null) return;
-    send(privateTo ? { t: 'chat', text, to: privateTo.id } : { t: 'chat', text });
-    input.value = '';
+    if (text === null || privateLeft) return;
+    if (say(text, input, privateTo?.id ?? null)) input.value = '';
   });
 
   // Images in chat (owner's feedback, 0.9.88): 🖼️ button, paste or drop a picture. It is shown first with the
@@ -177,26 +239,15 @@ export function createChatPanel(
     void sendImage(file);
   });
 
+  const picture = () => loadChunk(() => import('./chat-picture.ts'));
   async function sendImage(file: File): Promise<void> {
-    let data: string;
-    try {
-      data = await (await import('@swm/shared/sticker-file')).fileToChatImage(file);
-    } catch (error) {
-      const code = error instanceof Error && ['type', 'too_big'].includes(error.message) ? error.message : 'broken';
-      void noticeDialog(t(`chatImageError.${code}` as I18nKey));
-      return;
-    }
+    // Pictures go to the whole room, and the typed words with them: never from the private box.
+    if (privateTo) return sayKept(() => t('chat.privateNoPicture'));
     const caption = cleanChatText(input.value);
-    const extra = el(
-      'div',
-      { class: 'chat-image-confirm' },
-      el('img', { class: 'chat-image-preview', src: data, alt: '' }),
-      caption ? el('p', { class: 'small' }, caption) : '',
-    );
-    const ok = await confirmDialog({ icon: '🖼️', title: t('chatImage.title'), text: t('chatImage.note'), yes: t('chatImage.send'), extra });
-    if (!ok) return;
-    send({ t: 'chat', text: caption ?? '', image: data });
-    input.value = '';
+    const data = await (await picture())?.askPicture(file, caption);
+    if (!data) return;
+    if (privateTo) return sayKept(() => t('chat.privateNoPicture'));
+    if (say(caption ?? '', input, null, data)) input.value = '';
   }
 
   function imageNode(id: string): HTMLElement {
@@ -208,25 +259,8 @@ export function createChatPanel(
     img.addEventListener('load', () => {
       if (list.scrollHeight - list.scrollTop - list.clientHeight < img.height + 80) scrollToEnd();
     });
-    button.addEventListener('click', () => openViewer(data));
+    button.addEventListener('click', () => void picture().then((m) => m?.openViewer(data)));
     return button;
-  }
-
-  /** Full-size view; a click anywhere or Esc closes it. */
-  function openViewer(data: string): void {
-    const backdrop = el('div', { class: 'dialog-backdrop image-viewer', role: 'dialog', 'aria-modal': 'true', 'aria-label': t('chatImage.alt') }, el('img', { src: data, alt: '' }));
-    const close = () => {
-      backdrop.remove();
-      document.removeEventListener('keydown', onKey, true);
-    };
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      event.stopPropagation();
-      close();
-    };
-    backdrop.addEventListener('click', close);
-    document.addEventListener('keydown', onKey, true);
-    document.body.append(backdrop);
   }
 
   // The site's language decides the clock, not the browser's (owner, 13 Nov 2026: a Turkish screen showed "12:18 PM").
@@ -455,11 +489,15 @@ export function createChatPanel(
   const api = {
     /** The room's chat on (re)joining; `more`: the server keeps older pages (CH1). */
     set(messages: ChatMessage[], more?: number): void {
+      const had = new Set(lines.flatMap((line) => (line.kind === 'chat' ? [line.message.id] : [])));
+      const { lost, unsure } = outbox.renewed(messages.filter((m) => !m.to && !had.has(m.id) && isMe(m.by)).map((m) => ({ text: m.text, picture: !!m.image })));
       reacts.clear();
       lines = messages.map((message) => ({ kind: 'chat', message }));
       olderPage = more;
       asking = false;
       render();
+      lost.forEach(giveBack);
+      if (unsure[0]) sayKept(() => t('chat.privateUnsure', { text: unsure.map((one) => one.text).join(' ') }));
     },
     /** CH1: an older page arrived (oldest first): it goes on top, the reader's place stays. */
     older(messages: ChatMessage[], more?: number): void {
@@ -477,6 +515,15 @@ export function createChatPanel(
       return { loaded, system: lines.length - loaded, olderPage: olderPage ?? null };
     },
     add(message: ChatMessage): void {
+      if (message.by.id === myId()) {
+        outbox.shown(message.to?.id ?? null);
+        // It went out after all (the refusal was about something else): not a second time.
+        if (returned && returned.value === message.text && returned.box.value === message.text) {
+          returned.box.value = '';
+          if (returned.box === input) sayKept(null);
+          returned = null;
+        }
+      }
       push({ kind: 'chat', message }, message.by.id !== myId());
     },
     /**
@@ -579,17 +626,34 @@ export function createChatPanel(
     },
     /** QA6 (5): the room's people changed: the one I write to privately keeps their current name (a rename). */
     privateMembers(list: Member[]): void {
-      const now = privateTo && list.find((m) => m.id === privateTo!.id);
-      if (!now || now.name === privateTo!.name) return;
-      privateTo = now;
+      present = list;
+      if (!privateTo) return;
+      const now = here(privateTo);
+      if (now && now.id === privateTo.id && now.name === privateTo.name && !privateLeft) return;
+      if (!now && privateLeft) return;
+      privateTo = now ?? privateTo;
+      privateLeft = !now;
       drawPrivate();
     },
     /** Test Lab `chat.private`: who the box writes to now (and what it says), or null. */
-    privateState: () => (privateTo ? { name: privateTo.name, placeholder: input.placeholder, bar: privateText.textContent } : null),
-    /** The private message could not go (they left): back to the room chat. */
-    privateGone(): void {
-      setPrivate(null);
+    privateState: () => (privateTo ? { name: privateTo.name, placeholder: input.placeholder, bar: privateText.textContent, left: privateLeft } : null),
+    /** Card CHAT-KEEP: for the other boxes that write to the room (fullscreen, the Shorts view). */
+    say: (text: string, box: HTMLInputElement): boolean => say(text, box),
+    /** A connection opened (before its welcome). */
+    opened: (): void => outbox.opened(),
+    /** The room refused something: if it was something I said, the words come back. */
+    refused(code: ErrorCode): void {
+      const one = outbox.refused(code);
+      if (!one) return;
+      giveBack(one);
+      if (code !== 'private_gone' || one.to !== privateTo?.id) return;
+      privateLeft = true;
+      // The bar says why: nothing to "try again" here.
+      if (returned?.box === input) sayKept(null);
+      drawPrivate();
     },
+    /** Test Lab `chat.kept`: what the line over the box says, and what stands in the box. */
+    keptState: () => ({ says: keptSays?.() ?? null, box: input.value }),
   };
   return api;
 }

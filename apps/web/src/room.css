@@ -9638,6 +9638,16 @@ html.in-room .room-title-dot {
   background: color-mix(in srgb, var(--accent) 18%, transparent);
   font-size: 13px;
 }
+/* CHAT-KEEP: what was said and did not go out. */
+.chat-form.private .chat-send:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.chat-kept {
+  margin: 6px 12px 4px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
 .chat-private[hidden],
 .chat-form.private .chat-attach {
   display: none;
