@@ -79,6 +79,11 @@ export interface RoomSession {
   position(): number;
   /** To this second, for everybody. */
   jump(second: number): void;
+  /** Everybody to where my own video is ("Sync everyone to me"). `false`: no video runs here to go by. */
+  gather(): boolean;
+  /** Takes the video off this phone; the room goes on. It is back with `joinVideo`, with a video I put on, or when nothing is on any more. */
+  leaveVideo(): void;
+  joinVideo(): void;
   /** So fast for everybody, or as near to it as the video allows. */
   speed(rate: number): void;
   /** An emoji for the whole room. Too soon after my last one it stays here, and the answer is how many seconds the host wants between two; else 0. */
@@ -220,7 +225,7 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
     const { playback, player } = store.get();
     const video = first();
     // A film the page here cannot show gets a page of its own; the screen puts it up.
-    if (page === null || hidden || gone || !video || player.problem || stands || pageName(video.videoId) !== page) return detach();
+    if (page === null || hidden || gone || !video || player.problem || player.left || stands || pageName(video.videoId) !== page) return detach();
     if (playback!.item!.id !== shown) {
       detach();
       shown = playback!.item!.id;
@@ -362,6 +367,7 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
         if (message.message.by.id === store.get().me) pending.shift();
         break;
       case 'state':
+        if (!message.state.item || (message.by.id === store.get().me && message.state.item.id !== engine.getState()?.item?.id)) store.player({ left: false });
         follow(message.state);
         break;
       case 'feed-played':
@@ -455,6 +461,23 @@ export function createRoomSession(options: RoomSessionOptions): RoomSession {
     },
     jump(second) {
       if (!gone && store.get().playback?.item) line.send({ t: 'seek', position: second, at: clock.now() });
+    },
+    gather() {
+      if (gone || !attached) return false;
+      engine.syncEveryoneToMe();
+      return true;
+    },
+    leaveVideo() {
+      if (gone || !store.get().playback?.item) return;
+      // The engine lets go first: our own pause must never reach the room.
+      detach();
+      bridge.pause();
+      store.player({ left: true, blocked: false, over: false });
+    },
+    joinVideo() {
+      tries = 0;
+      store.player({ left: false, problem: null });
+      settle();
     },
     speed(wanted) {
       const { playback } = store.get();

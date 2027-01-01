@@ -19,7 +19,7 @@ import type { SheetPart } from './types.ts';
 const WAIT_MS = 2500;
 
 /** What waits. The server puts it in order: most votes first, and what somebody moved by hand. */
-export function Queue({ session, state, place, whole, floating, safe, onClose, onOpen }: SheetPart) {
+export function Queue({ session, state, place, whole, floating, safe, onClose, onOpen, onSay }: SheetPart) {
   const { members, me } = state;
   const may = mayOf(state);
   const myName = members.find((m) => m.id === me)?.name;
@@ -97,7 +97,7 @@ export function Queue({ session, state, place, whole, floating, safe, onClose, o
         contentContainerStyle={[styles.list, queue.length === 0 && styles.alone, !may.queue && { paddingBottom: safe + 16 }]}
         ListHeaderComponent={
           <>
-            <OnNow session={session} state={state} onClose={onClose} />
+            <OnNow session={session} state={state} onClose={onClose} onSay={onSay} />
             {(state.feed || may.feed) && !isOff('shorts') && (
               <View style={styles.header}>
                 {state.feed

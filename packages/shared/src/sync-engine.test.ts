@@ -764,6 +764,27 @@ describe('ready check ("herkes hazır")', () => {
     expect(readyReports).toEqual([false, true]);
   });
 
+  it('card APP48: a player that will never show this video is not "loading", however often it stands still', async () => {
+    engine.receive(state());
+    engine.attach(player);
+    await run(1000);
+    player.stalled = true;
+    await run(2500);
+    expect(readyReports).toEqual([false]);
+    engine.cannotPlay(true);
+    expect(readyReports).toEqual([false, true]);
+    await run(5000);
+    expect(readyReports).toEqual([false, true]);
+    // It is tried again: what it says counts again.
+    engine.cannotPlay(false);
+    await run(3000);
+    expect(readyReports).toEqual([false, true, false]);
+    engine.cannotPlay(true);
+    engine.attach(player);
+    await run(3000);
+    expect(readyReports).toEqual([false, true, false, true, false]);
+  });
+
   it('does not report while paused or after the video ended', async () => {
     engine.receive(state({ paused: true }));
     engine.attach(player);

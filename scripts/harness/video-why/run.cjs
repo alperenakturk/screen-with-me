@@ -33,7 +33,7 @@ const DESK = { viewport: { width: 1366, height: 768 } };
 // The real YouTube says 150 about a number that does not exist, too (tried 1 Jan 2027).
 const ERRORS = { VidRefused1: 101, VidRemoved1: 100, LabLinkGone: 150 };
 
-async function join(browser, room, name, options = DESK, lang = 'en', youtube = {}) {
+async function join(browser, room, name, options = DESK, lang = 'en', youtube = {}, before = () => {}) {
   const ctx = await browser.newContext(options);
   await ctx.addInitScript((l) => {
     localStorage.setItem('tipsSeen', '1');
@@ -42,6 +42,7 @@ async function join(browser, room, name, options = DESK, lang = 'en', youtube = 
   }, lang);
   await fakeYouTube(ctx, { duration: 600, errors: ERRORS, ...youtube });
   const page = await ctx.newPage();
+  before(page);
   page.on('pageerror', (e) => check(false, `[${name}] no page error`, e.message));
   await page.goto(`${SITE}/r/${room}?debug=harness-lab-code`);
   await page.fill('#name', name);
@@ -100,6 +101,24 @@ async function refused(browser) {
   const after = () => alex.evaluate(() => ({ title: document.getElementById('now-title')?.textContent ?? '', quiet: document.getElementById('player-error').hidden, shows: getComputedStyle(document.querySelector('#player .slot')).visibility === 'visible', left: document.querySelectorAll('#queue > li').length }));
   const on = await until(async () => { const now = await after(); return now.quiet && now.shows && now.left === 0 && now; }, 6000);
   check(!!on, 'refused: the next video takes the place, the card goes, its player shows', on ?? (await after()));
+}
+
+/** Card APP48: whose player shows the reason instead of the video is not "loading", and the friend's video does not wait. */
+async function friend(browser) {
+  const room = roomId('p');
+  const alex = await join(browser, room, 'Alex');
+  const heard = [];
+  const sam = await join(browser, room, 'Sam', DESK, 'en', { errors: {} }, (page) => page.on('websocket', (ws) => ws.on('framereceived', ({ payload }) => {
+    const m = String(payload);
+    if (m.startsWith('{"t":')) heard.push(JSON.parse(m));
+  })));
+  await put(sam, yt('VidRefused1'));
+  check(!!(await until(() => card(alex), 15000)) && !(await card(sam)), 'friend: Alex reads why it does not play for them, Sam has the video');
+  await alex.waitForTimeout(6000); // wait-ok: longer than a player may stand still before it counts as "loading"
+  const loading = heard.filter((m) => m.t === 'members' && m.members.some((p) => p.slow)).length;
+  const waited = heard.filter((m) => m.t === 'waiting' && m.ids.length).length;
+  const on = heard.some((m) => m.t === 'state' && m.state.item);
+  check(on && !loading && !waited, 'friend: nobody waits for Alex, and Alex does not count as "loading"', { on, loading, waited });
 }
 
 async function gone(browser) {
@@ -228,7 +247,7 @@ async function link(browser) {
 
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--autoplay-policy=no-user-gesture-required'] });
-  const parts = { refused, gone, stuck, file, vimeo, link, shorts };
+  const parts = { refused, friend, gone, stuck, file, vimeo, link, shorts };
   const only = process.argv[4]?.split(',');
   await Promise.all(Object.entries(parts).map(([name, part]) => (!only || only.includes(name)) && part(browser).catch((e) => check(false, `${name}: ran to its end`, e.message.split('\n')[0]))));
   await browser.close();

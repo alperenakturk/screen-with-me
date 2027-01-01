@@ -29,6 +29,8 @@ export interface PlayerState {
   over: boolean;
   /** Which page of YouTube's this is: a new number takes the old one away and makes another. */
   page: number;
+  /** I left the video, only on this phone: the room goes on without me (card APP48). */
+  left: boolean;
   /** I moved the room on or back, and it has not answered yet. */
   moving: Way | null;
   /** The YouTube video to be seen in the player now; after a change that is the one before for a moment. `null`: a new page, black. */
@@ -43,7 +45,7 @@ export type ChatLine =
   | { kind: 'said'; id: string; at: number; who: Member; text: string; picture: string | null; deleted: false | 'self' | 'host'; to: Member | null }
   /** Small lines between the messages. `opened`: who started a video (`null` = it was next in the queue). */
   | { kind: 'came' | 'left' | 'host' | 'removed'; id: string; at: number; who: Member }
-  | { kind: 'party'; id: string; at: number; who: Member; on: boolean }
+  | { kind: 'party' | 'voice'; id: string; at: number; who: Member; on: boolean }
   /** `second` of the video `item`; a tap goes there. */
   | { kind: 'pin'; id: string; at: number; who: Member; item: string; second: number; note: string | null }
   /** When the room will start by itself, on this phone's clock; `null`: not any more. `begun`: it is that time now. */
@@ -140,7 +142,7 @@ const ENDINGS: Partial<Record<ErrorCode, Ended>> = { kicked: 'removed', room_ful
 const START: RoomState = {
   link: 'connecting', place: 'joining', ended: null, hostHere: false, me: null, owner: false, hostId: null, members: [], blocked: [], playback: null, last: null,
   finished: false, queue: [], feed: null, pins: null, settings: { waitForAll: true }, waiting: [], lines: [], pictures: new Map(), older: null, reacts: new Map(), both: null, agreed: null, knocks: [], bans: [], tables: [], recap: null, together: null, asked: null, earlier: [], reactions: [], touch: null, notice: null, unsent: null,
-  player: { blocked: false, problem: null, over: false, page: 0, moving: null, shows: null },
+  player: { blocked: false, problem: null, over: false, left: false, page: 0, moving: null, shows: null },
 };
 
 const said = (m: ChatMessage): ChatLine => ({
@@ -212,11 +214,16 @@ export function createRoomStore(now: () => number, blocks?: RoomBlocks, flying: 
     members.find((m) => m.away && (m.owner || (ownerAway && m.id === hostTold)))?.id ?? hostId;
 
   function people(members: Member[], hostId: string | null, ownerAway: boolean): Partial<RoomState> {
-    const before = new Set(state.members.map((m) => m.id));
+    const before = new Map(state.members.map((m) => [m.id, m]));
     const after = new Set(members.map((m) => m.id));
     const lines: ChatLine[] = [];
     for (const m of members) if (!before.has(m.id) && m.id !== state.me) lines.push(line('came', m));
     for (const m of state.members) if (!after.has(m.id) && !removed.delete(m.id)) lines.push(line('left', m));
+    for (const m of members) {
+      const was = before.get(m.id);
+      const on = m.voice !== undefined;
+      if (was && m.id !== state.me && on !== (was.voice !== undefined) && !hides(m)) lines.push({ kind: 'voice', id: `line-${++count}`, at: now(), who: m, on });
+    }
     const host = hostOf(members, hostId, ownerAway);
     const who = members.find((m) => m.id === host);
     if (host !== hostTold && hostTold !== null && who) lines.push(line('host', who));

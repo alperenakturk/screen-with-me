@@ -1,0 +1,4 @@
+- A friend whose player cannot show the video no longer makes the room wait, and the app no longer shows them as "Video loading" for as long as it is on.
+- App: "Next" in the queue while a video plays, "Sync everyone to me", and "Leave the video" that stops it only on your phone, with "Join in" to come back.
+- App: a line in the chat when somebody joins or leaves voice; "Watch again" when the last video is over.
+- App: the host can keep screen sharing to themselves, and can close somebody's game table.

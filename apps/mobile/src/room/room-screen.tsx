@@ -229,7 +229,7 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   const filling = filled && live?.on === 'yes' && onTop && !run;
   if (filled && (!watching || run)) setFilled(false);
   useBack(filling, () => setFilled(false));
-  useAwake(here && (watching || run !== null || (state.playback?.item != null && !state.playback.paused && !state.player.over)));
+  useAwake(here && (watching || run !== null || (state.playback?.item != null && !state.playback.paused && !state.player.over && !state.player.left)));
   const [stage] = useState(createStage);
   /** Whose camera I made large; it is small again when it goes off. */
   const [grown, setGrown] = useState<string | null>(null);

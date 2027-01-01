@@ -28,6 +28,7 @@ const RULE: Record<RuleKey, { title: TextKey; body: TextKey }> = {
   hostOnly: { title: 'about.only', body: 'about.only.body' },
   knock: { title: 'about.knock', body: 'about.knock.body' },
   lockQueue: { title: 'about.lock', body: 'about.lock.body' },
+  liveHostOnly: { title: 'about.live', body: 'about.live.body' },
   feedHostOnly: { title: 'about.feed', body: 'about.feed.body' },
   loopHostOnly: { title: 'about.loops', body: 'about.loops.body' },
   noReactions: { title: 'about.emojis', body: 'about.emojis.body' },

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ClientMessage, Member, RoomGame } from '@swm/shared/protocol';
 import type { RoomState } from '../core/room-store.ts';
-import { createDesk, isFull, type Start, type Table } from './desk.ts';
+import { createDesk, isFull, mayShut, type Start, type Table } from './desk.ts';
 
 const person = (id: string, table?: string) => ({ id, name: id, ...(table ? { table } : {}) }) as Member;
 const alex = person('Alex');
@@ -130,6 +130,25 @@ describe('the table I am at', () => {
     d.it.leave();
     expect(d.sent.slice(-2)).toEqual([{ t: 'table', close: 'mine' }, { t: 'at', table: null }]);
     expect(d.it.get().table).toBeNull();
+  });
+
+  it('closing a table for everybody: the host may, and whoever opened it', () => {
+    const room = (me: string | null, hostId: string | null) => mayShut(game('a'), { me, hostId });
+    expect([room('Sam', 'Alex'), room('Alex', 'Alex'), room('Kim', 'Alex'), room(null, null)]).toEqual([true, true, false, false]);
+  });
+
+  it('a table I close is gone without news; at mine I get up first, also when others are there', () => {
+    const d = desk();
+    d.room({ tables: [game('a'), game('mine', alex)], members: [person('Alex', 'mine'), person('Sam', 'mine')] });
+    d.it.shut('a');
+    expect(d.sent).toEqual([{ t: 'table', close: 'a' }]);
+    d.it.join(game('mine', alex));
+    d.sent.length = 0;
+    d.it.shut('mine');
+    expect(d.sent).toEqual([{ t: 'table', close: 'mine' }, { t: 'at', table: null }]);
+    expect([d.it.get().table, d.sat[0]!.left]).toEqual([null, 1]);
+    d.room({ tables: [] });
+    expect(d.it.get().news).toBeNull();
   });
 
   it('a table that is closed sends me back and says so', () => {

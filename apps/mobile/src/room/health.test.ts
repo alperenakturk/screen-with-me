@@ -26,6 +26,10 @@ describe('something is wrong', () => {
     expect(found({ video: { blocked: false, problem: null, over: true } })).toEqual(['line good', 'video over']);
   });
 
+  it('whoever left the video is told so, not that it is broken', () => {
+    expect(found({ video: { blocked: false, problem: null, over: false, left: true }, here: null })).toEqual(['line good', 'video left join']);
+  });
+
   it('a video that still loads is not "behind"', () => {
     expect(found({ loading: true, here: 40 })).toEqual(['line good', 'video loading again']);
     expect(found({ loading: true, paused: true })).toEqual(['line good', 'video good', 'step good', 'sound good']);

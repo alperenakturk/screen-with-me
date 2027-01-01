@@ -20,6 +20,11 @@ describe('the words of a room', () => {
     ]).toEqual(['Sam came in', 'You are the host now', 'Sam is the host now', 'Sam started “Night train”', 'You started “Night train”', 'Next from the queue: “Night train”', 'Sam started a video']);
   });
 
+  it('says who came into voice and who left it', () => {
+    const line = (on: boolean) => lineWords({ id: 'l', at: 1, kind: 'voice', who: sam, on }, 'me');
+    expect([line(true), line(false)]).toEqual(['Sam joined voice', 'Sam left voice']);
+  });
+
   it('promises new videos at once only where the queue has room for them', () => {
     const queue = (n: number, feed = false) => Array.from({ length: n }, (_, i) => ({ id: `${i}`, by: 'Sam', title: null, media: { kind: 'youtube', id: 'x' }, ...(feed ? { feed } : {}) })) as unknown as RoomState['queue'];
     expect([cameWords('shorts', queue(0)), cameWords('shorts', queue(2)), cameWords('videos', queue(1)), cameWords('shorts', queue(8, true))]).toEqual([

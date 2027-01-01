@@ -5058,3 +5058,9 @@ leaves room; check at 1366, 1920 and a phone. Each card: Test Lab hook, harness 
 - Why: in the default look and four more the window of my profile and the "…" window let the page behind shine through the words (`.profile-pop`, `.room-more-pop` on `--surface`, 84 to 86 % opaque). The first tip covers the line that says no microphone was found. The home page's card "No app" stands on a phone under a line that says an app is on its way.
 - Done when: both windows are solid in every look; the tip gives way to a fault; the card says something that stays true ("Nothing to install"); first look by a fresh reviewer.
 - Built 1 Jan 2027 (owner: "do them all in order"; branch `claude/solid-windows`): 25 floating windows, not only the two; reference "Solid windows".
+
+### APP48. Small things the website does better (found 1 Jan 2027, app and website side by side; 🔨 Developer; recommended)
+- "Next" while a normal video plays and others wait in the queue (today only in Shorts, at the end, or through the queue); "Sync everyone to me"; the host's switch "only the host may share a screen" (the app obeys it and cannot set it); "leave the video" only for me, with a way back in;
+  a friend whose player failed is not shown as "Video loading"; a line when somebody joins or leaves voice; "Watch again" at the end; the host may close somebody's game table.
+- Done when: each works with a website friend in one room on the emulator; unit tests; small phone and tablet; `architecture/mobile.md`.
+- Built 1 Jan 2027 (owner: "do them all in order"; branch `claude/app-small-things`).

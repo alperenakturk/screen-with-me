@@ -206,6 +206,8 @@ export class SyncEngine {
   private pauseTimer: ReturnType<typeof setTimeout> | null = null;
   private tickTimer: ReturnType<typeof setInterval> | null = null;
   private autoplayBlocked = false;
+  /** `cannotPlay`: this player will not show the video. */
+  private broken = false;
   /** Card AP1: the engine muted this player because the browser refused to play it with sound. */
   private autoMuted = false;
   /** 🐞 Test Lab (card AP1): acts as the browser's autoplay rule until a gesture: refuse sound, or refuse any play. */
@@ -265,6 +267,7 @@ export class SyncEngine {
     this.firstPlayAt = null;
     this.stuckReported = false;
     this.autoplayBlocked = false;
+    this.broken = false;
     this.setAutoMuted(false);
     this.expected = { play: 0, pause: 0, ratechange: 0 };
     this.noiseUntil = player.settleMs ? this.wallNow() + player.settleMs : 0;
@@ -968,7 +971,7 @@ export class SyncEngine {
   ): void {
     // Otomatik oynatma engelli: video kullanıcı basana kadar ilerlemez. Bu "yükleniyor"
     // değildir; odayı bekletirsek oda dur-kalk döngüsüne girer.
-    if (this.autoplayBlocked) {
+    if (this.autoplayBlocked || this.broken) {
       this.stallSince = null;
       if (!this.readyReported) this.reportReady(true);
       return;
@@ -988,6 +991,13 @@ export class SyncEngine {
     this.stallSince ??= wall;
     // A relaxed device (TV) never makes the room wait: it catches up on its own.
     if (this.readyReported && !this.options.relaxed && wall - this.stallSince >= STALL_REPORT_MS) this.reportReady(false);
+  }
+
+  /** Card APP48: the page says why this player shows nothing (or tries again). Nobody waits for it, and it is not "loading". */
+  cannotPlay(broken: boolean): void {
+    this.broken = broken;
+    this.stallSince = null;
+    if (broken && !this.readyReported) this.reportReady(true);
   }
 
   private reportReady(ready: boolean): void {

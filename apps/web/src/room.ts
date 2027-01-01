@@ -2485,12 +2485,14 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     if (!why) {
       if (fault) {
         fault = null;
+        engine.cannotPlay(false);
         showError(null);
       }
       return;
     }
     const show = () => {
       fault = why;
+      engine.cannotPlay(true);
       showError(() => t(why === 'file' ? 'playerErrorFile' : 'playerError'), true);
     };
     if (!wait) show();

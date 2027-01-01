@@ -825,6 +825,85 @@ describe('votes for the queue', () => {
   });
 });
 
+describe('leaving the video, only on this phone', () => {
+  const left = () => session.store.get().player.left;
+  const state = (it: QueueItem, action: 'load' | 'next' | 'pause', by: Member) => line.says({ t: 'state', state: playing(it), action, by });
+  /** What the screen does: a card in the page's place. */
+  const leave = () => { session.leaveVideo(); session.view(null); page.close(); };
+
+  it('stops it here, holds nobody up and says nothing to the room', async () => {
+    await watching();
+    page.become(3);
+    await later(3000);
+    expect(line.sent.at(-1)).toEqual({ t: 'ready', ready: false });
+    leave();
+    expect(left()).toBe(true);
+    expect(line.sent.at(-1)).toEqual({ t: 'ready', ready: true });
+    await later(10_000);
+    expect(line.kinds()).toEqual([]);
+  });
+
+  it('coming back begins where the others are', async () => {
+    await watching();
+    leave();
+    await later(60_000);
+    session.joinVideo();
+    expect(left()).toBe(false);
+    screen();
+    page.ready();
+    await later(3000);
+    expect(page.state).toBe(1);
+    expect(Math.abs(page.time - roomTime())).toBeLessThan(1);
+    expect(line.kinds()).toEqual([]);
+  });
+
+  it('lasts while friends go on, and ends with a video of mine or an empty room', async () => {
+    await watching();
+    leave();
+    state(item('i2', B), 'next', sam);
+    state(item('i3'), 'load', sam);
+    state(item('i3'), 'pause', alex);
+    expect(left()).toBe(true);
+    state(item('i4', B), 'load', alex);
+    expect(left()).toBe(false);
+    session.leaveVideo();
+    line.says({ t: 'state', state: playing(null), action: 'next', by: sam });
+    expect(left()).toBe(false);
+  });
+
+  it('lasts through a new line to the same video', async () => {
+    await watching();
+    leave();
+    line.says(welcome(playing(item('i1'), 50)));
+    expect(left()).toBe(true);
+  });
+});
+
+describe('"Sync everyone to me"', () => {
+  it('brings the room to where my video is', async () => {
+    await watching();
+    line.says({ t: 'state', state: playing(item('i1'), 300), action: 'seek', by: sam });
+    page.loading = 5000;
+    await later(300);
+    const here = page.time;
+    expect(session.gather()).toBe(true);
+    expect(line.sent.at(-1)).toMatchObject({ t: 'seek' });
+    expect(Math.abs((line.sent.at(-1) as { position: number }).position - here)).toBeLessThan(1);
+  });
+
+  it('does nothing where there is no video of mine to go by', async () => {
+    start();
+    line.says(welcome(playing(item('i1'), 30)));
+    expect(session.gather()).toBe(false);
+    screen();
+    page.ready();
+    await later(3000);
+    session.message({ t: 'error', code: 150, done: 99 });
+    expect(session.gather()).toBe(false);
+    expect(line.kinds()).toEqual([]);
+  });
+});
+
 describe('trouble with the player', () => {
   it('a video YouTube refuses is said, holds nobody up, and the next one is fine', async () => {
     await watching();

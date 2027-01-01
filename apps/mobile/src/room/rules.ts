@@ -2,13 +2,13 @@ import type { ClientMessage } from '@swm/shared/protocol';
 import { guestMay } from '@swm/shared/settings-access';
 import type { RoomState } from '../core/room-store.ts';
 
-export type RuleKey = 'autoNext' | 'countdown' | 'waitForAll' | 'loop' | 'hostOnly' | 'knock' | 'lockQueue' | 'feedHostOnly' | 'loopHostOnly' | 'noReactions';
+export type RuleKey = 'autoNext' | 'countdown' | 'waitForAll' | 'loop' | 'hostOnly' | 'knock' | 'lockQueue' | 'liveHostOnly' | 'feedHostOnly' | 'loopHostOnly' | 'noReactions';
 export interface Rule { key: RuleKey; on: boolean; /** I may change it. */ may: boolean }
 
 /** How the room watches: everybody's, unless only the host controls. */
 const WATCHING = ['autoNext', 'countdown', 'waitForAll', 'loop'] as const satisfies readonly RuleKey[];
 /** Who may do what: the host's. */
-const RIGHTS = ['hostOnly', 'knock', 'lockQueue', 'feedHostOnly', 'loopHostOnly', 'noReactions'] as const satisfies readonly RuleKey[];
+const RIGHTS = ['hostOnly', 'knock', 'lockQueue', 'liveHostOnly', 'feedHostOnly', 'loopHostOnly', 'noReactions'] as const satisfies readonly RuleKey[];
 /** On until somebody switches them off. */
 const FROM_THE_START: readonly RuleKey[] = ['autoNext', 'countdown'];
 /** Kept as "nobody may"; the switch says "everybody may". */

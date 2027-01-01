@@ -146,6 +146,10 @@ bridge to the player. Screens read `session.store` and call the session; no scre
   no word stands). With party lights on only the people come nearer. Not beside a Short, not at a table.
 - **Pinned moments** (the site's 📌; `room-store.ts` `pinned`, `pinsNow`): "On now" at the top of the queue (`sheets/on-now.tsx`) has the video, "Pin this moment" and the pins to go back to; a new pin is also a line in the
   chat, and a tap on it takes everybody there (`session.jump`; only where I may steer, only while its video is on). A video that comes back brings its old pins without lines. No pins on a Short. The button beside it opens a field for a few words; the room takes the second at which the pin arrives.
+- **What else "On now" can do** (card APP48, the website's own buttons): "Next" beside the title while something waits; "Sync everyone to me" (`session.gather`, the engine's `syncEveryoneToMe`) and "Leave the video", both only
+  while it runs on this phone and somebody else is here. **Left** is this phone's own (`player.left`): the page goes, `view(null)` tells the room that nobody waits, and a card in the video's place has "Join in". It ends with that, with a video I
+  put on myself, or when nothing is on; friends' next videos and a new line leave it as it is. "Is something wrong?" then says that and offers the way back; the screen may go dark.
+- **Small lines about voice** (`room-store.ts` `people`): who joined or left it, told from two lists of people after each other; not for me, not for somebody blocked, and not for somebody who comes or goes at the same moment.
 - **Film time** (the site's ⏰, `settings.startsAt`; `core/film-time.ts` the choosing, `room/film-words.ts` the words, `sheets/film.tsx` the page): a row in "About this room" opens it; the host picks an hour in
   quarters (held down it runs) and one of seven days. While nothing plays, the notice under the video says the time and what is left (`notice.ts` `film`, in the place of "paused"), a line in the chat says a change, and the ticket somebody sends says
   day and hour. The server starts the video. Times are shown rounded to their minute: the room's clock is known to hundredths, so 21:00 can come back as 20:59:59.9.
@@ -250,7 +254,7 @@ Nothing here needed a change of the server.
   drops the other. If the reader leaves, sending is closed until the X is pressed; a word that was refused or whose reader has gone comes back as private
   (`unsent.to`). When the line died with one on it, that is said (`private_unsure`), not sent twice.
 - **The room's rules** (card APP27; `sheets/about.tsx`, which rule stands where and who may change it: `rules.ts`, by the site's own `settings-access.ts`) stand in three groups, each rule with one sentence: the room, "While
-  watching" (next by itself, 3-2-1, wait for whoever loads, repeat a Short) and "Who may do what". A guest sees all of them and reads under the group's name that only the host changes them.
+  watching" (next by itself, 3-2-1, wait for whoever loads, repeat a Short) and "Who may do what". A guest sees all of them and reads under the group's name that only the host changes them. "Only the host shares a screen" is among them since card APP48.
 - **The time between two emojis** of one person (`settings.reactionGap`): the server drops one that comes too soon without a word, so `session.react` keeps the time itself and the room says how long it is.
 - **Speed** (card APP27; `session.speed`, the site's `rate` message): a small button beside "Pin this moment" opens the speeds YouTube has; it counts for everybody, only where I may steer, not for a Short. A guest reads it when
   it is not the usual one. Whoever changes it in YouTube's own gear changes it for the room too (the engine's `ratechange`).
@@ -340,7 +344,7 @@ We did not take `expo-sharing` for this: it hands the old text back when the pho
   place counts again), so nothing is painted in between and a kept video is never loaded again. A page that was taken away comes back at the room's second and sends nothing (`test/room.check.ts`).
 - **Android's back button** (`back.ts`, `useBack`): the last thing opened closes first: a table's menu or sheet, the table, the room's sheet, then "leave the room?".
 - **`desk.ts`** (`createDesk({ room, sit })`) is the one table this phone is at. It lives beside the room's session, outside the screens: going back to the room keeps
-  the line and the seat, `front` says whether the table or the room is on the screen, `news` why a table went away. `sit.ts` makes the session of a kind of table.
+  the line and the seat, `front` says whether the table or the room is on the screen, `news` why a table went away. The host, and whoever opened a table (`mayShut`, as on the server), closes it in the list of games (`shut`; asked first where somebody else is at it). `sit.ts` makes the session of a kind of table.
   `silent` (`silent.ts`) has the names under which a table may know the people this phone has blocked (the room's `blocked`): a table has ids of its own and keeps the name
   somebody sat down with. Draw & Guess leaves out what they write (`heard`), on the screen and for a screen reader; that they knew the word stays, the points come from it.
 - **`line.ts`** is the connection (`openSocket`, hello, keepalive, comes back by itself). Each game has a `*-store.ts` (messages in, one state out, no React), a
