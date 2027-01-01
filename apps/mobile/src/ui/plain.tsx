@@ -132,6 +132,29 @@ export function PlainSwitch({ title, body, value, onChange }: { title: string; b
   );
 }
 
+/** One of a few steps, all in sight. They stand two by two where the letters are too large for one line. */
+export function PlainSteps<T extends string>({ title, body, steps, value, onChange }: { title: string; body?: string; steps: readonly (readonly [T, string])[]; value: T; onChange(step: T): void }) {
+  const look = useLook();
+  const { fontScale, width } = useWindowDimensions();
+  const two = fontScale > 1.25 || width < 340;
+  return (
+    <View style={styles.steps}>
+      <Text style={[styles.text, { color: look.text }]}>{title}</Text>
+      {body && <Text style={[styles.small, { color: look.soft }]}>{body}</Text>}
+      <View accessibilityRole="radiogroup" style={styles.choices}>
+        {steps.map(([step, word]) => {
+          const on = step === value;
+          return (
+            <Pressable key={step} accessibilityRole="radio" accessibilityLabel={`${title}: ${word}`} accessibilityState={{ checked: on }} onPress={() => onChange(step)} style={({ pressed }) => [styles.step, two && styles.two, { borderColor: on ? look.press : look.line, backgroundColor: on ? look.press : 'transparent' }, pressed && styles.pressed]}>
+              <Text numberOfLines={1} maxFontSizeMultiplier={1.8} style={[styles.small, styles.word, { color: on ? look.card : look.text }]}>{word}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
 export function PlainField({ label, ...input }: { label: string } & Omit<TextInputProps, 'style'>) {
   const look = useLook();
   return (
@@ -176,6 +199,11 @@ const styles = StyleSheet.create({
   last: { borderBottomLeftRadius: 20, borderBottomRightRadius: 20 },
   line: { height: StyleSheet.hairlineWidth, marginLeft: 16 },
   item: { minHeight: IOS ? 48 : 56, paddingHorizontal: IOS ? 16 : 18, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 14 },
+  steps: { paddingHorizontal: IOS ? 16 : 18, paddingTop: 12, paddingBottom: 14 },
+  choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
+  step: { flex: 1, minHeight: 48, borderRadius: 24, borderWidth: 1, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },
+  two: { flexBasis: '45%' },
+  word: { fontWeight: '600' },
   words: { flex: 1 },
   text: { fontSize: 17, lineHeight: 23 },
   middle: { textAlign: 'center' },

@@ -12,7 +12,11 @@ export type Chime = (typeof CHIMES)[number];
 const BESIDE: Record<Chime, number> = {
   join: 0.4, leave: 0.35, message: 0.35, reaction: 0.25, next_short: 0.3, invite_tear: 0.5, film_start: 0.6, your_turn: 0.6, win: 0.6, error: 0.5, mic_on: 0.4, mic_off: 0.4,
 };
-export const loudOf = (chime: Chime, film: boolean): number => (film ? BESIDE[chime] : 1);
+/** How loud I want them on this phone (card APP53). An ear hears half as loud long before the number is half. */
+export const LOUDNESS = ['off', 'low', 'middle', 'full'] as const;
+export type Loudness = (typeof LOUDNESS)[number];
+const WANTED: Record<Loudness, number> = { off: 0, low: 0.25, middle: 0.55, full: 1 };
+export const loudOf = (chime: Chime, film: boolean, wanted: Loudness): number => WANTED[wanted] * (film ? BESIDE[chime] : 1);
 
 /** The same sound at most once in so many ms: six people who come at once are one bell. */
 const GAP: Record<Chime, number> = {

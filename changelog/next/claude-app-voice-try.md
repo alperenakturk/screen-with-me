@@ -1,0 +1,1 @@
+- Phone app (not out yet): try your microphone and camera before you join voice. You see yourself in a dressing room mirror, and its bulbs light up when you speak. Nobody in the room sees or hears it.

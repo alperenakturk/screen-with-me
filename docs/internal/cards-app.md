@@ -101,15 +101,7 @@ without waiting for a phone on the cable; what only a real phone can prove is sa
 
 ## Ready
 
-**The owner's picks of 1 Jan 2027 (the board: everything marked "first").** Order: APP47 (built), APP50 (built), APP51 (built), APP52, APP53, APP56, APP54, APP57, APP55, APP23; the website's five are in `cards-proposed.md` (FROM-APP-2). The rules of 27 Dec below hold for them too. All 🎨 Design + 🔨 Developer, main session.
-
-### APP52. A look at my microphone and camera before joining voice
-- Why: the website shows a moving bar and my own picture before I am heard or seen.
-- Done when: the sheet before voice shows that my microphone works and how I look, and nothing of it goes to anybody before "Join voice"; no permission is asked for before the tap that needs it; everything is closed when the sheet closes.
-
-### APP53. How loud the room's sounds are
-- Why: the app knows only on and off; the website has a slider.
-- Done when: three or more steps in the settings with a sound to try, kept on the phone, "off" stays; unit tests.
+**The owner's picks of 1 Jan 2027 (the board: everything marked "first").** Order: APP47 (built), APP50 (built), APP51 (built), APP52 (built), APP53 (built), APP56, APP54, APP57, APP55, APP23; the website's five are in `cards-proposed.md` (FROM-APP-2). The rules of 27 Dec below hold for them too. All 🎨 Design + 🔨 Developer, main session.
 
 ### APP54. A list of songs, or a screenshot of one, into the queue
 - Why: the website turns a pasted list (MUS3) and a screenshot (MUS5) into videos of the queue.
