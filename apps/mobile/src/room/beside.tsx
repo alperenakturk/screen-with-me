@@ -78,6 +78,11 @@ export function Opener({ place, count, game, onPress }: { place: Rect; count: nu
   );
 }
 
+/** Beside the film of a lying phone: gives it the whole screen, and takes that back. */
+export function Grow({ place, on, onPress }: { place: Rect; on: boolean; onPress(): void }) {
+  return <View style={at(place)}><Round icon={on ? 'small' : 'whole'} size={place.w} label={t(on ? 'film.beside' : 'film.whole')} onPress={onPress} /></View>;
+}
+
 export interface NoticeBesideProps extends Omit<ActsAbout, 'session'> { session: RoomSession; notice: Notice; place: Rect; button: number; /** Whoever it is about. */ who: Member | null }
 
 /** The one thing to say right now, in the narrow column beside the video of a lying phone. */

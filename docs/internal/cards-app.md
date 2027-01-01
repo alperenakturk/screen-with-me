@@ -101,11 +101,7 @@ without waiting for a phone on the cable; what only a real phone can prove is sa
 
 ## Ready
 
-**The owner's picks of 1 Jan 2027 (the board: everything marked "first").** Order: APP47 (built), APP50, APP51, APP52, APP53, APP56, APP54, APP57, APP55, APP23; the website's five are in `cards-proposed.md` (FROM-APP-2). The rules of 27 Dec below hold for them too. All 🎨 Design + 🔨 Developer, main session.
-
-### APP50. The video over the whole screen of a lying phone
-- Why: the website has a full screen; a lying phone of the app keeps a column of faces or the chat beside the video.
-- Done when: a button (and the way back) gives the video everything a 16:9 picture can take; nothing of ours lies over YouTube's player; the microphone in use, a question of the room and a new message still reach me; kept for the next time; unit tests over many windows; emulator.
+**The owner's picks of 1 Jan 2027 (the board: everything marked "first").** Order: APP47 (built), APP50 (built), APP51, APP52, APP53, APP56, APP54, APP57, APP55, APP23; the website's five are in `cards-proposed.md` (FROM-APP-2). The rules of 27 Dec below hold for them too. All 🎨 Design + 🔨 Developer, main session.
 
 ### APP51. A friend's camera over the whole screen
 - Why: the website's camera windows grow to the full screen; in the app a camera is at most as large as its place.

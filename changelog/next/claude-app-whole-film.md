@@ -1,0 +1,1 @@
+- Phone app (not out yet): with the phone on its side, a button gives the film the whole screen. Your microphone, the chat button and anything the room has to ask stay in a narrow strip beside it.

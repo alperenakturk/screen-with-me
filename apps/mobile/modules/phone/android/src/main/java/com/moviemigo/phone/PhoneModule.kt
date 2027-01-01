@@ -9,6 +9,9 @@ import android.view.View
 import android.webkit.CookieManager
 import android.webkit.WebStorage
 import android.webkit.WebView
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.webkit.WebStorageCompat
 import androidx.webkit.WebViewFeature
@@ -115,6 +118,15 @@ class PhoneModule : Module() {
     Function("hold") { what: String -> Hand.play(context, what) }
 
     Function("chime") { name: String, loud: Double -> Chimes.play(context.applicationContext, name, loud.toFloat().coerceIn(0f, 1f)) }
+
+    // The film has the whole screen: the bar with "back" and "home" goes, and a swipe from the edge brings it for a moment.
+    AsyncFunction("alone") { on: Boolean ->
+      val window = appContext.throwingActivity.window
+      WindowCompat.getInsetsController(window, window.decorView).run {
+        systemBarsBehavior = if (on) WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE else WindowInsetsControllerCompat.BEHAVIOR_DEFAULT
+        if (on) hide(WindowInsetsCompat.Type.navigationBars()) else show(WindowInsetsCompat.Type.navigationBars())
+      }
+    }.runOnQueue(Queues.MAIN)
 
     // The held icon, "share", reminders and the widget.
     Function("showOutside") { what: String -> Outside.show(context.applicationContext, what) }
