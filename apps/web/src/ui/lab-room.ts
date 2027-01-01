@@ -18,6 +18,7 @@
  */
 import { fitRate, HOLD_WHYS, type HoldWhy, PRESET_RATES, stepRateFor } from '@swm/shared/protocol';
 import { debugRoom, labFail } from '../debug-lab.ts';
+import { loadChunk } from './lazy.ts';
 
 export function railSpeed(): string {
   const state = debugRoom()?.lab?.state() ?? null;
@@ -99,6 +100,15 @@ export async function roomHold(arg?: string): Promise<string> {
     says: card && card.getClientRects().length > 0 ? card.innerText.replace(/\s+/g, ' ').trim() : null,
     counting: document.querySelector('.countdown-n')?.textContent ?? null,
   });
+}
+
+/** TICKET1: what is written down of this evening; "wait 12": twelve minutes pass for it, as if everything stayed as it is. */
+export async function eveningNow(arg?: string): Promise<string> {
+  const minutes = Number(/^(?:wait\s+)?(\d{1,3})$/.exec(arg?.trim() || '0')?.[1] ?? NaN);
+  if (Number.isNaN(minutes)) throw labFail({ en: 'nothing, or "wait 12"', tr: 'boş ya da "wait 12"' });
+  const room = /^\/r\/([\w-]+)/.exec(location.pathname)?.[1];
+  if (!room) throw labFail({ en: 'not in a room', tr: 'odada değilsin' });
+  return JSON.stringify((await loadChunk(() => import('./evening.ts')))?.eveningLab(room, minutes) ?? 'no chunk');
 }
 
 /** FROM-APP: the line after a pause or a jump; a word presses one of its buttons ("tea", "door", "minute", "undo", "go"). */

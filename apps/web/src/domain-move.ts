@@ -18,7 +18,7 @@ import { load, save } from './storage.ts';
 /** Set on the alias once its saves went along, so later visits there only redirect. */
 const DONE_KEY = 'swm-handed-off';
 /** Other keys: each at most this long, all together at most EXTRA_TOTAL (the move keys have their own cap). */
-const EXTRA_MAX = 20_000;
+const EXTRA_MAX = 60_000;
 const EXTRA_TOTAL = 300_000;
 /** A handoff is taken only this soon after it was packed (the redirect takes a moment; a saved link is too old). */
 const HANDOFF_TTL_MS = 2 * 60_000;

@@ -23,7 +23,7 @@ emulator could not play and the room waited for it). **Never tried:** a real pho
 | Off switches | `src/core/app-config.ts` | Reads `/app-config.json` of the site: `min` = oldest build that may be used, one for `android` and one for `ios` (CI refuses a number above `app.config.ts`), `off` = parts switched off. No answer or a strange one = the last good one |
 | Links | `src/core/links.ts` | What somebody typed or pasted: our room (only our own address, other sites have `/r/…` too), a YouTube video, another page, or words to search for |
 | Remembered | `src/core/saved-rooms.ts`, `profile.ts`, `packages/shared/src/blocks.ts` | The last 20 rooms with who I was there and whether the room is mine; behind them only rooms of mine, 40 in all (deleting has to know them); name and face; at most 200 blocked people. Never sent anywhere |
-| Evenings | `src/core/evenings.ts`, `evening-words.ts` | See "The ticket after an evening" |
+| Evenings | `packages/shared/src/evenings.ts`, `evening-words.ts` (the website's tickets use them too) | See "The ticket after an evening" |
 | Questions to our server | `src/core/site-api.ts` | Who is in a room (`/info`), YouTube search. Answers are checked and copied, 8 seconds at most. `send`: a report or a message to us, 20 seconds |
 | Room | `src/core/room-store.ts`, `room-session.ts` | See "The room" |
 | Player | `src/player/` | `page.ts` our page around YouTube's player; `messages.ts` what it may tell the app; `bridge.ts` makes it look like a player to the shared engine; `addresses.ts` where it may go; `youtube-view.tsx` the only file that opens web pages |
@@ -278,7 +278,7 @@ The owner's pick of 23 Dec 2026: a ticket with the date, the people and what was
   that view into one PNG in the cache (always the same file, gone with "Delete my Moviemigo data") and lends it to the app somebody picks. Without the video's thumbnail: that is YouTube's, not ours to hand on.
 - **What YouTube's page told us (a video's title and id) is dropped after 30 days** (YouTube's developer policies, III.E.4.d); the ticket then says how many videos it was. "Delete my Moviemigo data" clears the tickets too.
 - Diagnostics → "Write three tickets" makes some to look at.
-- **The back of a ticket** (card APP45; `core/moments.ts`, `ui/evening-back.tsx`, `ui/evening-paper.tsx`): when the evening's recap was shown while this phone was there, up to four of its lines ("Chattiest: Sam, 7 messages") are kept
+- **The back of a ticket** (card APP45; `packages/shared/src/moments.ts`, `ui/evening-back.tsx`, `ui/evening-paper.tsx`): when the evening's recap was shown while this phone was there, up to four of its lines ("Chattiest: Sam, 7 messages") are kept
   with the ticket (`Evening.loud`), never one of a person I blocked, never a video's title. A tap on the ticket or "Turn it over" turns it; with less motion asked for it changes at once. What is shared stays the front.
 
 ## The evening's recap (card APP45, `src/room/recap/`)

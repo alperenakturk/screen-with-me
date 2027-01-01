@@ -1,7 +1,7 @@
 import { photoFileName } from '@swm/shared/recap-photo';
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { findNodeHandle, StyleSheet, View } from 'react-native';
-import { joined } from '../../core/evening-words.ts';
+import { joined } from '@swm/shared/evening-words';
 import { feel } from '../../games/feel.ts';
 import { canKeep, keepPicture, sharePicture } from '../../native.ts';
 import { t } from '../../texts/index.ts';

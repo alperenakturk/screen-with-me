@@ -1,4 +1,4 @@
-import type { Fact, RecapPerson } from '@swm/shared/recap';
+import type { Fact, RecapPerson } from './recap.ts';
 import { describe, expect, it } from 'vitest';
 import { momentsOf, readMoments } from './moments.ts';
 

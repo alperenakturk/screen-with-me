@@ -2,7 +2,7 @@ import type { Member, ServerMessage } from '@swm/shared/protocol';
 import { describe, expect, it } from 'vitest';
 import type { Desk, Who } from '../games/desk.ts';
 import { createBlocks } from '@swm/shared/blocks';
-import type { Evening } from './evenings.ts';
+import type { Evening } from '@swm/shared/evenings';
 import type { RoomSession, RoomSessionOptions } from './room-session.ts';
 import { createRoomStore } from './room-store.ts';
 import { savedRooms } from './saved-rooms.ts';

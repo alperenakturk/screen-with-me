@@ -1,4 +1,4 @@
-import type { Evening } from '../core/evenings.ts';
+import type { Evening } from '@swm/shared/evenings';
 import { phoneStore } from '../core/phone-stores.ts';
 
 const DAY = 86_400_000;
