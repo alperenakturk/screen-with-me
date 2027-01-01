@@ -62,7 +62,7 @@ function Open({ table, people, narrow, onJoin, onShut }: { table: RoomGame; peop
     <View style={styles.open}>
       {!narrow && <View style={styles.small}><GamePicture game={pictureOf(table.kind)} width={84} /></View>}
       <View style={styles.fill}>
-        <Words kind="bold" lines={1} max={1.4}>{tableName(table.kind)}</Words>
+        <Words kind="bold" lines={2} max={1.4}>{tableName(table.kind)}</Words>
         {people.length > 0 ? <FaceRow people={people.slice(0, 5)} size={26} edge={color.night} /> : <Words kind="small" tone="soft" lines={1}>{say('open.by', { name: table.by.name })}</Words>}
       </View>
       {canSit(table) ? <Button small label={label} say={names ? `${label}: ${names}` : undefined} onPress={onJoin} /> : <Words kind="small" tone="soft" style={styles.web}>{say('website')}</Words>}

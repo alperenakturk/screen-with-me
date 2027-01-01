@@ -156,6 +156,8 @@ const EMPTY = { top: null, faceArea: null, tools: null, dock: null, strip: null,
 
 /** One line of words and a button beside it; in a narrow place the button stands under the words. */
 export const besideWords = (w: number, scale: number): boolean => w >= 300 * Math.max(1, scale);
+/** The same with two buttons beside the words. */
+export const besideTwo = (w: number, scale: number): boolean => w >= 360 * Math.max(1, scale);
 const lineHeight = (f: Frame, w: number) => (besideWords(w, f.scale) ? f.button : f.button + 28 * f.scale);
 /** A card: a title, two or three lines (about 640 points of words), a row of buttons. */
 const cardHeight = (f: Frame, w: number) => 45 + f.button + f.scale * (26 + LINE * Math.ceil((640 * f.scale) / (w - 40)));
