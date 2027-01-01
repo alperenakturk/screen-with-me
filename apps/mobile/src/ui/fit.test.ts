@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { en } from '../texts/en.ts';
 import { tr } from '../texts/tr.ts';
-import { titleSize, titleWide, titleWidth } from './fit.ts';
+import { dockLetter, titleSize, titleWide, titleWidth } from './fit.ts';
 import { letters, LETTERS } from './looks.ts';
 import { wear } from './theme.ts';
 
@@ -28,6 +28,28 @@ function reach(file: string): (word: string) => number {
 }
 
 afterEach(() => wear('own', 'own'));
+
+describe('the words under the dock\'s drawings', () => {
+  const DOCK = ['room.add', 'add.games', 'room.queue', 'room.invite', 'voice.talk', 'voice.on', 'voice.off', 'voice.hold', 'cam.word', 'room.leave'] as const;
+  /** What a button of four has for its word in a window so wide. */
+  const room = (window: number, buttons = 4) => (window - 32 - 8 * (buttons - 1)) / buttons - 8;
+  it.each(LETTERS.filter((id) => id !== 'device'))('%s: every word has room, in both languages, on small and large phones', (id) => {
+    wear('own', id);
+    const wide = reach(letters[id].strong);
+    for (const texts of [en, tr]) for (const window of [320, 360, 390, 430]) for (const scale of [1, 1.3, 2]) {
+      const words = DOCK.map((key) => texts[key]);
+      const letter = dockLetter(words, room(window), scale);
+      expect(words.filter((word) => wide(word) * letter * Math.min(1.5, scale) > room(window))).toEqual([]);
+    }
+  });
+  it('the same two words on the website and here do not make the row small', () => {
+    for (const texts of [en, tr]) {
+      const words = [texts['room.add'], texts['room.queue'], texts['room.invite'], texts['voice.talk']];
+      expect(dockLetter(words, room(390), 1)).toBe(15);
+      expect(dockLetter(words, room(360), 1)).toBeGreaterThanOrEqual(13);
+    }
+  });
+});
 
 describe('titles in every font', () => {
   const words = [...new Set(`${Object.values(en).join(' ')} ${Object.values(tr).join(' ')}`.match(/[\p{L}’]{5,}/gu))];

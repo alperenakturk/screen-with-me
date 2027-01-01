@@ -101,6 +101,40 @@ without waiting for a phone on the cable; what only a real phone can prove is sa
 
 ## Ready
 
+**The owner's picks of 1 Jan 2027 (the board: everything marked "first").** Order: APP47, APP50, APP51, APP52, APP53, APP56, APP54, APP57, APP55, APP23; the website's five are in `cards-proposed.md` (FROM-APP-2). The rules of 27 Dec below hold for them too. All 🎨 Design + 🔨 Developer, main session.
+
+### APP50. The video over the whole screen of a lying phone
+- Why: the website has a full screen; a lying phone of the app keeps a column of faces or the chat beside the video.
+- Done when: a button (and the way back) gives the video everything a 16:9 picture can take; nothing of ours lies over YouTube's player; the microphone in use, a question of the room and a new message still reach me; kept for the next time; unit tests over many windows; emulator.
+
+### APP51. A friend's camera over the whole screen
+- Why: the website's camera windows grow to the full screen; in the app a camera is at most as large as its place.
+- Done when: a tap on the large camera fills the window, the video rests or stays whole beside it as YouTube's rules ask, back by tap, swipe and Android's back; the voice goes on; emulator with a website friend's camera.
+
+### APP52. A look at my microphone and camera before joining voice
+- Why: the website shows a moving bar and my own picture before I am heard or seen.
+- Done when: the sheet before voice shows that my microphone works and how I look, and nothing of it goes to anybody before "Join voice"; no permission is asked for before the tap that needs it; everything is closed when the sheet closes.
+
+### APP53. How loud the room's sounds are
+- Why: the app knows only on and off; the website has a slider.
+- Done when: three or more steps in the settings with a sound to try, kept on the phone, "off" stays; unit tests.
+
+### APP54. A list of songs, or a screenshot of one, into the queue
+- Why: the website turns a pasted list (MUS3) and a screenshot (MUS5) into videos of the queue.
+- Done when: the same shared rules (one place for both), pasted text and a picture from the phone's picker, each song seen and chosen before it goes in, the room's limit on adding said in words; the picture never leaves the phone; emulator.
+
+### APP55. My name and my rooms on another phone
+- Why: the website moves name, saved rooms and keys with a QR code or a code.
+- Done when: app to app and website to app and back; the same protection as the website's (the code is short-lived and works once); what is moved is said before; what it must never carry is tested; security section and privacy page in both languages.
+
+### APP56. Own emojis, and the colour of the hands
+- Why: both are on the website; the app shows a friend's own emojis and cannot make or choose any.
+- Done when: making one from a picture of the phone with the website's limits, sending it, removing it; the hands' colour chosen once and used everywhere a hand is sent.
+
+### APP57. Radio, and a search beyond YouTube
+- Why: the website finds radio stations and Vimeo videos; the app searches YouTube alone.
+- Done when: both are found and played in the app as on the website, each service named only where it really plays; the rules for apps of each service are read first and written down (`research/mobile-app/outside-films.md`).
+
 **The owner's picks of 27 Dec 2026 (APP11 to APP23).** Built in this order, each card its own pull request; what waits for something says so. For all of them:
 - What it must feel like is the demo named in the card (`design/mobile-app/choices/demos/`), the picks are `design/mobile-app.md` §9, what to watch out for `research/mobile-app/app-ideas.md`.
 - Nothing of ours over a video, no new button in the room's row, both languages, "Reduce motion", screen readers, small phone and tablet; unit tests, the emulator with friends on a local server, pictures
@@ -113,11 +147,11 @@ without waiting for a phone on the cable; what only a real phone can prove is sa
 
 ### APP23. Snack Bar, Window Garden and Five Frames (alone) for a phone (🎮 Game Studio; after APP44; the owner sees a drawing before it is built)
 - What: both drawn anew for one thumb and a small screen, not the site's page in a frame; a design page with pictures first, the owner sees it before it is built. Last Heart stays out of the app (the stores' age limits for simulated gambling).
-- 28 Dec 2026: drawings of all three sent to the owner in the chat; not built before the owner has answered. In the app they grow with the time spent in a room with friends, never with a video playing (YouTube allows no reward for watching).
+- **Owner's pick, 1 Jan 2027 (the board): "fine, begin"**, all three as drawn on 28 Dec 2026: the train passes over the moon at the top of each; Window Garden is a window sill with pots and a watering can, its seeds on cards below; Snack Bar a counter with the guests in front of their wishes, trays below; Five Frames a strip of film per try. In the app they grow with the time spent in a room with friends, never with a video playing (YouTube allows no reward for watching).
 
 ### APP47. A first page that does not look made by a machine (owner, 28 Dec 2026, 22:03; 🎨 Design, then 🔨 Developer; next after APP43)
 - What: the owner about the first page: a triangle, a light that looks artificial and does not come out of anything, shapes pushed into each other. New drawings first (still pictures, several directions), the owner picks, then it is built. Done when: the owner has picked, the page works from the smallest phone to a tablet, with the largest letters (today "New room" is cut there), with no room, one, several, a shared link and tickets.
-- 28 Dec 2026: four drawings sent to the owner in the chat: 1 Auditorium (recommended), 2 Door, 3 Sign, 4 Projector. Not built before the owner's pick.
+- **Owner's pick, 1 Jan 2027 (the board): 1 Auditorium**, out of four (Auditorium, Door, Sign, Projector): a screen between curtains with a picture on it, two rows of seats seen from behind, in the front one the friends who are in the room and a lit seat that says "You"; below it the room's name, who waits, "Take your seat"; then "Your other rooms" as small screens, lit where somebody is in; then the three buttons.
 
 ## Proposed (found while building, 28 Dec 2026; each waits for the owner's yes)
 
@@ -128,9 +162,9 @@ without waiting for a phone on the cable; what only a real phone can prove is sa
 - **Has cards already:** Snack Bar and Window Garden (APP23), whispering and the good-night light (APP22).
 - **Not planned for a phone:** films on any site (the stores do not allow it), Last Heart (age limits), TV as a second screen, keyboard shortcuts, floating windows.
 - **Picked by the owner on 28 Dec 2026, evening:** the small ones (APP40), voice and cameras (APP41, APP42), pictures (APP43), the first page (APP47, asked for later that evening), other videos (APP44), the games alone (APP23), the recap (APP45), themes (APP46), in this order.
-- Still waiting for a pick: in APP49 (1 Jan 2027).
+- What was left went into APP49 and was picked on 1 Jan 2027 (APP50 to APP57).
 
-### APP49. Bigger things the website has (found 1 Jan 2027; 🎨 Design, then 🔨 Developer; the owner picks)
-- Recommended first: the video over the whole screen of a lying phone; a look at my microphone and camera before joining voice; a friend's camera over the whole screen.
-- Then: choosing the microphone and speaker (headphones, loudspeaker); the volume of the room's sounds and of a shared screen; moving to another phone; a list of songs; own emojis and hand colours; the two other group photos; the styles of Sea Battle's ships; radio and search beyond YouTube; rating a film (never for YouTube). TikTok and SoundCloud stay out (their rules for apps).
+### APP49. Bigger things the website has (found 1 Jan 2027; what the board did not ask about)
+- Picked on 1 Jan 2027 and split into cards of their own: APP50 to APP57 ("Ready").
+- Still waiting for a word of the owner: choosing the microphone and speaker (headphones, loudspeaker); the volume of a shared screen; the two other group photos; the styles of Sea Battle's ships; rating a film (never for YouTube). TikTok and SoundCloud stay out (their rules for apps).
 - **iPhone:** the code is there, without voice, cameras, sharing, pictures and sounds, and it was never built: it needs a Mac or a paid Apple account (owner).

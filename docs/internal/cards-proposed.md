@@ -266,7 +266,7 @@ fix for tonight.
 - Why: on the website both earn only while the room's video plays. YouTube's rules for its player do not want people rewarded for watching, and its people look at the site when we ask for more searches a day (YTQ1). In the app they count the time in a room with friends.
 - Do: the same rule on the website: they count while somebody else is in the room, film or not. New texts in both languages, the same speed of growth.
 - Done when: a paused room with two people earns, the help texts no longer speak of the film, Test Lab `games` scenarios follow.
-- Owner's pick: needed (it changes how the two games feel).
+- Owner's pick, 1 Jan 2027 (the board): "yes, the time in the room".
 
 **App and website side by side (owner, 1 Jan 2027: "what does the site lack, what does the app lack"; both used on the live site on 1 Jan: the finished app on an emulator, friends on a computer and a phone-sized page).** The website's side is here, the app's in `cards-app.md` (APP48, APP49). Most useful first; each waits for the owner's yes.
 
@@ -274,7 +274,7 @@ fix for tonight.
 - On a 320 px phone the message box cuts its words ("Say sometl"); the empty chat says "Chat here when your friends arrive" although a friend is there; the first activity line touches "Hide room activity"; on the home page the small print stands close to the last saved room and over the drawn cars.
 - Done when: each is right at 320, 390, tablet and 1366; the home and phone harnesses stay green.
 
-### FROM-APP-2. The smaller things the app has and the website does not (found 1 Jan 2027; lane A; the owner picks which)
+### FROM-APP-2. The smaller things the app has and the website does not (found 1 Jan 2027; lane A)
 - Smaller: first ideas and "Show more" in the search; "Is something wrong?" in the room; who is still loading, on the faces; "Play next" in the queue; the room is full as a page of its own.
 - Left as it is on purpose: no notice about the internet address (owner, SIMP1), the recap after two hours together (owner, RC2).
-- Owner's pick: needed.
+- Owner's pick, 1 Jan 2027 (the board): all five, "first".

@@ -1,0 +1,1 @@
+- Phone app (not out yet): the button of voice is called "Join voice", as on the website.

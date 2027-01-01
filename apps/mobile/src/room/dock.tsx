@@ -1,5 +1,6 @@
 import { Pressable, useWindowDimensions, View } from 'react-native';
 import { DOCK_GAP } from '../layout/room-layout.ts';
+import { dockLetter } from '../ui/fit.ts';
 import { Icon, type IconName } from '../ui/icon.tsx';
 import { color, sheet } from '../ui/theme.ts';
 import { Words } from '../ui/words.tsx';
@@ -38,8 +39,7 @@ export function Dock({ items, width, height, button }: { items: readonly (DockIt
   const gap = low ? 6 : DOCK_GAP;
   const shown = low ? items.slice(0, Math.floor(((tall ? height : width) + gap) / (button + gap))) : items;
   // The longest word decides for all of them, so no button looks louder than its neighbour.
-  const long = Math.max(...items.map(({ word }) => word.length));
-  const letter = Math.min(15, Math.floor(((width - gap * (items.length - 1)) / items.length - 8) / (long * 0.58 * Math.min(1.5, fontScale))));
+  const letter = dockLetter(items.map(({ word }) => word), (width - gap * (items.length - 1)) / items.length - 8, fontScale);
   return (
     <View style={[styles.row, tall && styles.tall, { gap }]}>
       {shown.map((item) => ('onMic' in item ? <Held key={item.id ?? item.icon} item={item} low={low} letter={letter} /> : <Tile key={item.id ?? item.icon} item={item} low={low} letter={letter} press={{ onPress: item.onPress }} />))}

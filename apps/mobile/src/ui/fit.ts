@@ -45,6 +45,10 @@ export const titleWide = (): number => wider[worn.now().letters];
 export const titleWidth = (text: string): number => text.split(/\s+/).filter(Boolean).map(widthOf).reduce((sum, word, i) => sum + word + (i > 0 ? SPACE : 0), 0);
 const widthOf = (word: string) => [...word].reduce((sum, c) => sum + letter(c), 0);
 
+/** The size of the words under the dock's drawings, each in one line of `room`: the widest word decides for all. Our title font's letters are as wide as our text font's or wider, in every font to choose (fit.test.ts measures them). */
+export const dockLetter = (words: readonly string[], room: number, scale: number): number =>
+  Math.min(15, Math.floor(room / (Math.max(...words.map(titleWidth)) * titleWide() * Math.min(1.5, scale))));
+
 /** The biggest title that breaks between words only, needs no more than `lines` lines and is no higher than `high`. A single endless word may still break. */
 export function titleSize(text: string, width: number, { most, least, lines, high = Infinity, wide = titleWide() }: { most: number; least: number; lines: number; high?: number; wide?: number }): number {
   const words = text.split(/\s+/).filter(Boolean).map((word) => widthOf(word) * wide);
