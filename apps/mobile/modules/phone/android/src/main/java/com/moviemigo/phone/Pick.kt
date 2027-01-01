@@ -27,13 +27,16 @@ internal object Pick {
   /** STICKER_MAX_CHARS in shared/protocol.ts. */
   private const val MOST = 280_000
   private val STEPS = listOf(1024 to 80, 800 to 72, 640 to 65, 480 to 60)
+  /** An emoji (card APP56) is never seen larger. */
+  private val SMALL = listOf(160 to 85)
 
   class TooBig : IOException("too_big")
 
   fun intent(context: Context): Intent = PickVisualMedia().createIntent(context, PickVisualMediaRequest(PickVisualMedia.ImageOnly))
 
   /** As an address with the picture in it. */
-  fun read(context: Context, uri: Uri): String {
+  fun read(context: Context, uri: Uri, emoji: Boolean): String {
+    val steps = if (emoji) SMALL else STEPS
     if (context.contentResolver.getType(uri) == "image/gif") {
       val bytes = context.contentResolver.openInputStream(uri)?.use { file ->
         val room = ByteArrayOutputStream()
@@ -49,9 +52,9 @@ internal object Pick {
       } ?: throw IOException("no file")
       return "data:image/gif;base64,${Base64.encodeToString(bytes, Base64.NO_WRAP)}"
     }
-    val picture = decode(context, uri, STEPS.first().first)
+    val picture = decode(context, uri, steps.first().first)
     try {
-      for ((side, quality) in STEPS) {
+      for ((side, quality) in steps) {
         val scale = minOf(1f, side.toFloat() / max(picture.width, picture.height))
         val small = if (scale < 1f) Bitmap.createScaledBitmap(picture, max(1, (picture.width * scale).roundToInt()), max(1, (picture.height * scale).roundToInt()), true) else picture
         val out = ByteArrayOutputStream()

@@ -101,7 +101,7 @@ without waiting for a phone on the cable; what only a real phone can prove is sa
 
 ## Ready
 
-**The owner's picks of 1 Jan 2027 (the board: everything marked "first").** Order: APP47 (built), APP50 (built), APP51 (built), APP52 (built), APP53 (built), APP56, APP54, APP57, APP55, APP23; the website's five are in `cards-proposed.md` (FROM-APP-2). The rules of 27 Dec below hold for them too. All 🎨 Design + 🔨 Developer, main session.
+**The owner's picks of 1 Jan 2027 (the board: everything marked "first").** Order: APP47 (built), APP50 (built), APP51 (built), APP52 (built), APP53 (built), APP56 (built), APP54, APP57, APP55, APP23; the website's five are in `cards-proposed.md` (FROM-APP-2). The rules of 27 Dec below hold for them too. All 🎨 Design + 🔨 Developer, main session.
 
 ### APP54. A list of songs, or a screenshot of one, into the queue
 - Why: the website turns a pasted list (MUS3) and a screenshot (MUS5) into videos of the queue.
@@ -110,10 +110,6 @@ without waiting for a phone on the cable; what only a real phone can prove is sa
 ### APP55. My name and my rooms on another phone
 - Why: the website moves name, saved rooms and keys with a QR code or a code.
 - Done when: app to app and website to app and back; the same protection as the website's (the code is short-lived and works once); what is moved is said before; what it must never carry is tested; security section and privacy page in both languages.
-
-### APP56. Own emojis, and the colour of the hands
-- Why: both are on the website; the app shows a friend's own emojis and cannot make or choose any.
-- Done when: making one from a picture of the phone with the website's limits, sending it, removing it; the hands' colour chosen once and used everywhere a hand is sent.
 
 ### APP57. Radio, and a search beyond YouTube
 - Why: the website finds radio stations and Vimeo videos; the app searches YouTube alone.

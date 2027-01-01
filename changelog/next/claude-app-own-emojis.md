@@ -1,0 +1,3 @@
+- Phone app (not out yet): make an emoji out of a photo or GIF of yours. Everyone in the room sees it jump out of your face and can send it too, and you can keep it on your phone for your other rooms.
+- Phone app (not out yet): choose a skin tone for the hands, and go straight to faces, hands or your own emojis.
+- App: in the long chat the oldest line fades out by itself, without a dark box behind it.

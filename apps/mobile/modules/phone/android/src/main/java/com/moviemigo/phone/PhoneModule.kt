@@ -40,7 +40,7 @@ private const val STREAM = "stream"
 class PhoneModule : Module() {
   /** Android's question is open: what to answer, and how large the picture may be. */
   private var asked: Pair<Promise, Float>? = null
-  private var picking: Promise? = null
+  private var picking: Pair<Promise, Boolean>? = null
   private val context get() = appContext.reactContext ?: throw Exceptions.ReactContextLost()
 
   /** One of our views as a picture. */
@@ -87,12 +87,12 @@ class PhoneModule : Module() {
           else Screen.open(react, activity, given, scale) { id -> if (id != null) promise.resolve(id) else promise.reject(NoScreenException("not opened")) }
         }
         Pick.CODE -> {
-          val promise = picking ?: return@OnActivityResult
+          val (promise, emoji) = picking ?: return@OnActivityResult
           picking = null
           val file = given?.data ?: return@OnActivityResult promise.resolve(null)
           // Making it small takes a moment; the screen must not stand still for it.
           Thread {
-            try { promise.resolve(Pick.read(activity.applicationContext, file)) }
+            try { promise.resolve(Pick.read(activity.applicationContext, file, emoji)) }
             catch (e: Pick.TooBig) { promise.reject(NoFileException(true, "too big")) }
             // A file that is no picture, or one another app no longer lets us read.
             catch (e: Exception) { promise.reject(NoFileException(false, e.javaClass.simpleName)) }
@@ -101,11 +101,11 @@ class PhoneModule : Module() {
         }
       }
     }
-    // One picture for the chat, as an address with the picture in it; null: nobody chose one.
-    AsyncFunction("pickPicture") { promise: Promise ->
+    // One picture for the chat, or a small one for an emoji, as an address with the picture in it; null: nobody chose one.
+    AsyncFunction("pickPicture") { emoji: Boolean, promise: Promise ->
       val activity = appContext.throwingActivity
-      picking?.resolve(null)
-      picking = promise
+      picking?.first?.resolve(null)
+      picking = promise to emoji
       try { activity.startActivityForResult(Pick.intent(activity), Pick.CODE) } catch (e: RuntimeException) { picking = null; promise.reject(NoFileException(false, e.javaClass.simpleName)) }
     }.runOnQueue(Queues.MAIN)
     AsyncFunction("showNote") { words: Map<String, String> -> Show.note(context, words) }.runOnQueue(Queues.MAIN)

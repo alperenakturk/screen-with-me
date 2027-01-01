@@ -5124,3 +5124,8 @@ leaves room; check at 1366, 1920 and a phone. Each card: Test Lab hook, harness 
 - Why: the app knows only on and off; the website has a slider.
 - Done when: three or more steps in the settings with a sound to try, kept on the phone, "off" stays; unit tests.
 - Built 1 Jan 2027: off, low, medium, full in the settings; a tap plays the bell that loud.
+
+### APP56. Own emojis, and the colour of the hands
+- Why: both are on the website; the app shows a friend's own emojis and cannot make or choose any.
+- Done when: making one from a picture of the phone with the website's limits, sending it, removing it; the hands' colour chosen once and used everywhere a hand is sent.
+- Built 1 Jan 2027: the tray has three ways (faces, hands, the room's own); an emoji out of a picture, seen on my face first; the skin tone for every hand.

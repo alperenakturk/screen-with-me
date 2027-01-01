@@ -87,6 +87,7 @@ export interface NoticeBesideProps extends Omit<ActsAbout, 'session'> { session:
 
 /** The one thing to say right now, in the narrow column beside the video of a lying phone. */
 export function NoticeBeside({ notice, place, button, who, ...about }: NoticeBesideProps) {
+  const letters = Math.min(1.3, Math.max(1, useWindowDimensions().fontScale));
   const words = noticeWords(notice.kind === 'film' ? { ...notice, at: onPhone(about.session, notice.at) } : notice, about.me);
   if (notice.kind === 'count') {
     return (
@@ -97,7 +98,6 @@ export function NoticeBeside({ notice, place, button, who, ...about }: NoticeBes
     );
   }
   const acts = actsOf(notice, about);
-  const letters = Math.min(1.3, Math.max(1, useWindowDimensions().fontScale));
   // Several answers stand under each other here. Where their words have no room as well, the drawings say it alone.
   const answers = acts.length * (button + 14 + 19 * letters);
   const worded = acts.length < 2 || place.h >= 60 * letters + answers;
