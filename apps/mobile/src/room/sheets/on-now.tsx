@@ -44,7 +44,7 @@ export function OnNow({ session, state, onClose, onSay }: { session: RoomSession
           <Words kind="smallStrong" tone="gold" max={1.4}>{t('queue.now')}</Words>
           <Words kind="smallStrong" lines={2} max={1.4}>{item.title ?? t('queue.untitled')}</Words>
         </View>
-        {may.steer && state.queue.length > 0 && <Button small icon="next" label={t('video.next.short')} say={t('video.next')} disabled={player.moving !== null} onPress={session.next} />}
+        {may.steer && state.queue.length > 0 && <Button small icon="next" look="night" label={t('video.next.short')} say={t('video.next')} disabled={player.moving !== null} onPress={session.next} />}
       </View>
       {note !== null && more && (
         <View style={styles.noting}>
@@ -90,7 +90,8 @@ export function OnNow({ session, state, onClose, onSay }: { session: RoomSession
 
 const styles = sheet(() => ({
   part: { gap: 10, marginBottom: 10 },
-  video: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64 },
+  /** The list leaves only 12 on the right, for the grips of its rows. */
+  video: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, marginRight: 10 },
   picture: { width: 100, height: 56, borderRadius: 12, overflow: 'hidden', backgroundColor: color.night },
   words: { flex: 1, gap: 1 },
   noting: { flexDirection: 'row', gap: 9 },

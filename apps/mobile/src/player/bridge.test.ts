@@ -409,6 +409,24 @@ describe('small speed steps (card SYNC2)', () => {
     expect(sent).toEqual([expect.objectContaining({ t: 'seek', position: 400 })]);
   });
 
+  it('a video that lost its play and does not wake on a jump either is asked to play again, where the room is by then', async () => {
+    page.asleep = true;
+    page.ready();
+    const sent: ClientMessage[] = [];
+    const clock = new ServerClock(() => Date.now());
+    clock.addSample(Date.now(), Date.now());
+    const engine = new SyncEngine({ clock, send: (m) => sent.push(m), wallNow: () => Date.now(), fastStart: true });
+    heard.opened.mockImplementation(() => { engine.detach(); engine.attach(bridge); });
+    const room: PlaybackState = { item: { id: 'a', media: { kind: 'youtube', id: A }, title: null, by: 'Alex' }, paused: false, position: 12, rate: 1, updatedAt: Date.now() };
+    engine.receive(room);
+    engine.attach(bridge);
+    await later(12_000);
+    expect(page.state).toBe(1);
+    expect(Math.abs(page.time - expectedPosition(room, Date.now()))).toBeLessThan(1);
+    engine.destroy();
+    expect(sent.filter((m) => m.t !== 'ready')).toEqual([]);
+  });
+
   /** A phone 0.4 s behind the room for `ms`, with a player that rounds speeds down to `step`: the gap left, and what the page was told. */
   async function behind(step: number, ms: number) {
     const told: number[] = [];

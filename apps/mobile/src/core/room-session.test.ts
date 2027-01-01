@@ -321,6 +321,7 @@ describe('a phone that is slower than the room never moves the room', () => {
 });
 
 // Every second phone is so busy that a command needs seconds to reach the page. Tried with 35,000 of them (24 Dec 2026).
+// On every fifth YouTube sleeps through its first play and every jump (11,000 tried, 1 Jan 2027).
 it.each(Array.from({ length: 600 }, (_, i) => i + 1))('whatever the others do and however slow it is, a phone nobody touches never moves the room (%i)', async (seed) => {
   const busy = seed % 2 === 0;
   let random = seed * 7919;
@@ -333,6 +334,7 @@ it.each(Array.from({ length: 600 }, (_, i) => i + 1))('whatever the others do an
   screen({ there: busy ? 500 + pick(2500) : pick(250), back: pick(busy ? 900 : 200), inner: pick(busy ? 600 : 120), delay: pick(2) * pick(2500), readySaysZero: pick(2) === 1 });
   page.loading = pick(3) === 0 ? pick(6000) : 0;
   page.length = 100_000;
+  page.asleep = seed % 5 === 0;
   await later(pick(7000));
   page.ready();
   let away = false;

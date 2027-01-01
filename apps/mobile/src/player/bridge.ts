@@ -225,6 +225,9 @@ export function createBridge({ now, onOpened, onLost, onShows, onRefused }: Brid
       start = aim.to;
       if (m.state === 1 && wants && aim.from !== null) late = Math.min(MAX_LEAD_S, Math.max(0, late + (aim.from + ((m.at - aim.at) / 1000) * m.rate - m.time) / 2));
     }
+    // Neither our play nor our jump woke it: both are lost. It stands ready at the new place, and the engine has to ask again.
+    const asleep = astray && wants && (m.state === 5 || m.state === -1);
+    if (asleep) { start = aim!.to; wants = false; }
     if (near || astray) aim = null;
     // The old time once more, although the page has heard of the jump: the video is on its way.
     report = aim ? { ...m, time: aim.to } : m;
@@ -245,6 +248,7 @@ export function createBridge({ now, onOpened, onLost, onShows, onRefused }: Brid
     if (m.state === 1 && ourPlay === Infinity) ourPlay = -Infinity;
     // Its first word, however late: whatever time it says is where YouTube put it, not where a person went.
     if (opening || !before) return opened();
+    if (asleep) return;
     // The page was away or behind (a busy phone), or our jump ended somewhere else or too early. Where the video is by now is
     // for the engine a fresh start, not somebody's jump.
     if (astray || missed || slid || strayed || (before.state === 1 && m.at - before.at > SILENT_MS) || (unheard && Math.abs(getTime() - shown) > STEP_S)) return onOpened();
