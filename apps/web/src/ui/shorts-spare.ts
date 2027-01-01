@@ -18,7 +18,7 @@ export interface ShortsSpareDeps {
   /** The YouTube wrapper chunk (null when it failed to load). */
   youtube: () => Promise<typeof import('../players/youtube.ts') | null>;
   /** A player's error: the room shows it when that player is the playing one (the spare's own errors drop it). */
-  onError: (player: PlayerAdapter) => void;
+  onError: (player: PlayerAdapter, code: number) => void;
 }
 
 export function createShortsSpare(deps: ShortsSpareDeps) {
@@ -80,10 +80,10 @@ export function createShortsSpare(deps: ShortsSpareDeps) {
       if (!youtube || mine !== token) return;
       let made: PlayerAdapter | null = null;
       // A spare that cannot load its Short is dropped; once it plays as the room's player it reports like any other.
-      const onError = () => {
+      const onError = (code: number) => {
         if (!made) return;
         if (spare?.player === made) drop();
-        else deps.onError(made);
+        else deps.onError(made, code);
       };
       try {
         await youtube.loadYouTubeApi();

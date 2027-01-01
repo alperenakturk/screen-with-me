@@ -11,6 +11,7 @@ import { IP_HEADER, ROOM_HEADER, withoutInternalHeaders } from './ip.ts';
 import { sendFeedback } from './feedback.ts';
 import { labCheck } from './lab-check.ts';
 import { labServer } from './lab.ts';
+import { askLink } from './link.ts';
 import { tiktokResolve } from './tiktok.ts';
 import { radio } from './radio.ts';
 import { youtubeChannel, youtubeChart, youtubeLike, youtubePlaylist, youtubePool, youtubeSearch } from './youtube.ts';
@@ -277,6 +278,11 @@ async function route(request: Request, env: Env): Promise<Response> {
     if (url.pathname === '/api/radio/search') {
       if (!allowedOrigin(request, url)) return new Response('Forbidden origin', { status: 403 });
       return radio(request, url, env, () => ipKey(request, env));
+    }
+    // Card VIDEO-WHY: is a pasted YouTube / Vimeo video there, and may it play here?
+    if (url.pathname === '/api/link') {
+      if (!allowedOrigin(request, url)) return new Response('Forbidden origin', { status: 403 });
+      return askLink(request, url, env, () => ipKey(request, env));
     }
     if (url.pathname === '/api/tiktok/resolve') {
       if (!allowedOrigin(request, url)) return new Response('Forbidden origin', { status: 403 });

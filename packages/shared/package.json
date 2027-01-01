@@ -27,6 +27,7 @@
     "./chat-delete": "./src/chat-delete.ts",
     "./chat-react": "./src/chat-react.ts",
     "./chat-outbox": "./src/chat-outbox.ts",
+    "./video-fault": "./src/video-fault.ts",
     "./mention": "./src/mention.ts",
     "./embed": "./src/embed.ts",
     "./shell": "./src/shell.ts",

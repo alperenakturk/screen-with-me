@@ -168,7 +168,6 @@ const en = {
   waitingForYou: '⏳ Your video is loading; everyone is waiting for you…',
   videoLoading: '⏳ Loading the video…',
   videoRetry: '⏳ The video is slow to start, trying again…',
-  videoStuck: "The video won't start. Reload the page to try again.",
   waitStarted: '⏳ The room is waiting for {names} to catch up',
   waitEnded: '▶ Everyone is ready, resuming',
   save: 'Save',
@@ -814,7 +813,7 @@ const en = {
   // With a mouse you click, you don't tap (Planner's pick A, 23 Nov 2026).
   soundClick: '🔊 Click for sound',
   soundClickTitle: 'Your browser started the video without sound. Click to hear it.',
-  playerError: "This video can't be played here (its owner may have turned off playback on other sites).",
+  playerError: "This video can't be played here.",
   // Card ROOM1 R2: a direct video / audio file (or a stream) that fails says why in its own words, never the embed's.
   playerErrorFile: "This file can't be played: the link may be broken, or this browser can't play its format.",
   'error.room_full': 'The room is full.',

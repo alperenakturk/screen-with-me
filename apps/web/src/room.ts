@@ -11,6 +11,7 @@ import { pttLayoutCode } from './ui/ptt-key.ts';
 import { isKickPage, isTikTokShortLink, parseMediaInput, parseMediaList, parsePlaylist, samePage, musicList } from '@swm/shared/media';
 import { ALT_VOICE_COMMANDS, cleanAltVoice, EXT_COMPAT, holePath, mergeRects, type AltVoice, type AltVoiceCommand, type FilmBlocked, type Rect, type ShellLayout } from '@swm/shared/shell';
 import { boxAspect, type PlayerAdapter } from '@swm/shared/player';
+import { faultOf, movesOn, type Fault } from '@swm/shared/video-fault';
 import {
   COUNTDOWN_MS,
   countdownMedia,
@@ -979,6 +980,9 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       },
       get altFilmFor() {
         return altFilmFor;
+      },
+      get showFault() {
+        return showFault;
       },
       get altFilmOpen() {
         return altFilmOpen;
@@ -2445,21 +2449,67 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       // Card SRC3-fix1: not while "Start watching" shows either: the video is loaded and waits for that click.
       const countdownShown = countdownEl !== null;
       const waitsForClick = engine.isAutoplayBlocked() || !autoplayEl.hidden;
-      set(!s.paused && !countdownShown && !waitsForClick && waited > LOADING_NOTE_MS ? (rebuiltFor === itemId ? 'retry' : 'loading') : null);
+      set(!fault && !s.paused && !countdownShown && !waitsForClick && waited > LOADING_NOTE_MS ? (rebuiltFor === itemId ? 'retry' : 'loading') : null);
     }, 250);
   }
   function rebuildStuck(): void {
     const s = roomState;
     if (!s?.item || film) return;
-    if (rebuiltFor === s.item.id) {
-      showError(() => t('videoStuck'));
-      return;
-    }
+    if (rebuiltFor === s.item.id) return showFault('stuck');
     rebuiltFor = s.item.id;
     startTiming?.mark('rebuild', s.item.id);
+    reopen();
+  }
+  /** The same video in a new player. */
+  function reopen(): void {
+    if (!roomState?.item) return;
     freshPlayer = true;
     currentItemId = null;
-    void applyState(s);
+    void applyState(roomState);
+  }
+
+  // ---- Card VIDEO-WHY: why the room's video does not play here, in its place, with what can be done (ui/video-fault.ts).
+  // The player behind it is hidden; if it plays after all (Vimeo reports errors and plays on), the card goes. ----
+  let fault: Fault | null = null;
+  let faultTimer: ReturnType<typeof setInterval> | undefined;
+  /** What is not sure waits this long for the video to move. */
+  const FAULT_WAIT_MS = 1500;
+  function playerFails(code?: number): void {
+    const item = roomState?.item;
+    if (!item || away) return;
+    const { why, sure } = faultOf(item.media.kind, code);
+    showFault(why, sure ? 0 : FAULT_WAIT_MS);
+  }
+  function showFault(why: Fault | null, wait = 0): void {
+    clearInterval(faultTimer);
+    if (!why) {
+      if (fault) {
+        fault = null;
+        showError(null);
+      }
+      return;
+    }
+    const show = () => {
+      fault = why;
+      showError(() => t(why === 'file' ? 'playerErrorFile' : 'playerError'), true);
+    };
+    if (!wait) show();
+    const moves = movesOn();
+    const since = performance.now();
+    faultTimer = setInterval(() => {
+      if (current && moves(current.player.getTime())) showFault(null);
+      else if (fault !== why && performance.now() - since >= wait) show();
+    }, 300);
+  }
+  lazyLabHooks('video-fault', labHooksFrom('video-fault'));
+  /** Puts the reason's own words and its buttons into the line. */
+  function drawFault(): void {
+    const why = fault;
+    const item = roomState?.item;
+    if (!why || !item) return;
+    void loadChunk(() => import('./ui/video-fault.ts')).then((m) => {
+      if (fault === why && roomState?.item?.id === item.id && playerErrorEl.classList.contains('on-player')) m?.draw(playerErrorEl, why, item.media, { again: reopen, next: queue.length > 0 && queueCan.play() ? skip : null });
+    });
   }
 
   // ---- Card SLOT1 (owner, 23 Nov 2026): who owns my frame (ui/frame-owner.ts). A game, the camera stage or a stream I
@@ -2561,6 +2611,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         // video's countdown goes with it (QUIET-START: never a "3, 2, 1" over a game, a stream or the cameras).
         runCountdown(() => 0);
         mediaToken++;
+        // STREAM-NOTE: what is in my frame now has nothing to do with the room's video.
+        showFault(null);
         engine.detach();
         closeCurrent();
         if (loadingTimer !== null) clearInterval(loadingTimer);
@@ -2715,6 +2767,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
       if (taken) current = { ...current, ...taken };
       const { player } = current;
       autoplayEl.hidden = true;
+      showFault(null);
       showError(null);
       engine.receive(state);
       emptyEl.hidden = true;
@@ -2734,6 +2787,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     engine.detach();
     closeCurrent();
     autoplayEl.hidden = true;
+    showFault(null);
     showError(null);
     engine.receive(state);
     emptyEl.hidden = state.item !== null;
@@ -2763,11 +2817,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     }
     const slot = el('div', { class: 'slot' });
     playerEl.append(slot);
-    // Card ROOM1 R2: "its owner may have turned off playback on other sites" is an embed's reason (YouTube, Vimeo …);
-    // a file of our own <video> / <audio> (html5, radio) fails for its own reasons and says so.
-    const errorKey = media.kind === 'html5' || media.kind === 'radio' ? 'playerErrorFile' : 'playerError';
-    // QA4: a player that can't play says so on the player itself (it stays black there).
-    const onError = () => showError(() => t(errorKey), true);
+    // YouTube's player stays for the next video (another token); any other one that is no longer wanted is not heard.
+    const onError = (code?: number) => (media.kind === 'youtube' || token === mediaToken) && playerFails(code);
     let player: PlayerAdapter;
     const itemId0 = state.item.id;
     try {
@@ -2795,8 +2846,9 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
                 ? (await import('./players/test.ts')).createTestPlayer(slot)
                 : createHtml5Player(slot, media.url, onError, media.poster);
     } catch {
-      onError();
+      // Its code or its page did not load.
       slot.remove();
+      if (token === mediaToken) showFault('stuck');
       return;
     }
     if (token !== mediaToken) {
@@ -3721,6 +3773,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     }
     skipEl.disabled = queue.length === 0;
     fullscreen.setSkipEnabled(queue.length > 0);
+    drawFault();
     songCtx.now?.(item);
   }
 
@@ -3881,7 +3934,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
                 player: () => current?.player ?? null,
                 token: () => mediaToken,
                 youtube: youtubeChunk,
-                onError: (player) => current?.player === player && showError(() => t('playerError'), true),
+                onError: (player, code) => current?.player === player && playerFails(code),
               }) ?? null;
             // The Short playing as the view opens gets its spare too.
             spareMod?.afterStart();
@@ -4438,9 +4491,9 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     // the message box too; under the video it made the room scroll by its height.
     const errInChat = !isShell && !isPhoneLayout() && innerWidth > 860 && !roomEl.classList.contains('side-hidden') && !fullscreen.isActive() && !shortsOn;
     // In the Shorts view on a computer the "can't be played" card shares the bottom left corner with the notes.
-    const errInShorts = shortsView && !html.classList.contains('ph-shorts');
     // QA4: a failed player's line sits on that player (a card over its black picture: no room scroll).
     const errOnPlayer = playerErrorEl.classList.contains('on-player') && !playerErrorEl.hidden;
+    const errInShorts = shortsView && !html.classList.contains('ph-shorts') && !errOnPlayer;
     if (errInShorts && playerErrorEl.parentElement !== noticeShorts) noticeShorts.append(playerErrorEl);
     else if (errInShorts) return;
     else if (errOnPlayer && playerErrorEl.parentElement !== wrap) wrap.append(playerErrorEl);
@@ -4762,7 +4815,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     search.close();
     // Enter counts as the first button (🔍): words search, a link goes to the queue; the playing video never changes by
     // accident (only "Şimdi aç" loads it).
-    addMedia(media, mode);
+    void addLink(media, mode);
   });
 
   /**
@@ -5031,6 +5084,29 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     }
     add();
   }
+
+  /** Card VIDEO-WHY: a pasted link is asked about before it goes to everybody (ui/link-ask.ts). */
+  async function addLink(media: Media, mode: 'load' | 'enqueue'): Promise<void> {
+    if (media.kind !== 'youtube' && media.kind !== 'vimeo') return addMedia(media, mode);
+    // The box is free for the next link at once; what is typed there meanwhile stays.
+    const said = mediaInput.value;
+    mediaInput.value = '';
+    const add = () => {
+      const typed = mediaInput.value;
+      addMedia(media, mode);
+      mediaInput.value = typed === said ? '' : typed;
+    };
+    const ask = await loadChunk(() => import('./ui/link-ask.ts'));
+    const asked = ask?.askLink(media);
+    // Two links one after the other keep their order.
+    await (linkTurn = Promise.all([asked, linkTurn]));
+    const answer = await asked;
+    if (ask && (answer === 'gone' || answer === 'locked')) {
+      mediaInput.value ||= said;
+      ask.showLinkCard(mediaForm, media, answer, add);
+    } else add();
+  }
+  let linkTurn: Promise<unknown> = Promise.resolve();
 
   // ---- Herkesi bana eşitle: kendi konumumu odaya yayar (biri kaydıysa tek tıkla düzelir). ----
   const syncAllEl = $<HTMLButtonElement>('#sync-all');
@@ -5724,6 +5800,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     playerErrorEl.hidden = text === null;
     playerErrorEl.textContent = text?.() ?? '';
     playerErrorEl.classList.toggle('on-player', text !== null && onPlayer);
+    if (text && onPlayer) drawFault();
   }
 
   function renderLabels(): void {

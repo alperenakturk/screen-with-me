@@ -5039,3 +5039,17 @@ leaves room; check at 1366, 1920 and a phone. Each card: Test Lab hook, harness 
 - Do: as in the app: the words stay (or come back) until the room has them; the private box stays private and cannot send until the person presses ✕, which does not carry the words into the public box.
 - Done when: a harness cuts the line, sends too fast and lets the friend leave; no word is lost or public; Test Lab `chat` scenarios.
 - Built 1 Jan 2027 (owner: "do them all in order"; branch `claude/chat-keeps-words`): reference "Words that did not go out".
+
+### VIMEO-NOTE. A protected Vimeo video says it cannot be played, and plays (found 28 Dec 2026 while building APP44; lane B, low)
+- Why: on the website the notice "This video can't be played here" stands over some Vimeo videos that go on playing. Done when: the notice waits for the player's own error, or goes when time passes.
+- Built 1 Jan 2027 (owner: "do them all in order"; branch `claude/video-why`): reference "Why a video does not play".
+
+### STREAM-NOTE. "This file can't be played" stands over a friend's stream (found 29 Dec 2026 while trying the app; lane B, low)
+- Why: somebody watches a friend's screen in the frame while the room's own video cannot be played: the notice about the video stands in the middle of the friend's screen. Done when: no notice about the room's video shows while a stream is in the frame, and it is back when the stream is left; a check in the stream harness.
+- Built 1 Jan 2027 (owner: "do them all in order"; branch `claude/video-why`): reference "Why a video does not play".
+
+### VIDEO-WHY. The website says why a video does not play, and what to do (found 1 Jan 2027; lane A)
+- Why: every fault of a player gives one sentence ("its owner may have turned off playback on other sites"), also when that is not the reason, and without a button. A video that does not start asks for a reload of the page. The app tells "not allowed here", "gone" and "does not start" apart and offers "Try again", "Next" and "Open on YouTube".
+- Do: the same three, with the same buttons; a pasted link is asked about before it goes to everybody (`core/link-check.ts` in the app). VIMEO-NOTE and STREAM-NOTE are about the same notice and go with it.
+- Done when: a harness per reason; the rule of no own drawing over a playing player holds.
+- Built 1 Jan 2027 (owner: "do them all in order"; branch `claude/video-why`): reference "Why a video does not play".

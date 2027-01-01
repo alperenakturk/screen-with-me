@@ -68,10 +68,15 @@ export function musicCard(service: string, onClose?: () => void): HTMLElement {
   return card;
 }
 
-/** The add box's card, floating right under the box (one at a time; a new link replaces it). */
 export function showAddBoxCard(service: string, form: HTMLElement): HTMLElement {
+  const card = underAddBox(musicCard(service, () => card.remove()), form);
+  card.querySelector<HTMLButtonElement>('[data-music=shot]')?.focus({ preventScroll: true });
+  return card;
+}
+
+/** A `.music-card` right under the add box (one at a time; a new link replaces it). */
+export function underAddBox(card: HTMLElement, form: HTMLElement): HTMLElement {
   document.querySelector('.music-card.in-add')?.remove();
-  const card = musicCard(service, () => card.remove());
   card.classList.add('in-add');
   form.append(card);
   // Card NIGHT1: on a computer the video's card is sized from the window's height minus what lies around it
@@ -88,7 +93,6 @@ export function showAddBoxCard(service: string, form: HTMLElement): HTMLElement 
     }),
   );
   fit.observe(card);
-  card.querySelector<HTMLButtonElement>('[data-music=shot]')?.focus({ preventScroll: true });
   // A phone's Search tab scrolls: the whole card comes into view.
   card.scrollIntoView({ block: 'nearest' });
   return card;

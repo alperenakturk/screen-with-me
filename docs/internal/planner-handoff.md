@@ -18,7 +18,7 @@ rules stay in `CLAUDE.md`, cards in `CARDS.md` / `cards-games.md` / `cards-propo
   Work for one message: about 0.07 s of the processor (0.65 s in the test build), for one flying emoji about 0.1 s plus drawing. **Never on a real phone, never on an iPhone.**
 - **App file for the owner's phone:** `Moviemigo-2026-12-29.apk` in the owner's own Drive (arm64, public test key: only for the owner), with everything up to APP46. The same app for the emulator was opened against the live site: first page, joining by link, a room, Shorts, themes, deleting my data. It talks to the live server; the idle minute works once #1133 is live.
 - **node-forge** (Dependabot alert, a build tool only) can be updated after 3 Jan 2027: `.npmrc` takes no package younger than 7 days, on purpose.
-- **Found, waiting for a pick or a quiet hour:** GAMES-TIME, VIMEO-NOTE, STREAM-NOTE (`cards-proposed.md`).
+- **Found, waiting for a pick or a quiet hour:** GAMES-TIME (`cards-proposed.md`).
 - A test app that talks to a local server: `node scripts/android.mjs dev` takes `APP_ORIGIN`, but only the debug kind may use an address without encryption; for one try add `android:usesCleartextTraffic="true"` by hand in the generated manifest and build with `--no-prebuild`.
 
 ## State on 28 Dec 2026, evening (local main session)

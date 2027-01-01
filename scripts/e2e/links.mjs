@@ -40,6 +40,12 @@ if (live) {
   send('http://localhost:5300/video.webm');
   ok(await queued('http://localhost:5300/video.webm'), 'A local test server still takes local links (harnesses)');
 }
+// Card VIDEO-WHY: whether a pasted video is there and may play here (`/api/link`).
+const site = base.replace(/^ws/, 'http');
+const ask = (query, origin = new URL(site).origin) => fetch(`${site}/api/link?${query}`, { headers: { Origin: origin } });
+ok((await ask('kind=youtube&id=dQw4w9WgXcQ', 'https://evil.example')).status === 403, 'Another site cannot ask about a link');
+ok((await ask('kind=youtube&id=../../x')).status === 400 && (await ask('kind=html5&id=x')).status === 400, 'Only a YouTube or Vimeo video number is asked about');
+ok(['there', 'gone', 'locked', 'unknown'].includes((await (await ask('kind=youtube&id=dQw4w9WgXcQ')).json()).answer), 'A video gets one plain answer');
 ws.close();
 console.log('\n✓ Media links are checked');
 setTimeout(() => process.exit(0), 100);

@@ -13,8 +13,8 @@
     },
     "sync": {
       "title": { "en": "Sync, players and the connection", "tr": "Senkron, oynatıcılar ve bağlantı" },
-      "files": ["apps/web/src/players/hls.ts", "apps/web/src/players/html5.ts", "apps/web/src/players/lab.ts", "apps/web/src/players/radio.ts", "apps/web/src/players/soundcloud.ts", "apps/web/src/players/test.ts", "apps/web/src/players/tiktok.ts", "apps/web/src/players/twitch.ts", "apps/web/src/players/vimeo.ts", "apps/web/src/players/youtube.ts", "apps/web/src/media-info.ts", "apps/web/src/ui/start-timing.ts", "apps/web/src/ui/wake-lock.ts", "apps/web/src/diag.ts", "apps/web/src/ui/idle-card.ts"],
-      "hooks": ["players", "autoplay", "video", "room-idle", "room-hold"]
+      "files": ["apps/web/src/players/hls.ts", "apps/web/src/players/html5.ts", "apps/web/src/players/lab.ts", "apps/web/src/players/radio.ts", "apps/web/src/players/soundcloud.ts", "apps/web/src/players/test.ts", "apps/web/src/players/tiktok.ts", "apps/web/src/players/twitch.ts", "apps/web/src/players/vimeo.ts", "apps/web/src/players/youtube.ts", "apps/web/src/media-info.ts", "apps/web/src/ui/start-timing.ts", "apps/web/src/ui/wake-lock.ts", "apps/web/src/diag.ts", "apps/web/src/ui/idle-card.ts", "apps/web/src/ui/video-fault.ts", "apps/web/src/ui/site-name.ts"],
+      "hooks": ["players", "autoplay", "video-fault", "video", "room-idle", "room-hold"]
     },
     "chat": {
       "title": { "en": "Chat, private messages and pins", "tr": "Sohbet, özel mesajlar ve pinler" },
@@ -23,7 +23,7 @@
     },
     "queue": {
       "title": { "en": "Queue, search and sources", "tr": "Sıra, arama ve kaynaklar" },
-      "files": ["apps/web/src/ui/queue.ts", "apps/web/src/ui/search.ts", "apps/web/src/ui/search-list.ts", "apps/web/src/ui/source-pick.ts", "apps/web/src/ui/both.ts", "apps/web/src/ui/sources.ts", "apps/web/src/ui/sources-pop.ts", "apps/web/src/ui/video-dock.ts", "apps/web/src/ui/result-row.ts", "apps/web/src/ui/vimeo-results.ts", "apps/web/src/ui/yt-logo.ts", "apps/web/src/ui/radio.ts", "apps/web/src/ui/shot-list.ts", "apps/web/src/ui/shot-read.ts", "apps/web/src/ui/song-list.ts", "apps/web/src/ui/music-link.ts", "apps/web/src/ui/music-lab.ts"],
+      "files": ["apps/web/src/ui/queue.ts", "apps/web/src/ui/search.ts", "apps/web/src/ui/search-list.ts", "apps/web/src/ui/source-pick.ts", "apps/web/src/ui/both.ts", "apps/web/src/ui/sources.ts", "apps/web/src/ui/sources-pop.ts", "apps/web/src/ui/video-dock.ts", "apps/web/src/ui/result-row.ts", "apps/web/src/ui/vimeo-results.ts", "apps/web/src/ui/yt-logo.ts", "apps/web/src/ui/radio.ts", "apps/web/src/ui/shot-list.ts", "apps/web/src/ui/shot-read.ts", "apps/web/src/ui/song-list.ts", "apps/web/src/ui/music-link.ts", "apps/web/src/ui/link-ask.ts", "apps/web/src/ui/music-lab.ts"],
       "hooks": ["both", "playlist", "search", "search-source", "sources", "ocr-list", "ocr-paste", "music-list-paste", "music-list-link", "addbox-layout"]
     },
     "people": {
@@ -109,6 +109,7 @@
     "files": ["apps/web/src/dom.ts", "apps/web/src/storage.ts", "apps/web/src/ui/lazy.ts", "apps/web/src/ui/icons.ts", "apps/web/src/ui/hint.ts", "apps/web/src/ui/toasts.ts", "apps/web/src/ui/drawer.ts"]
   },
   "cards": {
+    "VIDEO-WHY": "video-fault",
     "LANG1": "none: copy edits only; check-game-text and the i18n type keep EN/TR in step",
     "LEGAL3": "none: policy text and a log setting; the help harness checks both languages",
     "CAM-FILM": "cams-film",
