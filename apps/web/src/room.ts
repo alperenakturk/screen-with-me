@@ -4505,7 +4505,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     const wrap = $('.player-wrap');
     const html = document.documentElement;
     const shortsView = html.classList.contains('shorts-view') && !fullscreen.isActive();
-    const youtube = $('#theater').classList.contains('yt-rail') && !isShell && !html.classList.contains('shorts-view');
+    // (Twitch stops its video while anything lies over it: beside it too.)
+    const youtube = ($('#theater').classList.contains('yt-rail') || wrap.classList.contains('twitch-on')) && !isShell && !html.classList.contains('shorts-view');
     if (shortsView) {
       const bar = html.classList.contains('ph-shorts') ? document.querySelector<HTMLElement>('.ph-shorts-bar') : null;
       const home = bar ?? roomEl;
@@ -4538,7 +4539,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   const errNext = playerErrorEl.nextSibling;
   addEventListener('resize', placeNotices);
   const watchNotices = new MutationObserver(placeNotices);
-  watchNotices.observe($('.player-wrap'), { childList: true });
+  watchNotices.observe($('.player-wrap'), { childList: true, attributes: true, attributeFilter: ['class'] });
   watchNotices.observe($('#theater'), { attributes: true, attributeFilter: ['class'] });
   watchNotices.observe(roomEl, { attributes: true, attributeFilter: ['class'] });
   watchNotices.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });

@@ -67,7 +67,7 @@ function draw(): void {
   const notes = load('opt:actionNotice') !== '0';
   let next: [string, () => HTMLElement] | null = null;
   if (room.away) next = null;
-  else if (jump && may && notes) {
+  else if (jump && !jump.small && may && notes) {
     const { by, from, to } = jump;
     next = [`jump ${by.id} ${from} ${to}`, () => {
       const time = formatTime(from);

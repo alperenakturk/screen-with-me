@@ -103,7 +103,8 @@ export function useJump(session: RoomSession): Jump | null {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const put = (next: Jump | null) => {
       clearTimeout(timer);
-      setJump(open = next);
+      open = next;
+      setJump(next?.small ? null : next);
       if (next) timer = setTimeout(() => put(null), JUMP_MS);
     };
     const stop = session.store.subscribe(() => {
