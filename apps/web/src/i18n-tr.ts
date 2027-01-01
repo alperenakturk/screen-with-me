@@ -610,7 +610,6 @@ export const tr: Record<I18nKey, string> = {
   savedRooms: 'Kaydedilen odaların',
   savedRoomsHint: 'Liste sadece bu tarayıcıda durur. Kayıtlı bir odaya 30 gün kimse girmezse silinir.',
   savedGone: 'kayıt kaldırıldı',
-  onlineNow: '{n} kişi içeride',
   unsaveHostConfirm: '"{name}" senin odan. Listeden çıkarırsan odanın kaydı da kalkar; içi boşaldıktan 24 saat sonra silinir.',
   savedStatus: '💾 Kayıtlı oda: {name}. 30 gün kimse girmezse silinir.',
   notSavedStatus: 'Bu oda tek seferlik: herkes çıktıktan 24 saat sonra silinir. Saklamak için bir ad ver.',

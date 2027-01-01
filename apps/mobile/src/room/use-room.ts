@@ -10,7 +10,7 @@ import type { RoomState } from '../core/room-store.ts';
 import type { VoiceState } from '../core/voice.ts';
 import { chime } from '../phone.ts';
 import { countOf, nextLook, type Count } from './count.ts';
-import { JUMP_MS, jumpOf, type Jump } from './jump.ts';
+import { JUMP_MS, jumpOf, type Jump } from '@swm/shared/jump';
 import { whoActed } from './people.ts';
 
 /** So long the line may be gone before it is worth a word. */
@@ -103,7 +103,8 @@ export function useJump(session: RoomSession): Jump | null {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const put = (next: Jump | null) => {
       clearTimeout(timer);
-      setJump(open = next);
+      open = next;
+      setJump(next?.small ? null : next);
       if (next) timer = setTimeout(() => put(null), JUMP_MS);
     };
     const stop = session.store.subscribe(() => {

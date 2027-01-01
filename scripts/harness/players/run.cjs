@@ -206,6 +206,8 @@ async function twitch(browser) {
       return { found, clip };
     });
     check(over.found.length === 0 && !over.clip, `Twitch at ${width}×${height}: nothing of ours lies over its frame, touches it or rounds its corners`, JSON.stringify(over));
+    const ask = await alex.evaluate(() => { const r = document.getElementById('after-act')?.getBoundingClientRect(); return !!r && r.width > 0 && r.top >= 0 && r.bottom <= innerHeight; });
+    check(ask, `Twitch at ${width}×${height}: "Tell the others why" stands beside it`);
   }
   await alex.setViewportSize({ width: 1280, height: 800 });
   // After the snapped seek, the room settles: no more than a couple of seeks in the next 7 s.
