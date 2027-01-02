@@ -27,7 +27,7 @@ export const inviteLink = (origin: string, roomId: string): string => `${origin}
 /** What a field shows of it: a video's short address, not the words around it or the marks YouTube hangs on its addresses. */
 export function tidyLink(text: string, found: Found): string {
   if (found.kind === 'songs') return '';
-  if (found.kind === 'film') return found.media.kind === 'html5' ? found.media.url : watchPage(found.media)!;
+  if (found.kind === 'film') return 'url' in found.media ? found.media.url : watchPage(found.media)!;
   return found.kind !== 'video' ? text.trim() : found.short ? `https://youtube.com/shorts/${found.id}` : `https://youtu.be/${found.id}`;
 }
 

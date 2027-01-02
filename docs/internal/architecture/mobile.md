@@ -392,8 +392,8 @@ The web view is treated as a stranger, because adverts and redirects run in it.
 
 Proof: the hostile page (`src/dev/hostile-page.ts`) in a development build, results in the pull request of card APP2.
 
-## Vimeo and video files (card APP44)
-`src/core/playable.ts` says what this phone plays (`playableOf`): YouTube, Vimeo, and a file over `https` (`.mp4`, `.webm`, `.m3u8` …).
+## Vimeo, video files and the radio (cards APP44, APP57)
+`src/core/playable.ts` says what this phone plays (`playableOf`): YouTube, Vimeo, a radio station and a file over `https` (`.mp4`, `.webm`, `.m3u8` …).
 Each film that is not YouTube's gets a page of its own (`src/player/film-page.ts`) in the same locked web view, behind the same
 gate (`messages.ts`, `film`), and speaks YouTube's numbers (-1, 0, 1, 2, 3, 5), so `bridge.ts`, the room and the engine know no difference.
 - **Vimeo:** its own player with its own bar, title and maker's name, `dnt=1`, spoken to in the words of its own library. It loads
@@ -411,6 +411,14 @@ gate (`messages.ts`, `film`), and speaks YouTube's numbers (-1, 0, 1, 2, 3, 5), 
   that is not the one it was put to is a person's, so from then on it says "paused" and its own time, and the room hears of it.
 - **"Add" over the keyboard:** while a chosen link is being changed under a video, "Play now" and "Add to queue" step aside; both
   would lie over the field. They come back with the keyboard's "search".
+- **A radio station (card APP57):** `{kind: 'radio'}` gets such a page too. What is on it is ours: a record (`RECORD`) that is one
+  button. "On" opens the stream anew (what is on the air now), "off" takes its address away, so nothing more is loaded. It has no
+  second to go to: the page's time is a clock that only follows the room (the website's `players/radio.ts` does the same), it never says
+  "loading" (the ring around the record does), and it has one speed, no moments to pin and no "everybody to me". A stream that ends
+  after ten seconds or more is opened once more; one that ends at once, or does not open, is "stuck". It asks like a file (`direct`).
+- **Searching beyond YouTube (card APP57):** the sheet "Add" has a row Shorts, Videos, Vimeo, Radio (`Kind` in `sheets/find.tsx`).
+  `site.vimeo` and `site.radio` ask our own server, which checks; `parseVimeoAnswer` / `parseRadioAnswer` check again. Vimeo is
+  named only when `GET /api/vimeo/status` says that our server can search there. Stations are lines, not tiles: they have no pictures.
 - **Not in the app, "Watch on the website" stays (28 Dec 2026):** Twitch (its player must be at least 400 × 300, an upright phone has
   no such place), Kick (no official way to steer its player), SoundCloud and TikTok (their rules do not say clearly that an app may).
 
