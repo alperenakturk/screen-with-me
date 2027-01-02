@@ -4,7 +4,7 @@ import { createAlone, friendsIn, type SoloRoom } from './solo.ts';
 
 const one = (id: string, more: Partial<Member> = {}) => ({ id, name: id, pk: id, ...more }) as Member;
 type Seen = ReturnType<SoloRoom['store']['get']>;
-const START: Seen = { link: 'open', place: 'in', me: 'me', members: [one('me'), one('sam')], blocked: [], gift: null };
+const START: Seen = { link: 'open', place: 'in', me: 'me', members: [one('me'), one('sam')], blocked: [], gift: null, tipJar: null };
 
 describe('the games alone in a room', () => {
   it('friends are the others, each person once, without TVs and those I blocked, while the line is up', () => {

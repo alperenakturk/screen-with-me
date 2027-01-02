@@ -397,6 +397,8 @@ Design: `../design/mobile-app-solo.md`. Rules, prices and saves are the website'
   `frames-layout.ts` (line, seven tickets, keys; the film fits above them from 360 x 780), `tickets.tsx` (a guess is a ticket), the keys are the duel's. The copied result has no letter in it.
 - **Window Garden** (`solo/garden/`): `garden-store.ts` steps the shared rules every 2 s while somebody else is in the room, from its first opening until the room is left (on the website: open or put away), with no title of a film. `garden-layout.ts` (window, line, shelf; `spoutAt` keeps the can off the film),
   `art.tsx` (the eight plants, pots, packets, views; drawn for the phone, always evening), `can.tsx` (a drag from the window or the shelf holds the can), `tray.tsx`, `book.tsx`. A cutting is the room's message `gift`; one that comes is kept also while the garden is closed (`RoomState.gift`).
+- **Snack Bar** (`solo/snack/`): `snack-store.ts` steps the shared rules every second, as the garden does. Unlike on the website a guest stays until served (up to three, seats in `snack-layout.ts`); a tap on a stand goes to whoever wants it, else over the counter. Nobody who is in the room has a guest's face.
+  Every serve is a `tip` for the room's jar (`RoomState.tipJar`, its `until` on this phone's clock). The website's three separate taps (counter, guest, buy) are two: the picture serves, the gold tag below buys. `stands.tsx` holds the website's drawings, `scene.tsx` the foyer (other colours in every cinema), `office.tsx` recipes, staff, cinema and badges. Left out: the manager's report.
 
 ## The player's walls
 The web view is treated as a stranger, because adverts and redirects run in it.

@@ -8,6 +8,7 @@ import type { Pick } from './desk.ts';
 import type { SoloGame } from './solo/solo.ts';
 import { Water } from './sea/drawing.tsx';
 import { ticketPath } from './solo/frames/frames-layout.ts';
+import { CoinDrawing, StandDrawing } from './solo/snack/stands.tsx';
 import { PotShape } from './solo/garden/art.tsx';
 
 const W = 160;
@@ -93,6 +94,13 @@ const PICTURES: Record<Pick | SoloGame, () => ReactNode> = {
       <Box width={W} height={H} fill="#20245c" /><Path d="M0 62H160V90H0Z" fill="#8a5a90" opacity={0.6} /><Path transform="translate(132 26) scale(.7)" d="M4 -20A20 20 0 1 0 19 8A16 16 0 0 1 4 -20Z" fill="#ffe9b8" />
       <Box y={88} width={W} height={16} fill="#d99a6c" />
       <PotShape transform="translate(50 92) scale(.5)" plant="sunbell" growth={1} clay="sky" /><PotShape transform="translate(108 92) scale(.5)" plant="mint" growth={0.7} clay="clay" />
+    </>
+  ),
+  snack: () => (
+    <>
+      <Box width={W} height={H} fill="#5f2747" /><Box y={76} width={W} height={28} fill="#35163a" /><Box y={70} width={W} height={8} fill="#c98a5e" />
+      <G transform="translate(6 20) scale(.78)"><StandDrawing id="popcorn" /></G><G transform="translate(56 20) scale(.78)"><StandDrawing id="soda" /></G><G transform="translate(104 20) scale(.78)"><StandDrawing id="nachos" /></G>
+      <G transform="translate(68 79) scale(.34)"><CoinDrawing /></G>
     </>
   ),
   // The lower right of a sea: one ship sunk, one hit, two shots in the water.

@@ -101,7 +101,13 @@ without waiting for a phone on the cable; what only a real phone can prove is sa
 
 ## Ready
 
-**The owner's picks of 1 Jan 2027 (the board: everything marked "first").** Order: APP47 (built), APP50 (built), APP51 (built), APP52 (built), APP53 (built), APP56 (built), APP54 (built), APP57 (built), APP55 (built), APP23; the website's five are in `cards-proposed.md` (FROM-APP-2). The rules of 27 Dec below hold for them too. All 🎨 Design + 🔨 Developer, main session.
+**The owner's picks of 1 Jan 2027 (the board: everything marked "first").** Order: APP47 (built), APP50 (built), APP51 (built), APP52 (built), APP53 (built), APP56 (built), APP54 (built), APP57 (built), APP55 (built), APP23 (built); the website's five are in `cards-proposed.md` (FROM-APP-2). The rules of 27 Dec below hold for them too. All 🎨 Design + 🔨 Developer, main session.
+
+### APP23. Five Frames, Window Garden and Snack Bar alone (built 2 Jan 2027, its pull request waits for the owner's yes)
+- Why: the website has three games for one person beside the film, the app had none. Drawn anew for one thumb; the owner's pick of 1 Jan 2027 ("fine, begin") on the three drawings of 28 Dec. Last Heart stays out of the app (the stores' age limits for simulated gambling).
+- Built: "Add", Games, "On your own". The website's rules, prices and saves, so "Move to another phone" takes them along. Window Garden and Snack Bar go on with the time spent in a room with friends, never with a video playing. How: `design/mobile-app-solo.md`, `architecture/mobile.md` "The games alone".
+- Tried: unit tests (rules, saves, every window from 320 to 1400 wide); the whole app in a browser on a computer with two people in one room of a local server: all three games, a cutting for a friend, 320 wide, tablet both ways, a phone on its side, Turkish, large letters.
+- Not tried: a phone or an emulator (the feel of dragging the can, vibration, how smooth it runs beside a film).
 
 ### APP55. My name and my rooms on another phone (built 2 Jan 2027, its pull request waits for the owner's yes)
 - Why: the website moves name, saved rooms and emojis with a code; the app could not.
@@ -124,11 +130,6 @@ without waiting for a phone on the cable; what only a real phone can prove is sa
 ### APP22. With voice and cameras (after APP37 and APP38)
 - What: whispering that the room can see (`whisper`; if the private way is not certain nothing is sent); the good-night light, voice ends half an hour after the last video (`good-night`); a microphone that opens at a pause only for those who
   switched that on (APP19); during my own Short a tap shrinks it and shows my friend's camera large (`their-face`; the player stays whole and at least 200 x 200).
-
-### APP23. Snack Bar, Window Garden and Five Frames (alone) for a phone (🎮 Game Studio; after APP44; the owner sees a drawing before it is built)
-- What: both drawn anew for one thumb and a small screen, not the site's page in a frame; a design page with pictures first, the owner sees it before it is built. Last Heart stays out of the app (the stores' age limits for simulated gambling).
-- **Owner's pick, 1 Jan 2027 (the board): "fine, begin"**, all three as drawn on 28 Dec 2026: the train passes over the moon at the top of each; Window Garden is a window sill with pots and a watering can, its seeds on cards below; Snack Bar a counter with the guests in front of their wishes, trays below; Five Frames a strip of film per try. In the app they grow with the time spent in a room with friends, never with a video playing (YouTube allows no reward for watching).
-- Where to begin (2 Jan 2027): rules, saves and prices are pure and shared (`packages/shared/src/games/snack-bar.ts`, `garden.ts`, `five-frames.ts`), the time together is the website's since GAMES-TIME (`SoloRoom`, `reference.md`). First a design page in English with the three drawings (`design/mobile-app.md`), then one game at a time in the order Five Frames, Window Garden, Snack Bar; saves under the website's keys so that APP55 can move them.
 
 ## Proposed (found while building, 28 Dec 2026; each waits for the owner's yes)
 
