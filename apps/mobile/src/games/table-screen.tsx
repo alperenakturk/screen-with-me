@@ -52,6 +52,8 @@ export interface TableScreenProps {
   link: LineState;
   onRetry(): void;
   needs(width: number, button: number): Omit<TableNeeds, 'keep'>;
+  /** A game I play alone: no table to get up from, no line to lose. */
+  solo?: boolean;
   /** This game never has the video beside it on this window's kind. */
   alone?: boolean;
   /** Height the keyboard covers. */
@@ -70,7 +72,7 @@ type Over = 'menu' | 'how' | 'leave' | null;
 const FINAL: readonly LineState[] = ['outdated', 'full', 'other', 'closed'];
 
 /** The frame of every table: the way back, its name, its menu; the game in the middle. */
-export function TableScreen({ title, around, link, onRetry, needs, alone, keyboard = 0, menu = [], how, running, children }: TableScreenProps) {
+export function TableScreen({ title, around, link, onRetry, needs, solo = false, alone, keyboard = 0, menu = [], how, running, children }: TableScreenProps) {
   const { width, height, fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [over, setOver] = useState<Over>(null);
@@ -100,7 +102,7 @@ export function TableScreen({ title, around, link, onRetry, needs, alone, keyboa
     const high = Math.min(sheet.h, Math.round(HEAD + h * scale + insets.bottom));
     return floating ? { ...sheet, h: high } : { ...sheet, y: sheet.y + sheet.h - high, h: high };
   };
-  const rows = menu.length + 2;
+  const rows = menu.length + (solo ? 1 : 2);
   const phone = frame.kind === 'phone' || frame.kind === 'lying';
   const square = { width: frame.button, height: frame.button };
 
@@ -129,7 +131,7 @@ export function TableScreen({ title, around, link, onRetry, needs, alone, keyboa
             <Icon name={around.keep ? 'whole' : 'video'} size={24} />
           </Pressable>
         )}
-        <Pressable accessibilityRole="button" accessibilityLabel={say('menu')} onPress={() => setOver('menu')} style={({ pressed }) => [styles.more, square, pressed && styles.pressed]}>
+        <Pressable accessibilityRole="button" accessibilityLabel={say(solo ? 'menu.game' : 'menu')} onPress={() => setOver('menu')} style={({ pressed }) => [styles.more, square, pressed && styles.pressed]}>
           {[0, 1, 2].map((i) => <View key={i} style={styles.dot} />)}
         </Pressable>
       </View>}
@@ -143,7 +145,7 @@ export function TableScreen({ title, around, link, onRetry, needs, alone, keyboa
           <ScrollView contentContainerStyle={styles.menu}>
             {line(say('menu.how'), () => setOver('how'))}
             {menu.map((item) => line(item.label, item.onPress))}
-            {line(say('menu.leave'), () => (running ? setOver('leave') : around.onLeave()))}
+            {!solo && line(say('menu.leave'), () => (running ? setOver('leave') : around.onLeave()))}
           </ScrollView>
         </Sheet>
       )}

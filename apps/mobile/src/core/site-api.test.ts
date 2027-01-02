@@ -147,3 +147,35 @@ describe('send', () => {
     } finally { vi.useRealTimers(); }
   });
 });
+
+describe('Vimeo and the radio', () => {
+  const video = { id: '76979871', title: 'Night train', user: 'Lab', duration: 62, thumb: 'https://i.vimeocdn.com/video/1_295x166' };
+  const station = { name: 'Blue Hour Jazz', url: 'https://radio.example/live', country: 'TR', tags: 'jazz, night' };
+
+  it('sends the words in the body, never in the address', async () => {
+    const fetch = vi.fn(answer({ items: [video] }));
+    expect(await createSiteApi(ORIGIN, fetch).vimeo(' night & train ')).toEqual({ items: [video] });
+    fetch.mockImplementation(answer({ items: [station] }));
+    expect(await createSiteApi(ORIGIN, fetch).radio('jazz')).toEqual({ items: [station] });
+    const calls = fetch.mock.calls as unknown as [string, { method: string; body: string }][];
+    expect(calls.map(([address]) => address)).toEqual([`${ORIGIN}/api/vimeo/search`, `${ORIGIN}/api/radio/search`]);
+    expect(calls.map(([, { method, body }]) => [method, body])).toEqual([['POST', 'q=night%20%26%20train'], ['POST', 'q=jazz']]);
+  });
+
+  it('checks what comes: no picture from elsewhere, no station without encryption, and a strange answer is a failure', async () => {
+    expect(await createSiteApi(ORIGIN, answer({ items: [{ ...video, thumb: 'https://evil.example/a.jpg' }, { ...video, id: '1/../2' }] })).vimeo('a')).toEqual({ items: [{ ...video, thumb: null }] });
+    expect(await createSiteApi(ORIGIN, answer({ items: [{ ...station, url: 'http://radio.example/live' }, { ...station, url: 'javascript:alert(1)' }] })).radio('a')).toEqual({ items: [] });
+    for (const body of ['<html>', 'null', { items: 'x' }]) {
+      expect(await createSiteApi(ORIGIN, answer(body)).vimeo('a')).toEqual({ error: 'failed' });
+      expect(await createSiteApi(ORIGIN, answer(body)).radio('a')).toEqual({ error: 'failed' });
+    }
+    expect(await createSiteApi(ORIGIN, answer({ error: 'off' })).vimeo('a')).toEqual({ error: 'off' });
+    expect(await createSiteApi(ORIGIN, answer({ error: 'busy' })).radio('a')).toEqual({ error: 'busy' });
+  });
+
+  it('knows whether Vimeo can be searched at all; no answer is a no', async () => {
+    expect(await createSiteApi(ORIGIN, answer({ on: true })).vimeoOn()).toBe(true);
+    for (const body of [{ on: false }, { on: 'yes' }, 'null', '<html>']) expect(await createSiteApi(ORIGIN, answer(body)).vimeoOn()).toBe(false);
+    expect(await createSiteApi(ORIGIN, answer({ on: true }, false)).vimeoOn()).toBe(false);
+  });
+});

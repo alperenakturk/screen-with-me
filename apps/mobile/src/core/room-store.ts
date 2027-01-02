@@ -111,6 +111,10 @@ export interface RoomState {
   stickers: ReadonlyMap<string, { data: string; mine: boolean }>;
   /** Who holds my hand (card APP20); `key` is new with every word of theirs. */
   touch: { key: number; by: string } | null;
+  /** A cutting for my Window Garden, from a friend's. */
+  gift: { key: number; from: Member; plant: string } | null;
+  /** The room's tip jar of Snack Bar; `until` (this phone's clock): full, everybody earns more until then. */
+  tipJar: { fill: number; size: number; until: number } | null;
   player: PlayerState;
   /** The server's last "no"; `key` changes each time, so the same one can be shown again. */
   notice: { key: number; code: ErrorCode | OwnNotice } | null;
@@ -143,7 +147,7 @@ const ENDINGS: Partial<Record<ErrorCode, Ended>> = { kicked: 'removed', room_ful
 
 const START: RoomState = {
   link: 'connecting', place: 'joining', ended: null, hostHere: false, me: null, owner: false, hostId: null, members: [], blocked: [], playback: null, last: null,
-  finished: false, queue: [], feed: null, pins: null, settings: { waitForAll: true }, waiting: [], lines: [], pictures: new Map(), stickers: new Map(), older: null, reacts: new Map(), both: null, agreed: null, knocks: [], bans: [], tables: [], recap: null, together: null, asked: null, earlier: [], reactions: [], touch: null, notice: null, unsent: null,
+  finished: false, queue: [], feed: null, pins: null, settings: { waitForAll: true }, waiting: [], lines: [], pictures: new Map(), stickers: new Map(), older: null, reacts: new Map(), both: null, agreed: null, knocks: [], bans: [], tables: [], recap: null, together: null, asked: null, earlier: [], reactions: [], touch: null, gift: null, tipJar: null, notice: null, unsent: null,
   player: { blocked: false, problem: null, over: false, left: false, page: 0, moving: null, shows: null },
 };
 
@@ -364,6 +368,8 @@ export function createRoomStore(now: () => number, blocks?: RoomBlocks, flying: 
         if (m.on) return who && !hides(who) ? { touch: { key: ++count, by: m.by } } : null;
         return state.touch?.by === m.by ? { touch: null } : null;
       }
+      case 'gift': return hides(m.from) ? null : { gift: { key: ++count, from: m.from, plant: m.plant } };
+      case 'tipjar': return { tipJar: { fill: m.fill, size: m.size, until: m.until && m.until - (now() - Date.now()) } };
       case 'reaction': return hides(m.by) || (m.by.id !== state.me && !flying()) ? null : { reactions: [...state.reactions, { key: ++count, by: m.by.id, emoji: m.emoji ?? PICTURE, picture: (m.sticker !== undefined && state.stickers.get(m.sticker)?.data) || null }].slice(-REACTIONS_MAX) };
       case 'error': {
         const ended = ENDINGS[m.code];

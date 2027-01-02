@@ -5,7 +5,11 @@ import { paper } from '../ui/theme.ts';
 import { board } from './look.ts';
 import { ChessDrawing } from './match/pieces.tsx';
 import type { Pick } from './desk.ts';
+import type { SoloGame } from './solo/solo.ts';
 import { Water } from './sea/drawing.tsx';
+import { ticketPath } from './solo/frames/frames-layout.ts';
+import { CoinDrawing, StandDrawing } from './solo/snack/stands.tsx';
+import { PotShape } from './solo/garden/art.tsx';
 
 const W = 160;
 const H = 104;
@@ -28,7 +32,7 @@ const tile = (x: number, y: number, mark: '+' | '~' | '-', key: number) => (
 );
 
 /** A close look at each game: a corner of its board, two or three pieces in the middle of something. */
-const PICTURES: Record<Pick, () => ReactNode> = {
+const PICTURES: Record<Pick | SoloGame, () => ReactNode> = {
   xox: () => (
     <>
       {[0, 1, 2].flatMap((c) => [0, 1].map((r) => <Box key={`${c}${r}`} x={11 + c * 48} y={8 + r * 48} width={42} height={42} rx={10} fill={board.dark} />))}
@@ -72,6 +76,33 @@ const PICTURES: Record<Pick, () => ReactNode> = {
       <Path d={`M19 76l3.6 10 3.4-8 3.4 8 3.6-10`} transform="translate(-3 0)" fill="none" stroke={board.x} strokeWidth={3.2} strokeLinecap="round" strokeLinejoin="round" />
     </>
   ),
+  // Two tickets of guesses, the next one lies dark below them.
+  word: () => (
+    <>
+      {['-~--+', '+-~-+'].map((marks, r) => (
+        <G key={marks} transform={`translate(8 ${8 + r * 33})`}>
+          <Path d={ticketPath(146, 29, 20, 7)} fill={paper.cream} /><Path d="M20 7v15" stroke={paper.perforation} strokeWidth={1.6} strokeDasharray="2 3" />
+          {[...marks].map((mark, i) => mark === '-' ? <Path key={i} d={`M${33.5 + i * 23.5} 11l7 7m0-7l-7 7`} stroke="#a3947c" strokeWidth={2.4} strokeLinecap="round" /> : <Box key={i} x={27 + i * 23.5} y={4.5} width={20} height={20} rx={5} fill={mark === '+' ? paper.gold : 'none'} stroke={mark === '~' ? '#c2560f' : 'none'} strokeWidth={2.6} />)}
+        </G>
+      ))}
+      <G transform="translate(8 74)"><Path d={ticketPath(146, 29, 20, 7)} fill={board.dark} />{[0, 1, 2, 3, 4].map((i) => <Box key={i} x={27 + i * 23.5} y={4.5} width={20} height={20} rx={5} fill="none" stroke={board.line} strokeWidth={1.8} />)}</G>
+    </>
+  ),
+  // Two pots on the sill at night.
+  garden: () => (
+    <>
+      <Box width={W} height={H} fill="#20245c" /><Path d="M0 62H160V90H0Z" fill="#8a5a90" opacity={0.6} /><Path transform="translate(132 26) scale(.7)" d="M4 -20A20 20 0 1 0 19 8A16 16 0 0 1 4 -20Z" fill="#ffe9b8" />
+      <Box y={88} width={W} height={16} fill="#d99a6c" />
+      <PotShape transform="translate(50 92) scale(.5)" plant="sunbell" growth={1} clay="sky" /><PotShape transform="translate(108 92) scale(.5)" plant="mint" growth={0.7} clay="clay" />
+    </>
+  ),
+  snack: () => (
+    <>
+      <Box width={W} height={H} fill="#5f2747" /><Box y={76} width={W} height={28} fill="#35163a" /><Box y={70} width={W} height={8} fill="#c98a5e" />
+      <G transform="translate(6 20) scale(.78)"><StandDrawing id="popcorn" /></G><G transform="translate(56 20) scale(.78)"><StandDrawing id="soda" /></G><G transform="translate(104 20) scale(.78)"><StandDrawing id="nachos" /></G>
+      <G transform="translate(68 79) scale(.34)"><CoinDrawing /></G>
+    </>
+  ),
   // The lower right of a sea: one ship sunk, one hit, two shots in the water.
   sea: () => (
     <G transform="translate(-52 -20)">
@@ -89,7 +120,7 @@ const PICTURES: Record<Pick, () => ReactNode> = {
 };
 
 /** `width` decides, the height follows. Not read out: the game's name stands beside it. */
-export function GamePicture({ game, width }: { game: Pick; width: number }) {
+export function GamePicture({ game, width }: { game: Pick | SoloGame; width: number }) {
   return (
     <Svg width={width} height={(width * H) / W} viewBox={`0 0 ${W} ${H}`} accessible={false}>
       <Box width={W} height={H} fill={board.tray} />

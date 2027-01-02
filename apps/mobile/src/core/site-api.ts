@@ -2,6 +2,8 @@ import type { Feedback, Report } from '@swm/shared/feedback';
 import type { FeedKind, FeedSource } from '@swm/shared/feed';
 import { cleanName, cleanRoomName, cleanText, isAvatar, ROOM_ID_PATTERN, type Avatar } from '@swm/shared/protocol';
 import { FEED_RESULTS, parseSearchAnswer, POOL_RESULTS, SEARCH_RESULTS, type SearchAnswer } from '@swm/shared/youtube-search';
+import { parseRadioAnswer, type RadioAnswer } from '@swm/shared/radio';
+import { parseVimeoAnswer, type VimeoAnswer } from '@swm/shared/vimeo-search';
 import type { Language } from '../texts/index.ts';
 
 /** What a room's ticket shows. Behind a door the server names nobody and only counts. */
@@ -27,6 +29,12 @@ export interface SiteApi {
   /** `null` = no answer, or a strange one. An empty room answers with a count of 0. */
   info(roomId: string): Promise<RoomInfo | null>;
   search(words: string, options: SearchOptions): Promise<SearchAnswer>;
+  /** Videos at Vimeo that anybody may see and any place may show. */
+  vimeo(words: string): Promise<VimeoAnswer>;
+  /** Whether our server can search there at all. */
+  vimeoOn(): Promise<boolean>;
+  /** Radio stations by their name. */
+  radio(words: string): Promise<RadioAnswer>;
   /** A YouTube playlist or album, its first 50 videos in their order. */
   playlist(id: string, language: Language): Promise<SearchAnswer>;
   /** The next videos of a row that keeps the queue filled. */
@@ -96,6 +104,10 @@ export function createSiteApi(origin: string, fetch: Fetch): SiteApi {
       // A search for videos brings Shorts too; they have their own list.
       return 'error' in answer || short ? answer : { ...answer, items: answer.items.filter((item) => !item.short) };
     },
+
+    vimeo: async (q) => parseVimeoAnswer(await ask(`${origin}/api/vimeo/search`, words(q))),
+    vimeoOn: async () => (await ask(`${origin}/api/vimeo/status`) as { on?: unknown } | null)?.on === true,
+    radio: async (q) => parseRadioAnswer(await ask(`${origin}/api/radio/search`, words(q))),
 
     async playlist(id, language) {
       return parseSearchAnswer(await ask(`${origin}/api/youtube/playlist?list=${encodeURIComponent(id)}&hl=${language}`), PLAYLIST_RESULTS);

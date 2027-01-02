@@ -43,13 +43,13 @@ it('lets in only Vimeo\'s player, or only the file, and no script but our own', 
 type Sent = { key: string; t: string; state?: number; time?: number; duration?: number; rate?: number; loaded?: number; done?: number; quiet?: boolean; code?: number };
 
 /** Runs the page's own script; what stands in the page only remembers what it was told. */
-function run(film: Film, element: Record<string, unknown>, start = 12.4) {
+function run(film: Film, element: Record<string, unknown>, start = 12.4, others: Record<string, unknown> = {}) {
   const script = filmPage({ ...good, film, start }).match(/<script nonce="[^"]+">([\s\S]*?)<\/script>/)![1]!;
   const sent: Sent[] = [];
   const notes = { style: {} as Record<string, string> };
   const window = { ReactNativeWebView: { postMessage: (text: string) => sent.push(JSON.parse(text)) } } as Record<string, any>;
   let hears: (event: { origin: string; source: unknown; data: unknown }) => void = () => {};
-  new Function('window', 'document', 'addEventListener', script)(window, { getElementById: (id: string) => (id === 'film' ? element : notes) }, (_: string, f: typeof hears) => { hears = f; });
+  new Function('window', 'document', 'addEventListener', script)(window, { getElementById: (id: string) => (id === 'film' ? element : others[id] ?? notes) }, (_: string, f: typeof hears) => { hears = f; });
   let nr = 0;
   return {
     sent, notes, tell: (name: string, ...given: unknown[]) => window.app[name](++nr, ...given), soft: (on: boolean) => window.app.soft(on),
@@ -470,5 +470,109 @@ describe('Vimeo', () => {
     expect(page.asked('setVolume').at(-1)!.value).toBeCloseTo(1);
     page.event('volumechange', { volume: 0 });
     expect(page.last().quiet).toBe(true);
+  });
+});
+
+describe('a radio station', () => {
+  const radio: Film = { kind: 'radio', url: 'https://radio.example/live' };
+  function open(start = 30) {
+    const on: Record<string, (() => void)[]> = {};
+    const is = (name: string) => { for (const f of on[name] ?? []) f(); };
+    const sound = {
+      src: '', paused: true, ended: false, readyState: 0, volume: 1, muted: false, answer: undefined as undefined | Promise<void>,
+      addEventListener: (name: string, f: () => void) => { (on[name] ??= []).push(f); },
+      removeAttribute: vi.fn((name: string) => { if (name === 'src') sound.src = ''; }), load: vi.fn(() => { sound.readyState = 0; }),
+      play: vi.fn(() => { sound.paused = false; return sound.answer ?? Promise.resolve(); }),
+      pause: vi.fn(() => { if (sound.paused) return; sound.paused = true; is('pause'); }),
+    };
+    let click = () => {};
+    const button = { className: '', label: '', setAttribute: (_: string, value: string) => { button.label = value; }, addEventListener: (_: string, f: () => void) => { click = f; } };
+    const page = run(radio, sound, start, { press: button });
+    const heard = () => { sound.readyState = 4; is('playing'); };
+    return { ...page, sound, button, is, heard, press: () => click(), ready: () => vi.advanceTimersByTime(0) };
+  }
+
+  it('lets in the sound and no script but our own, and nothing of its address can end the script', () => {
+    const { rules, policy } = rulesOf(filmPage({ ...good, film: radio }));
+    expect(rules['media-src']).toEqual(['https:']);
+    expect(rules['frame-src']).toBeUndefined();
+    expect(policy).not.toMatch(/unsafe|\*|http:|data:/);
+    for (const url of ['http://radio.example/live', 'https://radio.example/a b', 'javascript:alert(1)']) expect(() => filmPage({ ...good, film: { kind: 'radio', url } }), url).toThrow();
+    const html = filmPage({ ...good, film: { kind: 'radio', url: 'https://radio.example/</script><script>alert(1)</script>' }, words: { play: '</script>', pause: '"' } });
+    expect(html.match(/<\/script>/g)).toHaveLength(1);
+  });
+
+  it('loads nothing before it is played, and is there at once', () => {
+    const page = open();
+    page.ready();
+    expect(page.kinds()).toEqual(['ready', 'state']);
+    expect(page.last()).toMatchObject({ state: 5, time: 30, duration: 0, rate: 1, loaded: 1 });
+    expect(page.sound.src).toBe('');
+    expect(page.button).toMatchObject({ className: '', label: 'Play' });
+  });
+
+  it('opens the stream when the room plays and closes it when it pauses; the time is the room\'s', () => {
+    const page = open();
+    page.ready();
+    page.tell('play');
+    expect(page.sound.src).toBe(radio.url);
+    expect(page.button).toMatchObject({ className: 'on opens', label: 'Pause' });
+    page.heard();
+    expect(page.button.className).toBe('on');
+    vi.advanceTimersByTime(4000);
+    expect(page.last()).toMatchObject({ state: 1, time: 34, done: 1 });
+    page.tell('seek', 90);
+    expect(page.last()).toMatchObject({ state: 1, time: 90, done: 2 });
+    expect(page.sound.play).toHaveBeenCalledTimes(1);
+    page.tell('pause');
+    expect(page.sound.src).toBe('');
+    vi.advanceTimersByTime(3000);
+    expect(page.last()).toMatchObject({ state: 2, time: 90, done: 3 });
+    page.tell('play');
+    expect(page.sound.src).toBe(radio.url);
+    expect(page.kinds()).not.toContain('error');
+  });
+
+  it('a press on the record is a person\'s: no command is counted', () => {
+    const page = open();
+    page.press();
+    expect(page.sound.play).not.toHaveBeenCalled();
+    page.ready();
+    page.press();
+    expect(page.last()).toMatchObject({ state: 1, done: 0 });
+    page.press();
+    expect(page.last()).toMatchObject({ state: 2, done: 0 });
+  });
+
+  it('says that the phone wants a tap, that it stopped the sound, and that a station does not open', async () => {
+    const page = open();
+    page.ready();
+    page.sound.answer = Promise.reject(Object.assign(new Error(), { name: 'NotAllowedError' }));
+    page.tell('play');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(page.kinds()).toContain('blocked');
+    expect(page.button.className).toBe('');
+    page.sound.answer = undefined;
+    page.press();
+    page.heard();
+    page.sound.pause();
+    expect(page.last().state).toBe(2);
+    page.press();
+    page.is('error');
+    expect(page.sent.at(-1)).toMatchObject({ t: 'error', code: 5 });
+  });
+
+  it('opens a stream anew that ends after a while, never one that ends at once', () => {
+    const page = open();
+    page.ready();
+    page.tell('play');
+    page.heard();
+    vi.advanceTimersByTime(60_000);
+    page.is('ended');
+    expect(page.sound.play).toHaveBeenCalledTimes(2);
+    expect(page.kinds()).not.toContain('error');
+    page.is('ended');
+    expect(page.sound.play).toHaveBeenCalledTimes(2);
+    expect(page.sent.at(-1)).toMatchObject({ t: 'error', code: 5 });
   });
 });

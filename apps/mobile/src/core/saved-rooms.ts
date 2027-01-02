@@ -26,6 +26,8 @@ export interface SavedRooms {
   /** A word before its film, or not. Nothing without a film. */
   remind(id: string, on: boolean): void;
   forget(id: string): void;
+  /** Rooms from my other device. One that is here already keeps what this phone knows of it. */
+  join(others: readonly SavedRoom[]): void;
   subscribe(listener: () => void): () => void;
   /** The phone has been wiped. */
   clear(): void;
@@ -85,6 +87,14 @@ export function savedRooms(plain: PlainStore): SavedRooms {
       }));
     },
     forget: (id) => keep(rooms.filter((r) => r.id !== id)),
+    join(others) {
+      const here = new Map(rooms.map((room) => [room.id, room]));
+      for (const other of others) {
+        const known = here.get(other.id);
+        here.set(other.id, known ? { ...known, name: known.name ?? other.name, at: Math.max(known.at, other.at) } : other);
+      }
+      keep(cut([...here.values()]));
+    },
     clear() { rooms = []; tell(); },
     subscribe(listener) { listeners.add(listener); return () => void listeners.delete(listener); },
   };

@@ -21,6 +21,10 @@ import { myTurn } from './my-turn.ts';
 import { GamePicture } from './pictures.tsx';
 import { QuizScreen } from './quiz/quiz-screen.tsx';
 import { SeaScreen } from './sea/sea-screen.tsx';
+import { FramesScreen } from './solo/frames/frames-screen.tsx';
+import { GardenScreen } from './solo/garden/garden-screen.tsx';
+import { SnackScreen } from './solo/snack/snack-screen.tsx';
+import type { Solo } from './solo/solo.ts';
 import { say } from './texts/common.ts';
 import { chatSheet } from './table-layout.ts';
 import type { Around } from './table-screen.tsx';
@@ -32,7 +36,8 @@ const PANEL_LEAST = 82;
 
 export interface TablePlaceProps {
   desk: Desk;
-  table: Table;
+  /** The table I am at, or what I play alone. */
+  game: Table | Solo;
   /** The room, for the last message. */
   room: Pick<RoomState, 'lines' | 'me'>;
   /** The height the open keyboard covers. */
@@ -53,7 +58,7 @@ export interface TablePlaceProps {
 }
 
 /** The table I am at, over the whole window. The room stands behind it and gives it the video and the chat. */
-export function TablePlace({ desk, table, room, keyboard, film, keep, onKeep, onVideo, asks, chat }: TablePlaceProps) {
+export function TablePlace({ desk, game, room, keyboard, film, keep, onKeep, onVideo, asks, chat }: TablePlaceProps) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const { silent } = useSyncExternalStore(desk.subscribe, desk.get);
@@ -86,15 +91,18 @@ export function TablePlace({ desk, table, room, keyboard, film, keep, onKeep, on
   const free = sheet.h - HEAD - (keyboard ? 0 : insets.bottom);
   return (
     <>
-      {table.what === 'draw' ? <DrawScreen session={table.session} around={around} silent={silent} />
-        : table.what === 'quiz' ? <QuizScreen session={table.session} around={around} />
-          : table.what === 'duel' ? <DuelScreen session={table.session} around={around} />
-            : table.what === 'sea' ? <SeaScreen session={table.session} around={around} />
-              : <MatchScreen session={table.session} around={around} onOther={() => setOver('boards')} />}
+      {game.what === 'draw' ? <DrawScreen session={game.session} around={around} silent={silent} />
+        : game.what === 'quiz' ? <QuizScreen session={game.session} around={around} />
+          : game.what === 'duel' ? <DuelScreen session={game.session} around={around} />
+            : game.what === 'sea' ? <SeaScreen session={game.session} around={around} />
+              : game.what === 'word' ? <FramesScreen session={game.session} around={around} />
+                : game.what === 'garden' ? <GardenScreen session={game.session} around={around} />
+                  : game.what === 'snack' ? <SnackScreen session={game.session} friends={game.friends} around={around} />
+                : <MatchScreen session={game.session} around={around} onOther={() => setOver('boards')} />}
       {over === 'chat' && <Sheet title={say('chat')} place={talk} safe={0} onClose={() => setOver(null)}>{chat({ x: 0, y: 0, w: talk.w, h: free })}</Sheet>}
-      {over === 'boards' && table.what === 'match' && (
+      {over === 'boards' && game.what === 'match' && (
         <Sheet title={say('menu.other')} place={sheet} safe={insets.bottom} onClose={() => setOver(null)}>
-          <Shelf now={table.session.store.get().kind} width={sheet.w} onPick={(kind) => { setOver(null); table.session.change(kind, true); }} />
+          <Shelf now={game.session.store.get().kind} width={sheet.w} onPick={(kind) => { setOver(null); game.session.change(kind, true); }} />
         </Sheet>
       )}
     </>
@@ -151,16 +159,17 @@ function Strip({ place, room, asks, onSeen, onPress }: { place: Rect; room: Tabl
 
 /** One tick of the phone when a table I have left for a moment waits for me. */
 export function useCalled(desk: Desk): void {
-  const { table, front } = useSyncExternalStore(desk.subscribe, desk.get);
+  const { table, solo, front } = useSyncExternalStore(desk.subscribe, desk.get);
+  const waits = !front || solo !== null;
   useEffect(() => {
-    if (!table || front) return;
+    if (!table || !waits) return;
     let before = myTurn(table).turn;
     return table.session.store.subscribe(() => {
       const { turn } = myTurn(table);
       if (turn && !before) feel('turn');
       before = turn;
     });
-  }, [table, front]);
+  }, [table, waits]);
 }
 
 const styles = sheet(() => ({

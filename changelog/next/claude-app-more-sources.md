@@ -1,0 +1,3 @@
+- Phone app: listen to the radio together. Under "Add", pick Radio and search for a station; everybody hears the same one, and a tap on the record stops or starts it for all.
+- Phone app: search Vimeo from the app too, next to YouTube's Shorts and videos.
+- The privacy page says what the phone app does when you search Vimeo or play a radio station.

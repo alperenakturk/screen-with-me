@@ -1,13 +1,14 @@
 import { StyleSheet, View } from 'react-native';
 import type { Rect } from '../layout/room-layout.ts';
+import { RESULT_HEIGHT } from './table-layout.ts';
 import { Stub } from '../ui/stub.tsx';
 import { TicketFoot, TicketTop } from '../ui/ticket.tsx';
 import { Words } from '../ui/words.tsx';
 import type { ReactNode } from 'react';
 
 const TOP = 92;
-const FOOT = 68;
-export const RESULT_HEIGHT = TOP + FOOT;
+const FOOT = RESULT_HEIGHT - TOP;
+export { RESULT_HEIGHT };
 
 /** The end of a game: a ticket with the result, Stub happy or sorry, and what to do next on its lower half. */
 export function Result({ place, title, line, pose, foot }: { place: Rect; title: string; line: string; pose: 'happy' | 'sorry' | 'waiting'; foot: ReactNode }) {

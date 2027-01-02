@@ -326,6 +326,17 @@ The website's recap (`reference.md` "Session recap") in the app's own drawing. T
   answer (or did not know me, while the key store is locked) are counted and said before anything on the phone goes; the others are let go of already, and the question says that too. The language stays.
 - `search` switched off in `app-config.json`: Find takes links only and says so.
 
+## Move to another phone (card APP55)
+- Settings → "Move to another phone" (`app/move.tsx`): this phone shows six digits, or takes the ones another device shows. The line, the server and the
+  shape of what moves are the website's (`reference.md` "Move to another device"), so app to app, app to website and website to app are one thing.
+- `core/move.ts`, pure, tested with a made-up line (`move.test.ts`): `myThings` turns the app's own stores into the website's keys and back,
+  `createMover` is the order of the steps. **Two yeses:** whoever shows the code, before anything leaves; whoever typed it, before anything is written.
+- **Never leaves:** the browser key and the host keys, who I was in a room (`me`), faces, reminders, tickets, blocked people, settings. Only `MOVE_KEYS` can be asked for.
+  A list that says "mine" does not make this phone the host; the page says so and how to hand the room over.
+- **What arrives:** rooms this phone does not know join the list, a name and a face count only together and only if there are none here, emojis join until the shelf is
+  full, a solo game's save comes if it got further (`mergeMove`), at most 50 000 characters, and is kept under the website's key until the game is in the app.
+- Leaving the page closes the line; the code is worth nothing then.
+
 ## Themes and fonts (card APP46)
 Settings → "Look" (`src/app/looks.tsx`): the app's own look ("Default") or one of the website's ten themes, and one of its fonts. What is touched is on at once, everywhere, and only on this phone
 (`src/core/wardrobe.ts`, kept as `look` and `letters`; "Delete my Moviemigo data" takes both off).
@@ -378,6 +389,17 @@ We did not take `expo-sharing` for this: it hands the old text back when the pho
 - **`feel.ts`**: `src/hand.ts` gives it the phone's touch feedback (`expo-haptics`; on Android only the call that needs no permission). "Reduce motion" through `still.ts`.
 - Checks: `npm test`; `npm run room` plays every game with two phones on a real server (`test/games.check.ts`).
 
+## The games alone (card APP23)
+Design: `../design/mobile-app-solo.md`. Rules, prices and saves are the website's (`packages/shared/src/games/`), the saves lie in the phone's plain store under the website's names, so "Move to another phone" takes them along.
+- **`desk.ts` `solo`:** a game alone is only ever in front; `alone(game)` opens it, going back closes it, because everything worth keeping is written down at once. A table may wait behind it. Nothing of it goes to the room.
+  `solo/solo.ts` is the list (`SOLO_GAMES`) and makes the sessions of one room (`createAlone`); they learn from the room who is there (`friendsIn`) and nothing about what is on. `solo/kept.ts` holds a save open while a game grows; what another phone brings meanwhile is not written over. `TablePlace` gives it the same film, chat row and way back as a table; `TableScreen` with `solo` has no "leave the table".
+- **Five Frames** (`solo/frames/`): `frames-store.ts` (no React; the word lists are read when it is opened; language and category under `fiveFrames:lang` and `fiveFrames:cat`; a new day is noticed every minute and when the app comes back),
+  `frames-layout.ts` (line, seven tickets, keys; the film fits above them from 360 x 780), `tickets.tsx` (a guess is a ticket), the keys are the duel's. The copied result has no letter in it.
+- **Window Garden** (`solo/garden/`): `garden-store.ts` steps the shared rules every 2 s while somebody else is in the room, from its first opening until the room is left (on the website: open or put away), with no title of a film. `garden-layout.ts` (window, line, shelf; `spoutAt` keeps the can off the film),
+  `art.tsx` (the eight plants, pots, packets, views; drawn for the phone, always evening), `can.tsx` (a drag from the window or the shelf holds the can), `tray.tsx`, `book.tsx`. A cutting is the room's message `gift`; one that comes is kept also while the garden is closed (`RoomState.gift`).
+- **Snack Bar** (`solo/snack/`): `snack-store.ts` steps the shared rules every second, as the garden does. Unlike on the website a guest stays until served (up to three, seats in `snack-layout.ts`); a tap on a stand goes to whoever wants it, else over the counter. Nobody who is in the room has a guest's face.
+  Every serve is a `tip` for the room's jar (`RoomState.tipJar`, its `until` on this phone's clock). The website's three separate taps (counter, guest, buy) are two: the picture serves, the gold tag below buys. `stands.tsx` holds the website's drawings, `scene.tsx` the foyer (other colours in every cinema), `office.tsx` recipes, staff, cinema and badges. Left out: the manager's report.
+
 ## The player's walls
 The web view is treated as a stranger, because adverts and redirects run in it.
 1. The page is ours, inside the app, with a content policy: scripts only ours and YouTube's, frames only YouTube's player.
@@ -392,8 +414,8 @@ The web view is treated as a stranger, because adverts and redirects run in it.
 
 Proof: the hostile page (`src/dev/hostile-page.ts`) in a development build, results in the pull request of card APP2.
 
-## Vimeo and video files (card APP44)
-`src/core/playable.ts` says what this phone plays (`playableOf`): YouTube, Vimeo, and a file over `https` (`.mp4`, `.webm`, `.m3u8` …).
+## Vimeo, video files and the radio (cards APP44, APP57)
+`src/core/playable.ts` says what this phone plays (`playableOf`): YouTube, Vimeo, a radio station and a file over `https` (`.mp4`, `.webm`, `.m3u8` …).
 Each film that is not YouTube's gets a page of its own (`src/player/film-page.ts`) in the same locked web view, behind the same
 gate (`messages.ts`, `film`), and speaks YouTube's numbers (-1, 0, 1, 2, 3, 5), so `bridge.ts`, the room and the engine know no difference.
 - **Vimeo:** its own player with its own bar, title and maker's name, `dnt=1`, spoken to in the words of its own library. It loads
@@ -411,6 +433,14 @@ gate (`messages.ts`, `film`), and speaks YouTube's numbers (-1, 0, 1, 2, 3, 5), 
   that is not the one it was put to is a person's, so from then on it says "paused" and its own time, and the room hears of it.
 - **"Add" over the keyboard:** while a chosen link is being changed under a video, "Play now" and "Add to queue" step aside; both
   would lie over the field. They come back with the keyboard's "search".
+- **A radio station (card APP57):** `{kind: 'radio'}` gets such a page too. What is on it is ours: a record (`RECORD`) that is one
+  button. "On" opens the stream anew (what is on the air now), "off" takes its address away, so nothing more is loaded. It has no
+  second to go to: the page's time is a clock that only follows the room (the website's `players/radio.ts` does the same), it never says
+  "loading" (the ring around the record does), and it has one speed, no moments to pin and no "everybody to me". A stream that ends
+  after ten seconds or more is opened once more; one that ends at once, or does not open, is "stuck". It asks like a file (`direct`).
+- **Searching beyond YouTube (card APP57):** the sheet "Add" has a row Shorts, Videos, Vimeo, Radio (`Kind` in `sheets/find.tsx`).
+  `site.vimeo` and `site.radio` ask our own server, which checks; `parseVimeoAnswer` / `parseRadioAnswer` check again. Vimeo is
+  named only when `GET /api/vimeo/status` says that our server can search there. Stations are lines, not tiles: they have no pictures.
 - **Not in the app, "Watch on the website" stays (28 Dec 2026):** Twitch (its player must be at least 400 × 300, an upright phone has
   no such place), Kick (no official way to steer its player), SoundCloud and TikTok (their rules do not say clearly that an app may).
 

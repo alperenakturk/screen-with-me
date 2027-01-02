@@ -1,0 +1,2 @@
+- Phone app: take your name, your rooms, your own emojis and your solo game progress to another phone, or to and from the website. Settings, "Move to another phone", six digits, and a yes on both sides.
+- The privacy page says what moves and what never does.
