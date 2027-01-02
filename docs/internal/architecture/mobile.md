@@ -389,6 +389,13 @@ We did not take `expo-sharing` for this: it hands the old text back when the pho
 - **`feel.ts`**: `src/hand.ts` gives it the phone's touch feedback (`expo-haptics`; on Android only the call that needs no permission). "Reduce motion" through `still.ts`.
 - Checks: `npm test`; `npm run room` plays every game with two phones on a real server (`test/games.check.ts`).
 
+## The games alone (card APP23)
+Design: `../design/mobile-app-solo.md`. Rules, prices and saves are the website's (`packages/shared/src/games/`), the saves lie in the phone's plain store under the website's names, so "Move to another phone" takes them along.
+- **`desk.ts` `solo`:** a game alone is only ever in front; `alone(game)` opens it, going back closes it, because everything worth keeping is written down at once. A table may wait behind it. Nothing of it goes to the room.
+  `solo/solo.ts` is the list (`SOLO_GAMES`) and makes the sessions. `TablePlace` gives it the same film, chat row and way back as a table; `TableScreen` with `solo` has no "leave the table".
+- **Five Frames** (`solo/frames/`): `frames-store.ts` (no React; the word lists are read when it is opened; language and category under `fiveFrames:lang` and `fiveFrames:cat`; a new day is noticed every minute and when the app comes back),
+  `frames-layout.ts` (line, seven tickets, keys; the film fits above them from 360 x 780), `tickets.tsx` (a guess is a ticket), the keys are the duel's. The copied result has no letter in it.
+
 ## The player's walls
 The web view is treated as a stranger, because adverts and redirects run in it.
 1. The page is ours, inside the app, with a content policy: scripts only ours and YouTube's, frames only YouTube's player.

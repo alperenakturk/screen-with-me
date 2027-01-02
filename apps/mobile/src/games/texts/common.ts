@@ -6,8 +6,8 @@ import { words } from './index.ts';
 export const say = words({
   en: {
     'xox': 'Tic-tac-toe', 'four': 'Four in a Row', 'reversi': 'Reversi', 'dama': 'Turkish draughts', 'chess': 'Chess', 'backgammon': 'Backgammon',
-    'draw': 'Draw & Guess', 'quiz': 'Quiz', 'duel': 'Five Frames Duel', 'sea': 'Sea Battle', 'poker': 'Last Heart', 'classics': 'Board games',
-    'hall': 'Games', 'back': 'Back to the room', 'back.short': 'Room', 'menu': 'Table menu', 'close': 'Close', 'you': 'You', 'and': '{a} and {b}', 'away': 'away', 'ready': 'ready',
+    'draw': 'Draw & Guess', 'quiz': 'Quiz', 'duel': 'Five Frames Duel', 'word': 'Five Frames', 'sea': 'Sea Battle', 'poker': 'Last Heart', 'classics': 'Board games',
+    'hall': 'Games', 'back': 'Back to the room', 'back.short': 'Room', 'menu': 'Table menu', 'menu.game': 'Menu of the game', 'alone': 'On your own', 'people.word': 'a word a day', 'close': 'Close', 'you': 'You', 'and': '{a} and {b}', 'away': 'away', 'ready': 'ready',
     'menu.how': 'How to play', 'whole': 'Game on the whole screen', 'video': 'Bring the video back', 'menu.leave': 'Leave the table', 'menu.other': 'Change game',
     'leave.title': 'Leave the table?', 'leave.seat': 'Your seat stays free for you until somebody sits down.', 'leave.yes': 'Leave', 'leave.no': 'Stay',
     'line.connecting': 'Going to the table…', 'line.lost': 'Connection lost. Trying again', 'line.now': 'Try now', 'line.outdated': 'Please update the app to play here.',
@@ -23,8 +23,8 @@ export const say = words({
   },
   tr: {
     'xox': 'XOX', 'four': 'Dört Taş', 'reversi': 'Reversi', 'dama': 'Dama', 'chess': 'Satranç', 'backgammon': 'Tavla',
-    'draw': 'Çiz-Bil', 'quiz': 'Bilgi yarışması', 'duel': 'Beş Kare Düellosu', 'sea': 'Amiral Battı', 'poker': 'Son Kalp', 'classics': 'Tahta oyunları',
-    'hall': 'Oyunlar', 'back': 'Odaya dön', 'back.short': 'Oda', 'menu': 'Masa menüsü', 'close': 'Kapat', 'you': 'Sen', 'and': '{a} ve {b}', 'away': 'uzakta', 'ready': 'hazır',
+    'draw': 'Çiz-Bil', 'quiz': 'Bilgi yarışması', 'duel': 'Beş Kare Düellosu', 'word': 'Beş Kare', 'sea': 'Amiral Battı', 'poker': 'Son Kalp', 'classics': 'Tahta oyunları',
+    'hall': 'Oyunlar', 'back': 'Odaya dön', 'back.short': 'Oda', 'menu': 'Masa menüsü', 'menu.game': 'Oyun menüsü', 'alone': 'Tek başına', 'people.word': 'günde bir kelime', 'close': 'Kapat', 'you': 'Sen', 'and': '{a} ve {b}', 'away': 'uzakta', 'ready': 'hazır',
     'menu.how': 'Nasıl oynanır?', 'whole': 'Oyun tam ekran', 'video': 'Videoyu geri getir', 'menu.leave': 'Masadan kalk', 'menu.other': 'Başka oyun',
     'leave.title': 'Masadan kalkıyor musun?', 'leave.seat': 'Biri oturana kadar koltuğun sana ayrılı kalır.', 'leave.yes': 'Kalk', 'leave.no': 'Kal',
     'line.connecting': 'Masaya gidiliyor…', 'line.lost': 'Bağlantı koptu. Yeniden deneniyor', 'line.now': 'Şimdi dene', 'line.outdated': 'Burada oynamak için uygulamayı güncelle.',

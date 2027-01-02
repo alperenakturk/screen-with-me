@@ -11,6 +11,7 @@ import type { DuelSession } from './duel/duel-session.ts';
 import type { MatchSession } from './match/match-session.ts';
 import type { QuizSession } from './quiz/quiz-session.ts';
 import type { SeaSession } from './sea/sea-session.ts';
+import type { Solo, SoloGame } from './solo/solo.ts';
 
 /** What somebody can pick: a board (they all share one kind of table), or a game with a table of its own. */
 export type Pick = GameKind | OwnTable;
@@ -31,7 +32,9 @@ export type Table = { readonly id: string; readonly kind: RoomGameKind } & (
 
 export interface DeskState {
   table: Table | null;
-  /** The table fills the window; else the room does and the game waits behind it. */
+  /** A game I play alone. It is only ever in front: closing it loses nothing. A table may wait behind it. */
+  solo: Solo | null;
+  /** The table, or a game alone, fills the window; else the room does and the table waits behind it. */
   front: boolean;
   /** The room has been asked for a table and has not answered yet. */
   opening: boolean;
@@ -46,6 +49,8 @@ export interface Desk {
   subscribe(listener: () => void): () => void;
   start(start: Start): void;
   join(table: RoomGame): void;
+  /** Opens a game for me alone. Nobody hears of it. */
+  alone(game: SoloGame): void;
   /** Back to the room; the game goes on behind it. */
   back(): void;
   front(): void;
@@ -69,6 +74,8 @@ export interface DeskOptions {
   room: Room;
   /** Sits down at a table; `begin`: I have just opened it. */
   sit(table: RoomGame, begin?: Start): Table;
+  /** Opens a game alone. */
+  play(game: SoloGame): Solo;
 }
 
 /** Kinds of tables this app can show. The others stay on the website. */
@@ -86,8 +93,8 @@ export const peopleAt = (members: readonly Member[], table: string): Member[] =>
 const OPEN_MS = 6000;
 const NO: Partial<Record<string, 'full' | 'own'>> = { tables_full: 'full', table_own: 'own' };
 
-export function createDesk({ room, sit }: DeskOptions): Desk {
-  let state: DeskState = { table: null, front: false, opening: false, news: null, silent: new Set() };
+export function createDesk({ room, sit, play }: DeskOptions): Desk {
+  let state: DeskState = { table: null, solo: null, front: false, opening: false, news: null, silent: new Set() };
   const silentOf = createSilent();
   let wanted: { start: Start; known: ReadonlySet<string>; notice: number | undefined; timer: ReturnType<typeof setTimeout> } | null = null;
   let news = 0;
@@ -101,6 +108,9 @@ export function createDesk({ room, sit }: DeskOptions): Desk {
   };
   const tell = (what: NonNullable<DeskState['news']>['what']) => ({ news: { key: ++news, what } });
 
+  /** Closes the game alone; the state's change is the caller's. */
+  const put = () => { state.solo?.session.leave(); return { solo: null }; };
+
   function say(at: string | null) {
     if (at !== said && room.send({ t: 'at', table: at })) said = at;
   }
@@ -110,10 +120,10 @@ export function createDesk({ room, sit }: DeskOptions): Desk {
   }
   function take(table: RoomGame, begin?: Start) {
     stopWaiting();
-    if (state.table?.id === table.id) return change({ front: true, opening: false });
+    if (state.table?.id === table.id) return change({ ...put(), front: true, opening: false });
     getUp();
     const next = sit(table, begin);
-    change({ table: next, front: true, opening: false, news: null });
+    change({ ...put(), table: next, front: true, opening: false, news: null });
     say(table.id);
   }
   /** Leaves the chair without a word to the screens. `shut`: the table goes, whoever is still at it. */
@@ -126,7 +136,7 @@ export function createDesk({ room, sit }: DeskOptions): Desk {
     const alone = !members.some((m) => m.id !== me && m.table === table.id);
     if (shut || (mine && alone)) room.send({ t: 'table', close: table.id });
     say(null);
-    state = { ...state, table: null, front: false };
+    state = { ...state, table: null, front: state.solo !== null };
   }
 
   function look() {
@@ -151,7 +161,7 @@ export function createDesk({ room, sit }: DeskOptions): Desk {
     // Closed by whoever opened it, or by the host.
     state.table.session.leave();
     said = null;
-    change({ table: null, front: false, ...tell('closed') });
+    change({ table: null, front: state.solo !== null, ...tell('closed') });
   }
   const unwatch = room.store.subscribe(look);
   look();
@@ -159,9 +169,9 @@ export function createDesk({ room, sit }: DeskOptions): Desk {
   function close() {
     stopWaiting();
     unwatch();
-    if (!state.table) return;
-    state.table.session.leave();
-    change({ table: null, front: false, opening: false });
+    if (!state.table && !state.solo) return;
+    state.table?.session.leave();
+    change({ ...put(), table: null, front: false, opening: false });
   }
 
   return {
@@ -183,15 +193,16 @@ export function createDesk({ room, sit }: DeskOptions): Desk {
       change({ opening: true, news: null });
     },
     join: (table) => take(table),
-    back: () => change({ front: false }),
-    front: () => { if (state.table) change({ front: true }); },
+    alone(game) { put(); change({ solo: play(game), front: true }); },
+    back: () => change({ ...put(), front: false }),
+    front: () => { if (state.table) change({ ...put(), front: true }); },
     leave() { getUp(); change({}); },
     shut(id) {
       if (state.table?.id !== id) return void room.send({ t: 'table', close: id });
       getUp(true);
       change({});
     },
-    away: (on) => state.table?.session.away(on),
+    away(on) { state.table?.session.away(on); state.solo?.session.away(on); },
     close,
   };
 }

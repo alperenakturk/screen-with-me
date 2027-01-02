@@ -9,6 +9,7 @@ import { useBack } from './back.ts';
 import { canSit, hasBot, isBoard, isFull, peopleAt, type Pick, type Start } from './desk.ts';
 import { boards } from './match/boards.tsx';
 import { GamePicture, pictureOf } from './pictures.tsx';
+import { SOLO_GAMES, type SoloGame } from './solo/solo.ts';
 import { How } from './table-screen.tsx';
 import { say, tableName } from './texts/common.ts';
 
@@ -27,12 +28,13 @@ export interface HallProps {
   busy: boolean;
   onStart(start: Start): void;
   onJoin(table: RoomGame): void;
+  onAlone(game: SoloGame): void;
   /** Closes it for everybody. `null`: I may not. */
   shutOf(table: RoomGame): (() => void) | null;
 }
 
 /** All games in one list: first the tables that are open, then what can be opened. One tap shows a game, the next opens it. */
-export function Hall({ tables, members, width, busy, onStart, onJoin, shutOf }: HallProps) {
+export function Hall({ tables, members, width, busy, onStart, onJoin, onAlone, shutOf }: HallProps) {
   const [game, setGame] = useState<Pick | null>(null);
   useBack(game !== null, () => setGame(null));
   if (game) return <Card game={game} width={width} busy={busy} onStart={onStart} onBack={() => setGame(null)} />;
@@ -42,15 +44,23 @@ export function Hall({ tables, members, width, busy, onStart, onJoin, shutOf }: 
     <ScrollView contentContainerStyle={styles.list}>
       {tables.map((table) => <Open key={table.id} table={table} people={peopleAt(members, table.id)} narrow={width < NARROW} onJoin={() => onJoin(table)} onShut={shutOf(table)} />)}
       <View style={styles.tiles}>
-        {GAMES.map((one) => (
-          <Pressable key={one} accessibilityRole="button" accessibilityLabel={`${say(one)}, ${say(`people.${one}`)}`} onPress={() => setGame(one)} style={({ pressed }) => [styles.tile, { width: tile }, pressed && styles.pressed]}>
-            <View style={styles.picture}><GamePicture game={one} width={tile} /></View>
-            <Words kind="smallStrong" lines={2} max={1.4}>{say(one)}</Words>
-            <Words kind="smallest" tone="soft" lines={1} max={1.4}>{say(`people.${one}`)}</Words>
-          </Pressable>
-        ))}
+        {GAMES.map((one) => <Tile key={one} game={one} width={tile} onPress={() => setGame(one)} />)}
+      </View>
+      <Words kind="bold" header style={styles.alone}>{say('alone')}</Words>
+      <View style={styles.tiles}>
+        {SOLO_GAMES.map((one) => <Tile key={one} game={one} width={tile} onPress={() => onAlone(one)} />)}
       </View>
     </ScrollView>
+  );
+}
+
+function Tile({ game, width, onPress }: { game: Pick | SoloGame; width: number; onPress(): void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={`${say(game)}, ${say(`people.${game}`)}`} onPress={onPress} style={({ pressed }) => [styles.tile, { width }, pressed && styles.pressed]}>
+      <View style={styles.picture}><GamePicture game={game} width={width} /></View>
+      <Words kind="smallStrong" lines={2} max={1.4}>{say(game)}</Words>
+      <Words kind="smallest" tone="soft" lines={1} max={1.4}>{say(`people.${game}`)}</Words>
+    </Pressable>
   );
 }
 
@@ -101,6 +111,7 @@ const styles = sheet(() => ({
   list: { paddingHorizontal: SIDE, paddingBottom: 20, gap: GAP, alignSelf: 'center', width: '100%', maxWidth: 900 },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP, rowGap: 14 },
   tile: { gap: 1 },
+  alone: { marginTop: 10 },
   picture: { borderRadius: 16, overflow: 'hidden', marginBottom: 5 },
   small: { borderRadius: 12, overflow: 'hidden' },
   head: { flexDirection: 'row', alignItems: 'center', gap: 14, marginLeft: -16 },

@@ -51,6 +51,8 @@ const LYING_HEIGHT = 480;
 const VIDEO_COLUMN = Math.ceil((VIDEO_MIN * 16) / 9);
 const PANEL_MIN = 220;
 const GAP = 8;
+/** The ticket at the end of a game (`result.tsx`). */
+export const RESULT_HEIGHT = 160;
 
 /** Height (and least width) of a button for the phone's text size. */
 export const buttonOf = (textScale: number): number => (textScale >= 1.3 ? 56 : 48);

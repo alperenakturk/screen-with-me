@@ -1,0 +1,1 @@
+- Phone app: play Five Frames on your own while the film goes on: a word a day, every guess a cinema ticket, the same word and the same save as on the website. Under "Add", Games, "On your own".

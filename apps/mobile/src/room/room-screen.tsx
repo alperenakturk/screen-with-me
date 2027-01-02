@@ -173,9 +173,9 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
   const { place, playback, settings, members, me, notice: no } = state;
   /** The party lights are on in the room and wanted on this phone. */
   const glows = useGlow() && settings.party === true;
-  const { table, front, news } = useSyncExternalStore(desk.subscribe, desk.get);
+  const { table, solo, front, news } = useSyncExternalStore(desk.subscribe, desk.get);
   /** The table I am at fills the window; the room stands behind it and lends it the video and the chat. */
-  const game = front ? table : null;
+  const game = front ? solo ?? table : null;
   const [keep, setKeep] = useState(() => !wholeBoard.get());
   /** Lying down, the film stands alone. */
   const [full, setFull] = useState(() => wholeFilm.get());
@@ -559,9 +559,9 @@ export function RoomScreen({ visit: { session, roomId, desk } }: { visit: Visit 
       {game && (
         // Before the video, so the video lies on top: whatever goes wrong, nothing of a game stands over it.
         <TablePlace
-          key={game.id}
+          key={'id' in game ? game.id : game.what}
           desk={desk}
-          table={game}
+          game={game}
           room={state}
           keyboard={keyboard}
           film={item != null || watching || run !== null}
