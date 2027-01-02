@@ -326,6 +326,17 @@ The website's recap (`reference.md` "Session recap") in the app's own drawing. T
   answer (or did not know me, while the key store is locked) are counted and said before anything on the phone goes; the others are let go of already, and the question says that too. The language stays.
 - `search` switched off in `app-config.json`: Find takes links only and says so.
 
+## Move to another phone (card APP55)
+- Settings → "Move to another phone" (`app/move.tsx`): this phone shows six digits, or takes the ones another device shows. The line, the server and the
+  shape of what moves are the website's (`reference.md` "Move to another device"), so app to app, app to website and website to app are one thing.
+- `core/move.ts`, pure, tested with a made-up line (`move.test.ts`): `myThings` turns the app's own stores into the website's keys and back,
+  `createMover` is the order of the steps. **Two yeses:** whoever shows the code, before anything leaves; whoever typed it, before anything is written.
+- **Never leaves:** the browser key and the host keys, who I was in a room (`me`), faces, reminders, tickets, blocked people, settings. Only `MOVE_KEYS` can be asked for.
+  A list that says "mine" does not make this phone the host; the page says so and how to hand the room over.
+- **What arrives:** rooms this phone does not know join the list, a name and a face count only together and only if there are none here, emojis join until the shelf is
+  full, a solo game's save comes if it got further (`mergeMove`), at most 50 000 characters, and is kept under the website's key until the game is in the app.
+- Leaving the page closes the line; the code is worth nothing then.
+
 ## Themes and fonts (card APP46)
 Settings → "Look" (`src/app/looks.tsx`): the app's own look ("Default") or one of the website's ten themes, and one of its fonts. What is touched is on at once, everywhere, and only on this phone
 (`src/core/wardrobe.ts`, kept as `look` and `letters`; "Delete my Moviemigo data" takes both off).

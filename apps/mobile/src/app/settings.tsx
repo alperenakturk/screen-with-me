@@ -78,6 +78,9 @@ export default function Settings() {
         <Item title={t('settings.privacy')} onPress={() => page('privacy.html')} />
         <Item title={t('settings.terms')} onPress={() => page('terms.html')} />
       </Group>
+      <Group>
+        <Item title={t('move.title')} body={t('move.item')} onPress={() => router.navigate('/move')} />
+      </Group>
       <Group title={t('settings.about')}>
         <Item title={t('what.title')} onPress={toAbout} />
         <Item title={t('help.title')} onPress={() => router.navigate('/help')} />
