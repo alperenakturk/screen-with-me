@@ -709,6 +709,11 @@ jobs:
       - name: After a pause, a jump and an invitation
         run: node scripts/harness/after-acts/run.cjs http://localhost:8787
 
+      # Card FROM-APP-2: first ideas and "Show more" in the search, "Play next" in the queue, ⏳ on the face of somebody
+      # still loading, "Is something wrong?", the page of a full room. Computer, tablet and two phones, EN + TR.
+      - name: Five small things the phone app had
+        run: node scripts/harness/from-app/run.cjs http://localhost:8787
+
       # Card TICKET1: the ticket after an evening on the home page (who, how long, what was on; once by itself; shared
       # without the room's address; thrown away; not alone, not with my own second tab, without whom I blocked).
       - name: The ticket after an evening

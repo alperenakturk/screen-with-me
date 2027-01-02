@@ -154,3 +154,21 @@ html.phone :is(.search-main, .search-queue) {
     height: 50px;
   }
 }
+
+/* Card FROM-APP-2: first ideas in the empty box, and "Show more" under the results. */
+.search-ideas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 4px;
+}
+
+.search-ideas p {
+  flex: 1 0 100%;
+  margin: 0;
+}
+
+.search-more-box {
+  padding: 8px 4px 2px;
+  text-align: center;
+}

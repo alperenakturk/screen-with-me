@@ -94,7 +94,7 @@ bridge to the player. Screens read `session.store` and call the session; no scre
   a room where only the host steers reads it without the button; a Short has none.
 - **Who is behind** (card APP18; `Member.slow`, `reference.md` "Still behind"): their face steps back with an hourglass, the list says "Video loading". Where faces overlap the sign moves to the side that is seen (`Face.covered`). The same step back shows an advert and somebody who is away. Mine never does.
 - **First time here** (card APP18; `Member.first`, `reference.md` "First time here"): the line "came in, for the first time", the word in the people's list, the bar when they stand at the door.
-- **"Is something wrong?"** (card APP18; `room/health.ts`, `sheets/trouble.tsx`, the last row of "About this room"): looks at the line, the video, the step with the room and the sound, in this order, and stops at the first that is wrong, with
+- **"Is something wrong?"** (card APP18; `@swm/shared/health`, which the website uses too, `sheets/trouble.tsx`, the last row of "About this room"): looks at the line, the video, the step with the room and the sound, in this order, and stops at the first that is wrong, with
   what helps. The page tells `quiet` when its player is muted or at volume 0; the phone's own volume is not known.
 - **A phone lying down** (card APP29; `lying` in `room-layout.ts`, `room/beside.tsx`): the video as large as the window allows, and beside it, never on it, a column: the faces, or the one thing to say with its button
   (`NoticeBeside`; what can be done comes from `notice-acts.ts`, for the bar under an upright video too), the last words for eight seconds (`Said`), and the way to the chat with how much is new (`Opener`; a die on it: a game waits for me).

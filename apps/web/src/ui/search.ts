@@ -27,6 +27,8 @@ export function createSearch(
   const panel = el('div', { class: 'search-results', id: 'search-results', role: 'region', hidden: '' });
   form.append(panel);
   const answers = new Map<string, SearchAnswer>();
+  /** Card FROM-APP-2: the search list's lazy chunk: first ideas and "Show more". */
+  let extras: typeof import('./search-list.ts') | null = null;
   let current = 0;
 
   function close(): void {
@@ -74,7 +76,10 @@ export function createSearch(
   /** The list's styles come with a small chunk on the first search (it still works without them). */
   let styled: Promise<unknown> | null = null;
   const styles = () =>
-    (styled ??= loadChunk(() => import('./search-list.ts')).then((chunk) => chunk?.watchResults(panel, () => lastQuery)));
+    (styled ??= loadChunk(() => import('./search-list.ts')).then((chunk) => {
+      extras = chunk;
+      chunk?.watchResults(panel, () => lastQuery);
+    }));
 
   function row(result: SearchResult): HTMLElement {
     const meta = [result.short ? t('searchShort') : '', result.channel].filter(Boolean).join(' · ');
@@ -98,7 +103,7 @@ export function createSearch(
     } else if (answer.items.length === 0) {
       panel.replaceChildren(header(t('searchFor', { q: query })), el('p', { class: 'search-note' }, t('searchNone')));
     } else {
-      panel.replaceChildren(header(t('searchFor', { q: query })), el('ol', { class: 'search-list' }, ...answer.items.map(row)), attribution());
+      panel.replaceChildren(header(t('searchFor', { q: query })), el('ol', { class: 'search-list' }, ...answer.items.map(row)), extras?.moreButton(panel, answer, row, query) ?? '', attribution());
     }
     panel.hidden = false;
   }
@@ -198,9 +203,16 @@ export function createSearch(
     );
   }
 
+  /** Card FROM-APP-2: a press into the empty box of a room where nothing is on: a few words to begin with. */
+  async function ideas(): Promise<void> {
+    const mine = ++current;
+    await styles();
+    if (mine === current && !input.value) extras?.ideas(panel, input, search);
+  }
+
   // Arrow keys move between the input and the results, Esc closes (the box keeps its words).
   function buttons(): HTMLButtonElement[] {
-    return [...panel.querySelectorAll<HTMLButtonElement>('.search-main')];
+    return [...panel.querySelectorAll<HTMLButtonElement>('.search-main, .search-idea, .search-more')];
   }
   input.addEventListener('keydown', (event) => {
     if (event.key === 'ArrowDown' && !panel.hidden) {
@@ -232,5 +244,5 @@ export function createSearch(
     if (!panel.hidden && !form.contains(event.target as Node)) close();
   });
 
-  return { search, vimeo, radio, close };
+  return { search, vimeo, radio, ideas, close };
 }

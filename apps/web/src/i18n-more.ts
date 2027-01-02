@@ -8,6 +8,14 @@
 import { addTexts } from './i18n.ts';
 
 export const en = {
+  'chatImage.note': 'Everyone in the room sees it and can save it. It is deleted after a day, in a saved room after a week.',
+  'chatImage.title': 'Send this image to the room',
+  'chat.deleteText': 'It is removed for everyone in the room. A short line shows that it was deleted.',
+  'chat.deleteTitle': 'Delete this message for everyone?',
+  'voice.pttKeySystem': '{key} belongs to your browser or computer. Pick another key.',
+  'voice.pttKeyTaken': '{key} is already a room shortcut. Pick another key.',
+  'voice.pttKeyCombo': 'Pick a single key, not a combination.',
+  'voice.pttKeySet': 'Push-to-talk key: {key}',
   'keys.title': 'Keyboard shortcuts',
   'keys.emoji': 'Send an emoji (in the tray\'s order)',
   'keys.chat': 'Write a message',

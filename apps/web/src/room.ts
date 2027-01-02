@@ -94,6 +94,8 @@ import { confirmDialog, copyTextDialog, kickDialog } from './ui/confirm.ts';
 import { openExternalLink } from './ui/links.ts';
 import { createSearch } from './ui/search.ts';
 import { createSources } from './ui/sources.ts';
+import { loading } from './ui/presence.ts';
+import type { TroubleRoom } from './ui/trouble.ts';
 import type { FilmRate } from '@swm/shared/film-rate';
 import { RECAP_READY_MS, type Recap, type RecapShow, type RecapStatus } from '@swm/shared/recap';
 import { forgetSaved, rememberSaved, savedRooms } from './saved-rooms.ts';
@@ -724,6 +726,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
             <p class="profile-links small">
               <a id="profile-help" href="/help.html" target="_blank" rel="noopener" data-help-link data-i18n="help"></a>
               <span aria-hidden="true">·</span>
+              <button type="button" class="link-btn" data-trouble data-i18n="trouble"></button>
+              <span aria-hidden="true">·</span>
               <button type="button" class="link-btn" id="profile-feedback" data-i18n="feedback"></button>
               <span aria-hidden="true">·</span>
               <a id="profile-privacy" href="/privacy.html" target="_blank" rel="noopener" data-privacy-link data-i18n="privacy"></a>
@@ -863,6 +867,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
             <p class="muted small" data-i18n="settings.about"></p>
             <ul class="settings-links">
               <li><a id="about-help" href="/help.html" target="_blank" rel="noopener" data-help-link data-i18n="help"></a></li>
+              <li><button type="button" class="link-btn" data-trouble data-i18n="trouble"></button></li>
               <li><button type="button" class="link-btn" id="about-feedback" data-i18n="feedback"></button></li>
               <li><a id="about-privacy" href="/privacy.html" target="_blank" rel="noopener" data-privacy-link data-i18n="privacy"></a></li>
               <li><a id="about-terms" href="/terms.html" target="_blank" rel="noopener" data-terms-link data-i18n="terms"></a></li>
@@ -965,6 +970,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   /** What those hooks read (and the one value a hook sets), live: a getter per name. */
   function labContext() {
     return {
+      trouble,
       get $() {
         return $;
       },
@@ -1393,6 +1399,14 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     settingsDialog.close();
     void loadChunk(() => import('./ui/move-device.ts')).then((m) => m?.openMoveDialog());
   });
+  // Card FROM-APP-2: "Is something wrong?" (a lazy chunk), in About and in the profile menu.
+  const trouble = (): TroubleRoom => ({ roomId, status, clock, state: roomState, player: current?.player, engine, asks: !autoplayEl.hidden, fault, away, late: !!loadingNote || waitingIds.includes(myId!), connection, reopen, frameOwner });
+  app.addEventListener('click', (event) => {
+    if (!(event.target as Element).closest('[data-trouble]')) return;
+    settingsDialog.close();
+    void loadChunk(() => import('./ui/trouble.ts')).then((m) => m?.openTrouble(trouble));
+  });
+  lazyLabHooks('from-app', labHooksFrom('from-app'));
   // About: the feedback window (the same one as the profile menu's link).
   $('#about-feedback').addEventListener('click', () => {
     settingsDialog.close();
@@ -2122,7 +2136,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         } else if (before.length > 0 && waitingIds.length === 0) {
           addActivity(() => t('waitEnded'));
         }
-        renderWaiting();
+        // Card FROM-APP-2: the ⏳ on their faces too.
+        renderMembers();
         break;
       }
       case 'feed': {
@@ -2336,7 +2351,9 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
           live.error(message.code);
           break;
         }
-        if (message.code === 'kicked') {
+        // Card FROM-APP-2: no seat: a page of its own, as for somebody the host removed (their line broke and the seat went).
+        const full = message.code === 'room_full' || message.code === 'room_ip_full' ? message.code : null;
+        if (full || message.code === 'kicked') {
           // Oda yöneticisi çıkardı: tekrar bağlanmaya çalışma, bilgilendirme ekranını göster.
           connection.close();
           engine.destroy();
@@ -2349,6 +2366,10 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
           // BH5: refused at the door is one screen, never the waiting card behind it; and the home page never offers
           // to continue in a room that removed me (pagehide would remember it again).
           $('#knock-wait').hidden = true;
+          if (full) {
+            void loadChunk(() => import('./ui/room-full.ts')).then((m) => (m ? m.showRoomFull(app, full) : showError(() => t(`error.${full}`))));
+            break;
+          }
           removedHere = true;
           if (lastRoom()?.id === roomId) forgetLastRoom();
           $('#kicked').hidden = false;
@@ -2401,7 +2422,7 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
         if (message.code === 'private_gone') break;
         const why = message.code;
         showError(() => t(`error.${why}`));
-        if (message.code === 'version' || message.code === 'room_full' || message.code === 'room_ip_full' || message.code === 'knock_busy') connection.close();
+        if (why === 'version' || why === 'knock_busy') connection.close();
         break;
       case 'pong':
         countAlong();
@@ -4743,6 +4764,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
     // A Vimeo video or a radio station from the results (any media with a title).
     (media, title, mode) => addMedia(media, mode, title, mode === 'enqueue'),
   );
+  // Card FROM-APP-2: a press into the empty box while nothing is on: first ideas. Never by itself when the room opens.
+  mediaInput.addEventListener('click', () => !mediaInput.value && sources.source === 'youtube' && !roomState?.item && !queue.length && void search.ideas());
   // Card SRC1: ⠿ picks what typed words search (YouTube, Vimeo or the web).
   // Card SRC2: ⠿ and the empty room's "🔍 Search a video" open "What are we watching?" (big tiles, category chips).
   const sources = createSources(mediaForm, mediaInput, $<HTMLButtonElement>('#media-sources'), {
@@ -5356,6 +5379,8 @@ function startRoom(app: HTMLElement, roomId: string, myName: string, myAvatar: A
   }
 
   function renderMembers(): void {
+    loading.clear();
+    for (const m of members) if (waitingIds.includes(m.id)) loading.add(personOf(m));
     const persons = onePerPerson();
     // The host's row may be the host's other connection (my film tab when I host from the room tab): name that row.
     const host = members.find((m) => m.id === hostId);

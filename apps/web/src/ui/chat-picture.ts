@@ -3,6 +3,7 @@
 import { fileToChatImage } from '@swm/shared/sticker-file';
 import { el } from '../dom.ts';
 import { t, type I18nKey } from '../i18n.ts';
+import '../i18n-more.ts';
 import { confirmDialog, noticeDialog } from './confirm.ts';
 
 /** Makes the file small and shows it with its caption. The picture's data after "Send", else null. */

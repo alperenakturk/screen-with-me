@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     "./protocol": "./src/protocol.ts",
+    "./health": "./src/health.ts",
     "./hand-sync": "./src/hand-sync.ts",
     "./first-visit": "./src/first-visit.ts",
     "./cam-grid": "./src/cam-grid.ts",
