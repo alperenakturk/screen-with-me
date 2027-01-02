@@ -101,17 +101,19 @@ without waiting for a phone on the cable; what only a real phone can prove is sa
 
 ## Ready
 
-**The owner's picks of 1 Jan 2027 (the board: everything marked "first").** Order: APP47 (built), APP50 (built), APP51 (built), APP52 (built), APP53 (built), APP56 (built), APP54 (built), APP57, APP55, APP23; the website's five are in `cards-proposed.md` (FROM-APP-2). The rules of 27 Dec below hold for them too. All 🎨 Design + 🔨 Developer, main session.
+**The owner's picks of 1 Jan 2027 (the board: everything marked "first").** Order: APP47 (built), APP50 (built), APP51 (built), APP52 (built), APP53 (built), APP56 (built), APP54 (built), APP57 (built), APP55 (built), APP23; the website's five are in `cards-proposed.md` (FROM-APP-2). The rules of 27 Dec below hold for them too. All 🎨 Design + 🔨 Developer, main session.
 
-### APP55. My name and my rooms on another phone
-- Why: the website moves name, saved rooms and keys with a QR code or a code.
-- Where to begin (2 Jan 2027): the server and the rules are there. `apps/server/src/move-link.ts` (`/api/move/<6 digits>/ws?role=send|get`, nothing stored, the sender says yes, ten minutes) and `packages/shared/src/move.ts` (`MOVE_KEYS`, `packMove`, merging, unit-tested); the website's page is `apps/web/src/ui/move-device.ts`. The app's part: read and write its own stores in the shape of those keys (`savedRooms`, `name`, `avatar`, `stickerCollection` from `core/emojis.ts`; the solo games' keys pass untouched until APP23), a page in the settings (send: the code; get: the six digits), the line through the app's own socket.
-- Done when: app to app and website to app and back; the same protection as the website's (the code is short-lived and works once); what is moved is said before; what it must never carry is tested; security section and privacy page in both languages.
+### APP55. My name and my rooms on another phone (built 2 Jan 2027, its pull request waits for the owner's yes)
+- Why: the website moves name, saved rooms and emojis with a code; the app could not.
+- Built: Settings → "Move to another phone", with the website's own way, so a browser and a phone can move to each other too. How: `architecture/mobile.md` "Move to another phone".
+- Tried: unit tests (what must never leave, both yeses, a code that ran out, was taken or refused); the whole app in a browser on a computer against a local server: app to app, app to website, website to app, a used code, 320 wide, Turkish.
+- Not tried: a phone or an emulator. There is no QR code in the app: reading one would need the camera and a new library.
 
-### APP57. Radio, and a search beyond YouTube
-- Why: the website finds radio stations and Vimeo videos; the app searches YouTube alone.
-- Where to begin (2 Jan 2027): the rules are read and written down (`research/mobile-app/outside-films.md`, last table). `POST /api/radio/search` and `POST /api/vimeo/search` (`{error: 'off'}` without `VIMEO_TOKEN`; `GET /api/vimeo/status`) are there, the answers' parsers in `packages/shared/src/radio.ts` and `vimeo-search.ts`, the website's lists in `ui/radio.ts` and `ui/vimeo-results.ts`. In the app: both searches into `core/site-api.ts`, a switch of the source above the results in `sheets/find.tsx`; `player/film-page.ts` already plays Vimeo and files, a station (`{kind: 'radio', url}`) is a file without an end: no seeking, no length, the record (`ui/record.tsx`) in the picture's place.
-- Done when: both are found and played in the app as on the website, each service named only where it really plays; the rules for apps of each service are read first and written down (`research/mobile-app/outside-films.md`).
+### APP57. Radio, and a search beyond YouTube (built 2 Jan 2027, its pull request waits for the owner's yes)
+- Why: the website finds radio stations and Vimeo videos; the app searched YouTube alone.
+- Built: "Add" has the row Shorts, Videos, Vimeo, Radio. A station is a record that turns while it is heard; a press on it stops or starts it for everybody. How: `architecture/mobile.md` "Vimeo, video files and the radio".
+- Tried: unit tests; the whole app in a browser on a computer (its real screens, a browser in the phone's place) with two people in one room of a local server: search, play, stop and start from both sides, the question before somebody else's station, a station off the air, 320 to 1024 wide, Turkish, large letters.
+- Not tried: a phone or an emulator (sound focus, a call coming in, the screen going dark), Vimeo's real search in the app (the local server has no key).
 
 **The owner's picks of 27 Dec 2026 (APP11 to APP23).** Built in this order, each card its own pull request; what waits for something says so. For all of them:
 - What it must feel like is the demo named in the card (`design/mobile-app/choices/demos/`), the picks are `design/mobile-app.md` §9, what to watch out for `research/mobile-app/app-ideas.md`.

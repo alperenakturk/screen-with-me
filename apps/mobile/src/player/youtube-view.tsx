@@ -5,6 +5,7 @@ import { Linking, Platform, StyleSheet, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { frameMayLoad, outsideAddress } from './addresses.ts';
 import { pageName } from '../core/playable.ts';
+import { t } from '../texts/index.ts';
 import type { PlayerView } from './bridge.ts';
 import { filmPage, type Film } from './film-page.ts';
 import { createMessageGate, type PlayerMessage } from './messages.ts';
@@ -107,7 +108,7 @@ export interface PlayerPageProps {
 const newKey = () => Array.from(getRandomBytes(16), (b) => b.toString(16).padStart(2, '0')).join('');
 const seconds = (value: number) => (Number.isFinite(value) && value > 0 ? Math.min(value, MAX_SECONDS) : 0);
 
-/** YouTube's player, Vimeo's, or the phone's own for a file. Fills its parent, which must be at least 200 × 200 (room-layout.ts sees to it). */
+/** YouTube's player, Vimeo's, or the phone's own for a file or a radio station. Fills its parent, which must be at least 200 × 200 (room-layout.ts sees to it). */
 export function PlayerPage({ videoId, film, start = 0, onMessage, onTouched, onFailed, ref }: PlayerPageProps) {
   const web = useRef<WebView<object>>(null);
   const callbacks = useRef({ onMessage, onFailed });
@@ -117,7 +118,7 @@ export function PlayerPage({ videoId, film, start = 0, onMessage, onTouched, onF
     const key = newKey();
     const page = { start: seconds(start), key, appId: APP_ID };
     return film
-      ? { html: filmPage({ film, ...page }), gate: createMessageGate({ key, origin: ORIGIN, now: Date.now, film: videoId }) }
+      ? { html: filmPage({ film, ...page, words: { play: t('video.play'), pause: t('video.pause') } }), gate: createMessageGate({ key, origin: ORIGIN, now: Date.now, film: videoId }) }
       : { html: playerPage({ videoId, ...page }), gate: createMessageGate({ key, origin: ORIGIN, now: Date.now }) };
   });
 

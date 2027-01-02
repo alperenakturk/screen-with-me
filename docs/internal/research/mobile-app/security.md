@@ -197,7 +197,7 @@ EAS Update can replace the JavaScript of every install within minutes.
 
 | Data | Where | Backup |
 |---|---|---|
-| Browser key, host keys | `expo-secure-store`, "when unlocked, this device only" (S35) [READ] | None. Price: a new phone loses host rights; offer "move to new phone" later |
+| Browser key, host keys | `expo-secure-store`, "when unlocked, this device only" (S35) [READ] | None. Price: a new phone loses host rights. "Move to another phone" (APP55) takes name, rooms, emojis and game saves along, never a key; the room itself hands the host over |
 | Name, avatar, saved rooms, settings | Ordinary app storage | Excluded, because saved rooms contain links |
 | Chat, pictures | Memory only | None |
 | Push token | Server, tied to the room it is for | Deleted with the room or when Apple / Google say it is dead |

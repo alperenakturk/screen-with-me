@@ -20,6 +20,7 @@ import { phoneSecret, phoneStore } from './core/phone-stores.ts';
 import { profile } from './core/profile.ts';
 import { createRoomSession } from './core/room-session.ts';
 import { savedRooms, type SavedRoom } from './core/saved-rooms.ts';
+import { createMover, myThings, type Line } from './core/move.ts';
 import { createSiteApi } from './core/site-api.ts';
 import { createVisits } from './core/visits.ts';
 import { createRoomLive } from './core/live.ts';
@@ -127,6 +128,14 @@ export function chooseLanguage(language: Language): void {
   try { phoneStore.set(LANGUAGE, language); } catch { /* A full phone: it counts until the app is closed. */ }
 }
 export const nameOf = (room: SavedRoom): string => room.name ?? friendlyRoomName(room.id, getLanguage());
+
+/** "Move to another phone" (card APP55). */
+export const mover = createMover({
+  origin: ORIGIN,
+  things: myThings({ rooms, mine, emojis, plain: phoneStore, nameOf }),
+  open: (address) => new WebSocket(address) as unknown as Line,
+  code: () => String(100_000 + (getRandomBytes(4).reduce((all, byte) => all * 256 + byte, 0) % 900_000)),
+});
 /** The phone's own screens (the held icon, the widget, a reminder) follow the list of rooms and the language. */
 function tellOutside(): void {
   const here = visits.current()?.roomId;
