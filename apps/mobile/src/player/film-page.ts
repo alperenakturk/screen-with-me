@@ -1,9 +1,11 @@
 import type { Media } from '@swm/shared/protocol';
 import { MAX_SECONDS } from './page.ts';
 
-/** What plays here beside YouTube: Vimeo in its own player, a video file in the phone's. */
-export type Film = Extract<Media, { kind: 'vimeo' | 'html5' }>;
-export interface FilmOptions { film: Film; start: number; key: string; appId: string }
+/** What plays here beside YouTube: Vimeo in its own player, a video file or a radio station in the phone's. */
+export type Film = Extract<Media, { kind: 'vimeo' | 'html5' | 'radio' }>;
+/** What the button of a radio station is called, in the language of the app. */
+export interface RadioWords { play: string; pause: string }
+export interface FilmOptions { film: Film; start: number; key: string; appId: string; words?: RadioWords }
 
 const VIMEO = 'https://player.vimeo.com';
 const FILE_URL = /^https:\/\/[^/\s"\\][\x21-\x7e]{0,2040}$/;
@@ -18,6 +20,8 @@ const THERE_S = 1.5;
 const MEND_MS = 8000;
 /** So long a play that we took back before Vimeo answered it may still come. */
 const BACK_MS = 10_000;
+/** A station that stops sooner than this after it was opened is not opened once more. */
+const AGAIN_MS = 10_000;
 /** As YouTube says it (room-session.ts): it may not play here, and it does not open. */
 const REFUSED = 150;
 const BROKEN = 5;
@@ -25,7 +29,7 @@ const BROKEN = 5;
 export const isFileUrl = (url: unknown): url is string => typeof url === 'string' && FILE_URL.test(url);
 const isFilm = (film: Film): boolean => (film.kind === 'vimeo'
   ? typeof film.id === 'string' && /^\d{1,12}$/.test(film.id) && (film.hash === undefined || /^[0-9a-f]{6,20}$/i.test(film.hash))
-  : film.kind === 'html5' && isFileUrl(film.url));
+  : (film.kind === 'html5' || film.kind === 'radio') && isFileUrl(film.url));
 
 /** Its text inside a script: nothing in it can end the script. */
 const quoted = (text: string) => JSON.stringify(text).replace(/</g, '\\u003c');
@@ -64,6 +68,50 @@ const FILE = (url: string) => `
   for (const name of ['play', 'playing', 'pause', 'waiting', 'seeked', 'ended', 'canplay', 'ratechange', 'volumechange']) film.addEventListener(name, () => report());
   film.addEventListener('error', () => fail(${BROKEN}));
   film.src = ${quoted(url)};`;
+
+/**
+ * A radio station (the website's is players/radio.ts). It has no second to go to, so only "on" and "off" are the room's: on
+ * opens the stream anew, at what is on the air now, off closes it. The time is the room's own, or the engine would see delays.
+ */
+const RADIO = (url: string, { play, pause }: RadioWords) => `
+  const sound = document.getElementById('film');
+  const button = document.getElementById('press');
+  let on = false;
+  let at = 0;
+  let since = Date.now();
+  let opened = 0;
+  const now = () => (on ? at + (Date.now() - since) / 1000 : at);
+  const shown = () => {
+    button.className = on ? (sound.readyState < 3 || sound.paused ? 'on opens' : 'on') : '';
+    button.setAttribute('aria-label', on ? ${quoted(pause)} : ${quoted(play)});
+  };
+  const turn = (to) => { at = now(); since = Date.now(); on = to; shown(); };
+  const open = () => {
+    turn(true);
+    opened = Date.now();
+    sound.src = ${quoted(url)};
+    Promise.resolve(sound.play()).catch((error) => { if (on && error.name === 'NotAllowedError') { close(); send({ t: 'blocked' }); } });
+  };
+  // Without an address nothing more of it is loaded, and the next "on" is not half a minute late.
+  const close = () => { turn(false); sound.pause(); sound.removeAttribute('src'); sound.load(); };
+  const player = {
+    plays: () => on, waits: () => false, jumps: () => false, over: () => false,
+    time: now, length: () => 0, rate: () => 1, arrived: () => 1, silent: () => sound.muted || sound.volume === 0,
+    play: () => { if (!on) open(); }, pause: () => { if (on) close(); },
+    seek: (seconds) => { at = seconds; since = Date.now(); },
+    setRate: () => {},
+    volume: () => sound.volume, setVolume: (level) => { sound.volume = level; },
+  };
+  button.addEventListener('click', () => { if (!there) return; if (on) close(); else { open(); begun = true; } report(); });
+  for (const name of ['playing', 'waiting', 'stalled']) sound.addEventListener(name, shown);
+  // The phone itself stopped it (a call, headphones pulled out): the same as a press.
+  sound.addEventListener('pause', () => { if (on && sound.readyState > 0 && !sound.ended) { close(); report(); } });
+  const broken = () => { if (on) { close(); fail(${BROKEN}); } };
+  // A station that ends its stream is opened anew, unless it has only just begun: then it is no station.
+  sound.addEventListener('ended', () => { if (on && Date.now() - opened > ${AGAIN_MS}) open(); else broken(); });
+  sound.addEventListener('error', broken);
+  shown();
+  setTimeout(isThere, 0);`;
 
 /**
  * Vimeo's player, driven in the words of its own library (\`@swm/shared/vimeo-protocol\`; the website's is players/vimeo.ts).
@@ -184,11 +232,22 @@ const VIMEO_FRAME = (address: string) => `
 /** Three notes for a file that is only sound. */
 const NOTES = '<svg id="notes" viewBox="0 0 24 24" fill="none" stroke="#ffc65a" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17V6l9-2v11"/><circle cx="6.5" cy="17" r="2.500"/><circle cx="15.500" cy="15" r="2.500"/></svg>';
 
+/** A record with the button in its middle. It turns while the station is heard; the ring around it runs while it opens. */
+const RECORD = `<button id="press"><svg viewBox="0 0 100 100" aria-hidden="true">
+<g class="disc"><circle cx="50" cy="50" r="42" fill="#08061a" stroke="#7467a8" stroke-width="1.5"/><g fill="none" stroke="#2a1f59" stroke-width="1.600"><circle cx="50" cy="50" r="36"/><circle cx="50" cy="50" r="31"/><circle cx="50" cy="50" r="26"/></g>
+<path d="M50 50L24 18A41 41 0 0 1 40 10.200zM50 50L76 82A41 41 0 0 1 60 89.800z" fill="#c3b9e4" opacity="0.180"/></g>
+<circle class="ring" cx="50" cy="50" r="47" fill="none" stroke="#ffc65a" stroke-width="3" stroke-linecap="round" stroke-dasharray="60 235.300"/>
+<circle cx="50" cy="50" r="17" fill="#ffc65a"/><path class="play" d="M45.500 42v16l13-8z" fill="#140d33"/><path class="pause" d="M44 42.500h4v15h-4zM52 42.500h4v15h-4z" fill="#140d33"/></svg></button>`;
+const RECORD_STYLE = `button { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; background: radial-gradient(circle at 50% 45%, #2a1f59, #08061a 75%); -webkit-tap-highlight-color: transparent }
+button:focus-visible { outline: 3px solid #ffc65a; outline-offset: -6px } button svg { display: block; height: min(84%, 84vw); width: 100% }
+.disc, .ring { transform-origin: 50px 50px } .disc { animation: turn 3.6s linear infinite paused } .on:not(.opens) .disc { animation-play-state: running } .ring { display: none; animation: turn 1.1s linear infinite } .opens .ring { display: inline }
+.pause, .on .play { display: none } .on .pause { display: inline } @keyframes turn { to { transform: rotate(360deg) } } @media (prefers-reduced-motion: reduce) { .disc, .ring { animation: none } }`;
+
 /**
  * The page around one film that is not YouTube's: the same locked page, the same words to the app (messages.ts) and the same
  * numbers for how it stands, so everything behind it is the same too (bridge.ts). Another film gets another page.
  */
-export function filmPage({ film, start, key, appId }: FilmOptions): string {
+export function filmPage({ film, start, key, appId, words = { play: 'Play', pause: 'Pause' } }: FilmOptions): string {
   if (!isFilm(film)) throw new Error('not a film');
   if (typeof start !== 'number' || !(start >= 0 && start <= MAX_SECONDS)) throw new Error('not a start time');
   if (!/^[0-9a-f]{32}$/.test(key)) throw new Error('not a page key');
@@ -196,13 +255,13 @@ export function filmPage({ film, start, key, appId }: FilmOptions): string {
   const policy = ["default-src 'none'", `script-src 'nonce-${key}'`, `style-src 'nonce-${key}'`, film.kind === 'vimeo' ? `frame-src ${VIMEO}` : 'media-src https:', "base-uri 'none'", "form-action 'none'"].join('; ');
   const body = film.kind === 'vimeo'
     ? '<iframe id="film" title="Vimeo" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin"></iframe>'
-    : `${NOTES}<video id="film" controls playsinline preload="auto" controlslist="nofullscreen nodownload noremoteplayback" disablepictureinpicture disableremoteplayback></video>`;
+    : film.kind === 'radio' ? `${RECORD}<audio id="film" preload="none"></audio>` : `${NOTES}<video id="film" controls playsinline preload="auto" controlslist="nofullscreen nodownload noremoteplayback" disablepictureinpicture disableremoteplayback></video>`;
   return `<!doctype html>
 <html><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="${policy}">
 <meta name="referrer" content="${film.kind === 'vimeo' ? 'strict-origin-when-cross-origin' : 'no-referrer'}">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<style nonce="${key}">html, body { margin: 0; height: 100%; background: #000; overflow: hidden } iframe, video { position: absolute; inset: 0; display: block; border: 0; width: 100%; height: 100% } svg { display: none; position: absolute; inset: 0; margin: auto; height: 34% }</style>
+<style nonce="${key}">html, body { margin: 0; height: 100%; background: #000; overflow: hidden } iframe, video { position: absolute; inset: 0; display: block; border: 0; width: 100%; height: 100% } svg { display: none; position: absolute; inset: 0; margin: auto; height: 34% }${film.kind === 'radio' ? RECORD_STYLE : ''}</style>
 </head><body>${body}
 <script nonce="${key}">
 (() => {
@@ -236,7 +295,7 @@ export function filmPage({ film, start, key, appId }: FilmOptions): string {
     show(early);
     report();
   };
-${film.kind === 'vimeo' ? VIMEO_FRAME(vimeoAddress(film)) : FILE(film.url)}
+${film.kind === 'vimeo' ? VIMEO_FRAME(vimeoAddress(film)) : film.kind === 'radio' ? RADIO(film.url, words) : FILE(film.url)}
   // Quieter while somebody talks, in small steps, and back to what it was.
   let loudness = null;
   let volume = 0;

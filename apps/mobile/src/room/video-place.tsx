@@ -98,8 +98,9 @@ export function VideoPlace({ session, state, place, docked, onAdd, onSite }: Vid
     ));
   }
   if (asks && !player.left) {
-    return card('waiting', t('video.file', { site: asks }), t('video.file.body'), (
-      <Button small icon="play" label={t('video.file.yes')} onPress={() => films.yes(item.media)} />
+    const radio = item.media.kind === 'radio';
+    return card('waiting', t(radio ? 'video.radio' : 'video.file', { site: asks }), t(radio ? 'video.radio.body' : 'video.file.body'), (
+      <Button small icon="play" label={t(radio ? 'video.radio.yes' : 'video.file.yes')} onPress={() => films.yes(item.media)} />
     ), 4);
   }
   if (player.left) return card('waiting', item.title ?? t('video.left'), item.title ? `${t('video.left')}. ${t('video.left.body')}` : t('video.left.body'), <Button small icon="play" label={t('video.join')} onPress={session.joinVideo} />);
@@ -114,7 +115,8 @@ export function VideoPlace({ session, state, place, docked, onAdd, onSite }: Vid
       </>
     ));
   }
-  return card('sorry', t('video.stuck'), item.media.kind === 'html5' ? t('video.file.stuck') : item.title, (
+  const radio = item.media.kind === 'radio';
+  return card('sorry', t(radio ? 'video.radio.stuck' : 'video.stuck'), radio ? t('video.radio.stuck.body') : item.media.kind === 'html5' ? t('video.file.stuck') : item.title, (
     <>
       <Button small look="gold" icon="again" label={t('again')} onPress={session.again} />
       {video!.film ? roundNext : next}

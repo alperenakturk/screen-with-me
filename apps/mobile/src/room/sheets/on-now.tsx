@@ -1,4 +1,4 @@
-import { isShortMedia, MAX_PINS, PIN_NOTE_MAX, PRESET_RATES } from '@swm/shared/protocol';
+import { isShortMedia, MAX_PINS, maxRateFor, PIN_NOTE_MAX, PRESET_RATES } from '@swm/shared/protocol';
 import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import type { RoomSession } from '../../core/room-session.ts';
@@ -27,7 +27,9 @@ export function OnNow({ session, state, onClose, onSay }: { session: RoomSession
   if (!item || isShortMedia(item.media)) return null;
   const may = mayOf(state);
   const pins = pinsNow(state);
-  const more = pins.length < MAX_PINS;
+  /** A radio station has no second to go back to, and everybody hears what is on the air now. */
+  const live = item.media.kind === 'radio';
+  const more = pins.length < MAX_PINS && !live;
   const { player } = state;
   /** It runs on this phone. Alone there is nobody to bring along, and nobody who goes on without me. */
   const here = playableOf(item.media) !== null && films.waits(item.media) === null && !player.problem && !player.left;
@@ -56,11 +58,11 @@ export function OnNow({ session, state, onClose, onSay }: { session: RoomSession
       <View style={styles.tools}>
         {more && note === null && <Button small icon="pin" look="outline" label={t('queue.pin')} onPress={pin} />}
         {more && note === null && <Round icon="chat" look="night" size={48} label={t('queue.pin.words')} onPress={() => setNote('')} />}
-        {/* Vimeo has one speed; only somebody's older choice can be taken back. */}
-        {may.steer && (item.media.kind !== 'vimeo' || rate !== 1) && <Button small look={rate === 1 ? 'night' : 'cream'} label={rateWords(rate)} say={t('queue.speed.now', { rate: rateWords(rate) })} selected={faster} onPress={() => setFaster(!faster)} />}
+        {/* Vimeo and the radio have one speed; only somebody's older choice can be taken back. */}
+        {may.steer && (maxRateFor(item.media) > 1 || rate !== 1) && <Button small look={rate === 1 ? 'night' : 'cream'} label={rateWords(rate)} say={t('queue.speed.now', { rate: rateWords(rate) })} selected={faster} onPress={() => setFaster(!faster)} />}
         {!may.steer && rate !== 1 && <Words kind="smallStrong" tone="soft" max={1.4} style={styles.rate}>{t('queue.speed.is', { rate: rateWords(rate) })}</Words>}
         {may.steer && mayAsk(item) === 'other' && <Button small icon="note" look="night" label={t('songs.other')} say={t('songs.other.say')} onPress={() => session.send({ t: 'song', id: item.id, op: 'other' })} />}
-        {together && may.steer && <Button small icon="gather" look="night" label={t('queue.gather')} onPress={() => { if (session.gather()) onSay(t('queue.gather.done')); }} />}
+        {together && !live && may.steer && <Button small icon="gather" look="night" label={t('queue.gather')} onPress={() => { if (session.gather()) onSay(t('queue.gather.done')); }} />}
         {together && <Button small icon="out" look="night" label={t('queue.leave')} say={t('queue.leave.say')} onPress={() => { session.leaveVideo(); onClose(); }} />}
       </View>
       {pins.length > 0 && <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.pull} contentContainerStyle={styles.row}>
