@@ -5,6 +5,7 @@
 import { DEFAULT_PTT_CODE, cleanPttCode } from '@swm/shared/embed';
 import { labFail } from '../debug-lab.ts';
 import { t, type I18nKey } from '../i18n.ts';
+import '../i18n-more.ts';
 import { flashHint } from './hint.ts';
 import { keepPttKey, MODIFIERS, pttCode, pttLabel, pttLayoutCode } from './ptt-key.ts';
 

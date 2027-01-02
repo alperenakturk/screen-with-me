@@ -171,7 +171,8 @@ for (const [base, en] of loneEn) {
     if (/^import\s+'(\.\/|\.\.\/)+i18n-more\.ts';/m.test(src)) continue;
     const templates = [...src.matchAll(/`([^`]*\$\{[^`]*)`/g)].map((m) => {
       const parts = m[1].split(/\$\{[^}]*\}/);
-      return parts[0] || parts[parts.length - 1] ? new RegExp(`^${parts.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.+?')}$`) : null;
+      // One letter in front (`c${Date.now()}`) is an id, not a text's name.
+      return (parts[0] + parts[parts.length - 1]).length > 1 ? new RegExp(`^${parts.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.+?')}$`) : null;
     }).filter(Boolean);
     const named = moreKeys.find((k) => new RegExp(`['"\`]${k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}['"\`]`).test(src) || templates.some((r) => r.test(k)));
     if (named) problems.push(`${file}: names "${named}" from i18n-more.ts without \`import '…/i18n-more.ts';\` (or move that key back to i18n.ts)`);

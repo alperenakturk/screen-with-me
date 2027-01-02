@@ -281,3 +281,4 @@ fix for tonight.
 - Smaller: first ideas and "Show more" in the search; "Is something wrong?" in the room; who is still loading, on the faces; "Play next" in the queue; the room is full as a page of its own.
 - Left as it is on purpose: no notice about the internet address (owner, SIMP1), the recap after two hours together (owner, RC2).
 - Owner's pick, 1 Jan 2027 (the board): all five, "first".
+- Built 2 Jan 2027 on `claude/site-five-small`, its PR waits for the owner's yes: reference "First ideas", "Play next", "still loading", "Is something wrong?", "The full room"; harness `from-app`.

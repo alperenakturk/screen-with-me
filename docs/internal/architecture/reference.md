@@ -745,6 +745,12 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   YouTube Terms of Service" (Y1). A quota increase needs Google's API compliance audit (card YTQ1; the pack is
   `docs/internal/youtube-audit/`). Test: `scripts/e2e/search.mjs` (live: real results or
   `quota`).
+  **First ideas and "Show more" (card FROM-APP-2, 2 Jan 2027; the app had them):** both live in the lazy `ui/search-list.ts`
+  with their own `TEXT`. `ideas()`: a press into the empty box (or ⠿ YouTube) while nothing is on and nothing waits shows
+  six words to start with in the results' place; never by itself when the room opens, gone with the first letter, and
+  nothing is asked of YouTube before one is pressed. `moreButton()`: an answer with `next` has "Show more" under the list,
+  which asks `&page=<next>` (one search of the day's limit, only on a press), adds what is new to the list and to the
+  answer the page remembers, and puts the focus on the first new row.
 - **TikTok (0.9.91.19, PDF item 2, `players/tiktok.ts`):** `{kind:'tiktok', id, user?}` (optional new kind, no version
   bump: `cleanMedia` validates `TIKTOK_ID` / `TIKTOK_USER`). Links: `tiktok.com/@user/video/<id>`, `/v/<id>`,
   `/embed/v2/<id>`, `/player/v1/<id>` (`parseTikTok`); short share links `vm.` / `vt.tiktok.com` go through the
@@ -1684,6 +1690,9 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   "{name} is on the film page"), the together card a small 🎬 on that person's face (`.where-mark`), and the site's film
   card's existing "🎬 Still watching the film: …" line now really fills. Test Lab `people.where`; harness
   `scripts/harness/presence/run.cjs` (CI job `e2e`, next to safety).
+  **⏳ still loading (card FROM-APP-2):** the same mark and word (`presence.ts` `whereOf` → `loading`) for whom the room waits
+  for (`waiting`, kept by person in `loading`) and for whom it went on without (`Member.slow`, "Still behind"): on the face
+  in the together card and in the Shorts seats, and "⏳ Loading" in People. Away comes first.
 - **Away (card APP3, 24 Dec 2026; only the phone app says it, spec `design/mobile-app-spec.md` §6.3):** a phone that is
   locked or shows another app. Client `{t:'away', on}` (`RoomConnection.setAway`, which also puts `away: true` into the
   hello of any connection opened meanwhile); without voice the app then closes with `AWAY_CLOSE_CODE` 4101 and connects
@@ -2551,6 +2560,16 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   A phone held sideways shows "Turn your phone upright" instead. Test Lab `player.fault`. Tests: `video-fault.test.ts`,
   harness `video-why`, and `scripts/harness/players/run.cjs` `brokenFile` (a 404 `.webm`, EN + TR: the file's words, no
   "owner", no iframe).
+- **"Is something wrong?" (card FROM-APP-2, 2 Jan 2027; the app had it since APP18):** `packages/shared/src/health.ts`
+  `healthOf(facts)` is the one rule for the app and the site: the line, the video, being together, the sound, in this
+  order; it stops at the first thing that is wrong and names the one fix (`retry`, `again`, `join`). The site's window is
+  the lazy `ui/trouble.ts` (own `TEXT`, `trouble.css`), opened by every `[data-trouble]` button (Settings, About; the
+  profile menu). `room.ts` hands it what it has at hand, `factsOf` makes sense of it; it looks again every 0.45 s while
+  open, and also leads to `/connection`, the help page and feedback. Nothing of it is sent. Test Lab `room.trouble`.
+- **The full room (card FROM-APP-2):** on `room_full` / `room_ip_full` the room closes its line, voice, stream and player as
+  for somebody who was removed, and the lazy `ui/room-full.ts` shows a page of its own (`#room-full`, the look of
+  `#kicked`) with "Try again" (a reload) and "Home". If the chunk cannot load, the old line says it. Test Lab `room.full`
+  (`address` = too many from one internet address). Harness for all five: `scripts/harness/from-app` (CI site-more).
 - **A pasted link is asked about (card VIDEO-WHY, `ui/link-ask.ts`, lazy):** one YouTube or Vimeo link from the link box,
   a paste, a drop or the Shorts bar's ＋ Add goes to `GET /api/link` first (`apps/server/src/link.ts`: our origin only,
   `LINK_LIMIT` 30 / min per IP hash, the service's public oEmbed address, 2 s, nothing kept; the browser itself meets the
@@ -5875,6 +5894,8 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   not). Harness `scripts/harness/rail-speed` (CI games-more).
 - **Queue:** `settings.autoNext` (on by default); when off, the next item does not start when the video ends and the
   end card shows "Sıradaki: <title>" and "▶ Başlat" (EN "Up next:", "▶ Play next") (in the extension `RoomInfo.autoNext`). Voting note in the queue panel.
+  **"Play next" (card FROM-APP-2):** ⤒ from the third row on sends `move` to 0 (only who may edit the queue); in the second
+  row ↑ does the same and carries the name.
 - **"Video ended" card (card EC1):** `ui/end-card.ts` `showNextCard` (from the engine's `onEnded` and the film page's
   `next`, only when autoNext is off and the queue has more; in host mode only on the host's screen). Outside the Shorts view it is a centered page dialog: a
   shared `.dialog-backdrop.end-backdrop` on `body` (`fs-layer.ts` lifts it into fullscreen; on the film page it closes

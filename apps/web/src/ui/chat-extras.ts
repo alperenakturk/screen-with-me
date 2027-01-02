@@ -9,6 +9,7 @@ import { mentionMatches, mentionParts, mentionQuery, mentions } from '@swm/share
 import { el } from '../dom.ts';
 import type { avatarNode } from './avatar.ts';
 import { lang, t } from '../i18n.ts';
+import '../i18n-more.ts';
 import type { menuKeys } from './menu-keys.ts';
 import type { confirmDialog } from './confirm.ts';
 import { debugHooks } from '../debug-lab.ts';

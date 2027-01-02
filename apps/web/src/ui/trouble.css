@@ -1,0 +1,83 @@
+/* Card FROM-APP-2: "Is something wrong?" (ui/trouble.ts). */
+.confirm-dialog:has(.trouble) {
+  width: min(440px, calc(100vw - 32px));
+}
+
+.trouble {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 4px 0 14px;
+  text-align: left;
+}
+
+.trouble-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.trouble-list li {
+  display: flex;
+  gap: 12px;
+}
+
+.trouble-list li > span:last-child {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.trouble-lamp {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border: 2px solid var(--border);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+}
+
+.trouble-lamp.good {
+  border-color: #2f9e63;
+  color: color-mix(in srgb, #2f9e63 55%, var(--text));
+}
+
+.trouble-lamp.bad {
+  border-color: #e8a33d;
+  color: color-mix(in srgb, #e8a33d 55%, var(--text));
+}
+
+.trouble-end p {
+  margin: 0;
+}
+
+.trouble-end .btn {
+  width: 100%;
+}
+
+.trouble-end:empty {
+  display: none;
+}
+
+.trouble-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.trouble-more a {
+  text-decoration: none;
+}
+
+/* What helps is the one button that stands out; "Close" steps back beside it. */
+.confirm-dialog:has(.trouble-end .primary) .confirm-actions .primary {
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+}

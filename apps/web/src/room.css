@@ -722,6 +722,7 @@ html:not(.shell) .shell-only {
 }
 
 .kicked-screen .card {
+  background: var(--window);
   max-width: 380px;
   text-align: center;
   display: flex;

@@ -258,6 +258,8 @@ export function createPicker(deps: PickerDeps): Picker {
     if (source) {
       deps.choose(source);
       toBox(tx('source.hint', tx(`${tile.id}.name` as Key)));
+      // Card FROM-APP-2: as a press into the box: first ideas while nothing is on.
+      if (source === 'youtube') input.click();
       return;
     }
     switch (tile.id) {

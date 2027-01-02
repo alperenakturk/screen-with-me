@@ -74,7 +74,9 @@ export function createQueuePanel(
             { class: 'queue-actions' },
             vote,
             button(t('playItem'), '▶', () => send({ t: 'jump', id: item.id }), !play || item.media.kind === 'song'),
-            button(t('moveUp'), '↑', () => send({ t: 'move', id: item.id, to: index - 1 }), index === 0 || !edit),
+            // Card FROM-APP-2: straight to the head of the queue; second in line, one step up is the same.
+            index > 1 ? button(t('playNext'), '⤒', () => send({ t: 'move', id: item.id, to: 0 }), !edit) : '',
+            button(t(index === 1 ? 'playNext' : 'moveUp'), '↑', () => send({ t: 'move', id: item.id, to: index - 1 }), index === 0 || !edit),
             button(t('moveDown'), '↓', () => send({ t: 'move', id: item.id, to: index + 1 }), index === items.length - 1 || !edit),
             button(t('remove'), '✕', () => send({ t: 'dequeue', id: item.id }), !edit),
           ),

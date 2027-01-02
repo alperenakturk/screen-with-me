@@ -3,6 +3,7 @@ import { ringFace } from './speak-ring.ts';
 import { el } from '../dom.ts';
 import { t } from '../i18n.ts';
 import { avatarNode } from './avatar.ts';
+import { whereMark } from './presence.ts';
 
 /** Shorts görünümünde gösterilen en fazla kişi (iki yana bölünür); fazlası "+N" olur. */
 const MAX_SEATS = 6;
@@ -64,7 +65,7 @@ export function createSeats(left: HTMLElement, right: HTMLElement) {
     const seat = el(
       'div',
       { class: member.id === myId ? 'seat me' : 'seat' },
-      el('div', { class: 'seat-who' }, el('span', { class: 'seat-av' }, avatarNode(member.avatar, 'seat-pic')), el('span', { class: 'seat-name' }, name)),
+      el('div', { class: 'seat-who' }, el('span', { class: 'seat-av' }, avatarNode(member.avatar, 'seat-pic'), whereMark(member, members) ?? ''), el('span', { class: 'seat-name' }, name)),
     );
     const open = bubbles.get(member.id);
     if (open && open.until > Date.now()) seat.append(bubbleNode(open.text));

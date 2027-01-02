@@ -210,6 +210,14 @@ export const LAB_TEXTS: Record<string, { title: LabText; help: LabText; where?: 
     title: { en: 'Player: the "Start watching" prompt', tr: 'Oynatıcı: "İzlemeye başla" istemi' },
     help: { en: 'Writes whether the prompt shows, whether the "Loading the video" note shows and whether the video plays, the player’s frame (host, color scheme: "light" means its side bars are never white), the picture’s own width ÷ height and the ratio the video box took on a computer (null: 16:9). "block" acts as if the browser refused to play: the prompt must show without the loading note, and one click on it must play the video for good (also after a seek).', tr: 'İstemin ve "Video yükleniyor" notunun görünüp görünmediğini, videonun oynayıp oynamadığını oynatıcı çerçevesini (adres, renk şeması: "light" yan boşlukları asla beyaz olmaz demek), görüntünün kendi genişlik ÷ yükseklik oranını ve video kutusunun bilgisayarda aldığı oranı (null: 16:9) kayda yazar. "block" tarayıcı oynatmayı reddetmiş gibi davranır: istem yükleniyor notu olmadan çıkmalı, ona bir tıklama videoyu kalıcı olarak oynatmalı (sarmadan sonra da).' },
   },
+  'room.trouble': {
+    title: { en: '“Is something wrong?”: what it finds now', tr: '“Bir sorun mu var?”: şu an ne buluyor' },
+    help: { en: 'Writes what the window in Settings, About would say right now: the line, the video, being together, the sound.', tr: 'Ayarlar, Hakkında’daki pencerenin şu an ne diyeceğini yazar: bağlantı, video, birliktelik, ses.' },
+  },
+  'room.full': {
+    title: { en: 'The page of a full room', tr: 'Dolu odanın sayfası' },
+    help: { en: 'Shows what somebody sees who finds no seat ("address": too many from one internet address). Undo takes it away.', tr: 'Boş yer bulamayanın gördüğü sayfayı gösterir ("address": bir internet adresinden çok fazla bağlantı). Geri al kaldırır.' },
+  },
   'player.fault': {
     title: { en: 'Player: why the video does not play', tr: 'Oynatıcı: video neden oynamıyor' },
     help: { en: 'Shows one of the reasons in the video’s place, only for you: "refused", "gone", "stuck", "file" or "here"; "off" takes it away. Alone it writes what shows. While a reason shows, the player behind it is hidden; if the video is playing, the reason goes by itself.', tr: 'Sebeplerden birini videonun yerinde, yalnızca sende gösterir: "refused" (izin yok), "gone" (kaldırılmış), "stuck" (başlamıyor), "file" (dosya) ya da "here"; "off" kaldırır. Boş bırakırsan şu an ne göründüğünü kayda yazar. Sebep dururken arkadaki oynatıcı gizlidir; video oynuyorsa sebep kendiliğinden gider.' },

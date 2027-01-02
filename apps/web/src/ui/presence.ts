@@ -1,4 +1,4 @@
-import type { Member } from '@swm/shared/protocol';
+import { personOf, type Member } from '@swm/shared/protocol';
 import { el } from '../dom.ts';
 import { t } from '../i18n.ts';
 
@@ -9,15 +9,19 @@ import { t } from '../i18n.ts';
  * Card APP3: someone whose phone is locked or shows another app is "away" (they keep their place, nobody waits for them);
  * that is said whenever it is so.
  */
-export type Where = 'away' | 'film' | 'room';
+export type Where = 'away' | 'loading' | 'film' | 'room';
 
-const MARKS = { away: '🌙', film: '🎬', room: '🏠' } as const;
-const WORDS = { away: 'where.away', film: 'where.film', room: 'where.room' } as const;
-const TITLES = { away: 'where.awayTitle', film: 'where.filmTitle', room: 'where.roomTitle' } as const;
+/** Card FROM-APP-2: whom the room waits for (by person; room.ts keeps it); `slow` = it went on without them. */
+export const loading = new Set<string>();
+
+const MARKS = { away: '🌙', loading: '⏳', film: '🎬', room: '🏠' } as const;
+const WORDS = { away: 'where.away', loading: 'where.loading', film: 'where.film', room: 'where.room' } as const;
+const TITLES = { away: 'where.awayTitle', loading: 'where.loadingTitle', film: 'where.filmTitle', room: 'where.roomTitle' } as const;
 
 export function whereOf(member: Member, members: readonly Member[]): Where | null {
   if (member.tv) return null;
   if (member.away) return 'away';
+  if (member.slow || loading.has(personOf(member))) return 'loading';
   if (!members.some((m) => m.client === 'ext')) return null;
   return member.client === 'ext' ? 'film' : 'room';
 }
@@ -30,7 +34,7 @@ export function whereBadge(member: Member, members: readonly Member[]): HTMLElem
   return el('span', { class: `where-badge where-${where}`, title, 'aria-label': title }, `${MARKS[where]} ${t(WORDS[where])}`);
 }
 
-/** The together card's avatar mark: a small 🎬 on the face of someone on a film page, 🌙 on an away one (nothing for the room). */
+/** The together card's avatar mark: a small 🎬 on the face of someone on a film page, 🌙 on an away one, ⏳ on one whose video is still loading (nothing for the room). */
 export function whereMark(member: Member, members: readonly Member[]): HTMLElement | null {
   const where = whereOf(member, members);
   if (!where || where === 'room') return null;

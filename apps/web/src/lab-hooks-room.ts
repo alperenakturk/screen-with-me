@@ -4,6 +4,7 @@
 import type { Member, QueueItem } from '@swm/shared/protocol';
 import type { LabHooks } from './debug-lab.ts';
 import { extensionCompat } from './ext-update.ts';
+import { healthOf } from '@swm/shared/health';
 import { EXT_COMPAT } from '@swm/shared/shell';
 import { POOL_KINDS, type PoolKind } from '@swm/shared/youtube-search';
 import type { FeedKind } from '@swm/shared/feed';
@@ -296,6 +297,21 @@ export const ROOM_HOOKS: Record<string, (rc: R) => LabHooks> = {
           const line = rc.$('#player-error');
           return JSON.stringify({ shows: !line.hidden && line.classList.contains('on-player'), text: line.textContent, player: rc.current ? getComputedStyle(rc.current.slot).visibility : null });
         },
+      },
+    ],
+  }),
+  // Card FROM-APP-2: "Is something wrong?" and the page of a full room (which needs 50 people otherwise).
+  'from-app': (rc: R): LabHooks => ({
+    commands: [
+      { id: 'room.trouble', tab: 'status', run: async () => {
+        const m = await loadChunk(() => import('./ui/trouble.ts'));
+        return m ? JSON.stringify(healthOf(m.factsOf(rc.trouble()))) : 'no chunk';
+      } },
+      {
+        id: 'room.full',
+        tab: 'screen',
+        run: async (arg?: string) => void (await loadChunk(() => import('./ui/room-full.ts')))?.showRoomFull(document.querySelector('#app')!, arg === 'address' ? 'room_ip_full' : 'room_full'),
+        undo: () => document.getElementById('room-full')?.remove(),
       },
     ],
   }),

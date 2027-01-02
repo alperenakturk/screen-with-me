@@ -1,0 +1,6 @@
+- The search has first ideas: press into the empty box of a room where nothing is on and pick one of six.
+- "Show more" under the YouTube results brings the next ones.
+- "Is something wrong?" in Settings, About and in the profile menu looks at the way to the room, the video, being together and the sound, says what it finds and offers the one thing that helps.
+- A ⏳ on the face and in the People list shows whose video is still loading, while the room waits and when it has gone on without them.
+- "Play next" in the queue puts a video straight to the front.
+- A full room has a page of its own with "Try again" instead of one line over an empty room.

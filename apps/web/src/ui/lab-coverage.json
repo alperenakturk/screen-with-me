@@ -8,13 +8,13 @@
     },
     "join": {
       "title": { "en": "Joining a room, name and avatar, first tips", "tr": "Odaya katılma, ad ve avatar, ilk ipuçları" },
-      "files": ["apps/web/src/ui/avatar.ts", "apps/web/src/ui/first-tips.ts", "apps/web/src/saved-rooms.ts", "apps/web/src/alias-target.ts"],
-      "hooks": ["join", "first-tips"]
+      "files": ["apps/web/src/ui/avatar.ts", "apps/web/src/ui/first-tips.ts", "apps/web/src/saved-rooms.ts", "apps/web/src/alias-target.ts", "apps/web/src/ui/room-full.ts"],
+      "hooks": ["from-app", "join", "first-tips"]
     },
     "sync": {
       "title": { "en": "Sync, players and the connection", "tr": "Senkron, oynatıcılar ve bağlantı" },
-      "files": ["apps/web/src/players/hls.ts", "apps/web/src/players/html5.ts", "apps/web/src/players/lab.ts", "apps/web/src/players/radio.ts", "apps/web/src/players/soundcloud.ts", "apps/web/src/players/test.ts", "apps/web/src/players/tiktok.ts", "apps/web/src/players/twitch.ts", "apps/web/src/players/vimeo.ts", "apps/web/src/players/youtube.ts", "apps/web/src/media-info.ts", "apps/web/src/ui/start-timing.ts", "apps/web/src/ui/wake-lock.ts", "apps/web/src/diag.ts", "apps/web/src/ui/idle-card.ts", "apps/web/src/ui/after-acts.ts", "apps/web/src/ui/ask-place.ts", "apps/web/src/ui/video-fault.ts", "apps/web/src/ui/site-name.ts"],
-      "hooks": ["players", "autoplay", "video-fault", "video", "room-idle", "room-hold", "room-acts"]
+      "files": ["apps/web/src/players/hls.ts", "apps/web/src/players/html5.ts", "apps/web/src/players/lab.ts", "apps/web/src/players/radio.ts", "apps/web/src/players/soundcloud.ts", "apps/web/src/players/test.ts", "apps/web/src/players/tiktok.ts", "apps/web/src/players/twitch.ts", "apps/web/src/players/vimeo.ts", "apps/web/src/players/youtube.ts", "apps/web/src/media-info.ts", "apps/web/src/ui/start-timing.ts", "apps/web/src/ui/wake-lock.ts", "apps/web/src/diag.ts", "apps/web/src/ui/idle-card.ts", "apps/web/src/ui/after-acts.ts", "apps/web/src/ui/ask-place.ts", "apps/web/src/ui/video-fault.ts", "apps/web/src/ui/site-name.ts", "apps/web/src/ui/trouble.ts"],
+      "hooks": ["from-app", "players", "autoplay", "video-fault", "video", "room-idle", "room-hold", "room-acts"]
     },
     "chat": {
       "title": { "en": "Chat, private messages and pins", "tr": "Sohbet, özel mesajlar ve pinler" },
@@ -111,6 +111,7 @@
   "cards": {
     "TICKET1": "evening",
     "FROM-APP": "room-acts",
+    "FROM-APP-2": "from-app",
     "BLOCK2": "safety",
     "VOICE-LISTEN": "voice",
     "APP48": "video-fault",
