@@ -22,6 +22,7 @@ import { GamePicture } from './pictures.tsx';
 import { QuizScreen } from './quiz/quiz-screen.tsx';
 import { SeaScreen } from './sea/sea-screen.tsx';
 import { FramesScreen } from './solo/frames/frames-screen.tsx';
+import { GardenScreen } from './solo/garden/garden-screen.tsx';
 import type { Solo } from './solo/solo.ts';
 import { say } from './texts/common.ts';
 import { chatSheet } from './table-layout.ts';
@@ -94,6 +95,7 @@ export function TablePlace({ desk, game, room, keyboard, film, keep, onKeep, onV
           : game.what === 'duel' ? <DuelScreen session={game.session} around={around} />
             : game.what === 'sea' ? <SeaScreen session={game.session} around={around} />
               : game.what === 'word' ? <FramesScreen session={game.session} around={around} />
+                : game.what === 'garden' ? <GardenScreen session={game.session} around={around} />
                 : <MatchScreen session={game.session} around={around} onOther={() => setOver('boards')} />}
       {over === 'chat' && <Sheet title={say('chat')} place={talk} safe={0} onClose={() => setOver(null)}>{chat({ x: 0, y: 0, w: talk.w, h: free })}</Sheet>}
       {over === 'boards' && game.what === 'match' && (

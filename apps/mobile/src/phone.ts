@@ -28,7 +28,7 @@ import { createRoomVoice } from './core/voice.ts';
 import { createDesk } from './games/desk.ts';
 import { setHand, type Feel } from './games/feel.ts';
 import { sitAt } from './games/sit.ts';
-import { playAlone } from './games/solo/solo.ts';
+import { createAlone } from './games/solo/solo.ts';
 import { onHand } from './hand.ts';
 import { canTalk, clearTraces, onShowEnd, onTalkEnd, playChime, showOutside } from './native.ts';
 import { getLanguage, onLanguage, setLanguage, t, type Language } from './texts/index.ts';
@@ -82,7 +82,7 @@ export const visits = createVisits({
   evenings,
   cid,
   session: createRoomSession,
-  desk: (room, who) => createDesk({ room, sit: sitAt(ORIGIN, who), play: playAlone(phoneStore, getLanguage) }),
+  desk: (room, who) => createDesk({ room, sit: sitAt(ORIGIN, who), alone: createAlone(phoneStore, getLanguage, room) }),
   ...(canTalk ? { voice: (room) => createRoomVoice({ ...room, phone: phoneVoice }), live: (room) => createRoomLive({ ...room, phone: phoneLive }) } : {}),
   flying: flying.get,
   quieter: quieter.get,

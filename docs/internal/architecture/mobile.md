@@ -392,9 +392,11 @@ We did not take `expo-sharing` for this: it hands the old text back when the pho
 ## The games alone (card APP23)
 Design: `../design/mobile-app-solo.md`. Rules, prices and saves are the website's (`packages/shared/src/games/`), the saves lie in the phone's plain store under the website's names, so "Move to another phone" takes them along.
 - **`desk.ts` `solo`:** a game alone is only ever in front; `alone(game)` opens it, going back closes it, because everything worth keeping is written down at once. A table may wait behind it. Nothing of it goes to the room.
-  `solo/solo.ts` is the list (`SOLO_GAMES`) and makes the sessions. `TablePlace` gives it the same film, chat row and way back as a table; `TableScreen` with `solo` has no "leave the table".
+  `solo/solo.ts` is the list (`SOLO_GAMES`) and makes the sessions of one room (`createAlone`); they learn from the room who is there (`friendsIn`) and nothing about what is on. `solo/kept.ts` holds a save open while a game grows; what another phone brings meanwhile is not written over. `TablePlace` gives it the same film, chat row and way back as a table; `TableScreen` with `solo` has no "leave the table".
 - **Five Frames** (`solo/frames/`): `frames-store.ts` (no React; the word lists are read when it is opened; language and category under `fiveFrames:lang` and `fiveFrames:cat`; a new day is noticed every minute and when the app comes back),
   `frames-layout.ts` (line, seven tickets, keys; the film fits above them from 360 x 780), `tickets.tsx` (a guess is a ticket), the keys are the duel's. The copied result has no letter in it.
+- **Window Garden** (`solo/garden/`): `garden-store.ts` steps the shared rules every 2 s while somebody else is in the room, from its first opening until the room is left (on the website: open or put away), with no title of a film. `garden-layout.ts` (window, line, shelf; `spoutAt` keeps the can off the film),
+  `art.tsx` (the eight plants, pots, packets, views; drawn for the phone, always evening), `can.tsx` (a drag from the window or the shelf holds the can), `tray.tsx`, `book.tsx`. A cutting is the room's message `gift`; one that comes is kept also while the garden is closed (`RoomState.gift`).
 
 ## The player's walls
 The web view is treated as a stranger, because adverts and redirects run in it.

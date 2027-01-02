@@ -1,1 +1,2 @@
 - Phone app: play Five Frames on your own while the film goes on: a word a day, every guess a cinema ticket, the same word and the same save as on the website. Under "Add", Games, "On your own".
+- Phone app: Window Garden. Lead the can over three pots, plant seeds from paper packets, fill the book of plants, and give a friend in the room a cutting of your flower. It grows while a friend is in the room, whether you watch something or not, and it is the same garden as on the website.

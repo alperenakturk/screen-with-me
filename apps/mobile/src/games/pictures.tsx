@@ -8,6 +8,7 @@ import type { Pick } from './desk.ts';
 import type { SoloGame } from './solo/solo.ts';
 import { Water } from './sea/drawing.tsx';
 import { ticketPath } from './solo/frames/frames-layout.ts';
+import { PotShape } from './solo/garden/art.tsx';
 
 const W = 160;
 const H = 104;
@@ -84,6 +85,14 @@ const PICTURES: Record<Pick | SoloGame, () => ReactNode> = {
         </G>
       ))}
       <G transform="translate(8 74)"><Path d={ticketPath(146, 29, 20, 7)} fill={board.dark} />{[0, 1, 2, 3, 4].map((i) => <Box key={i} x={27 + i * 23.5} y={4.5} width={20} height={20} rx={5} fill="none" stroke={board.line} strokeWidth={1.8} />)}</G>
+    </>
+  ),
+  // Two pots on the sill at night.
+  garden: () => (
+    <>
+      <Box width={W} height={H} fill="#20245c" /><Path d="M0 62H160V90H0Z" fill="#8a5a90" opacity={0.6} /><Path transform="translate(132 26) scale(.7)" d="M4 -20A20 20 0 1 0 19 8A16 16 0 0 1 4 -20Z" fill="#ffe9b8" />
+      <Box y={88} width={W} height={16} fill="#d99a6c" />
+      <PotShape transform="translate(50 92) scale(.5)" plant="sunbell" growth={1} clay="sky" /><PotShape transform="translate(108 92) scale(.5)" plant="mint" growth={0.7} clay="clay" />
     </>
   ),
   // The lower right of a sea: one ship sunk, one hit, two shots in the water.

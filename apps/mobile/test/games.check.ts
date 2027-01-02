@@ -45,7 +45,7 @@ interface Phone { readonly room: RoomState; desk: Desk; leave(): void; match(): 
 function phone(roomId: string, name: string, avatar: Avatar): Phone {
   const cid = `app${name}${random()}${random()}`.slice(0, 32);
   const session = createRoomSession({ origin: SERVER, roomId, name, avatar, cid, onSeat() {} });
-  const desk = createDesk({ play: () => { throw new Error('alone'); }, room: session, sit: sitAt(SERVER, { name, avatar, cid }) });
+  const desk = createDesk({ alone: { open: () => { throw new Error('alone'); }, put: () => {}, away: () => {}, close: () => {} }, room: session, sit: sitAt(SERVER, { name, avatar, cid }) });
   const at = <T>(what: string) => {
     const { table } = desk.get();
     if (table?.what !== what) throw new Error(`${name} is at ${table?.what ?? 'no table'}`);

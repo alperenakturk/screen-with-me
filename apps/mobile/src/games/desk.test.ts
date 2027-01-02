@@ -17,7 +17,10 @@ function desk() {
   let up = true;
   const alone: string[] = [];
   const it = createDesk({
-    play: (what) => { alone.push(`+${what}`); return { what, session: { leave: () => alone.push(`-${what}`), away: (on: boolean) => alone.push(`away ${on}`) } } as unknown as Solo; },
+alone: {
+      open: (what) => { alone.push(`+${what}`); return { what, session: {} } as unknown as Solo; },
+      put: ({ what }) => alone.push(`-${what}`), away: (on) => { alone.push(`away ${on}`); }, close: () => { alone.push('end'); },
+    },
     room: { store: { get: () => state, subscribe: (l) => { listeners.add(l); return () => void listeners.delete(l); } }, send: (m) => { if (up) sent.push(m); return up; } },
     sit: (table, begin) => {
       const seat = { id: table.id, ...(begin ? { begin } : {}), left: 0, away: [] as boolean[] };
@@ -219,6 +222,6 @@ describe('a game alone', () => {
     d.it.alone('word');
     d.it.close();
     expect(d.it.get()).toMatchObject({ front: false, table: null, solo: null });
-    expect(d.alone).toEqual(['+word', '-word', '+word', '-word', '+word', '-word']);
+    expect(d.alone).toEqual(['+word', '-word', '+word', '-word', '+word', '-word', 'end']);
   });
 });

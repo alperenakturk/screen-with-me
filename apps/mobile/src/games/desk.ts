@@ -11,7 +11,7 @@ import type { DuelSession } from './duel/duel-session.ts';
 import type { MatchSession } from './match/match-session.ts';
 import type { QuizSession } from './quiz/quiz-session.ts';
 import type { SeaSession } from './sea/sea-session.ts';
-import type { Solo, SoloGame } from './solo/solo.ts';
+import type { Alone, Solo, SoloGame } from './solo/solo.ts';
 
 /** What somebody can pick: a board (they all share one kind of table), or a game with a table of its own. */
 export type Pick = GameKind | OwnTable;
@@ -74,8 +74,8 @@ export interface DeskOptions {
   room: Room;
   /** Sits down at a table; `begin`: I have just opened it. */
   sit(table: RoomGame, begin?: Start): Table;
-  /** Opens a game alone. */
-  play(game: SoloGame): Solo;
+  /** The games alone. */
+  alone: Alone;
 }
 
 /** Kinds of tables this app can show. The others stay on the website. */
@@ -93,7 +93,7 @@ export const peopleAt = (members: readonly Member[], table: string): Member[] =>
 const OPEN_MS = 6000;
 const NO: Partial<Record<string, 'full' | 'own'>> = { tables_full: 'full', table_own: 'own' };
 
-export function createDesk({ room, sit, play }: DeskOptions): Desk {
+export function createDesk({ room, sit, alone }: DeskOptions): Desk {
   let state: DeskState = { table: null, solo: null, front: false, opening: false, news: null, silent: new Set() };
   const silentOf = createSilent();
   let wanted: { start: Start; known: ReadonlySet<string>; notice: number | undefined; timer: ReturnType<typeof setTimeout> } | null = null;
@@ -109,7 +109,7 @@ export function createDesk({ room, sit, play }: DeskOptions): Desk {
   const tell = (what: NonNullable<DeskState['news']>['what']) => ({ news: { key: ++news, what } });
 
   /** Closes the game alone; the state's change is the caller's. */
-  const put = () => { state.solo?.session.leave(); return { solo: null }; };
+  const put = () => { if (state.solo) alone.put(state.solo); return { solo: null }; };
 
   function say(at: string | null) {
     if (at !== said && room.send({ t: 'at', table: at })) said = at;
@@ -133,8 +133,8 @@ export function createDesk({ room, sit, play }: DeskOptions): Desk {
     table.session.leave();
     const { me, members, tables } = room.store.get();
     const mine = tables.find((t) => t.id === table.id)?.by.id === me;
-    const alone = !members.some((m) => m.id !== me && m.table === table.id);
-    if (shut || (mine && alone)) room.send({ t: 'table', close: table.id });
+    const last = !members.some((m) => m.id !== me && m.table === table.id);
+    if (shut || (mine && last)) room.send({ t: 'table', close: table.id });
     say(null);
     state = { ...state, table: null, front: state.solo !== null };
   }
@@ -169,9 +169,9 @@ export function createDesk({ room, sit, play }: DeskOptions): Desk {
   function close() {
     stopWaiting();
     unwatch();
-    if (!state.table && !state.solo) return;
     state.table?.session.leave();
-    change({ ...put(), table: null, front: false, opening: false });
+    if (state.table || state.solo) change({ ...put(), table: null, front: false, opening: false });
+    alone.close();
   }
 
   return {
@@ -193,7 +193,7 @@ export function createDesk({ room, sit, play }: DeskOptions): Desk {
       change({ opening: true, news: null });
     },
     join: (table) => take(table),
-    alone(game) { put(); change({ solo: play(game), front: true }); },
+    alone(game) { put(); change({ solo: alone.open(game), front: true }); },
     back: () => change({ ...put(), front: false }),
     front: () => { if (state.table) change({ ...put(), front: true }); },
     leave() { getUp(); change({}); },
@@ -202,7 +202,7 @@ export function createDesk({ room, sit, play }: DeskOptions): Desk {
       getUp(true);
       change({});
     },
-    away(on) { state.table?.session.away(on); state.solo?.session.away(on); },
+    away(on) { state.table?.session.away(on); alone.away(on); },
     close,
   };
 }
