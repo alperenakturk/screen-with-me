@@ -168,8 +168,12 @@ function friend(room, name) {
     await page.evaluate(() => window.__cutLine(true));
     check(await until(async () => (await said()).includes(w.off)), `${size.key}: with no line it says so`, await said());
     await shot(page, `${size.key}-no-line`);
-    await page.evaluate(() => window.__cutLine(false));
-    await page.click('.trouble-end .primary');
+    // In one go: the room also tries by itself, and the button goes as soon as the line is there.
+    await page.evaluate(() => {
+      const again = document.querySelector('.trouble-end .primary');
+      window.__cutLine(false);
+      again.click();
+    });
     await press(page, '.settings-links [data-trouble]');
     check(await until(async () => (await said()).includes(w.page)), `${size.key}: … "Connect again" brings it back`, await said());
     sam.close();
