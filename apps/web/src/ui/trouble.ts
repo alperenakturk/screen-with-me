@@ -24,7 +24,7 @@ const TEXT = {
     video: 'The video',
     'video.good': 'It is there.',
     'video.none': 'Nothing is on in the room right now.',
-    'video.page': 'The film is on its own page, not here. Look there.',
+    'video.page': 'The film plays on its own page. If it is stuck, reload that page.',
     'video.refused': 'It does not play here. In its place you can read why.',
     'video.left': 'You left it. The room goes on without you.',
     'video.stuck': 'It does not start.',
@@ -58,7 +58,7 @@ const TEXT = {
     video: 'Video',
     'video.good': 'Yerinde.',
     'video.none': 'Şu an odada açık bir video yok.',
-    'video.page': 'Film burada değil, kendi sayfasında. Oraya bak.',
+    'video.page': 'Film kendi sayfasında oynuyor. Takıldıysa o sayfayı yenile.',
     'video.refused': 'Burada oynamıyor. Nedeni, videonun yerinde yazıyor.',
     'video.left': 'Videodan çıktın. Oda sensiz devam ediyor.',
     'video.stuck': 'Başlamıyor.',
@@ -135,7 +135,8 @@ const wordsOf = ({ part, state, seconds }: Finding, filmPage: boolean): string =
 export function openTrouble(now: () => TroubleRoom): void {
   const list = el('ul', { class: 'trouble-list' });
   const end = el('div', { class: 'trouble-end', role: 'status' });
-  const test = el('a', { class: 'btn small-btn', href: `/connection?room=${encodeURIComponent(now().roomId)}` }, tx('test'));
+  // In a tab of its own: the room, its voice and a film page around it stay.
+  const test = el('a', { class: 'btn small-btn', href: `/connection?room=${encodeURIComponent(now().roomId)}`, target: '_blank', rel: 'noopener' }, tx('test'));
   const help = el('a', { class: 'btn small-btn', href: helpHref(), target: '_blank', rel: 'noopener' }, tx('help'));
   const write = el('button', { type: 'button', class: 'btn small-btn' }, tx('write'));
   const box = el('div', { class: 'trouble' }, list, end, el('div', { class: 'trouble-more' }, test, help, write));

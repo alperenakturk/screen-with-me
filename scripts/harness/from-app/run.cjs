@@ -34,8 +34,8 @@ const SIZES = [
   { key: 'small phone', width: 320, height: 568, lang: 'tr', touch: true },
 ];
 const WORDS = {
-  en: { next: 'Play next', none: 'Nothing is on in the room right now.', page: 'The film is on its own page', off: 'There is no connection to the room.', full: 'The room is full', slow: 'Sam’s video is still loading' },
-  tr: { next: 'Sıradaki olsun', none: 'Şu an odada açık bir video yok.', page: 'Film burada değil', off: 'Odayla bağlantı yok.', full: 'Oda dolu', slow: 'Sam: videosu hâlâ yükleniyor' },
+  en: { next: 'Play next', none: 'Nothing is on in the room right now.', page: 'The film plays on its own page', off: 'There is no connection to the room.', full: 'The room is full', slow: 'Sam’s video is still loading' },
+  tr: { next: 'Sıradaki olsun', none: 'Şu an odada açık bir video yok.', page: 'Film kendi sayfasında', off: 'Odayla bağlantı yok.', full: 'Oda dolu', slow: 'Sam: videosu hâlâ yükleniyor' },
 };
 /** Two pages of a made-up answer. */
 const results = (from) => Array.from({ length: 6 }, (_, i) => ({ id: `aaaaaaaaaa${from + i}`.slice(-11), title: `Night train, part ${from + i}`, channel: 'Harbour Films', duration: 65 * (from + i) }));
