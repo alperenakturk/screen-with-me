@@ -1,6 +1,6 @@
 // Card BLOCK2: "Block for me" counts everywhere, as in the phone app. Alex, Sam and Pat are in voice with cameras. Alex
 // blocks Sam: the two neither hear nor see each other any more, Pat keeps both, and Sam is not told. A screen Sam shares
-// and what Sam writes at a game's table stay away from Alex. Unblocked, all of it comes back. Somebody who has left can still be blocked and reported from a
+// (also under a new name) and what Sam writes at a game's table stay away from Alex. Unblocked, all of it comes back. Somebody who has left can still be blocked and reported from a
 // name in the chat, and "People I blocked" takes it back. A report blocks in the same step and shows the way out.
 //
 //   built site on wrangler dev:  node scripts/harness/block-everywhere/run.cjs http://localhost:8787 [out dir]
@@ -49,6 +49,7 @@ const gets = (page, voices, cams, ms) => until(async () => { const a = await arr
 const inVoice = (page) => page.evaluate(() => [...document.querySelectorAll('#voice-people .together-person')].filter((p) => p.querySelector('.in-voice')).map((p) => p.querySelector('.together-name').textContent).sort().join());
 const chat = (page) => page.evaluate(() => document.getElementById('chat-list').innerText);
 const say = async (page, text) => { await page.fill('#chat-input', text); await page.press('#chat-input', 'Enter'); };
+const rename = (page, name) => page.evaluate((n) => { document.getElementById('rename-input').value = n; document.getElementById('rename-form').requestSubmit(); }, name);
 const menu = (page) => page.evaluate(() => [...document.querySelectorAll('.person-pop-item')].map((b) => b.textContent));
 const pick = (page, re) => page.evaluate((src) => [...document.querySelectorAll('.person-pop-item')].find((b) => new RegExp(src).test(b.textContent)).click(), re.source);
 const face = async (page, who) => {
@@ -101,6 +102,15 @@ const told = (page) => page.evaluate(() => [...document.querySelectorAll('.hint-
   check(!/reach|block/i.test(await told(sam)), 'Sam is not told', await told(sam));
   check((await arrives(alex)).voices === 1 && (await arrives(sam)).voices === 1, 'and no link comes back by itself', [await arrives(alex), await arrives(sam)]);
   if (OUT) await sam.screenshot({ path: `${OUT}/block-other-side.png` });
+
+  // A new name does not lift the block (it used to, when the list knew people by their names). Pat shows that the name and the line arrived.
+  await rename(sam, 'Riley');
+  await say(sam, 'hello from riley');
+  check(!!(await until(async () => /Riley[\s\S]*hello from riley/.test(await chat(pat)))) && !!(await until(async () => (await inVoice(pat)) === 'Alex,Riley,You')), 'Sam takes the name Riley: Pat sees the new name, the line and the voice', [await chat(pat), await inVoice(pat)]);
+  await until(() => alex.evaluate(() => document.getElementById('members').textContent.includes('Riley')));
+  check(!/from riley/.test(await chat(alex)) && (await inVoice(alex)) === 'Pat,You' && (await streamLine(alex)) === '' && !!(await gets(alex, 1, 1)) && !!(await gets(sam, 1, 1)), 'and is still blocked for Alex: no line, no voice, no camera, no stream', [await chat(alex), await inVoice(alex), await streamLine(alex), await arrives(alex), await arrives(sam)]);
+  await rename(sam, 'Sam');
+  check(!!(await until(() => alex.evaluate(() => !document.getElementById('members').textContent.includes('Riley')))) && (await inVoice(alex)) === 'Pat,You', 'nor does taking the old name back', await inVoice(alex));
 
   let table = '';
   alex.on('websocket', (ws) => { if (/\/api\/draw\//.test(ws.url())) table = ws.url(); });

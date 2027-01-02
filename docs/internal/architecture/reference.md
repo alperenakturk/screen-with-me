@@ -4661,7 +4661,7 @@ bullet changed the behaviour. Trust the later bullet (and the code). From `docs/
   same Origin check, body cap, burst binding and `FeedbackGate` counts as feedback. Privacy policy `#report`. Test Lab:
   `safety.state` (status tab) writes the blocked names and the last report's result. Tests: unit `feedback.test.ts`,
   `blocks.test.ts`, `report.test.ts`; harness `scripts/harness/block-everywhere/run.cjs` (three in voice with cameras, a shared
-  screen, the drawing table, a reload, the list, somebody who left, the report with its block and ways out);
+  screen, a new name while blocked, the drawing table, a reload, the list, somebody who left, the report with its block and ways out);
   harness `scripts/harness/safety/run.cjs` (CI `checks`: computer + phone in Turkish, a third person still sees
   everything, reload, unblock, the report body, the Worker accepting / refusing, the 24-hour Turkish chat clock).
   Chat times follow the site's language (`tr-TR` / `en-US`), not the browser's.
