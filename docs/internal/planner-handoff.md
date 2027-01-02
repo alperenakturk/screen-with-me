@@ -4,6 +4,12 @@ The Planner's working memory, so a fresh Planner session can continue without th
 "keep contexts small, everything needed must be in the repo"). The Planner rewrites this file at every handoff;
 rules stay in `CLAUDE.md`, cards in `CARDS.md` / `cards-games.md` / `cards-proposed.md`, the owner's lists in `STATUS.md`.
 
+## State on 2 Jan 2027, morning (local session, the owner asleep)
+- **The list of the early morning is done, nothing of it is live.** Five product pull requests wait for the owner's yes: #1165 (harness: a block holds when the blocked person changes their name), #1166 APP57 (radio and a search beyond YouTube), #1167 APP55 (name and rooms to another phone), #1168 APP23 (Snack Bar, Window Garden, Five Frames in the app), #1169 FROM-APP-2 (five small things on the website).
+- **How to merge, after his yes:** #1166, then #1167, then #1168 (each stands on the one before; merge commits, never squashed: `gh pr merge <n> --merge --match-head-commit <sha>`). #1165 and #1169 stand alone. Look at the checks again right before.
+- **Tried:** unit tests, types, the local server, harnesses, the app's screens in Chrome with two people at 320, 390, tablet and lying. **Not tried:** the three app PRs on an emulator or a phone (this Mac shows no emulator and nothing was downloaded); real YouTube answers on #1169's "Show more"; a screen reader. Each PR says its own.
+- **Next:** the owner's yes; then a try of the app on an emulator or his phone and a new app file for him; after 3 Jan #1139 and the other build-tool alerts of `apps/mobile`. The store, the domain and the privacy review wait until 16 Jan (owner).
+
 ## State on 2 Jan 2027, early morning (local main session; the last state of that session)
 - **The owner goes on under another Claude account** and deletes the old chat ("everything needed must be saved so that I can say go on there"). First read: `inbox/2027-01-02-local-session-closes.md` and the private folder it names.
 - **The picks of 1 Jan (the board), all "first":** for the app APP50 to APP57, for the website the five of FROM-APP-2; the first page "1 Auditorium"; the drawings of the solo games "fine, begin"; the website's two games count the time in the room; one name, "Join voice" / "Sese katıl"; MobSF stays.
